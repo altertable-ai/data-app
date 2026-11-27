@@ -77,14 +77,14 @@ async function bundle(options: Parameters<typeof Bun.build>[0]) {
   return result;
 }
 
-async function inline(entrypoint: string) {
+async function inline(entrypoint: string, define: Record<string, string> = {}) {
   const result = await bundle({
     entrypoints: [entrypoint],
     target: 'browser',
     format: 'iife',
     minify: true,
     jsx: { runtime: 'automatic', development: false },
-    define: { 'process.env.NODE_ENV': '"production"' },
+    define: { 'process.env.NODE_ENV': '"production"', ...define },
   });
   return result.outputs[0]!.text();
 }
@@ -138,6 +138,19 @@ for (const { directory, manifest } of packages) {
   if (manifest.name === '@altertable/data-app-embed') {
     const bootstrap = await inline(`${directory}/src/standalone.ts`);
     define.DATA_APP_BOOTSTRAP = JSON.stringify(bootstrap);
+  }
+  if (manifest.name === '@altertable/data-app-runtime') {
+    const script = await inline(`${directory}/src/script.ts`, {
+      'import.meta.env': '{}',
+    });
+    const digest = new Bun.CryptoHasher('sha384').update(script).digest();
+    define.DATA_APP_RUNTIME_SCRIPT = JSON.stringify(script);
+    define.DATA_APP_RUNTIME_INTEGRITY = JSON.stringify(
+      `sha384-${digest.toString('base64')}`
+    );
+    define.DATA_APP_RUNTIME_FILE = JSON.stringify(
+      `data-app-runtime.${manifest.version}.${digest.toString('hex').slice(0, 16)}.js`
+    );
   }
   if (manifest.name === '@altertable/data-app-react') {
     for (const [constant, entry] of Object.entries({

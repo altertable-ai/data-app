@@ -3,6 +3,7 @@ import embed from '@/packages/data-app-embed/package.json';
 import examples from '@/packages/data-app-examples/package.json';
 import manifest from '@/packages/data-app-manifest/package.json';
 import react from '@/packages/data-app-react/package.json';
+import runtime from '@/packages/data-app-runtime/package.json';
 import upgrade from '@/packages/data-app-upgrade/package.json';
 import worker from '@/packages/data-app-worker/package.json';
 import core from '@/packages/data-app/package.json';
@@ -13,6 +14,7 @@ export const packages = [
   core,
   embed,
   react,
+  runtime,
   bun,
   worker,
   examples,

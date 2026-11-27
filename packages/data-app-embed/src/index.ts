@@ -11,6 +11,7 @@ export {
   type DataAppDiagnostic,
 } from './host.ts';
 export { type DataAppSource } from './source.ts';
+export { linkDataAppBundle } from './link-bundle.ts';
 export { startDataAppBootstrap } from './bootstrap.ts';
 export { createNavigationHandler } from './navigation.ts';
 export {

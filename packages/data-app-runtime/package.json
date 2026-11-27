@@ -1,0 +1,61 @@
+{
+  "name": "@altertable/data-app-runtime",
+  "version": "0.80.0",
+  "description": "Shared runtime script, bundler options, and esbuild plugin for Altertable data apps.",
+  "keywords": [
+    "altertable",
+    "data-app",
+    "data-apps",
+    "esbuild",
+    "esbuild-plugin",
+    "sandbox",
+    "analytics"
+  ],
+  "homepage": "https://github.com/altertable-ai/data-app",
+  "bugs": {
+    "url": "https://github.com/altertable-ai/data-app/issues"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Altertable",
+    "url": "https://altertable.ai"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/altertable-ai/data-app.git",
+    "directory": "packages/data-app-runtime"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./esbuild": {
+      "types": "./dist/types/esbuild.d.ts",
+      "import": "./dist/esbuild.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "scripts": {
+    "build": "bun ../../scripts/build.ts data-app-runtime",
+    "typecheck": "bun ../../node_modules/typescript/bin/tsc --noEmit -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@altertable/data-app": "0.80.0"
+  },
+  "devDependencies": {
+    "@altertable/data-app-react": "0.80.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

@@ -1,5 +1,9 @@
 import { join } from 'node:path';
 
+import { dataAppBundleOptions } from '@altertable/data-app-runtime';
+import { dataAppRuntimePlugin } from '@altertable/data-app-runtime/esbuild';
+import { build } from 'esbuild';
+
 const entries = {
   'starter-finding-data-app':
     'packages/data-app-examples/templates/starter-finding-data-app/index.tsx',
@@ -18,9 +22,35 @@ const entries = {
   diagnostics: 'tests/public-api/fixtures/diagnostics-app.tsx',
 } as const;
 
+async function buildRuntimePluginBundle(directory: string) {
+  await build({
+    entryPoints: [entries.bundle],
+    outfile: join(directory, 'runtime-plugin.js'),
+    bundle: true,
+    jsx: 'automatic',
+    define: { 'process.env.NODE_ENV': '"production"' },
+    logLevel: 'error',
+    plugins: [dataAppRuntimePlugin()],
+  });
+}
+
+async function buildRuntimeOptionsBundle(directory: string) {
+  const result = await Bun.build({
+    entrypoints: [entries.bundle],
+    target: 'browser',
+    minify: true,
+    jsx: { runtime: 'automatic', development: false },
+    define: { 'process.env.NODE_ENV': '"production"' },
+    ...dataAppBundleOptions,
+  });
+  await Bun.write(join(directory, 'runtime-options.js'), result.outputs[0]!);
+}
+
 async function buildFixtureBundles(directory: string) {
-  await Promise.all(
-    Object.entries(entries).map(async ([name, entry]) => {
+  await Promise.all([
+    buildRuntimePluginBundle(directory),
+    buildRuntimeOptionsBundle(directory),
+    ...Object.entries(entries).map(async ([name, entry]) => {
       const result = await Bun.build({
         entrypoints: [entry],
         target: 'browser',
@@ -29,8 +59,8 @@ async function buildFixtureBundles(directory: string) {
         define: { 'import.meta.env': '{}' },
       });
       await Bun.write(join(directory, `${name}.js`), result.outputs[0]!);
-    })
-  );
+    }),
+  ]);
 }
 
 await buildFixtureBundles(process.argv[2]!);

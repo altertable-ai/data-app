@@ -122,3 +122,7 @@ export {
 } from './core/widget-capture.ts';
 
 export { appUrlKeys } from './core/app-url-keys.ts';
+export {
+  formatRuntimeReference,
+  parseRuntimeReference,
+} from './core/runtime-reference.ts';

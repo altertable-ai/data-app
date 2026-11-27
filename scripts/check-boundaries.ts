@@ -7,6 +7,7 @@ import workspace from '@/package.json';
 import starter from '@/packages/data-app-examples/templates/starter-local-data-app/package.json';
 import findingStarter from '@/packages/data-app-examples/templates/starter-local-finding-data-app/package.json';
 import metricStarter from '@/packages/data-app-examples/templates/starter-local-metric-data-app/package.json';
+import { RUNTIME_MODULES } from '@/packages/data-app-runtime/src/modules';
 import release from '@/release-please-config.json';
 import { packages } from '@/scripts/packages';
 
@@ -150,4 +151,21 @@ for (const { directory, manifest } of packages) {
     }
   }
 }
+// A missing entry would give app bundles a second SDK with separate React contexts.
+const appEntries = packages
+  .filter(({ manifest }) =>
+    ['@altertable/data-app', '@altertable/data-app-react'].includes(
+      manifest.name
+    )
+  )
+  .flatMap(({ manifest }) =>
+    Object.keys(manifest.exports)
+      .filter(subpath => subpath !== './internal')
+      .map(subpath => manifest.name + subpath.slice(1))
+  );
+assert.deepEqual(
+  RUNTIME_MODULES.filter(name => name.startsWith('@altertable/')).sort(),
+  appEntries.sort(),
+  'Runtime modules and app entries differ'
+);
 console.log('Package boundaries and coordinated versions verified.');

@@ -85,6 +85,11 @@ export default {
       // React is required only by the optional /react entry.
       ignoreIssues: { 'package.json': ['optionalPeerDependencies'] },
     },
+    'packages/data-app-runtime': {
+      ...packages['packages/data-app-runtime'],
+      // Built into the embedded runtime script rather than exported.
+      entry: [...packages['packages/data-app-runtime']!.entry, 'src/script.ts'],
+    },
     'packages/data-app-examples': {
       ...packages['packages/data-app-examples'],
       entry: ['src/index.ts', 'templates/starter-*/index.tsx'],

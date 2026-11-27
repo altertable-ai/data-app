@@ -635,6 +635,30 @@ if (typeof localLakehouse !== 'function' || typeof serveAppFile !== 'function') 
     workerOnly,
     `export { default } from '@altertable/data-app-worker';`
   );
+  const runtimeOnly = join(temporary, 'runtime-only');
+  const runtimeNames = await install(runtimeOnly, [
+    archive(''),
+    archive('-runtime'),
+  ]);
+  excludes(runtimeNames, ['react', 'react-dom', '@altertable/data-app-react']);
+  await run(
+    [
+      'node',
+      '--input-type=module',
+      '-e',
+      `import { dataAppBundleOptions, dataAppRuntime } from '@altertable/data-app-runtime';
+import { dataAppRuntimePlugin } from '@altertable/data-app-runtime/esbuild';
+if (!dataAppRuntime.file || !dataAppRuntime.integrity || !dataAppRuntime.script) throw new Error('Runtime script unavailable');
+if (!dataAppBundleOptions.banner.includes(dataAppRuntime.file)) throw new Error('Runtime bundle options unavailable');
+if (typeof dataAppRuntimePlugin !== 'function') throw new Error('Runtime plugin unavailable');`,
+    ],
+    runtimeOnly
+  );
+  await typecheck(
+    runtimeOnly,
+    `export { dataAppBundleOptions, dataAppRuntime } from '@altertable/data-app-runtime';
+export { dataAppRuntimePlugin } from '@altertable/data-app-runtime/esbuild';`
+  );
   await install(temporary, [
     ...archives.values(),
     'react@19.2.0',

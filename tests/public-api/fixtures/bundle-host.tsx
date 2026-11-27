@@ -1,6 +1,7 @@
 import {
   createNavigationHandler,
   createExternalLinkHandler,
+  linkDataAppBundle,
   type DataAppActions,
   type DataAppDiagnostic,
   type DataAppLogger,
@@ -36,13 +37,17 @@ const params = new URLSearchParams(location.search);
 const starter =
   location.pathname.startsWith('/starter-') ||
   location.pathname === '/cost-dashboard';
-const javascript = await fetch(
+const bundle = await fetch(
   starter
     ? `/__test${location.pathname}`
     : params.has('manual-sizing')
       ? '/__test/content-sizing'
-      : '/__test/bundle'
+      : `/__test/${params.get('bundle') ?? 'bundle'}`
 ).then(response => response.text());
+const javascript = await linkDataAppBundle({
+  javascript: bundle,
+  runtimeBaseUrl: '/runtime/',
+});
 const fileRoute = defineMessageRoute({
   input(value: unknown) {
     const file = value as { filename: string; blob: Blob };
