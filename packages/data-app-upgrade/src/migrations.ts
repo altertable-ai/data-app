@@ -60,4 +60,12 @@ export const migrationsByVersion: Readonly<
         "Review views that return rows without `isEmpty`: a result with no rows now shows the view's empty state.",
     },
   ],
+  '0.81.0': [
+    {
+      id: 'client-queries-by-id',
+      pattern: /\b(?:Lakehouse|SqlLakehouse|localLakehouse|queryAll)\b/,
+      message:
+        'Review custom lakehouses and hand-written operations: clients now run registered queries by ID through `queryAllById()`.',
+    },
+  ],
 };

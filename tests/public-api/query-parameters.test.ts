@@ -68,7 +68,7 @@ END)`,
       },
     },
   });
-  const delivered: { statement: string; params?: QueryParameters }[] = [];
+  const delivered: { queryId: string; params?: QueryParameters }[] = [];
   const client = createDataClient({
     operations: {
       orders: dimensions.defineOperation({
@@ -80,13 +80,13 @@ END)`,
       }),
     },
     lakehouse: {
-      async queryAll(statement, { params }) {
-        delivered.push({ statement, params });
+      async queryAllById(queryId, { params }) {
+        delivered.push({ queryId, params });
         return { columns: [{ name: 'orders' }], rows: [[2]] };
       },
     },
   });
-  await client.query('orders', {
+  const response = await client.query('orders', {
     country: {
       kind: 'exclude',
       members: [{ kind: 'value', value: 'US' }, { kind: 'missing' }],
@@ -103,5 +103,8 @@ END)`,
     },
     { country: JSON.stringify({ kind: 'all' }) },
   ]);
-  expect(delivered[0]!.statement).toBe(dimensions.queries.orders.statement);
+  expect(delivered[0]!.queryId).toBe('orders');
+  expect(response.queries?.[0]?.statement).toBe(
+    dimensions.queries.orders.statement
+  );
 });

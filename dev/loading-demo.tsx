@@ -67,12 +67,8 @@ const versions = { revenue: 0, orders: 0, recent: 0 };
 const client = createDataClient({
   operations,
   lakehouse: {
-    async queryAll(statement, { signal }) {
-      const name: QueryName = statement.includes('AS revenue')
-        ? 'revenue'
-        : statement.includes('AS orders')
-          ? 'orders'
-          : 'recent';
+    async queryAllById(queryId, { signal }) {
+      const name = queryId as QueryName;
       signal.throwIfAborted();
       await new Promise<void>((resolve, reject) => {
         const timer = setTimeout(() => {

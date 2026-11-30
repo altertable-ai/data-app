@@ -5,7 +5,9 @@ import {
   parseCount,
   DataSourceError,
   searchFilter,
-  type Lakehouse,
+  type DataOperations,
+  type HostedLakehouse,
+  type OperationContext,
 } from '@altertable/data-app/contract';
 import { expect, test, vi } from 'vitest';
 
@@ -28,10 +30,10 @@ function operation() {
   });
 }
 
-function lakehouse(): Lakehouse {
+function lakehouse(): HostedLakehouse {
   return {
-    async queryAll(statement, { limit, signal, params }) {
-      expect(statement).toBe('SELECT $count');
+    async queryAllById(queryId, { limit, signal, params }) {
+      expect(queryId).toBe('count');
       expect(params).toEqual({ count: 3 });
       expect(limit).toBe(2);
       expect(signal.aborted).toBe(false);
@@ -76,11 +78,8 @@ test('app operation registry derives filters and executes in the browser', async
   const browserClient = createDataClient({
     operations: listedOperations,
     lakehouse: {
-      async queryAll(statement, { name, params }) {
-        expect(name).toBe('salesSql');
-        expect(statement).toBe(
-          'SELECT total FROM sales WHERE region = $region'
-        );
+      async queryAllById(queryId, { params }) {
+        expect(queryId).toBe('salesSql');
         expect(params).toEqual({ region: 'EU' });
         return { columns: [{ name: 'total' }], rows: [[42]] };
       },
@@ -91,6 +90,7 @@ test('app operation registry derives filters and executes in the browser', async
   ).toMatchObject({
     data: 42,
     input: { region: 'EU' },
+    queries: [{ statement: 'SELECT total FROM sales WHERE region = $region' }],
   });
 });
 
@@ -142,8 +142,8 @@ test('browser operations preserve parsing, bounds, and query evidence', async ()
 
 test('browser operations reject malformed inputs, unknown operations, and private execution failures', async () => {
   let calls = 0;
-  const source: Lakehouse = {
-    async queryAll() {
+  const source: HostedLakehouse = {
+    async queryAllById() {
       calls++;
       throw new Error('private SQL and credentials');
     },
@@ -170,8 +170,8 @@ test('browser operations reject malformed inputs, unknown operations, and privat
 
 test('browser execution preserves public source failures across package entries', async () => {
   const operations = { count: operation() };
-  const source: Lakehouse = {
-    async queryAll() {
+  const source: HostedLakehouse = {
+    async queryAllById() {
       throw new DataSourceError('rate_limited');
     },
   };
@@ -186,7 +186,7 @@ test('browser execution preserves public source failures across package entries'
 test('browser execution keeps run failures private and enforces row and response byte bounds', async () => {
   const base = operation();
   const source = lakehouse();
-  const cases: { operation: typeof base; lakehouse: Lakehouse }[] = [
+  const cases: { operation: typeof base; lakehouse: HostedLakehouse }[] = [
     {
       operation: {
         ...base,
@@ -199,7 +199,7 @@ test('browser execution keeps run failures private and enforces row and response
     {
       operation: base,
       lakehouse: {
-        async queryAll() {
+        async queryAllById() {
           return { columns: [{ name: 'count' }], rows: [[3], [3], [3]] };
         },
       },
@@ -222,8 +222,8 @@ test('browser execution keeps run failures private and enforces row and response
 
 test('browser operations settle ignored deadlines and preserve caller cancellation', async () => {
   const base = operation();
-  const hanging: Lakehouse = {
-    queryAll() {
+  const hanging: HostedLakehouse = {
+    queryAllById() {
       return new Promise(() => {});
     },
   };
@@ -281,4 +281,41 @@ test('browser clients capture registered operations before mutable aliases can r
   const mutable: { count?: typeof operations.count } = operations;
   delete mutable.count;
   expect((await client.query('count', 3)).data).toBe(3);
+});
+
+test('hand-written operations run and disclose only their registered queries', async () => {
+  const queryIds: string[] = [];
+  const base = {
+    input: () => ({}),
+    checks: [{}] as const,
+    policy: { maxQueryRows: 1, maxDurationMs: 100 },
+    run: ({ lakehouse, signal }: OperationContext) =>
+      lakehouse.queryAllById('one', { limit: 5, signal }),
+  };
+  const operations = {
+    registered: { ...base, queries: { one: { statement: 'SELECT 1' } } },
+    unregistered: { ...base, queries: { two: { statement: 'SELECT 2' } } },
+    withoutQueries: base,
+  } satisfies DataOperations;
+  const client = createDataClient({
+    operations,
+    lakehouse: {
+      async queryAllById(queryId, { limit }) {
+        expect(limit).toBe(1);
+        queryIds.push(queryId);
+        return { columns: [{ name: 'one' }], rows: [[1]] };
+      },
+    },
+  });
+  await expect(client.query('unregistered', {})).rejects.toMatchObject({
+    code: 'query_failed',
+  });
+  await expect(client.query('withoutQueries', {})).rejects.toMatchObject({
+    code: 'query_failed',
+  });
+  expect(queryIds).toEqual([]);
+  expect((await client.query('registered', {})).queries).toEqual([
+    { name: 'one', statement: 'SELECT 1' },
+  ]);
+  expect(queryIds).toEqual(['one']);
 });

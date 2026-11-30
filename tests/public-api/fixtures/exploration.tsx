@@ -201,8 +201,8 @@ const operations = {
 const client = createDataClient({
   operations,
   lakehouse: {
-    async queryAll(statement, { params }) {
-      if (statement.includes('FROM countries')) {
+    async queryAllById(queryId, { params }) {
+      if (queryId === 'countries') {
         if (
           params?.member === null &&
           new URLSearchParams(location.search).has('fail-options')

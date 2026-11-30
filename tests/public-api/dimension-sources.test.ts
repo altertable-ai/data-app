@@ -1,6 +1,6 @@
 import { defineDataApp } from '@altertable/data-app';
 import { createDataClient } from '@altertable/data-app/client';
-import type { Lakehouse } from '@altertable/data-app/contract';
+import type { HostedLakehouse } from '@altertable/data-app/contract';
 import { expect, test } from 'vitest';
 
 function sourceApp(mode: 'single' | 'multiple' = 'single') {
@@ -76,8 +76,8 @@ test('invalid memberships and failed lookups prevent business execution', async 
     const client = createDataClient({
       operations,
       lakehouse: {
-        async queryAll(statement) {
-          if (statement.includes('FROM customers')) {
+        async queryAllById(queryId) {
+          if (queryId === 'customers') {
             if (fail) throw new Error('Lookup failed');
             return {
               columns: [{ name: 'value' }, { name: 'label' }],
@@ -135,8 +135,8 @@ test('cancellation during a membership lookup prevents late business execution',
   const client = createDataClient({
     operations,
     lakehouse: {
-      async queryAll(statement) {
-        if (statement.includes('FROM customers')) {
+      async queryAllById(queryId) {
+        if (queryId === 'customers') {
           startLookup!();
           await new Promise<void>(resolve => {
             completeLookup = resolve;
@@ -169,8 +169,8 @@ for (const kind of ['include', 'exclude'] as const) {
     const client = createDataClient({
       operations,
       lakehouse: {
-        async queryAll(statement, { params }) {
-          if (statement.includes('FROM customers')) {
+        async queryAllById(queryId, { params }) {
+          if (queryId === 'customers') {
             calls.push(params!.member as number);
             return {
               columns: [{ name: 'value' }, { name: 'label' }],
@@ -215,8 +215,8 @@ test('operations sharing a client share one source dimension declaration', () =>
   const { app, operations, customer } = sourceApp();
   const other = sourceApp().customer;
   const policy = { maxDurationMs: 1000, maxQueryRows: 200 };
-  const lakehouse: Lakehouse = {
-    async queryAll() {
+  const lakehouse: HostedLakehouse = {
+    async queryAllById() {
       return { columns: [], rows: [] };
     },
   };

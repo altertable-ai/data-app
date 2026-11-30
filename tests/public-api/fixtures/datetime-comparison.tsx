@@ -73,16 +73,12 @@ const events = dataApp.defineOperation({
 const client = createDataClient({
   operations: { events },
   lakehouse: {
-    async queryAll(statement, { params }) {
-      if (
-        !statement.includes('CAST($window_from AS TIMESTAMP)') ||
-        !params?.window_from ||
-        !params?.window_to
-      )
+    async queryAllById(queryId, { params }) {
+      if (!params?.window_from || !params?.window_to)
         throw new Error('Datetime bounds not bound');
       return {
         columns: [{ name: 'count' }],
-        rows: [[statement.includes('SELECT 12') ? 12 : 6]],
+        rows: [[queryId === 'current' ? 12 : 6]],
       };
     },
   },

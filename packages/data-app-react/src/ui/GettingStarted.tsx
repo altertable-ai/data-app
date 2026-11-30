@@ -3,6 +3,7 @@ import type { ConnectionOperation } from '@altertable/data-app/contract';
 import { useMemo } from 'react';
 
 import { createDataHooks } from '../hooks.ts';
+import { usePageRefresh } from '../page-refresh.tsx';
 import { useDeclaredResult } from '../view-runtime.tsx';
 import { Button } from './Button.tsx';
 import { createDataContext as registerContext } from './data-context.ts';
@@ -34,6 +35,7 @@ export function GettingStarted({
     [client]
   );
   const connection = useDeclaredResult(connectionView);
+  const { start: refresh } = usePageRefresh();
   const state =
     connection.view.kind === 'error' || connection.view.kind === 'stale-error'
       ? 'error'
@@ -47,10 +49,7 @@ export function GettingStarted({
       description="Check your lakehouse connection, then build a view around a real question."
       queries={connection.queries}
       toolbarActions={
-        <Button
-          disabled={connection.refreshing}
-          onClick={() => connection.refetch()}
-        >
+        <Button disabled={connection.refreshing} onClick={refresh}>
           Check connection
         </Button>
       }
@@ -94,9 +93,7 @@ export function GettingStarted({
             <small>This check does not verify access to every dataset.</small>
           )}
         </div>
-        {state === 'error' && (
-          <Button onClick={() => connection.refetch()}>Try again</Button>
-        )}
+        {state === 'error' && <Button onClick={refresh}>Try again</Button>}
       </section>
 
       <section className="starter-next" aria-labelledby="starter-next-title">

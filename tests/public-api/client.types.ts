@@ -5,12 +5,13 @@ import {
 import {
   connectionCheck,
   type ConnectionOperation,
-  type Lakehouse,
+  type HostedLakehouse,
+  type SqlLakehouse,
 } from '@altertable/data-app/contract';
 
 // Compile-only assertions: invalid configurations must never run.
 async function verifyClientOptions(
-  lakehouse: Lakehouse,
+  lakehouse: HostedLakehouse,
   request: typeof fetch
 ) {
   const operations = {
@@ -43,6 +44,13 @@ async function verifyClientOptions(
   };
   createDataClient(options);
 
+  const sql: SqlLakehouse = {
+    async queryAll() {
+      return { columns: [], rows: [] };
+    },
+  };
+  // @ts-expect-error Clients run registered queries by ID, not SQL.
+  createDataClient({ operations, lakehouse: sql });
   // @ts-expect-error A lakehouse requires an operation registry.
   createDataClient({ lakehouse });
   // @ts-expect-error Browser operations cannot select a named-operation transport.

@@ -136,13 +136,13 @@ function App() {
             return {
               input: (_value: unknown) => ({}),
               checks: [{}] as const,
+              queries: { [name]: { statement: 'SELECT broken_column' } },
               policy: { maxQueryRows: 10, maxDurationMs: 1000 },
               run: async ({
                 lakehouse,
                 signal,
               }: Parameters<DataOperations[string]['run']>[0]) =>
-                lakehouse.queryAll('SELECT broken_column', {
-                  name,
+                lakehouse.queryAllById(name, {
                   limit: 10,
                   signal,
                 }),
@@ -155,7 +155,7 @@ function App() {
           const client = createDataClient({
             operations,
             lakehouse: {
-              queryAll: async () => {
+              queryAllById: async () => {
                 throw new DataSourceError('query_rejected', 400);
               },
             },

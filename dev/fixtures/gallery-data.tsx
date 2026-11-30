@@ -150,8 +150,8 @@ const { defineView } = createDataHooks(
       }),
     },
     lakehouse: {
-      async queryAll(_statement, { name }) {
-        return name === 'gallery-trend'
+      async queryAllById(queryId) {
+        return queryId === 'gallery-trend'
           ? {
               columns: [{ name: 'day' }, { name: 'events' }],
               rows: days.map(day => [...day]),

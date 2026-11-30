@@ -17,7 +17,7 @@ const filter = facetFilter({
 });
 const policy = { maxQueryRows: 1, maxDurationMs: 1000 };
 const lakehouse = {
-  async queryAll() {
+  async queryAllById() {
     return { columns: [], rows: [] };
   },
 };

@@ -36,7 +36,9 @@ const { frameURL } = await fetch('/__test/config').then(response =>
 const params = new URLSearchParams(location.search);
 const starter =
   location.pathname.startsWith('/starter-') ||
-  location.pathname === '/cost-dashboard';
+  location.pathname === '/cost-dashboard' ||
+  location.pathname === '/refresh-app-host' ||
+  location.pathname === '/refresh-sections-host';
 const bundle = await fetch(
   starter
     ? `/__test${location.pathname}`
@@ -265,11 +267,11 @@ function Host() {
       },
       'navigation:update': createNavigationHandler(),
       // Exercise the host's query-ID boundary in browser integration tests.
-      async 'data:query'({ queryId, limit, params }, { signal }) {
+      async 'data:query'(query, { signal }) {
         const response = await fetch('/api/query', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ queryId, limit, params }),
+          body: JSON.stringify(query),
           signal,
         });
         if (response.status === 404)

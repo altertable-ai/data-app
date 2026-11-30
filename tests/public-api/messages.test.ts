@@ -218,21 +218,31 @@ test('registered query messages carry an ID and parameters without SQL', async (
     params: { region: 'EU' },
   };
   const result = { columns: [{ name: 'total' }], rows: [[42]], queryId: 'q1' };
+  const received: unknown[] = [];
   const router = createMessageRouter(
     { 'data:query': registeredQueryRoute },
-    { 'data:query': () => result }
+    {
+      'data:query'(query) {
+        received.push(query);
+        return result;
+      },
+    }
   );
   const client = createMessageClient(
     { 'data:query': registeredQueryRoute },
     message => router.dispatch(message, context())
   );
-  await expect(client.request('data:query', input)).resolves.toEqual(result);
+  // Apps built before `forceRefresh` omit it; newer apps send it to the host.
+  for (const query of [input, { ...input, forceRefresh: true }])
+    await expect(client.request('data:query', query)).resolves.toEqual(result);
+  expect(received).toEqual([input, { ...input, forceRefresh: true }]);
   for (const payload of [
     { statement: 'SELECT 1', limit: 1 },
     { queryId: '', limit: 1 },
     { queryId: 'salesByRegion', limit: 0 },
     { queryId: 'salesByRegion', limit: 10_001 },
     { queryId: 'salesByRegion', limit: 1, params: { region: [] } },
+    { queryId: 'salesByRegion', limit: 1, forceRefresh: 'true' },
   ])
     await expect(
       router.dispatch({ route: 'data:query', payload }, context())

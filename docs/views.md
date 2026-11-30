@@ -90,6 +90,10 @@ refresh or failure. Use `result.scope` in content and `view.scope(snapshot)` in
 stories. Let views and bound widgets own request state and loading feedback.
 Keep static introductions outside loading boundaries.
 
+A page refresh runs `view`, `summaryViews`, sections near the viewport, and an open
+detail right away. Other sections, details, and filter options refresh when a
+reader next needs them, so list a view in `summaryViews` if it must always match.
+
 A measured zero is valid data. A view whose operation returns no rows is empty;
 give it useful `emptyFallback` copy. Set `isEmpty` for any other result that can
 be empty, such as a nullable summary, and omit both for one that never is, such

@@ -278,6 +278,8 @@ export type RegisteredQueryInput = {
   queryId: string;
   limit: number;
   params?: QueryParameters;
+  /** Run the query again instead of returning a cached result. Hosts without a cache can ignore it. */
+  forceRefresh?: boolean;
 };
 
 /** Run a SQL query already registered by the app's defineDataApp manifest. */
@@ -289,6 +291,7 @@ export const registeredQueryRoute = /* @__PURE__ */ defineMessageRoute({
       queryId?: unknown;
       limit?: unknown;
       params?: unknown;
+      forceRefresh?: unknown;
     };
     if (
       typeof query.queryId !== 'string' ||
@@ -297,7 +300,9 @@ export const registeredQueryRoute = /* @__PURE__ */ defineMessageRoute({
       !Number.isSafeInteger(query.limit) ||
       query.limit < 1 ||
       query.limit > MAX_QUERY_ROWS ||
-      (query.params !== undefined && !isQueryParameters(query.params))
+      (query.params !== undefined && !isQueryParameters(query.params)) ||
+      (query.forceRefresh !== undefined &&
+        typeof query.forceRefresh !== 'boolean')
     )
       throw new Error('Invalid registered query.');
 
@@ -307,6 +312,9 @@ export const registeredQueryRoute = /* @__PURE__ */ defineMessageRoute({
       ...(query.params === undefined
         ? {}
         : { params: query.params as QueryParameters }),
+      ...(query.forceRefresh === undefined
+        ? {}
+        : { forceRefresh: query.forceRefresh }),
     };
   },
   output(value: unknown, input: RegisteredQueryInput): QueryResult {

@@ -292,7 +292,7 @@ const operation = dataApp.defineOperation({
 const client = createDataClient({
   operations: { customers: operation },
   lakehouse: {
-    async queryAll() {
+    async queryAllById() {
       return { columns: [], rows: [] };
     },
   },

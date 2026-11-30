@@ -38,6 +38,8 @@ type SharedProps = {
   loading?: boolean;
   /** Shows failure feedback without removing known options or unavailable selections. */
   error?: boolean;
+  /** Runs each time the options open, such as to reload them. */
+  onOpen?: () => void;
   onRetry?: () => void;
 };
 type SingleChoicePickerProps = SharedProps & {
@@ -167,7 +169,8 @@ export function ChoicePicker(props: ChoicePickerProps) {
         isOpen={open}
         onOpenChange={next => {
           setOpen(next);
-          if (!next) setSearch('');
+          if (next) props.onOpen?.();
+          else setSearch('');
         }}
       >
         <Button

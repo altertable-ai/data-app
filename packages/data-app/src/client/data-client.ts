@@ -1,5 +1,5 @@
 import type { FilterCollection } from '../core/app-filters.ts';
-import type { DataOperations, Lakehouse } from '../core/contract.ts';
+import type { DataOperations, HostedLakehouse } from '../core/contract.ts';
 import { withDimensionSelectors } from '../core/dimension-source.ts';
 import type { DimensionOption } from '../core/dimension.ts';
 import { facetSource, type FacetFilter } from '../core/facets.ts';
@@ -53,7 +53,11 @@ export type DataClient<Operations extends DataOperations> = {
     this: void,
     name: Name & (true extends IsUnion<NoInfer<Name>> ? never : unknown),
     input: InputOf<Operations[NoInfer<Name>]>,
-    options?: { signal?: AbortSignal }
+    options?: {
+      signal?: AbortSignal;
+      /** Ask the host to run every query again instead of using cached results. */
+      forceRefresh?: boolean;
+    }
   ): Promise<
     DataResponse<OutputOf<Operations[Name]>, InputOf<Operations[Name]>>
   >;
@@ -132,7 +136,7 @@ export type DataClientOptions<Operations extends DataOperations> =
       ? never
       : unknown) & {
     operations: Operations;
-    lakehouse?: Lakehouse;
+    lakehouse?: HostedLakehouse;
   } & CheckedFacets<Operations>;
 
 /** Create a browser operation client. */
@@ -145,9 +149,21 @@ export function createDataClient<Operations extends DataOperations>(
   });
 }
 
+/** Force every query an operation runs. */
+function withForceRefresh(lakehouse: HostedLakehouse): HostedLakehouse {
+  return {
+    queryAllById(queryId, options) {
+      return lakehouse.queryAllById(queryId, {
+        ...options,
+        forceRefresh: true,
+      });
+    },
+  };
+}
+
 function createOperationClient<Operations extends DataOperations>(options: {
   operations: Operations;
-  lakehouse?: Lakehouse;
+  lakehouse?: HostedLakehouse;
 }): DataClient<Operations> {
   const operations = Object.freeze({ ...options.operations });
   const filters: Record<string, FilterCollection> = {};
@@ -165,7 +181,7 @@ function createOperationClient<Operations extends DataOperations>(options: {
     }
   return typedClient<Operations>({
     filters: Object.freeze(filters),
-    async query(name, input, { signal } = {}) {
+    async query(name, input, { signal, forceRefresh } = {}) {
       signal?.throwIfAborted();
       const requestId = randomUuid();
       if (!Object.hasOwn(operations, name))
@@ -188,7 +204,7 @@ function createOperationClient<Operations extends DataOperations>(options: {
 
       try {
         const { body } = await executeDataOperation(operations[name]!, input, {
-          lakehouse,
+          lakehouse: forceRefresh ? withForceRefresh(lakehouse) : lakehouse,
           signal: signal ?? new AbortController().signal,
           requestId,
           operationName: name,

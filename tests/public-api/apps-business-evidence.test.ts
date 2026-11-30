@@ -1,6 +1,10 @@
 import { localLakehouse } from '@altertable/data-app-bun';
 import { createDataClient } from '@altertable/data-app/client';
-import type { QueryParameters } from '@altertable/data-app/contract';
+import type {
+  HostedLakehouse,
+  QueryDefinitions,
+  QueryParameters,
+} from '@altertable/data-app/contract';
 import type { Page } from 'playwright';
 import {
   GenericContainer,
@@ -9,6 +13,7 @@ import {
 } from 'testcontainers';
 import { beforeAll, afterAll, expect } from 'vitest';
 
+import { dataApp as findingApp } from '@/packages/data-app-examples/templates/starter-local-finding-data-app/app';
 import {
   groupName as findingGroupName,
   periodFilter as findingPeriodFilter,
@@ -62,18 +67,27 @@ afterAll(async () => {
   await container?.stop();
 });
 
+/** Runs an app's registered SQL by ID, as a local server does. */
+function registeredLakehouse(queries: QueryDefinitions): HostedLakehouse {
+  return {
+    async queryAllById(queryId, options) {
+      if (!Object.hasOwn(queries, queryId))
+        throw new Error(`Unknown fixture query: ${queryId}`);
+      return lakehouse.queryAll(queries[queryId]!.statement, options);
+    },
+  };
+}
+
 async function openEvidence(page: Page, scenario: string) {
   // Exercise the actual registered SQL and public lakehouse adapter. No fabricated rows.
+  const registered = registeredLakehouse(dataApp.queries);
   await page.route('**/api/query/*', async route => {
     const name = new URL(route.request().url()).pathname.split('/').at(-1)!;
-    if (!Object.hasOwn(dataApp.queries, name))
-      throw new Error(`Unknown fixture query: ${name}`);
     const { params, limit } = route.request().postDataJSON() as {
       params: QueryParameters;
       limit: number;
     };
-    const query = dataApp.queries[name as keyof typeof dataApp.queries];
-    const result = await lakehouse.queryAll(query.statement, {
+    const result = await registered.queryAllById(name, {
       params,
       limit,
       signal: new AbortController().signal,
@@ -94,7 +108,7 @@ test('a rate finding compares the same population and retains its numerator and 
 }) => {
   const client = createDataClient({
     operations: { conversion: rateFindingOperations.conversion },
-    lakehouse,
+    lakehouse: registeredLakehouse(dataApp.queries),
   });
   const input = {
     period: findingPeriod.request(findingPeriod.defaultValue),
@@ -269,7 +283,7 @@ test('a categorical finding explores a source without inventing a reporting peri
 }) => {
   const client = createDataClient({
     operations: { distribution: categoricalFindingOperations.distribution },
-    lakehouse,
+    lakehouse: registeredLakehouse(dataApp.queries),
   });
   expect(
     (await client.query('distribution', { groupName: 'all' })).data
@@ -327,7 +341,7 @@ test('the Finding starter compares its dated evidence in the selected scope', as
       totals: findingOperations.sampleTotals,
       members: findingOperations.samplesByMember,
     },
-    lakehouse,
+    lakehouse: registeredLakehouse(findingApp.queries),
   });
   const period = findingPeriodFilter.request(findingPeriodFilter.defaultValue);
   const scope = {
@@ -398,7 +412,7 @@ test('an additive semantic metric preserves the time grain and filters of its so
 }) => {
   const client = createDataClient({
     operations: { revenue: temporalMetricOperations.revenue },
-    lakehouse,
+    lakehouse: registeredLakehouse(dataApp.queries),
   });
   const input = {
     period: metricPeriod.request(metricPeriod.defaultValue),
@@ -451,7 +465,7 @@ test('non-additive semantic metrics aggregate their components rather than rates
 }) => {
   const client = createDataClient({
     operations: { efficiency: nonAdditiveMetricOperations.efficiency },
-    lakehouse,
+    lakehouse: registeredLakehouse(dataApp.queries),
   });
   const input = {
     period: nonAdditivePeriod.request(nonAdditivePeriod.defaultValue),

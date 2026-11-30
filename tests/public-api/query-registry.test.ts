@@ -6,7 +6,6 @@ import {
 } from '@altertable/data-app/client';
 import {
   defineOperation,
-  type Lakehouse,
   type HostedLakehouse,
   type QueryDefinitions,
   type QueryParameters,
@@ -45,15 +44,15 @@ function products(values: Record<string, unknown> = {}) {
 }
 
 type DeliveredQuery = {
-  statement: string;
+  queryId: string;
   params?: QueryParameters;
 };
 
-function source(statements: DeliveredQuery[]): Lakehouse {
+function source(delivered: DeliveredQuery[] = []): HostedLakehouse {
   return {
-    async queryAll(statement, { limit, params }) {
-      statements.push({
-        statement,
+    async queryAllById(queryId, { limit, params }) {
+      delivered.push({
+        queryId,
         ...(params === undefined ? {} : { params }),
       });
       expect(limit).toBe(20);
@@ -67,12 +66,12 @@ function source(statements: DeliveredQuery[]): Lakehouse {
 }
 
 test('config queries execute defaults and overrides with browser query evidence', async () => {
-  const statements: DeliveredQuery[] = [];
+  const delivered: DeliveredQuery[] = [];
   const operations = { products: products({ orgId: 'org-1' }) };
   expect(operations.products.queryNames).toEqual({ products: 'products' });
   const browser = createDataClient({
     operations,
-    lakehouse: source(statements),
+    lakehouse: source(delivered),
   });
   const result = await browser.query('products', {});
   expect(result.queries).toEqual([
@@ -85,18 +84,12 @@ test('config queries execute defaults and overrides with browser query evidence'
   ]);
   const overridden = createDataClient({
     operations: { products: products({ orgId: 'org-1', limit: 5 }) },
-    lakehouse: source(statements),
+    lakehouse: source(delivered),
   });
   await overridden.query('products', {});
-  expect(statements).toEqual([
-    {
-      statement: dataApp.queries.products.statement,
-      params: { orgId: 'org-1', limit: 10 },
-    },
-    {
-      statement: dataApp.queries.products.statement,
-      params: { orgId: 'org-1', limit: 5 },
-    },
+  expect(delivered).toEqual([
+    { queryId: 'products', params: { orgId: 'org-1', limit: 10 } },
+    { queryId: 'products', params: { orgId: 'org-1', limit: 5 } },
   ]);
 });
 
@@ -121,6 +114,22 @@ test('hosted execution sends the registered query ID without a SQL statement', a
   ]);
 });
 
+test('a forced request forces its hosted queries, and other requests send no flag', async () => {
+  const calls: (boolean | undefined)[] = [];
+  const client = createDataClient({
+    operations: { products: products({ orgId: 'org-1' }) },
+    lakehouse: {
+      async queryAllById(_queryId, { forceRefresh }) {
+        calls.push(forceRefresh);
+        return { columns: [{ name: 'org_id' }], rows: [['org-1']] };
+      },
+    },
+  });
+  await client.query('products', {}, { forceRefresh: true });
+  await client.query('products', {});
+  expect(calls).toEqual([true, undefined]);
+});
+
 test('local query adapter posts the ID and parameters to the Bun route', async () => {
   const requests: { url: string; body: unknown }[] = [];
   const lakehouse = createLocalQueryLakehouse('/api/query', (async (
@@ -140,7 +149,8 @@ test('local query adapter posts the ID and parameters to the Bun route', async (
     operations: { products: products({ orgId: 'org-1' }) },
     lakehouse,
   });
-  await client.query('products', {});
+  // The local server has no cache and rejects other fields.
+  await client.query('products', {}, { forceRefresh: true });
   expect(requests).toEqual([
     {
       url: '/api/query/products',
@@ -175,7 +185,7 @@ test('local installation lets the same operation client run in the browser', asy
 });
 
 test('query failures reject missing, extra, invalid, and inherited parameters before source execution', async () => {
-  const statements: DeliveredQuery[] = [];
+  const delivered: DeliveredQuery[] = [];
   for (const values of [
     {},
     { orgId: 'org-1', days: 7 },
@@ -186,13 +196,13 @@ test('query failures reject missing, extra, invalid, and inherited parameters be
   ]) {
     const client = createDataClient({
       operations: { products: products(values) },
-      lakehouse: source(statements),
+      lakehouse: source(delivered),
     });
     await expect(client.query('products', {})).rejects.toMatchObject({
       code: 'query_failed',
     });
   }
-  expect(statements).toEqual([]);
+  expect(delivered).toEqual([]);
 });
 
 test('registry validation checks declarations and defaults without interpreting SQL', () => {
@@ -225,7 +235,6 @@ test('query delivery preserves SQL and parameter values for backend interpretati
 '$ignored', "column$ignored", $$ $ignored $$, $tag$ $ignored $tag$, E'escaped\\' $ignored'
 -- $ignored
 /* $ignored /* $ignored */ $ignored */`;
-  const statements: DeliveredQuery[] = [];
   const operation = defineOperation({
     queries: {
       scalars: {
@@ -246,11 +255,11 @@ test('query delivery preserves SQL and parameter values for backend interpretati
       });
     },
   });
-  await createDataClient({
+  const { queries } = await createDataClient({
     operations: { scalars: operation },
-    lakehouse: source(statements),
+    lakehouse: source(),
   }).query('scalars', {});
-  expect(statements).toEqual([
+  expect(queries).toMatchObject([
     {
       statement,
       params: {
@@ -264,7 +273,7 @@ test('query delivery preserves SQL and parameter values for backend interpretati
 });
 
 test('registered operation context exposes only named execution and rejects raw SQL and unknown names', async () => {
-  const statements: DeliveredQuery[] = [];
+  const delivered: DeliveredQuery[] = [];
   for (const raw of [true, false]) {
     const operation = dataApp.defineOperation({
       policy: { maxQueryRows: 20, maxDurationMs: 1000 },
@@ -282,15 +291,14 @@ test('registered operation context exposes only named execution and rejects raw 
     await expect(
       createDataClient({
         operations: { products: operation },
-        lakehouse: source(statements),
+        lakehouse: source(delivered),
       }).query('products', {})
     ).rejects.toMatchObject({ code: 'query_failed' });
   }
-  expect(statements).toEqual([]);
+  expect(delivered).toEqual([]);
 });
 
 test('SQL placeholders and syntax are passed to the backend without inspection', async () => {
-  const statements: DeliveredQuery[] = [];
   const definitions = {
     backendSyntax: {
       projections: { org_id: { type: 'string' } } as const,
@@ -311,11 +319,11 @@ test('SQL placeholders and syntax are passed to the backend without inspection',
       return query('backendSyntax');
     },
   });
-  await createDataClient({
+  const { queries } = await createDataClient({
     operations: { query: operation },
-    lakehouse: source(statements),
+    lakehouse: source(),
   }).query('query', {});
-  expect(statements).toEqual([
+  expect(queries).toMatchObject([
     {
       statement: definitions.backendSyntax.statement,
       params: { value: 'raw\nvalue\0' },
@@ -350,7 +358,7 @@ test('app definitions keep their query registries independent', async () => {
       },
     },
   });
-  const statements: DeliveredQuery[] = [];
+  const disclosed: unknown[] = [];
   const policy = { maxQueryRows: 20, maxDurationMs: 1000 };
   for (const count of [
     firstApp.defineOperation({
@@ -366,12 +374,13 @@ test('app definitions keep their query registries independent', async () => {
       },
     }),
   ]) {
-    await createDataClient({
+    const { queries } = await createDataClient({
       operations: { count },
-      lakehouse: source(statements),
+      lakehouse: source(),
     }).query('count', {});
+    disclosed.push(...queries!);
   }
-  expect(statements).toEqual([
+  expect(disclosed).toMatchObject([
     { statement: 'SELECT $limit', params: { limit: 3 } },
     { statement: 'SELECT $limit + 1', params: { limit: 7 } },
   ]);
@@ -422,17 +431,16 @@ test('the app owns one immutable registry independent of later caller mutations'
       return query('selected');
     },
   });
-  const statements: DeliveredQuery[] = [];
-  await createDataClient({
+  const { queries } = await createDataClient({
     operations: { selected: operation },
-    lakehouse: source(statements),
+    lakehouse: source(),
   }).query('selected', {});
   expect(app.queries.selected).toEqual({
     statement: 'SELECT $value',
     params: { value: { type: 'number', defaultValue: 3 } },
     projections: { org_id: { type: 'string' } },
   });
-  expect(statements).toEqual([
+  expect(queries).toMatchObject([
     {
       statement: app.queries.selected.statement,
       params: { value: app.queries.selected.params.value.defaultValue },
