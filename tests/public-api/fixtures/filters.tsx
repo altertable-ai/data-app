@@ -68,7 +68,7 @@ const operation = dataApp.defineOperation({
 const client = createDataClient({
   operations: { filters: operation },
   lakehouse: {
-    async queryAll() {
+    async queryAllById() {
       return { columns: [], rows: [] };
     },
   },

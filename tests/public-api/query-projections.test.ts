@@ -47,7 +47,7 @@ function client(response: QueryResult) {
   return createDataClient({
     operations: { revenue: operation },
     lakehouse: {
-      async queryAll() {
+      async queryAllById() {
         return response;
       },
     },
@@ -121,7 +121,7 @@ async function castRows(
   const responseClient = createDataClient({
     operations: { cast },
     lakehouse: {
-      async queryAll() {
+      async queryAllById() {
         return response;
       },
     },
@@ -276,7 +276,7 @@ test('query projection contracts are copied and frozen with their registry', asy
       await createDataClient({
         operations: { value: selected },
         lakehouse: {
-          async queryAll() {
+          async queryAllById() {
             return { columns: [{ name: 'value' }], rows: [['3']] };
           },
         },
@@ -319,7 +319,7 @@ test('all-null rows preserve nullable values and intentional null-only projectio
   const dataClient = createDataClient({
     operations: { values },
     lakehouse: {
-      async queryAll() {
+      async queryAllById() {
         return response;
       },
     },
@@ -367,7 +367,7 @@ test('run manipulates declared scalar types after query casting in browser deliv
     },
   });
   const lakehouse = {
-    async queryAll(_statement: string, options: { params?: unknown }) {
+    async queryAllById(_queryId: string, options: { params?: unknown }) {
       expect(options.params).toEqual({ limit: null });
       return {
         columns: ['name', 'amount', 'enabled', 'note'].map(name => ({ name })),

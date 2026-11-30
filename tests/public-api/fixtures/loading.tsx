@@ -33,7 +33,7 @@ const policy = { maxQueryRows: 1, maxDurationMs: 60_000 };
 const primary = defineOperation({
   filters: { search },
   queries: {
-    count: {
+    primaryCount: {
       projections: { count: { type: 'number' } } as const,
       statement: 'SELECT count FROM primary WHERE label LIKE $search',
       params: { search: { type: 'string' } },
@@ -41,14 +41,18 @@ const primary = defineOperation({
   },
   policy,
   async run({ query }, input) {
-    const result = await query('count', { search: input.search }, { limit: 1 });
+    const result = await query(
+      'primaryCount',
+      { search: input.search },
+      { limit: 1 }
+    );
     return result.rows[0]!.count;
   },
 });
 const secondary = defineOperation({
   filters: { search },
   queries: {
-    count: {
+    secondaryCount: {
       projections: { count: { type: 'number' } } as const,
       statement: 'SELECT count FROM secondary WHERE label LIKE $search',
       params: { search: { type: 'string' } },
@@ -62,29 +66,23 @@ const secondary = defineOperation({
   policy,
   async run({ query }, input) {
     const [count, total] = await Promise.all([
-      query('count', { search: input.search }, { limit: 1 }),
+      query('secondaryCount', { search: input.search }, { limit: 1 }),
       query('total', {}, { limit: 1 }),
     ]);
     return { count: count.rows[0]!.count, total: total.rows[0]!.total };
   },
 });
 
-function pendingKey(statement: string) {
-  if (statement.includes('secondary_totals')) return 'secondary:total';
-  return statement.includes('secondary') ? 'secondary:count' : 'primary:count';
-}
-
 const client = createDataClient({
   operations: { primary, secondary },
   lakehouse: {
-    queryAll(statement, { signal }) {
-      const key = pendingKey(statement);
+    queryAllById(queryId, { signal }) {
       return new Promise((resolve, reject) => {
-        pending.set(key, { resolve, reject });
+        pending.set(queryId, { resolve, reject });
         signal.addEventListener(
           'abort',
           () => {
-            pending.delete(key);
+            pending.delete(queryId);
             reject(signal.reason);
           },
           { once: true }
@@ -93,13 +91,16 @@ const client = createDataClient({
     },
   },
 });
-const context = createDataContext({ count: 'count', total: 'total' })({
+const context = createDataContext({
+  ...primary.queryNames,
+  ...secondary.queryNames,
+})({
   description: 'Counts and totals',
   glossary: {
     count: {
       term: 'Count',
       definition: 'Measured count.',
-      queryNames: ['count'],
+      queryNames: ['primaryCount', 'secondaryCount'],
     },
     total: { term: 'Total', definition: 'All rows.', queryNames: ['total'] },
   },
@@ -115,7 +116,7 @@ const primaryDataset = primaryView.dataset({
   select: count => [count],
   rowKey: () => 'count',
   columns: { count: { value: row => row } },
-  evidence: { id: 'primary', queryNames: ['count'] },
+  evidence: { id: 'primary', queryNames: ['primaryCount'] },
 });
 const primaryMetric = primaryView.metric(
   {
@@ -149,7 +150,7 @@ const secondaryDataset = secondaryView.dataset({
   select: data => (fullWidgets ? [data.count, data.count + 1] : [data.count]),
   rowKey: row => String(row),
   columns: { count: { value: row => row } },
-  evidence: { id: 'secondary', queryNames: ['count'] },
+  evidence: { id: 'secondary', queryNames: ['secondaryCount'] },
 });
 const totalsDataset = secondaryView.dataset({
   name: 'Secondary totals',
@@ -209,7 +210,7 @@ function Controls({ name, queries }: { name: string; queries: string[] }) {
         onClick={() => {
           for (const query of queries)
             pending
-              .get(`${name}:${query}`)
+              .get(query)
               ?.resolve(
                 query === 'total'
                   ? { columns: [{ name: 'total' }], rows: [[9]] }
@@ -223,9 +224,7 @@ function Controls({ name, queries }: { name: string; queries: string[] }) {
         <button
           onClick={() => {
             for (const query of queries)
-              pending
-                .get(`${name}:${query}`)
-                ?.reject(new Error('Source unavailable'));
+              pending.get(query)?.reject(new Error('Source unavailable'));
           }}
         >
           Fail {name}
@@ -250,8 +249,8 @@ function App() {
       <output aria-label="Shimmer preview">
         <ShimmerText>Preparing results</ShimmerText>
       </output>
-      <Controls name="primary" queries={['count']} />
-      <Controls name="secondary" queries={['count', 'total']} />
+      <Controls name="primary" queries={['primaryCount']} />
+      <Controls name="secondary" queries={['secondaryCount', 'total']} />
       <section aria-label="Primary section">
         <DataSection content={primaryContent} />
       </section>

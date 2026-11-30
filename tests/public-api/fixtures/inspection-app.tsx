@@ -51,7 +51,7 @@ const { defineView } = createDataHooks(
     },
     lakehouse: {
       // The fixture echoes the bound count instead of running SQL.
-      async queryAll(_statement, options) {
+      async queryAllById(_queryId, options) {
         return {
           columns: [{ name: 'count' }],
           rows: [[options.params?.count ?? null]],

@@ -208,26 +208,22 @@ export function attachDimensionSelectors(
         maxQueryRows: 200,
         maxResponseBytes: 1000000,
       },
-      queryNames: { [source.query]: source.query },
+      queries: { [source.query]: queries[source.query]! },
       async run(context, input: { member: DimensionValue | null }) {
         return loadOptions(
           filter,
           input.member,
           async (name, params, options) => {
             const definition = queries[name]!;
-            const result = await context.lakehouse.queryAll(
-              definition.statement,
-              {
-                name,
-                params: resolveQueryParameters(
-                  definition.params,
-                  params,
-                  context.queryParams ?? {}
-                ),
-                limit: options.limit,
-                signal: context.signal,
-              }
-            );
+            const result = await context.lakehouse.queryAllById(name, {
+              params: resolveQueryParameters(
+                definition.params,
+                params,
+                context.queryParams ?? {}
+              ),
+              limit: options.limit,
+              signal: context.signal,
+            });
             return decodeQueryResult(result, definition.projections);
           }
         );

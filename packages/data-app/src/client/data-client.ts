@@ -1,5 +1,5 @@
 import type { FilterCollection } from '../core/app-filters.ts';
-import type { DataOperations, Lakehouse } from '../core/contract.ts';
+import type { DataOperations, HostedLakehouse } from '../core/contract.ts';
 import { withDimensionSelectors } from '../core/dimension-source.ts';
 import type { DimensionOption } from '../core/dimension.ts';
 import { facetSource, type FacetFilter } from '../core/facets.ts';
@@ -132,7 +132,7 @@ export type DataClientOptions<Operations extends DataOperations> =
       ? never
       : unknown) & {
     operations: Operations;
-    lakehouse?: Lakehouse;
+    lakehouse?: HostedLakehouse;
   } & CheckedFacets<Operations>;
 
 /** Create a browser operation client. */
@@ -147,7 +147,7 @@ export function createDataClient<Operations extends DataOperations>(
 
 function createOperationClient<Operations extends DataOperations>(options: {
   operations: Operations;
-  lakehouse?: Lakehouse;
+  lakehouse?: HostedLakehouse;
 }): DataClient<Operations> {
   const operations = Object.freeze({ ...options.operations });
   const filters: Record<string, FilterCollection> = {};

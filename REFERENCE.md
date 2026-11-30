@@ -295,6 +295,7 @@ ConnectionOperation (type, @altertable/data-app/contract): The built-in connecti
 ConnectionOperation.input: (value: unknown) => Record<string, never>
 ConnectionOperation.run: (context: OperationContext, input: Record<string, never>) => Promise<true>
 ConnectionOperation.checks: readonly [Record<string, never>, ...Record<string, never>[]]
+ConnectionOperation.queries?: Readonly<Record<string, { readonly statement: string; }>> — The queries `run` may execute by ID. Their statements are disclosed as evidence.
 ConnectionOperation.policy: { maxQueryRows: number; maxDurationMs: number; maxResponseBytes?: number | undefined; }
 ConnectionOperation.filters: {}
 ConnectionOperation.queryNames: { readonly connection: 'connection'; }
@@ -304,7 +305,7 @@ ControlBar.…: plus props inherited from React
 ControlBarProps (type, @altertable/data-app-react/ui): = props listed as ControlBar.*
 createDataClient (function, @altertable/data-app/client): <Operations extends DataOperations>(options: DataClientOptions<Operations>): DataClient<Operations> — Create a browser operation client.
 createDataClient.options.operations: Operations
-createDataClient.options.lakehouse?: Lakehouse
+createDataClient.options.lakehouse?: HostedLakehouse
 createDataContext (function, @altertable/data-app-react): <const Names extends Record<string, string>>(queryNames: Names): <const Context extends Omit<DataContext, 'glossary'> & { glossary: Record<string, Omit<GlossaryEntry, 'queryNames'> & { queryNames?: Names[keyof Names][]; }>; }>(context: Context) => Context & { ...; } — Bind glossary query references and card evidence to the same registry.
 createDataHooks (function, @altertable/data-app-react): <Operations extends DataOperations>(client: DataClient<Operations>): { defineView: <Name extends ViewOperationName<Operations>, const Context extends AuthoringDataContext = AuthoringDataContext>(definition: { operation: Name; dataContext: DataContext; describeInput?: ((input: FilterInput<...>) => s… — Bind declared operations to URL filters, displayed readings, and request feedback. The client's operations declare their filters; `<DataApp>` renders their controls.
 createDataHooks.client.filters: Readonly<Record<string, FilterCollection>> — Each operation's filters; views derive their inputs and controls from them.
@@ -419,7 +420,7 @@ DataOperation.filters?: Readonly<FilterCollection> — The app filters the opera
 DataOperation.input: (value: unknown) => Input
 DataOperation.run: (context: OperationContext, input: Input) => Promise<Output>
 DataOperation.checks: readonly [Input, ...Input[]]
-DataOperation.queryNames?: Readonly<Record<string, string>>
+DataOperation.queries?: Readonly<Record<string, { readonly statement: string; }>> — The queries `run` may execute by ID. Their statements are disclosed as evidence.
 DataOperation.policy: { maxQueryRows: number; maxDurationMs: number; maxResponseBytes?: number | undefined; }
 DataReading (type, @altertable/data-app-react/ui): <Value>
 DataReading.loading: true [variant 1 of 2]
@@ -651,6 +652,7 @@ DefinedOperation (type, @altertable/data-app/contract): <Input, Output, Queries,
 DefinedOperation.input: (value: unknown) => Input
 DefinedOperation.run: (context: OperationContext, input: Input) => Promise<Output>
 DefinedOperation.checks: readonly [Input, ...Input[]]
+DefinedOperation.queries?: Readonly<Record<string, { readonly statement: string; }>> — The queries `run` may execute by ID. Their statements are disclosed as evidence.
 DefinedOperation.policy: { maxQueryRows: number; maxDurationMs: number; maxResponseBytes?: number | undefined; }
 DefinedOperation.queryNames: { readonly [Name in keyof Queries & string]: Name; }
 DefinedOperation.filters?: FilterCollection
