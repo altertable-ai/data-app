@@ -60,16 +60,16 @@ See [queries and operations](docs/contract.md) to run them.
 
 Add the packages your app needs:
 
-| Package                                                                                        | Use it to                                                   |
-| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `@altertable/data-app`                                                                         | Define apps and queries (`/contract`, `/client`, `/server`) |
-| [`@altertable/data-app-react`](https://www.npmjs.com/package/@altertable/data-app-react)       | Build app UI with views, filters, charts, and tables        |
-| [`@altertable/data-app-embed`](https://www.npmjs.com/package/@altertable/data-app-embed)       | Host apps in your product through an iframe sandbox         |
-| [`@altertable/data-app-bun`](https://www.npmjs.com/package/@altertable/data-app-bun)           | Serve and preview apps locally against your lakehouse       |
-| [`@altertable/data-app-worker`](https://www.npmjs.com/package/@altertable/data-app-worker)     | Serve apps from a self-contained sandbox Worker             |
-| [`@altertable/data-app-runtime`](https://www.npmjs.com/package/@altertable/data-app-runtime)   | Share React and the SDK across app bundles                  |
-| [`@altertable/data-app-manifest`](https://www.npmjs.com/package/@altertable/data-app-manifest) | Extract and rewrite manifests in build tooling              |
-| [`@altertable/data-app-examples`](https://www.npmjs.com/package/@altertable/data-app-examples) | Start from canonical app templates                          |
+| Package                                                                                        | Use it to                                             |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `@altertable/data-app`                                                                         | Define apps and queries (`/contract`, `/client`)      |
+| [`@altertable/data-app-react`](https://www.npmjs.com/package/@altertable/data-app-react)       | Build app UI with views, filters, charts, and tables  |
+| [`@altertable/data-app-embed`](https://www.npmjs.com/package/@altertable/data-app-embed)       | Host apps in your product through an iframe sandbox   |
+| [`@altertable/data-app-bun`](https://www.npmjs.com/package/@altertable/data-app-bun)           | Serve and preview apps locally against your lakehouse |
+| [`@altertable/data-app-worker`](https://www.npmjs.com/package/@altertable/data-app-worker)     | Serve apps from a self-contained sandbox Worker       |
+| [`@altertable/data-app-runtime`](https://www.npmjs.com/package/@altertable/data-app-runtime)   | Share React and the SDK across app bundles            |
+| [`@altertable/data-app-manifest`](https://www.npmjs.com/package/@altertable/data-app-manifest) | Extract and rewrite manifests in build tooling        |
+| [`@altertable/data-app-examples`](https://www.npmjs.com/package/@altertable/data-app-examples) | Start from canonical app templates                    |
 
 ## Documentation
 

@@ -7,8 +7,6 @@ import {
   type SqlLakehouse,
 } from '@altertable/data-app/contract';
 import {
-  readRequestBody,
-  RequestBodyTooLargeError,
   REGISTERED_QUERY_ID_PATTERN,
   unsupportedParameterReference,
 } from '@altertable/data-app/internal';
@@ -21,6 +19,7 @@ import {
 
 import { queryResponse, type LocalQueryDefinition } from '../query-response.ts';
 import { createReloadChannel } from '../reload-channel.ts';
+import { readRequestBody, RequestBodyTooLargeError } from '../request-body.ts';
 
 declare const DATA_APP_PREVIEW_HTML: string;
 

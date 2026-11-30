@@ -51,11 +51,6 @@ export {
   searchFilter,
   validateChoiceOptions,
 } from './core/app-filters.ts';
-export {
-  RequestBodyTooLargeError,
-  readRequestBody,
-} from './server/request-body.ts';
-
 export { KEY_SEPARATOR } from './core/keys.ts';
 
 export { type CheckedFilterDeclarations } from './core/app-filters.ts';
