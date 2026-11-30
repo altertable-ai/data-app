@@ -49,7 +49,7 @@ export function GettingStarted({
       toolbarActions={
         <Button
           disabled={connection.refreshing}
-          onClick={() => connection.refetch()}
+          onClick={() => connection.refresh()}
         >
           Check connection
         </Button>
@@ -95,7 +95,7 @@ export function GettingStarted({
           )}
         </div>
         {state === 'error' && (
-          <Button onClick={() => connection.refetch()}>Try again</Button>
+          <Button onClick={() => connection.refresh()}>Try again</Button>
         )}
       </section>
 

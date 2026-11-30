@@ -45,7 +45,13 @@ export type SqlLakehouse = {
 
 /** Registered query execution by ID. Clients use the hosted bridge or the local adapter. */
 export type HostedLakehouse = {
-  queryAllById(queryId: string, options: QueryOptions): Promise<QueryResult>;
+  queryAllById(
+    queryId: string,
+    options: QueryOptions & {
+      /** Run the query again instead of returning a cached result. */
+      forceRefresh?: boolean;
+    }
+  ): Promise<QueryResult>;
 };
 
 export type OperationContext = {

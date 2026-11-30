@@ -233,6 +233,19 @@ export function createDataHooks<Operations extends DataOperations>(
     },
   };
 
+  function getQueryOptions<Name extends keyof Operations & string>(
+    name: Name,
+    input: InputOf<Operations[Name]>,
+    options?: { forceRefresh: boolean }
+  ) {
+    return {
+      queryKey: ['data-operation', clientScope, name, input] as const,
+      queryFn({ signal }: { signal: AbortSignal }) {
+        return client.query(name as never, input, { ...options, signal });
+      },
+    };
+  }
+
   function useDataQuery<Name extends keyof Operations & string>({
     name,
     input,
@@ -242,13 +255,12 @@ export function createDataHooks<Operations extends DataOperations>(
     input: InputOf<Operations[Name]>;
   } & ViewRequest) {
     const queryClient = useQueryClient();
-    const queryKey = ['data-operation', clientScope, name, input] as const;
+    const queryOptions = getQueryOptions(name, input);
+    const { queryKey } = queryOptions;
+    const [refreshedHash, setRefreshedHash] = useState<string>();
     const query = useQuery({
-      queryKey,
+      ...queryOptions,
       enabled,
-      queryFn({ signal }) {
-        return client.query(name as never, input, { signal });
-      },
       placeholderData(previousData, previousQuery) {
         return previousQuery?.queryKey[1] === clientScope &&
           previousQuery.queryKey[2] === name
@@ -262,6 +274,32 @@ export function createDataHooks<Operations extends DataOperations>(
       /** Abort the current request and restore its prior query state. */
       cancel(this: void) {
         return queryClient.cancelQueries({ queryKey, exact: true });
+      },
+      /** Whether a refresh of this input is running or failed, so a retry must repeat it. */
+      refreshUnfinished:
+        refreshedHash === hashKey(queryKey) &&
+        (query.isFetching || query.isError),
+      /** Load `nextInput` past the host's query cache. Starting it before React renders
+       * a new input lets the view join this request instead of sending a cached one. */
+      refresh(this: void, nextInput: InputOf<Operations[Name]>) {
+        const refreshOptions = getQueryOptions(name, nextInput, {
+          forceRefresh: true,
+        });
+        setRefreshedHash(hashKey(refreshOptions.queryKey));
+        // A running request may use the cache, so it cannot answer this one.
+        void queryClient.cancelQueries(
+          { queryKey: refreshOptions.queryKey, exact: true },
+          { silent: true }
+        );
+        // The view reads the result and any error from the shared query state.
+        void queryClient
+          .fetchQuery({
+            ...refreshOptions,
+            staleTime: 0,
+            // A paused request would resume with the view's cached `queryFn`.
+            networkMode: 'always',
+          })
+          .catch(() => {});
       },
     };
   }
@@ -467,8 +505,12 @@ export function createDataHooks<Operations extends DataOperations>(
           dataContext: definition.dataContext,
           snapshot: request.snapshot,
           scope: displayedScope(request.view, resolved.describeInput),
+          refresh() {
+            request.refresh(input);
+          },
           refetch() {
-            void request.refetch();
+            if (request.refreshUnfinished) request.refresh(input);
+            else void request.refetch();
           },
           cancel: request.cancel,
           refreshing: request.refreshing,
@@ -531,14 +573,21 @@ export function createDataHooks<Operations extends DataOperations>(
       ) => string,
       enabled: request.enabled,
     });
+    function refresh() {
+      dataView.refresh(
+        (filters.refreshTime() ?? filters.resolved) as InputOf<Operations[Name]>
+      );
+    }
 
     return {
       view: dataView.view,
       dataContext: definition.dataContext,
       snapshot: dataView.snapshot,
       scope: displayedScope(dataView.view, definition.describeInput as never),
+      refresh,
       refetch() {
-        if (!filters.refreshTime()) void dataView.refetch();
+        if (dataView.refreshUnfinished) refresh();
+        else if (!filters.refreshTime()) void dataView.refetch();
       },
       cancel: dataView.cancel,
       refreshing: dataView.refreshing,

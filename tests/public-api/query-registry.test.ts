@@ -114,6 +114,22 @@ test('hosted execution sends the registered query ID without a SQL statement', a
   ]);
 });
 
+test('a forced request forces its hosted queries, and other requests send no flag', async () => {
+  const calls: (boolean | undefined)[] = [];
+  const client = createDataClient({
+    operations: { products: products({ orgId: 'org-1' }) },
+    lakehouse: {
+      async queryAllById(_queryId, { forceRefresh }) {
+        calls.push(forceRefresh);
+        return { columns: [{ name: 'org_id' }], rows: [['org-1']] };
+      },
+    },
+  });
+  await client.query('products', {}, { forceRefresh: true });
+  await client.query('products', {});
+  expect(calls).toEqual([true, undefined]);
+});
+
 test('local query adapter posts the ID and parameters to the Bun route', async () => {
   const requests: { url: string; body: unknown }[] = [];
   const lakehouse = createLocalQueryLakehouse('/api/query', (async (
@@ -133,7 +149,8 @@ test('local query adapter posts the ID and parameters to the Bun route', async (
     operations: { products: products({ orgId: 'org-1' }) },
     lakehouse,
   });
-  await client.query('products', {});
+  // The local server has no cache and rejects other fields.
+  await client.query('products', {}, { forceRefresh: true });
   expect(requests).toEqual([
     {
       url: '/api/query/products',

@@ -16,6 +16,9 @@ export type ViewResult<Data, Input> = {
   timeZone?: string;
   view: DataView<Data, Input>;
   snapshot?: DisplayedSnapshot<Data, Input>;
+  /** Load again past the host's query cache, for an explicit refresh. */
+  refresh: () => unknown;
+  /** Retry the last load, repeating a refresh that has not succeeded. */
   refetch: () => unknown;
   cancel: () => unknown;
   refreshing: boolean;

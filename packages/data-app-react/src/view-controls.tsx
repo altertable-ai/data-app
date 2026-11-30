@@ -20,7 +20,7 @@ import {
 import type { AppFilter } from '@altertable/data-app/internal';
 import { type DimensionSelectionFilter } from '@altertable/data-app/internal';
 import { useQueries } from '@tanstack/react-query';
-import { useContext, useReducer, useState, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 
 import {
   SearchSuggestionsContext,
@@ -50,23 +50,15 @@ export function useFilterValues<Collection extends FilterCollection>(
   definitions: Collection
 ) {
   const filters = useAppFilters(definitions);
-  const [referenceRevision, refreshReference] = useReducer(
-    value => value + 1,
-    0
-  );
   const selectionKey = JSON.stringify(filters.values);
-  const referenceKey = JSON.stringify([
-    selectionKey,
-    referenceRevision,
-    filters.calendarRevision,
-  ]);
+  const referenceKey = JSON.stringify([selectionKey, filters.calendarRevision]);
   const [snapshot, setSnapshot] = useState(() => ({
     key: referenceKey,
     reference: new Date(),
   }));
   let reference = snapshot.reference;
   if (snapshot.key !== referenceKey) {
-    // A new selection, refresh, or reporting day starts a new execution snapshot.
+    // A new selection or reporting day starts a new execution snapshot.
     // eslint-disable-next-line react/purity
     reference = new Date();
     setSnapshot({ key: referenceKey, reference });
@@ -83,11 +75,13 @@ export function useFilterValues<Collection extends FilterCollection>(
   return {
     ...filters,
     resolved,
-    /** Start a new reference time for relative ranges; false when none needs one. */
-    refreshTime() {
-      if (!hasDateFilter) return false;
-      refreshReference();
-      return true;
+    /** Start a new reference time for relative ranges and return the input it
+     * resolves to; undefined when no range needs one. */
+    refreshTime(): FilterInput<Collection> | undefined {
+      if (!hasDateFilter) return undefined;
+      const reference = new Date();
+      setSnapshot({ key: referenceKey, reference });
+      return resolveFilterInput(definitions, filters.values, reference);
     },
   };
 }

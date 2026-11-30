@@ -206,8 +206,17 @@ import {
 const router = createMessageRouter(
   { 'data:query': registeredQueryRoute },
   {
-    'data:query': async ({ queryId, params, limit }, { signal }) =>
-      runRegisteredQueryForCurrentViewer({ queryId, params, limit, signal }),
+    'data:query': async (
+      { queryId, params, limit, forceRefresh = false },
+      { signal }
+    ) =>
+      runRegisteredQueryForCurrentViewer({
+        queryId,
+        params,
+        limit,
+        forceRefresh,
+        signal,
+      }),
   }
 );
 // Supply router.dispatch as the shell's onMessage handler.
@@ -216,8 +225,10 @@ const router = createMessageRouter(
 The host resolves `queryId` against the app's saved `defineDataApp({ queries })`
 registry and runs that SQL with the supplied parameter values. It must enforce
 viewer permissions, maximum rows, execution time, concurrency, and response size.
-The route carries `{ queryId, limit, params? }` and returns column metadata and
-row arrays; see `RegisteredQueryInput` and `QueryResult` in the
+The route carries `{ queryId, limit, params?, forceRefresh? }` and returns column
+metadata and row arrays. If the host caches results, `forceRefresh: true` must run
+the query again and update the cache; a host without a cache can ignore it. See
+`RegisteredQueryInput` and `QueryResult` in the
 [API reference](../REFERENCE.md). Unknown IDs must fail before execution.
 
 ## Parent presentation
