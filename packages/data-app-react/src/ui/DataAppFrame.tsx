@@ -49,7 +49,7 @@ export type DataAppBaseProps = {
 type DataAppRequest<Data, Input> = SectionResult<Data, Input> & {
   /** Activity of the displayed view; toolbar activity can include summary views. */
   viewRefreshing: boolean;
-  /** Load again past the host's query cache. */
+  /** Refresh the page past the host's query cache. */
   refresh: () => unknown;
   queries?: DisclosedQuery[];
   cancel?: () => unknown;

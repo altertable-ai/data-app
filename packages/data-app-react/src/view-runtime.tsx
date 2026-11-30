@@ -16,9 +16,7 @@ export type ViewResult<Data, Input> = {
   timeZone?: string;
   view: DataView<Data, Input>;
   snapshot?: DisplayedSnapshot<Data, Input>;
-  /** Load again past the host's query cache, for an explicit refresh. */
-  refresh: () => unknown;
-  /** Retry the last load, repeating a refresh that has not succeeded. */
+  /** Retry the last load, which stays forced until a refresh of it succeeds. */
   refetch: () => unknown;
   cancel: () => unknown;
   refreshing: boolean;
@@ -26,8 +24,13 @@ export type ViewResult<Data, Input> = {
   emptyFallback: EmptyContent;
 };
 
-/** Whether the view may send its request now. A disabled view stays loading until enabled. */
-export type ViewRequest = { enabled: boolean };
+export type ViewRequest = {
+  /** Whether the view may send its request now. A disabled view keeps what it shows,
+   * and applies a page refresh once enabled. */
+  enabled: boolean;
+  /** Leave this view's refresh out of the page's refresh state. */
+  background?: boolean;
+};
 
 /** The executor is private; declarations expose data composition, not subscription hooks. */
 export class DeclaredView<Data, Input, Definition = unknown> {

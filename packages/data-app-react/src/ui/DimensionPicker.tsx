@@ -26,6 +26,7 @@ export function DimensionPicker<T extends DimensionValue>({
   options: suppliedOptions,
   loading = false,
   error = false,
+  onOpen,
   onRetry,
 }: {
   filter: DimensionSelectionFilter<T>;
@@ -35,6 +36,8 @@ export function DimensionPicker<T extends DimensionValue>({
   options?: readonly DimensionOption<T>[];
   loading?: boolean;
   error?: boolean;
+  /** Runs each time the options open, such as to reload them. */
+  onOpen?: () => void;
   onRetry?: () => void;
 }) {
   const members = value.kind === 'all' ? [] : value.members;
@@ -94,6 +97,7 @@ export function DimensionPicker<T extends DimensionValue>({
         missingOption={missingOption}
         loading={loading}
         error={error}
+        onOpen={onOpen}
         onRetry={onRetry}
         emptyMessage={error ? 'Couldn’t load values' : 'No matching values'}
       />
@@ -119,6 +123,7 @@ export function DimensionPicker<T extends DimensionValue>({
         emptySelectionLabel="All"
         loading={loading}
         error={error}
+        onOpen={onOpen}
         onRetry={onRetry}
       />
     );

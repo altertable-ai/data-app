@@ -36,7 +36,8 @@ const params = new URLSearchParams(location.search);
 const starter =
   location.pathname.startsWith('/starter-') ||
   location.pathname === '/cost-dashboard' ||
-  location.pathname === '/refresh-app-host';
+  location.pathname === '/refresh-app-host' ||
+  location.pathname === '/refresh-sections-host';
 const javascript = await fetch(
   starter
     ? `/__test${location.pathname}`

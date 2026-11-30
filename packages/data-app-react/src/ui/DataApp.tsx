@@ -15,6 +15,7 @@ import {
 } from '../bindings.ts';
 import { DateFormattingContext } from '../date-formatting.ts';
 import { DetailRoutes, type DetailContent } from '../details.tsx';
+import { useForegroundLoads, usePageRefresh } from '../page-refresh.tsx';
 import { SearchSuggestionsContext } from '../search-suggestions.ts';
 import { ownedSource } from '../source-owner.ts';
 import {
@@ -207,6 +208,8 @@ function PrimaryDataApp<
   } = props;
   const app = useDataApp();
   const primary = useDeclaredResult(view);
+  const { start: refresh } = usePageRefresh();
+  const foreground = useForegroundLoads();
   // Views in one app have different data shapes; each binding checks its own owner.
   const results = new Map<object, ViewResult<any, any>>([
     [view, primary],
@@ -252,22 +255,23 @@ function PrimaryDataApp<
       results.get(owner)?.snapshot ?? { loading: true as const }
     );
   }
-  // Inspection, refresh, and cancel cover every view that the story and export read.
+  // Inspection and retry cover every view that the story and export read. Refresh
+  // reaches the whole page; its state and cancel add what else it loads right away.
   const allResults = [...results.values()];
   const result = {
     ...primary,
     ...controls,
     queries: allResults.flatMap(({ queries }) => queries ?? []),
-    refreshing: allResults.some(({ refreshing }) => refreshing),
+    refreshing:
+      foreground.refreshing || allResults.some(({ refreshing }) => refreshing),
     viewRefreshing: primary.refreshing,
-    refresh() {
-      for (const { refresh } of allResults) refresh();
-    },
+    refresh,
     refetch() {
       for (const { refetch } of allResults) refetch();
     },
     cancel() {
       for (const { cancel } of allResults) cancel();
+      void foreground.cancel();
     },
   };
   const storyReading =

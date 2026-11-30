@@ -19,9 +19,21 @@ import {
 } from '@altertable/data-app/internal';
 import type { AppFilter } from '@altertable/data-app/internal';
 import { type DimensionSelectionFilter } from '@altertable/data-app/internal';
-import { useQueries } from '@tanstack/react-query';
-import { useContext, useState, type ReactNode } from 'react';
+import { hashKey, useQueries, useQueryClient } from '@tanstack/react-query';
+import {
+  useContext,
+  useEffectEvent,
+  useLayoutEffect,
+  useReducer,
+  useState,
+  type ReactNode,
+} from 'react';
 
+import {
+  startMarkedLoad,
+  usePageRefresh,
+  type PageRefresh,
+} from './page-refresh.tsx';
 import {
   SearchSuggestionsContext,
   balanceSearchSuggestions,
@@ -45,20 +57,30 @@ import {
 } from './view-control-bar.tsx';
 import type { FilterControls } from './view-runtime.tsx';
 
-/** A view's URL-backed filter values, resolved for its operation input. */
+/** A view's URL-backed filter values, resolved for its operation input. Relative
+ * ranges resolve from `refresh` unless something newer changed their reference. */
 export function useFilterValues<Collection extends FilterCollection>(
-  definitions: Collection
+  definitions: Collection,
+  refresh?: PageRefresh
 ) {
   const filters = useAppFilters(definitions);
+  const [referenceRevision, refreshReference] = useReducer(
+    value => value + 1,
+    0
+  );
   const selectionKey = JSON.stringify(filters.values);
-  const referenceKey = JSON.stringify([selectionKey, filters.calendarRevision]);
+  const referenceKey = JSON.stringify([
+    selectionKey,
+    referenceRevision,
+    filters.calendarRevision,
+  ]);
   const [snapshot, setSnapshot] = useState(() => ({
     key: referenceKey,
     reference: new Date(),
   }));
   let reference = snapshot.reference;
   if (snapshot.key !== referenceKey) {
-    // A new selection or reporting day starts a new execution snapshot.
+    // A new selection, retry, or reporting day starts a new execution snapshot.
     // eslint-disable-next-line react/purity
     reference = new Date();
     setSnapshot({ key: referenceKey, reference });
@@ -66,22 +88,23 @@ export function useFilterValues<Collection extends FilterCollection>(
   const hasDateFilter = Object.values(definitions).some(
     filter => filter.kind === 'dateTimeRange'
   );
-  const resolved: FilterInput<Collection> = resolveFilterInput(
-    definitions,
-    filters.values,
-    reference
-  );
+  function resolve(refresh?: PageRefresh): FilterInput<Collection> {
+    return resolveFilterInput(
+      definitions,
+      filters.values,
+      refresh && refresh.reference > reference ? refresh.reference : reference
+    );
+  }
 
   return {
     ...filters,
-    resolved,
-    /** Start a new reference time for relative ranges and return the input it
-     * resolves to; undefined when no range needs one. */
-    refreshTime(): FilterInput<Collection> | undefined {
-      if (!hasDateFilter) return undefined;
-      const reference = new Date();
-      setSnapshot({ key: referenceKey, reference });
-      return resolveFilterInput(definitions, filters.values, reference);
+    resolve,
+    resolved: resolve(refresh),
+    /** Start a new reference time for relative ranges; false when none needs one. */
+    refreshTime() {
+      if (!hasDateFilter) return false;
+      refreshReference();
+      return true;
     },
   };
 }
@@ -95,11 +118,51 @@ export function useFilterControls<Collection extends FilterCollection>(
   loadFacet: (
     operation: string,
     input: unknown,
-    signal: AbortSignal
+    options: { signal: AbortSignal; forceRefresh: boolean }
   ) => Promise<unknown>
 ): FilterControls {
   const filters = useFilterValues(definitions);
   const resolved = filters.resolved;
+  const queryClient = useQueryClient();
+  const { current: refresh } = usePageRefresh();
+  /** The refresh each filter applied when it was last opened. */
+  const [opened, setOpened] = useState<Record<string, PageRefresh>>({});
+  /** Describe one filter's options request. Its `loadId` is forced once per refresh. */
+  function defineLoad({
+    name,
+    filter,
+    operation,
+    input,
+    queryKey,
+    loadId,
+  }: {
+    name: string;
+    filter: FacetFilter<any, string> | SourceDimensionFilter<any>;
+    operation: string;
+    input: unknown;
+    queryKey: readonly unknown[];
+    loadId: string;
+  }) {
+    function run(signal: AbortSignal, forceRefresh: boolean) {
+      return loadFacet(operation, input, { signal, forceRefresh }).then(
+        result => parseFacetOptions(result, filter)
+      );
+    }
+    return {
+      name,
+      loadId,
+      query: {
+        queryKey,
+        queryFn({ signal }: { signal: AbortSignal }) {
+          return refresh
+            ? refresh.load(loadId, force => run(signal, force))
+            : run(signal, false);
+        },
+        staleTime: 60_000,
+        gcTime: 300_000,
+      },
+    };
+  }
   const facets = Object.entries(definitions).filter(
     (entry): entry is [string, FacetFilter<any, string>] =>
       entry[1].kind === 'dimension' &&
@@ -110,12 +173,12 @@ export function useFilterControls<Collection extends FilterCollection>(
     (entry): entry is [string, SourceDimensionFilter<any>] =>
       entry[1].kind === 'dimension' && dimensionSource in entry[1]
   );
-  const optionSources = [
+  const optionLoads = [
     ...facets.map(([name, filter]) => {
       const operation = filter[facetSource].operation;
       // The options operation may read this facet too; it lists every member.
       const values: Record<string, unknown> = {
-        ...resolved,
+        ...filters.resolve(opened[name]),
         [name]: { kind: 'all' },
       };
       return {
@@ -136,54 +199,62 @@ export function useFilterControls<Collection extends FilterCollection>(
       operation: filter[dimensionSource].operation,
       input: { member: null },
     })),
-  ];
-  const optionQueries = useQueries({
-    queries: optionSources.map(({ name, filter, operation, input }) => {
-      return {
-        queryKey: ['dimension-facet', clientScope, name, operation, input],
-        queryFn({ signal }: { signal: AbortSignal }) {
-          return loadFacet(operation, input, signal).then(result =>
-            parseFacetOptions(result, filter)
-          );
-        },
-        staleTime: 60_000,
-        gcTime: 300_000,
-      };
-    }),
+  ].map(source => {
+    const key = ['dimension-facet', clientScope, source.name];
+    return defineLoad({
+      ...source,
+      queryKey: [...key, source.operation, source.input],
+      // Other filters change the options' input, but not which options to refresh.
+      loadId: hashKey(key),
+    });
   });
-  const facetState = new Map(
-    optionSources.map(({ name }, index) => [name, optionQueries[index]!])
-  );
-  const lookups = sourceDimensions.flatMap(([name, filter]) => {
-    const value = resolved[name] as DimensionSelection;
-    return value.kind !== 'all'
-      ? value.members.flatMap(member =>
-          member.kind === 'value' ? [{ name, filter, value: member.value }] : []
-        )
-      : [];
-  });
-  const lookupQueries = useQueries({
-    queries: lookups.map(({ name, filter, value }) => ({
-      queryKey: [
+  const lookupLoads = sourceDimensions.flatMap(([name, filter]) => {
+    const selection = resolved[name] as DimensionSelection;
+    if (selection.kind === 'all') return [];
+    const operation = filter[dimensionSource].operation;
+    return selection.members.flatMap(member => {
+      if (member.kind !== 'value') return [];
+      const queryKey = [
         'dimension-member',
         clientScope,
         name,
-        filter[dimensionSource].operation,
-        value,
-      ],
-      queryFn: ({ signal }: { signal: AbortSignal }) =>
-        loadFacet(
-          filter[dimensionSource].operation,
-          { member: value },
-          signal
-        ).then(result => parseFacetOptions(result, filter)),
-      staleTime: 60000,
-      gcTime: 300000,
-    })),
+        operation,
+        member.value,
+      ];
+      return defineLoad({
+        name,
+        filter,
+        operation,
+        input: { member: member.value },
+        queryKey,
+        loadId: hashKey(queryKey),
+      });
+    });
+  });
+  const loads = [...optionLoads, ...lookupLoads];
+  const markLoads = useEffectEvent(() => {
+    for (const { loadId } of loads) refresh?.mark(loadId);
+  });
+  const startOpenedLoads = useEffectEvent(() => {
+    for (const { name, loadId, query } of loads)
+      if (refresh && opened[name] === refresh && refresh.isMarked(loadId))
+        startMarkedLoad(queryClient, query);
+  });
+  // Options refresh when their filter opens, or with the next load before that.
+  useLayoutEffect(() => markLoads(), [refresh]);
+  useLayoutEffect(() => startOpenedLoads(), [opened]);
+  const optionQueries = useQueries({
+    queries: optionLoads.map(({ query }) => query),
+  });
+  const facetState = new Map(
+    optionLoads.map(({ name }, index) => [name, optionQueries[index]!])
+  );
+  const lookupQueries = useQueries({
+    queries: lookupLoads.map(({ query }) => query),
   });
   function dimensionState(name: string, filter: DimensionSelectionFilter<any>) {
     const facet = facetState.get(name);
-    const selected = lookups.flatMap((item, index) =>
+    const selected = lookupLoads.flatMap((item, index) =>
       item.name === name ? [lookupQueries[index]!] : []
     );
     const options = [...(facet?.data ?? filter.options)];
@@ -195,8 +266,14 @@ export function useFilterControls<Collection extends FilterCollection>(
       }
     return {
       options,
-      loading: !!facet?.isPending || selected.some(item => item.isPending),
+      loading: [facet, ...selected].some(
+        item => item?.isPending || item?.isFetching
+      ),
       error: !!facet?.isError || selected.some(item => item.isError),
+      open: () => {
+        if (refresh && opened[name] !== refresh)
+          setOpened(previous => ({ ...previous, [name]: refresh }));
+      },
       retry: () => {
         void facet?.refetch();
         for (const lookup of selected) void lookup.refetch();
@@ -312,6 +389,7 @@ export function useFilterControls<Collection extends FilterCollection>(
             options={facet.options}
             loading={facet.loading}
             error={facet.error}
+            onOpen={facet.open}
             onRetry={facet.retry}
             onChange={next =>
               setControlValue(next as FilterValues<Collection>[typeof name])

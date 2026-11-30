@@ -236,6 +236,7 @@ ChoicePicker.placeholder?: string
 ChoicePicker.emptyMessage?: string
 ChoicePicker.loading?: boolean — Known options remain selectable while refreshing; unavailable selected IDs are retained.
 ChoicePicker.error?: boolean — Shows failure feedback without removing known options or unavailable selections.
+ChoicePicker.onOpen?: (() => void) — Runs each time the options open, such as to reload them.
 ChoicePicker.onRetry?: (() => void)
 ChoicePicker.selectionMode: 'multiple' [variant 1 of 2]
 ChoicePicker.values: readonly string[] [variant 1 of 2]
@@ -738,6 +739,7 @@ DimensionPicker.onChange: (value: DimensionSelection<T>) => void
 DimensionPicker.options?: readonly DimensionOption<T>[]
 DimensionPicker.loading?: boolean
 DimensionPicker.error?: boolean
+DimensionPicker.onOpen?: (() => void) — Runs each time the options open, such as to reload them.
 DimensionPicker.onRetry?: (() => void)
 dimensionPredicate (function, @altertable/data-app/contract): <T extends DimensionValue, const Columns extends readonly string[]>(column: Columns[number], selection: DimensionSelection<T>, allowedColumns: Columns): string — Central SQL literal encoding for transports without bound parameters. Column is an allowlisted identifier.
 dimensionPredicate.selection.kind: 'all' [variant 1 of 2]

@@ -8,27 +8,11 @@ import {
   mountDataApp,
 } from '@altertable/data-app-react';
 import {
-  getDataAppTransport,
-  installLocalQueryLakehouse,
-} from '@altertable/data-app/client';
-import {
   dateTimeRangeFilter,
   searchFilter,
 } from '@altertable/data-app/contract';
 
-// Standalone, this stands in for a lakehouse that accepts the whole query input.
-if (!getDataAppTransport())
-  installLocalQueryLakehouse(window, {
-    async queryAllById(queryId, { signal, ...input }) {
-      const response = await fetch('/api/query', {
-        method: 'POST',
-        body: JSON.stringify({ queryId, ...input }),
-        signal,
-      });
-      if (!response.ok) throw new Error('Query failed.');
-      return response.json();
-    },
-  });
+import '@/tests/public-api/fixtures/query-api-lakehouse';
 
 const count = {
   projections: { count: { type: 'number' } } as const,
@@ -89,9 +73,7 @@ const dataContext = createDataContext(dataApp.queryNames)({
   description: 'Counts',
   glossary: {},
 });
-const { defineView, defineDetailView } = createDataHooks(
-  operations.createDataClient()
-);
+const { defineView } = createDataHooks(operations.createDataClient());
 const plain = defineView({ operation: 'plain', dataContext });
 const dated = defineView({ operation: 'dated', dataContext });
 const plainContent = plain.content(source => (
@@ -105,24 +87,9 @@ const datedContent = dated.content(source => (
   </output>
 ));
 
-const plainDetail = defineDetailView({
-  operation: 'plain',
-  dataContext,
-  id: 'plain',
-  title: 'Plain detail',
-  parseInput: () => ({ search: '' }),
-});
-
-/** Shares the app view's request and can refresh while it is running. */
-function DetailRefresh() {
-  const result = plainDetail.useResult({ search: '' });
-  return <button onClick={() => result.refresh()}>Refresh detail</button>;
-}
-
 function App() {
   return (
     <DataApp view={plain} summaryViews={[dated]}>
-      <DetailRefresh />
       <DataSection content={plainContent} />
       <DataSection content={datedContent} label="Dated section" />
     </DataApp>

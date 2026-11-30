@@ -40,6 +40,7 @@ import lazySections from '@/tests/public-api/fixtures/lazy-sections.html';
 import loading from '@/tests/public-api/fixtures/loading.html';
 import ownership from '@/tests/public-api/fixtures/ownership.html';
 import refreshApp from '@/tests/public-api/fixtures/refresh-app.html';
+import refreshSections from '@/tests/public-api/fixtures/refresh-sections.html';
 import searchCatalog from '@/tests/public-api/fixtures/search-catalog.html';
 import staticApp from '@/tests/public-api/fixtures/static.html';
 import styles from '@/tests/public-api/fixtures/styles.html';
@@ -129,6 +130,8 @@ const server = Bun.serve({
     '/loading': loading,
     '/refresh-app': refreshApp,
     '/refresh-app-host': bundleHost,
+    '/refresh-sections': refreshSections,
+    '/refresh-sections-host': bundleHost,
   },
   async fetch(request): Promise<Response> {
     const url = new URL(request.url);

@@ -14,7 +14,13 @@ import {
   type MetricValues,
 } from '@altertable/data-app/internal';
 import { hashKey, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import {
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 
 import {
   bindDataset,
@@ -42,6 +48,11 @@ import {
   type BreakdownTarget,
   type FilterPatch,
 } from './exploration.ts';
+import {
+  startMarkedLoad,
+  usePageRefresh,
+  type PageRefresh,
+} from './page-refresh.tsx';
 import type { DateTimeRangeFilter } from './ui/app-filters.ts';
 import type { AuthoringDataContext } from './ui/data-context.ts';
 import { useFilterControls, useFilterValues } from './view-controls.tsx';
@@ -236,28 +247,65 @@ export function createDataHooks<Operations extends DataOperations>(
   function getQueryOptions<Name extends keyof Operations & string>(
     name: Name,
     input: InputOf<Operations[Name]>,
-    options?: { forceRefresh: boolean }
+    refresh: PageRefresh | undefined
   ) {
+    const queryKey = ['data-operation', clientScope, name, input] as const;
     return {
-      queryKey: ['data-operation', clientScope, name, input] as const,
+      queryKey,
       queryFn({ signal }: { signal: AbortSignal }) {
-        return client.query(name as never, input, { ...options, signal });
+        function run(forceRefresh: boolean) {
+          return client.query(name as never, input, { signal, forceRefresh });
+        }
+        return refresh ? refresh.load(hashKey(queryKey), run) : run(false);
       },
     };
   }
+
+  type DataQueryRequest<Name extends keyof Operations & string> = {
+    name: Name;
+    input: InputOf<Operations[Name]>;
+    /** Identifies a destination a reader opened, so each one applies the refresh. */
+    openedInput?: string;
+  } & ViewRequest;
 
   function useDataQuery<Name extends keyof Operations & string>({
     name,
     input,
     enabled,
-  }: {
-    name: Name;
-    input: InputOf<Operations[Name]>;
-  } & ViewRequest) {
+    background = false,
+    openedInput,
+  }: DataQueryRequest<Name>) {
     const queryClient = useQueryClient();
-    const queryOptions = getQueryOptions(name, input);
+    const { current: refresh } = usePageRefresh();
+    const queryOptions = getQueryOptions(name, input, refresh);
     const { queryKey } = queryOptions;
-    const [refreshedHash, setRefreshedHash] = useState<string>();
+    const queryHash = hashKey(queryKey);
+    const [opened, setOpened] = useState({ input: openedInput, refresh });
+    if (opened.input !== openedInput)
+      setOpened({ input: openedInput, refresh });
+    const lastMarked = useRef<{
+      refresh: PageRefresh;
+      openedInput?: string;
+      queryHash: string;
+    }>(null);
+    const applyRefresh = useEffectEvent(() => {
+      if (!refresh) return;
+      const last = lastMarked.current;
+      const refreshed =
+        last?.refresh === refresh &&
+        last.openedInput === openedInput &&
+        !refresh.isUnfinished(last.queryHash);
+      // Once its marked load succeeds, a result's filter changes are ordinary loads.
+      if (refreshed) return;
+      lastMarked.current = { refresh, openedInput, queryHash };
+      const foreground = !background && opened.refresh !== refresh;
+      if (refresh.mark(queryHash, { foreground }))
+        startMarkedLoad(queryClient, queryOptions);
+    });
+    // Mark before the query's own effects can start an unforced load.
+    useLayoutEffect(() => {
+      if (enabled) applyRefresh();
+    }, [enabled, refresh, queryHash]);
     const query = useQuery({
       ...queryOptions,
       enabled,
@@ -275,31 +323,9 @@ export function createDataHooks<Operations extends DataOperations>(
       cancel(this: void) {
         return queryClient.cancelQueries({ queryKey, exact: true });
       },
-      /** Whether a refresh of this input is running or failed, so a retry must repeat it. */
-      refreshUnfinished:
-        refreshedHash === hashKey(queryKey) &&
-        (query.isFetching || query.isError),
-      /** Load `nextInput` past the host's query cache. Starting it before React renders
-       * a new input lets the view join this request instead of sending a cached one. */
-      refresh(this: void, nextInput: InputOf<Operations[Name]>) {
-        const refreshOptions = getQueryOptions(name, nextInput, {
-          forceRefresh: true,
-        });
-        setRefreshedHash(hashKey(refreshOptions.queryKey));
-        // A running request may use the cache, so it cannot answer this one.
-        void queryClient.cancelQueries(
-          { queryKey: refreshOptions.queryKey, exact: true },
-          { silent: true }
-        );
-        // The view reads the result and any error from the shared query state.
-        void queryClient
-          .fetchQuery({
-            ...refreshOptions,
-            staleTime: 0,
-            // A paused request would resume with the view's cached `queryFn`.
-            networkMode: 'always',
-          })
-          .catch(() => {});
+      /** Whether a retry must repeat a refresh of this input. */
+      isRefreshUnfinished(this: void) {
+        return refresh?.isUnfinished(queryHash) ?? false;
       },
     };
   }
@@ -315,14 +341,12 @@ export function createDataHooks<Operations extends DataOperations>(
     input,
     isEmpty,
     describeInput,
-    enabled,
-  }: {
-    name: Name;
-    input: InputOf<Operations[Name]>;
+    ...request
+  }: DataQueryRequest<Name> & {
     isEmpty: (data: OutputOf<Operations[Name]>) => boolean;
     describeInput?: (input: InputOf<Operations[Name]>) => string;
-  } & ViewRequest) {
-    const query = useDataQuery({ name, input, enabled });
+  }) {
+    const query = useDataQuery({ name, input, ...request });
     const [last, setLast] = useState<{
       clientScope: string;
       name: Name;
@@ -499,19 +523,14 @@ export function createDataHooks<Operations extends DataOperations>(
           isEmpty: resolved.isEmpty,
           describeInput: resolved.describeInput,
           enabled: true,
+          openedInput: hashKey([input]),
         });
         return {
           view: request.view,
           dataContext: definition.dataContext,
           snapshot: request.snapshot,
           scope: displayedScope(request.view, resolved.describeInput),
-          refresh() {
-            request.refresh(input);
-          },
-          refetch() {
-            if (request.refreshUnfinished) request.refresh(input);
-            else void request.refetch();
-          },
+          refetch: request.refetch,
           cancel: request.cancel,
           refreshing: request.refreshing,
           queries: request.queries,
@@ -561,7 +580,13 @@ export function createDataHooks<Operations extends DataOperations>(
     definition: ResolvedViewDefinition<Name, Filters, Data>,
     request: ViewRequest
   ) {
-    const filters = useFilterValues(definition.filters);
+    const { current } = usePageRefresh();
+    const [applied, setApplied] = useState(current);
+    if (request.enabled && applied !== current) setApplied(current);
+    const filters = useFilterValues(
+      definition.filters,
+      request.enabled ? current : applied
+    );
     const dataView = useDataView({
       name: definition.operation,
       input: filters.resolved as InputOf<Operations[Name]>,
@@ -571,23 +596,18 @@ export function createDataHooks<Operations extends DataOperations>(
       describeInput: definition.describeInput as (
         input: InputOf<Operations[Name]>
       ) => string,
-      enabled: request.enabled,
+      ...request,
     });
-    function refresh() {
-      dataView.refresh(
-        (filters.refreshTime() ?? filters.resolved) as InputOf<Operations[Name]>
-      );
-    }
 
     return {
       view: dataView.view,
       dataContext: definition.dataContext,
       snapshot: dataView.snapshot,
       scope: displayedScope(dataView.view, definition.describeInput as never),
-      refresh,
       refetch() {
-        if (dataView.refreshUnfinished) refresh();
-        else if (!filters.refreshTime()) void dataView.refetch();
+        // A new time would change the input that the refresh still has to load.
+        if (dataView.isRefreshUnfinished() || !filters.refreshTime())
+          void dataView.refetch();
       },
       cancel: dataView.cancel,
       refreshing: dataView.refreshing,
@@ -597,9 +617,13 @@ export function createDataHooks<Operations extends DataOperations>(
     };
   }
 
-  function loadFacet(operation: string, input: unknown, signal: AbortSignal) {
+  function loadFacet(
+    operation: string,
+    input: unknown,
+    options: { signal: AbortSignal; forceRefresh: boolean }
+  ) {
     return client
-      .query(operation as never, input as never, { signal })
+      .query(operation as never, input as never, options)
       .then(response => response.data);
   }
 

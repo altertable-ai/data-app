@@ -273,7 +273,7 @@ function DetailContentBody<Data, Input>({
           })
         )}
         emptyFallback={content.target.definition.emptyFallback}
-        notice="none"
+        notice="inline"
       >
         {(data, displayedInput) =>
           content.render(
