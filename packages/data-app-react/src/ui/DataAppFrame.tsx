@@ -49,6 +49,8 @@ export type DataAppBaseProps = {
 type DataAppRequest<Data, Input> = SectionResult<Data, Input> & {
   /** Activity of the displayed view; toolbar activity can include summary views. */
   viewRefreshing: boolean;
+  /** Refresh the page past the host's query cache. */
+  refresh: () => unknown;
   queries?: DisclosedQuery[];
   cancel?: () => unknown;
   searchControls?: ReactNode;
@@ -125,7 +127,7 @@ export function DataAppFrame<Data, Input>(
         refreshing:
           request.refreshing ??
           (request.view.kind === 'loading' || request.view.kind === 'updating'),
-        onRefresh: () => void request.refetch(),
+        onRefresh: () => void request.refresh(),
         onCancel: request.cancel ? () => void request.cancel?.() : undefined,
       }
     : undefined;

@@ -93,12 +93,12 @@ test('an operation binds resolved date filter bounds as DuckDB timestamp paramet
       ).rows;
     },
   });
-  let sent: { statement: string; params: unknown } | undefined;
+  let sent: { queryId: string; params: unknown } | undefined;
   const client = createDataClient({
     operations: { events: operation },
     lakehouse: {
-      async queryAll(statement, options) {
-        sent = { statement, params: options.params };
+      async queryAllById(queryId, options) {
+        sent = { queryId, params: options.params };
         return {
           columns: [{ name: 'start' }, { name: 'end' }],
           rows: [['start', 'end']],
@@ -110,7 +110,8 @@ test('an operation binds resolved date filter bounds as DuckDB timestamp paramet
     period: periodFilter.request({ range: relative }),
   });
   expect(result.data).toEqual([{ start: 'start', end: 'end' }]);
-  expect(sent?.statement).toBe(app.queries.events.statement);
+  expect(sent?.queryId).toBe('events');
+  expect(result.queries?.[0]?.statement).toBe(app.queries.events.statement);
   const bound = sent!.params as { period_from: string; period_to: string };
   expect(
     new Date(bound.period_to).getTime() - new Date(bound.period_from).getTime()
@@ -319,7 +320,7 @@ test('absolute query defaults remain dates, are snapshotted, and bind without ca
   const client = createDataClient({
     operations: { events: operation },
     lakehouse: {
-      async queryAll(_statement, { params }) {
+      async queryAllById(_queryId, { params }) {
         expect(JSON.parse(String(params?.period)).from).toBe(
           '2026-01-01T16:00:00.000Z'
         );
@@ -382,7 +383,7 @@ export const dataApp = defineDataApp(${JSON.stringify(declaration)});`
   const client = createDataClient({
     operations: { events: operation },
     lakehouse: {
-      async queryAll(_statement, { params }) {
+      async queryAllById(_queryId, { params }) {
         expect(JSON.parse(String(params?.period))).toEqual({
           from: '2026-01-01T16:00:00.000Z',
           to: { anchor: 'RELATIVE_ANCHOR_START_OF_YEAR', offset: [] },

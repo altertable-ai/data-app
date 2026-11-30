@@ -8,6 +8,7 @@ import {
 
 import { sectionContent, type ViewContent } from '../content.ts';
 import { DateFormattingContext } from '../date-formatting.ts';
+import { usePageRefresh } from '../page-refresh.tsx';
 import {
   AppViewResultsContext,
   assertAppFilters,
@@ -21,7 +22,7 @@ import {
   useInspectionDefaults,
 } from './InspectionContext.tsx';
 import { type EmptyContent } from './presentation.ts';
-import { useHasNearedViewport } from './useHasNearedViewport.ts';
+import { useViewportArrival } from './useViewportArrival.ts';
 
 export type DataSectionProps<Data, Input = unknown> = {
   content: ViewContent<Data, Input>;
@@ -67,15 +68,19 @@ export function DataSection<Data, Input>({
   );
 }
 
-/** Requests its view only once the section nears the viewport,
- * so each widget's query runs when a reader can see it. */
+/** Requests its view only once the section nears the viewport, and again after each
+ * page refresh, so each widget's query runs when a reader can see it. */
 function LazySection<Data, Input>({
   view,
   ref,
   ...props
 }: SectionProps<Data, Input> & { view: DeclaredView<Data, Input> }) {
-  const [observeViewport, hasNearedViewport] = useHasNearedViewport();
-  const result = useDeclaredResult(view, { enabled: hasNearedViewport });
+  const { current: refresh } = usePageRefresh();
+  const [observeViewport, arrival] = useViewportArrival(refresh);
+  const result = useDeclaredResult(view, {
+    enabled: arrival !== undefined,
+    background: arrival === 'later',
+  });
   const sectionRef = useCallback(
     (element: HTMLDivElement | null) => {
       assignRef(ref, element);

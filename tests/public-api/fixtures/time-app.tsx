@@ -64,7 +64,7 @@ const operation = defineOperation({
 const client = createDataClient({
   operations: { activity: operation },
   lakehouse: {
-    async queryAll() {
+    async queryAllById() {
       return { columns: [], rows: [] };
     },
   },

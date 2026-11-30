@@ -14,6 +14,7 @@ import { I18nProvider } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
 import { DataAppContext } from './app-context.ts';
+import { PageRefreshProvider } from './page-refresh.tsx';
 import { injectDataAppStyles } from './styles.ts';
 import { InspectionProvider } from './ui/InspectionProvider.tsx';
 
@@ -71,7 +72,9 @@ export function DataAppProvider<const Queries extends QueryDefinitions>({
     <DataAppContext value={app}>
       <I18nProvider locale={app.dateFormatting?.locale ?? 'en-US'}>
         <QueryClientProvider client={client}>
-          <InspectionProvider>{children}</InspectionProvider>
+          <PageRefreshProvider>
+            <InspectionProvider>{children}</InspectionProvider>
+          </PageRefreshProvider>
         </QueryClientProvider>
       </I18nProvider>
     </DataAppContext>

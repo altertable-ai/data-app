@@ -1,13 +1,16 @@
 import { createDataClient } from '@altertable/data-app/client';
-import { defineOperation, type Lakehouse } from '@altertable/data-app/contract';
+import {
+  defineOperation,
+  type HostedLakehouse,
+} from '@altertable/data-app/contract';
 import { expect, test } from 'vitest';
 
 const definition = {
   queries: {},
   policy: { maxQueryRows: 1, maxDurationMs: 1000 },
 };
-const lakehouse: Lakehouse = {
-  async queryAll() {
+const lakehouse: HostedLakehouse = {
+  async queryAllById() {
     throw new Error('This operation does not query.');
   },
 };

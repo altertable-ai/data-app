@@ -201,10 +201,10 @@ test('caller cancellation leaves no query diagnostics or automatic repair reques
       cancelled: {
         input: () => ({}),
         checks: [{}] as const,
+        queries: { cancelled: { statement: 'SELECT 1' } },
         policy: { maxQueryRows: 10, maxDurationMs: 1000 },
         run: ({ lakehouse, signal }) =>
-          lakehouse.queryAll('SELECT 1', {
-            name: 'cancelled query',
+          lakehouse.queryAllById('cancelled', {
             limit: 1,
             signal,
           }),
@@ -213,7 +213,7 @@ test('caller cancellation leaves no query diagnostics or automatic repair reques
     const client = createDataClient({
       operations,
       lakehouse: {
-        queryAll: (_statement, { signal }) =>
+        queryAllById: (_queryId, { signal }) =>
           new Promise<never>((_resolve, reject) => {
             started();
             signal.addEventListener('abort', () => reject(signal.reason), {

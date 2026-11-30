@@ -63,7 +63,6 @@ export type {
   WithFilterInput,
 } from '../authoring/contract.ts';
 export type {
-  Lakehouse,
   SqlLakehouse,
   HostedLakehouse,
   OperationContext,

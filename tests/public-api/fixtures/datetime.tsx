@@ -81,9 +81,8 @@ const events = app.defineOperation({
 const client = createDataClient({
   operations: { events },
   lakehouse: {
-    async queryAll(statement, { params }) {
-      if (statement !== app.queries.events.statement)
-        throw new Error('Query SQL changed after registration');
+    async queryAllById(queryId, { params }) {
+      if (queryId !== 'events') throw new Error('Unknown query ID');
       return { columns: [{ name: 'selection' }], rows: [[params?.period]] };
     },
   },

@@ -38,23 +38,25 @@ type QueryOptions = {
   params?: QueryParameters;
 };
 
-/** SQL execution supplied by a local server adapter. */
+/** SQL execution on a server. Clients and operations use a `HostedLakehouse`. */
 export type SqlLakehouse = {
-  queryAll(
-    statement: string,
-    options: QueryOptions & { name?: string }
+  queryAll(statement: string, options: QueryOptions): Promise<QueryResult>;
+};
+
+/** Registered query execution by ID. Clients use the hosted bridge or the local adapter. */
+export type HostedLakehouse = {
+  queryAllById(
+    queryId: string,
+    options: QueryOptions & {
+      /** Run the query again instead of returning a cached result. */
+      forceRefresh?: boolean;
+    }
   ): Promise<QueryResult>;
 };
 
-/** Registered query execution supplied by an authorized hosted bridge. */
-export type HostedLakehouse = {
-  queryAllById(queryId: string, options: QueryOptions): Promise<QueryResult>;
-};
-
-export type Lakehouse = SqlLakehouse | HostedLakehouse;
-
 export type OperationContext = {
-  lakehouse: SqlLakehouse;
+  /** Runs only the operation's registered `queries`. */
+  lakehouse: HostedLakehouse;
   signal: AbortSignal;
   queryParams?: QueryParameters;
 };
@@ -70,7 +72,8 @@ export type DataOperation<Input, Output> = {
   input: (value: unknown) => Input;
   run: (context: OperationContext, input: Input) => Promise<Output>;
   checks: readonly [Input, ...Input[]];
-  queryNames?: Readonly<Record<string, string>>;
+  /** The queries `run` may execute by ID. Their statements are disclosed as evidence. */
+  queries?: Readonly<Record<string, { readonly statement: string }>>;
   policy: {
     maxQueryRows: number;
     maxDurationMs: number;

@@ -203,7 +203,7 @@ export type DefinedOperation<
   Output,
   Queries extends QueryDefinitions,
   Filters extends FilterCollection | undefined = undefined,
-> = Omit<DataOperation<Input, Output>, 'queryNames' | 'filters'> & {
+> = Omit<DataOperation<Input, Output>, 'filters'> & {
   queryNames: { readonly [Name in keyof Queries & string]: Name };
 } & (Filters extends FilterCollection
     ? { readonly filters: Filters }
@@ -260,9 +260,12 @@ export function defineOperation(
     Object.keys(queries).map(name => [name, name])
   );
 
-  const defined: DataOperation<unknown, unknown> = {
+  const defined: DataOperation<unknown, unknown> & {
+    queryNames: Record<string, string>;
+  } = {
     ...contract,
     policy,
+    queries,
     queryNames,
     async run(context, input) {
       async function query(
@@ -283,8 +286,7 @@ export function defineOperation(
           values,
           context.queryParams ?? {}
         );
-        const result = await context.lakehouse.queryAll(definition.statement, {
-          name,
+        const result = await context.lakehouse.queryAllById(name, {
           params,
           limit: options?.limit ?? policy.maxQueryRows,
           signal: context.signal,
@@ -353,7 +355,7 @@ function operationInputContract(
 /** The built-in connection operation shares one contract with setup clients. */
 export type ConnectionOperation = Omit<
   DataOperation<Record<string, never>, true>,
-  'queryNames' | 'filters'
+  'filters'
 > & {
   readonly filters: {};
   queryNames: { readonly connection: 'connection' };

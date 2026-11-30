@@ -3,8 +3,7 @@ import { DimensionMembershipError } from './dimension-source.ts';
 import type {
   DataOperations,
   DisclosedQuery,
-  Lakehouse,
-  SqlLakehouse,
+  HostedLakehouse,
   OperationContext,
   DataQueryBody,
 } from './operation-types.ts';
@@ -12,7 +11,7 @@ import type {
 type Operation = DataOperations[string];
 type OperationExecutionOptions = {
   operationName: string;
-  lakehouse: Lakehouse;
+  lakehouse: HostedLakehouse;
   signal: AbortSignal;
   requestId: string;
   queryParams?: OperationContext['queryParams'];
@@ -80,28 +79,26 @@ export async function executeDataOperation(
 /** Query evidence follows statement invocation order; query IDs retain completion order. */
 function createOperationLakehouse(
   operation: Operation,
-  source: Lakehouse,
+  source: HostedLakehouse,
   signal: AbortSignal,
   operationName: string,
   onQuery?: (name: string, error?: unknown) => void
 ) {
   const queryIds: string[] = [];
   const queries: DisclosedQuery[] = [];
-  const lakehouse: SqlLakehouse = {
-    async queryAll(statement, options) {
+  const lakehouse: HostedLakehouse = {
+    async queryAllById(name, options) {
       signal.throwIfAborted();
       if (!Number.isInteger(options.limit) || options.limit < 1)
         throw new Error('Query needs a positive row limit.');
-      if (
-        operation.queryNames &&
-        !Object.values(operation.queryNames).includes(options.name ?? '')
-      )
+      const registered = operation.queries ?? {};
+      if (!Object.hasOwn(registered, name))
         throw new Error(
           `Query name is not registered for operation ${operationName}.`
         );
       const query: DisclosedQuery = {
-        name: options.name ?? `Query ${queries.length + 1}`,
-        statement,
+        name,
+        statement: registered[name]!.statement,
         ...(options.params === undefined ? {} : { params: options.params }),
       };
       queries.push(query);
@@ -109,21 +106,11 @@ function createOperationLakehouse(
       const querySignal = AbortSignal.any([signal, options.signal]);
       let result;
       try {
-        const queryOptions = {
+        result = await source.queryAllById(name, {
+          ...options,
           limit,
-          ...(options.params === undefined ? {} : { params: options.params }),
           signal: querySignal,
-        };
-        if ('queryAllById' in source) {
-          if (!options.name || !operation.queryNames)
-            throw new Error('A registered query name is required.');
-          result = await source.queryAllById(options.name, queryOptions);
-        } else {
-          result = await source.queryAll(statement, {
-            ...queryOptions,
-            ...(options.name === undefined ? {} : { name: options.name }),
-          });
-        }
+        });
       } catch (error) {
         if (!querySignal.aborted) onQuery?.(query.name, error);
         if (error instanceof DataSourceError) error.queryName = query.name;

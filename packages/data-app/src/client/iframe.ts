@@ -347,7 +347,7 @@ export function createIframeTransport({
     logger,
     request: requestMessage,
     lakehouse: {
-      queryAllById(queryId, { limit, signal, params }) {
+      queryAllById(queryId, { limit, signal, params, forceRefresh }) {
         return messages
           .request(
             'data:query',
@@ -355,6 +355,7 @@ export function createIframeTransport({
               queryId,
               limit,
               ...(params === undefined ? {} : { params }),
+              ...(forceRefresh === undefined ? {} : { forceRefresh }),
             },
             { signal }
           )

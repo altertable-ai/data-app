@@ -56,7 +56,7 @@ test('an operation reading a date range and dimension validates and escapes its 
   expect(dimensionPredicate('region', input.region, ['region'])).toBe(
     "(region IN ('O''Brien') OR region IS NULL)"
   );
-  const statements: string[] = [];
+  const queryIds: string[] = [];
   const operations = {
     activity: defineOperation({
       filters: { period, region },
@@ -86,8 +86,8 @@ test('an operation reading a date range and dimension validates and escapes its 
   const client = createDataClient({
     operations,
     lakehouse: {
-      async queryAll(statement) {
-        statements.push(statement);
+      async queryAllById(queryId) {
+        queryIds.push(queryId);
         return { columns: [{ name: 'count' }], rows: [[0]] };
       },
     },
@@ -98,8 +98,12 @@ test('an operation reading a date range and dimension validates and escapes its 
     from: new Date('2026-03-01T00:00:00Z'),
     to: new Date('2026-03-04T00:00:00Z'),
   });
-  expect(statements).toEqual([
-    'SELECT count FROM activity WHERE region = $region OR region IS NULL',
+  expect(queryIds).toEqual(['activity']);
+  expect(response.queries).toMatchObject([
+    {
+      statement:
+        'SELECT count FROM activity WHERE region = $region OR region IS NULL',
+    },
   ]);
   expect(
     region.read(
@@ -141,7 +145,7 @@ test('an operation reading a date range and dimension validates and escapes its 
       },
     })
   ).rejects.toMatchObject({ code: 'invalid_input' });
-  expect(statements).toHaveLength(1);
+  expect(queryIds).toHaveLength(1);
 });
 
 test('authoring a view rejects invalid datasets and unregistered evidence', () => {
@@ -168,7 +172,7 @@ test('authoring a view rejects invalid datasets and unregistered evidence', () =
         }),
       },
       lakehouse: {
-        async queryAll() {
+        async queryAllById() {
           return { columns: [], rows: [] };
         },
       },
@@ -261,7 +265,7 @@ test('an operation derives its parser and checks from the filters it reads', asy
   const client = createDataClient({
     operations,
     lakehouse: {
-      async queryAll() {
+      async queryAllById() {
         return { columns: [], rows: [] };
       },
     },
@@ -356,7 +360,7 @@ test('a destination reads the displayed filters beside its own record key', asyn
   const client = createDataClient({
     operations: { records },
     lakehouse: {
-      async queryAll() {
+      async queryAllById() {
         return { columns: [], rows: [] };
       },
     },
@@ -377,7 +381,7 @@ test('a destination reads the displayed filters beside its own record key', asyn
 test('operations sharing a client share one declaration per filter name', () => {
   const group = groupFilter();
   const lakehouse = {
-    async queryAll() {
+    async queryAllById() {
       return { columns: [], rows: [] };
     },
   };
