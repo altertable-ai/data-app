@@ -10,21 +10,7 @@
   --atbl-palette-on-accent: var(--atbl-input-on-accent, #fff);
   --atbl-palette-positive: #147862;
   --atbl-palette-danger: #b42318;
-  /* Paired mark colors retain their hue on light and dark chart surfaces. */
-  --atbl-palette-chart-1: #636efa;
-  --atbl-palette-chart-2: #ef553b;
-  --atbl-palette-chart-3: #00cc96;
-  --atbl-palette-chart-4: #ff6692;
-  --atbl-palette-chart-5: #ffa15a;
-  --atbl-palette-chart-6: #19d3f3;
-  --atbl-palette-chart-7: #ab63fa;
-  --atbl-palette-chart-8: #b6e880;
-  --atbl-palette-chart-9: #ff97ff;
-  --atbl-palette-chart-10: #fecb52;
-  --atbl-palette-chart-other: #b6bbc3;
-  --atbl-chart-strength: 100%;
-}
-:root[data-atbl-theme='dark'] {
+  /* Both themes share the same categorical mark colors. */
   --atbl-palette-chart-1: #8396ff;
   --atbl-palette-chart-2: #ff768b;
   --atbl-palette-chart-3: #22d3b0;
@@ -36,6 +22,9 @@
   --atbl-palette-chart-9: #ffa6ff;
   --atbl-palette-chart-10: #ffd16b;
   --atbl-palette-chart-other: #cbd0d7;
+  --atbl-chart-strength: 100%;
+}
+:root[data-atbl-theme='dark'] {
   --atbl-chart-strength: 60%;
   --atbl-palette-background: #151719;
   --atbl-palette-surface: #202326;

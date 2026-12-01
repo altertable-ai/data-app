@@ -34,9 +34,10 @@ test('ten categorical series and Other have distinct painted colors in both them
       JSON.stringify({ options, colors })
     ).toBe(11);
     const gray = colors.Autres!;
+    expect(gray).toBe(0xcbd0d7);
     const channels = [gray >> 16, (gray >> 8) & 255, gray & 255];
     expect(Math.max(...channels) - Math.min(...channels)).toBeLessThan(16);
-    if (options === '' || options === '&cssDefaults') {
+    if (options !== '&palette') {
       const namedColors = normalizeAppearance().chartColors.map(color =>
         parseInt(color.slice(1), 16)
       );
