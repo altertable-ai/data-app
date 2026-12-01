@@ -73,6 +73,29 @@ Leave prop inventories to TypeScript and JSDoc. Generate `REFERENCE.md` with
 `bun run build` and stage it before `bun run check:reference`; improve entries
 through types and JSDoc, never generated output.
 
+### Report authoring mistakes
+
+1. Prefer an API that rules the mistake out: derive the value, or use a union or
+   a non-empty tuple. Keep built-in errors that already name the fix, such as a
+   missing property.
+2. When types catch the mistake but the error does not explain it, name the fix in
+   a property key on the value that is wrong:
+   `Value & { readonly 'Declare at least one column.': never }`. For an optional
+   property that must be absent, use `property?: { readonly 'How to fix it.': never }`.
+   - Keep the message type inline; naming it can hide the message in the error.
+     To keep the message out of `REFERENCE.md`, name the type that contains it, such
+     as the whole object or conditional type.
+   - Never use a message string as the type where a string is accepted, because the
+     message becomes a valid value.
+   - When nothing is wrong or the type is too general to check, add no restriction.
+   - Keep `never` to filter types, mark impossible cases, or tell union members
+     apart.
+3. Keep an invariant for dynamic values, casts, and untrusted input, even when types
+   also catch the mistake. Run it as early as possible, and name the item and the fix.
+
+Add each new message to `tests/public-api/compiler-messages.types.ts`. Its test
+checks the line and text of each error in TypeScript 7 and 5.9.
+
 ## Documentation boundary
 
 App authoring guides teach agents what to decide, supply, or change in app code.

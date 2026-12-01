@@ -95,7 +95,7 @@ function getClientScope(client: object): string {
 }
 
 type NonEmptyColumns<Columns extends object> = keyof Columns extends never
-  ? never
+  ? { readonly 'Declare at least one column.': never }
   : Columns;
 
 /** A view's dataset: rows default to the operation's result, and a column named
@@ -149,6 +149,14 @@ type HasPeriod<Filters extends FilterCollection> = {
   ? false
   : true;
 
+/** Metric values where no comparison is available. */
+type MetricValuesWithoutPrevious = {
+  current: number;
+  previous?: {
+    readonly 'Omit `previous`, or use a view whose operation has a date filter with comparison.': never;
+  };
+};
+
 type DisplayChoiceName<Filters extends FilterCollection> = {
   [Name in keyof Filters]: Filters[Name] extends ChoiceFilter<any>
     ? Extract<Filters[Name]['presentation'], { group: 'display' }> extends never
@@ -195,7 +203,7 @@ type BoundView<
       input: FilterInput<Filters>
     ) => HasPeriod<Filters> extends true
       ? MetricValues
-      : { current: number; previous?: never }
+      : MetricValuesWithoutPrevious
   ): Metric<Data, FilterInput<Filters>>;
   /** Declare a finding for `<DataApp>`'s `story`. */
   finding(
@@ -223,7 +231,7 @@ type BoundDetailView<
   ): Dataset<Data, Input, Row>;
   metric(
     definition: Parameters<Context['metric']>[0],
-    select: (data: Data, input: Input) => { current: number; previous?: never }
+    select: (data: Data, input: Input) => MetricValuesWithoutPrevious
   ): Metric<Data, Input>;
 };
 
@@ -562,17 +570,12 @@ export function createDataHooks<Operations extends DataOperations>(
       },
       metric(
         metric: Parameters<Context['metric']>[0],
-        select: (
-          data: Data,
-          input: Input
-        ) => {
-          current: number;
-          previous?: number;
-        }
+        select: (data: Data, input: Input) => MetricValuesWithoutPrevious
       ) {
         return bindMetric(
           definition.dataContext.metric(metric),
-          select,
+          // The message type only rejects `previous`; values are checked when read.
+          select as (data: Data, input: Input) => MetricValues,
           undefined,
           target
         );

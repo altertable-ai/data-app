@@ -184,12 +184,18 @@ export function validateChoiceOptions(options: readonly ChoiceOption[]) {
   );
 }
 
+/** Known options cannot be empty; dynamic options are checked when declared. */
+type CheckedChoiceOptions<Options extends readonly ChoiceOption[]> =
+  Options extends readonly []
+    ? { readonly 'Declare at least one option.': never }
+    : unknown;
+
 type ChoiceOptions<Options extends readonly ChoiceOption[]> = Omit<
   ScalarFilterOptions,
   'defaultValue'
 > & {
   defaultValue: NoInfer<Options[number]['id']>;
-  options: Options & (Options extends readonly [] ? never : unknown);
+  options: Options & CheckedChoiceOptions<Options>;
 };
 
 /** One choice that narrows the included data. */
@@ -264,7 +270,7 @@ export function multiChoiceFilter<
   presentation,
 }: Omit<ScalarFilterOptions, 'defaultValue'> & {
   defaultValue?: readonly NoInfer<Options[number]['id']>[];
-  options: Options & (Options extends readonly [] ? never : unknown);
+  options: Options & CheckedChoiceOptions<Options>;
   maxSelected?: number;
 }): MultiChoiceFilter {
   validateChoiceOptions(options);

@@ -206,7 +206,7 @@ choiceFilter.options.key: string
 choiceFilter.options.history?: HistoryMode
 choiceFilter.options.presentation?: FilterPresentation
 choiceFilter.options.defaultValue: NoInfer<Options[number]['id']>
-choiceFilter.options.options: Options & (Options extends readonly [] ? never : unknown)
+choiceFilter.options.options: Options & CheckedChoiceOptions<Options>
 ChoiceFilter (type, @altertable/data-app/contract): <Value>
 ChoiceFilter.kind: 'choice'
 ChoiceFilter.label?: string
@@ -319,7 +319,7 @@ createDataHooks().defineView.definition.emptyFallback?: EmptyContent — Inherit
 createDataHooks().defineView().filter: (): FilterTarget<Partial<{ [Key in keyof FiltersOf<Operations[Name]>]: Extract<FiltersOf<Operations[Name]>[Key]['presentation'], { group: 'display'; }> extends never ? FilterValues<...>[Key] : never; }>>
 createDataHooks().defineView().breakdown: <Key extends DisplayChoiceName<Filters>>(key: Key): FiltersOf<Operations[Name]>[Key] extends ChoiceFilter<infer Value extends string> ? BreakdownTarget<Value> : never
 createDataHooks().defineView().dataset: <Row = DatasetRows<Data>, const Columns extends Record<string, object> = Record<string, object>>(definition: BoundDatasetDefinition<Data, FilterInput<Filters>, Row, Columns, Context>): Dataset<OutputOf<Operations[Name]>, FilterInput<FiltersOf<Operations[Name]>>, Row>
-createDataHooks().defineView().metric: (definition: Parameters<Context['metric']>[0], select: (data: Data, input: FilterInput<Filters>) => HasPeriod<Filters> extends true ? MetricValues : { current: number; previous?: never; }): Metric<OutputOf<Operations[Name]>, FilterInput<FiltersOf<Operations[Name]>>>
+createDataHooks().defineView().metric: (definition: Parameters<Context['metric']>[0], select: (data: Data, input: FilterInput<Filters>) => HasPeriod<Filters> extends true ? MetricValues : MetricValuesWithoutPrevious): Metric<OutputOf<Operations[Name]>, FilterInput<FiltersOf<Operations[Name]>>>
 createDataHooks().defineView().finding: (definition: FindingDefinition<Data, FilterInput<Filters>>): Finding<OutputOf<Operations[Name]>, FilterInput<FiltersOf<Operations[Name]>>> — Declare a finding for `<DataApp>`'s `story`.
 createDataHooks().defineView().scope: (snapshot: DisplayedSnapshot<Data, FilterInput<Filters>>): string
 createDataHooks().defineView().content: (render: (state: DataContentState<Data, FilterInput<Filters>>) => ReactNode, options?: WidgetContentOptions): ViewContent<OutputOf<Operations[Name]>, FilterInput<FiltersOf<Operations[Name]>>> — Options are optional. For a read-only `?_widget=<id>` link, declare content at module scope with a stable `id`. Use `waitForReady` for custom asynchronous drawing.
@@ -335,7 +335,7 @@ createDataHooks().defineDetailView.definition.dataContext: Context
 createDataHooks().defineDetailView().useResult: (input: Input): ViewResult<OutputOf<Operations[Name]>, InputOf<Operations[Name]>>
 createDataHooks().defineDetailView().content: (render: (state: DataContentState<Data, Input>) => ReactNode): DetailContent<OutputOf<Operations[Name]>, InputOf<Operations[Name]>> — Render like view content: displayed data, its input, and the derived scope.
 createDataHooks().defineDetailView().dataset: <Row = DatasetRows<Data>, const Columns extends Record<string, object> = Record<string, object>>(definition: BoundDatasetDefinition<Data, Input, Row, Columns, Context>): Dataset<OutputOf<Operations[Name]>, InputOf<Operations[Name]>, Row>
-createDataHooks().defineDetailView().metric: (definition: Parameters<Context['metric']>[0], select: (data: Data, input: Input) => { current: number; previous?: never; }): Metric<OutputOf<Operations[Name]>, InputOf<Operations[Name]>>
+createDataHooks().defineDetailView().metric: (definition: Parameters<Context['metric']>[0], select: (data: Data, input: Input) => MetricValuesWithoutPrevious): Metric<OutputOf<Operations[Name]>, InputOf<Operations[Name]>>
 CsvCell (type, @altertable/data-app-react): = string | number | boolean | null | undefined
 CsvExport (type, @altertable/data-app-react/ui): All distinct datasets in the displayed result; filename names the download.
 CsvExport.filename: string
@@ -771,7 +771,7 @@ displayChoice.options.key: string
 displayChoice.options.history?: HistoryMode
 displayChoice.options.presentation?: FilterPresentation
 displayChoice.options.defaultValue: NoInfer<Options[number]['id']>
-displayChoice.options.options: Options & (Options extends readonly [] ? never : unknown)
+displayChoice.options.options: Options & CheckedChoiceOptions<Options>
 EmptyState (component, @altertable/data-app-react): (props: EmptyStateProps)
 EmptyState.title: ReactNode
 EmptyState.description?: ReactNode
@@ -1094,13 +1094,13 @@ mountDataApp (function, @altertable/data-app-react): <const Queries extends Quer
 mountDataApp.options.app: DataAppDefinition<Queries>
 mountDataApp.options.component: ComponentType
 mountDataApp.options.root?: HTMLElement | null
-multiChoiceFilter (function, @altertable/data-app/contract): <const Options extends readonly ChoiceOption[]>(options: Omit<ScalarFilterOptions, 'defaultValue'> & { defaultValue?: readonly NoInfer<Options[number]['id']>[]; options: Options & (Options extends readonly [ ] ? never : unknown); maxSelected?: number; }): MultiChoiceFilter
+multiChoiceFilter (function, @altertable/data-app/contract): <const Options extends readonly ChoiceOption[]>(options: Omit<ScalarFilterOptions, 'defaultValue'> & { defaultValue?: readonly NoInfer<Options[number]['id']>[]; options: Options & CheckedChoiceOptions<Options>; maxSelected?: number; }): MultiChoiceFilter
 multiChoiceFilter.options.label?: string
 multiChoiceFilter.options.key: string
 multiChoiceFilter.options.history?: HistoryMode
 multiChoiceFilter.options.presentation?: FilterPresentation
 multiChoiceFilter.options.defaultValue?: readonly NoInfer<Options[number]['id']>[]
-multiChoiceFilter.options.options: Options & (Options extends readonly [] ? never : unknown)
+multiChoiceFilter.options.options: Options & CheckedChoiceOptions<Options>
 multiChoiceFilter.options.maxSelected?: number
 MultiChoiceFilter (type, @altertable/data-app/contract)
 MultiChoiceFilter.kind: 'multiChoice'
