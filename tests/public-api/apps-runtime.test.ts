@@ -1,6 +1,6 @@
-import { dataAppRuntimeVersion } from '@altertable/data-app-runtime/bundler';
 import { describe, expect } from 'vitest';
 
+import { version } from '@/package.json';
 import { isChromium, test } from '@/tests/public-api/browser';
 
 describe('runtime-errors', () => {
@@ -204,8 +204,8 @@ test('bundles run with a runtime the host loads from its cache', async ({
   page,
 }) => {
   for (const [index, path] of [
-    '/bundle-host?bundle=runtime-plugin',
-    '/bundle-host?bundle=runtime-options&packaged',
+    '/bundle-host?bundle=shared-runtime',
+    '/bundle-host?bundle=shared-runtime&packaged',
   ].entries()) {
     await page.goto(path);
     const app = page.frameLocator('iframe');
@@ -224,7 +224,7 @@ test('bundles run with a runtime the host loads from its cache', async ({
           .getEntriesByType('resource')
           .filter(entry => entry.name.endsWith(path))
           .map(entry => (entry as PerformanceResourceTiming).transferSize > 0),
-      `/runtime/${dataAppRuntimeVersion}/index.js`
+      `/runtime/${version}/index.js`
     );
     expect(transferred).toEqual([index === 0]);
   }

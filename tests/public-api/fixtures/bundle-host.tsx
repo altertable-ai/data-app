@@ -12,7 +12,6 @@ import {
   DataAppBridge,
   type DataAppBridgeHandle,
 } from '@altertable/data-app-embed/react';
-import { dataAppRuntimeVersion } from '@altertable/data-app-runtime/bundler';
 import {
   createMessageRouter,
   openExternalLinkRoute,
@@ -29,6 +28,7 @@ import {
 } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { version } from '@/package.json';
 import { bridgeRoutes } from '@/tests/public-api/fixtures/bridge-routes';
 
 const { frameURL } = await fetch('/__test/config').then(response =>
@@ -48,12 +48,13 @@ const bundle = await fetch(
       ? '/__test/content-sizing'
       : `/__test/${bundleName}`
 ).then(response => response.text());
-const javascript = bundleName.startsWith('runtime-')
-  ? await linkDataAppBundle({
-      javascript: bundle,
-      runtimeUrl: `/runtime/${dataAppRuntimeVersion}/index.js`,
-    })
-  : bundle;
+const javascript =
+  bundleName === 'shared-runtime'
+    ? await linkDataAppBundle({
+        javascript: bundle,
+        runtimeUrl: `/runtime/${version}/index.js`,
+      })
+    : bundle;
 const fileRoute = defineMessageRoute({
   input(value: unknown) {
     const file = value as { filename: string; blob: Blob };

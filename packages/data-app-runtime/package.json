@@ -1,7 +1,7 @@
 {
   "name": "@altertable/data-app-runtime",
   "version": "0.81.1",
-  "description": "Shared runtime script, bundler options, and esbuild plugin for Altertable data apps.",
+  "description": "Shared runtime script and esbuild plugin for Altertable data apps.",
   "keywords": [
     "altertable",
     "data-app",
@@ -33,10 +33,6 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./bundler": {
-      "types": "./dist/types/bundler.d.ts",
-      "import": "./dist/bundler.js"
-    },
     "./esbuild": {
       "types": "./dist/types/esbuild.d.ts",
       "import": "./dist/esbuild.js"

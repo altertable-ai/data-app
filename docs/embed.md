@@ -54,8 +54,7 @@ To keep React and the SDK out of each app bundle, change both the bundler and th
 host. Before deploying the bundler change, serve the runtime and update every
 host to link bundles. Hosts that do not link bundles cannot run the new ones.
 
-In the bundler, with esbuild, put this plugin before plugins that handle every
-import:
+In the bundler, put this esbuild plugin before plugins that handle every import:
 
 ```ts
 import { dataAppRuntimePlugin } from '@altertable/data-app-runtime/esbuild';
@@ -70,27 +69,9 @@ await build({
 });
 ```
 
-With other bundlers, apply all of `dataAppBundleOptions`. For example, with Bun:
-
-```ts
-import { dataAppBundleOptions } from '@altertable/data-app-runtime/bundler';
-
-await Bun.build({
-  // ...
-  target: 'browser',
-  define: { 'process.env.NODE_ENV': '"production"' },
-  jsx: { runtime: 'automatic', development: false },
-  ...dataAppBundleOptions,
-});
-```
-
-In Rolldown, `external` is an input option; the rest are output options. Without
-the esbuild plugin, use static imports for shared modules. Importing a subpath
-the runtime does not provide can fail when the app starts.
-
-Save `dataAppRuntimeVersion` from `@altertable/data-app-runtime/bundler` with
-each bundle you build this way. Always load a bundle with its saved version, even
-after upgrading the package. Self-contained bundles have no runtime version.
+Use the same version of `@altertable/data-app-runtime` as the SDK, and save that
+version with each bundle you build this way. Always load a bundle with its saved
+version, even after upgrading. Self-contained bundles have no runtime version.
 
 Serve each version's `dist/index.js` at a URL the host can fetch. For example,
 proxy `/data-app-runtimes/<version>/index.js` to
