@@ -185,8 +185,7 @@ Line and area charts space samples equally; include missing periods and use
 composed charts for irregular intervals. Distinguish missing observations from zero.
 Pie slices represent mutually exclusive parts of one total; shares
 use the sum of supplied items, so include Other when showing a subset of the
-whole. Give that aggregate the ID `other`, with a label in the reader’s language.
-Scatter points represent independent X/Y observations.
+whole. Scatter points represent independent X/Y observations.
 
 Use `useSvgId()` for stable IDs when composing custom SVG definitions.
 
@@ -216,10 +215,8 @@ Use `<ComposedChart>` from `@altertable/data-app-react/ui` for multiple series o
 standalone charts' themed series primitives; axes, scatter, tooltip, and reference
 primitives are also available.
 
-Leave series colors unset for automatic assignment. Use the data key or series
-ID `other` for the aggregate, even when its label is translated. To keep the
-same category colors across charts with different series orders, see
-[chart colors](formatting-and-appearance.md#choose-chart-colors).
+Assign each named series a distinct palette slot with `stroke` or `fill`.
+Give the aggregate the series ID `other` to use its dedicated silver.
 
 Declare shared measure semantics with `valueFormat` (currency, count, or ratio).
 Numeric Y axes automatically use a common k/M/B/T scale and precision derived from
@@ -242,7 +239,11 @@ const revenueContent = revenueView.content(result => (
         <ComposedChart.Tooltip />
         <ComposedChart.Legend />
         <ComposedChart.Bar dataKey="revenue" name="Revenue (€)" />
-        <ComposedChart.Line dataKey="target" name="Target (€)" />
+        <ComposedChart.Line
+          dataKey="target"
+          name="Target (€)"
+          stroke="var(--atbl-chart-2)"
+        />
       </ComposedChart>
     )}
   </VisualizationWidget>

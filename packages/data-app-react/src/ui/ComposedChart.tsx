@@ -70,7 +70,6 @@ import {
 } from './chart-primitives.tsx';
 import { ChartValueFormat } from './chart-value-format.ts';
 import { classNames } from './classNames.ts';
-import { composedSeriesColors } from './composed-series-colors.ts';
 import { ComposedChartLegend as Legend } from './ComposedChartLegend.tsx';
 import {
   type ChartCursorGroup,
@@ -259,7 +258,6 @@ function applyNativeLegendInteraction(
   fullAxisSpace: { left: number; right: number } | null,
   yAxisSideCounts: { left: number; right: number },
   keyCounts: ReadonlyMap<string, number>,
-  colors: ReturnType<typeof composedSeriesColors>,
   path = 'root'
 ): ReactNode {
   return Children.map(children, (child, index) => {
@@ -277,13 +275,10 @@ function applyNativeLegendInteraction(
           fullAxisSpace,
           yAxisSideCounts,
           keyCounts,
-          colors,
           `${path}-${child.key ?? index}`
         ),
       } as { children: ReactNode });
     }
-    const color = colors.get(child);
-    if (color) return cloneElement(child as ReactElement<typeof color>, color);
     if (child.type === XAxis || child.type === NativeXAxis) {
       const axis = child as ReactElement<{
         xAxisId?: string | number;
@@ -519,7 +514,6 @@ const ComposedChartPlot = memo(function ComposedChartPlot<Row>({
     ...rechartsProps
   } = chartProps;
   const valueAxis = layout === 'vertical' ? 'x' : 'y';
-  const colors = useMemo(() => composedSeriesColors(children), [children]);
   const axisLayout = inspectAxisLayout(children);
   const nativeKeyCounts = countNativeSeriesKeys(children);
   const visibleBarAxisIds = collectVisibleNativeBarAxisIds(
@@ -561,8 +555,7 @@ const ComposedChartPlot = memo(function ComposedChartPlot<Row>({
               visibleBarAxisIds,
               fullAxisSpace,
               axisLayout,
-              nativeKeyCounts,
-              colors
+              nativeKeyCounts
             )}
           </RechartsComposedChart>
         </ChartRegistrationContext>
@@ -576,7 +569,7 @@ const ComposedChartPlot = memo(function ComposedChartPlot<Row>({
  * including stacking, numeric/time axes, missing values, tooltips, and keyboard
  * navigation. Match yAxisId on axes and series for different units; use stackId
  * for stacks. Preserve missing measures as null and choose connectNulls deliberately.
- * SDK series receive categorical colors in declaration order. Dataset bindings own
+ * Use public chart tokens for series colors. Dataset bindings own
  * loading, empty results, evidence, and CSV; this primitive owns only the plot. */
 function ComposedChartRoot<Row>(props: ComposedChartProps<Row>) {
   const {

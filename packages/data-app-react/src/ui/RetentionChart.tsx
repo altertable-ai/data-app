@@ -7,7 +7,7 @@ import {
   type HorizontalGridProps,
 } from './chart-data.ts';
 import { useChartLegendFocus } from './chart-legend-interaction.tsx';
-import { createChartColorAllocator } from './chartColor.ts';
+import { chartColor } from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
 import { ComposedChart } from './ComposedChart.tsx';
@@ -59,8 +59,7 @@ function createRetentionModel(
 ) {
   const ids = new Set<string>();
   const rowsByOffset = new Map<number, RetentionRow>();
-  const nextColor = createChartColorAllocator();
-  const cohorts = series.map(item => {
+  const cohorts = series.map((item, index) => {
     invariant(
       item.id.trim().length > 0 && !ids.has(item.id),
       'retention series chart IDs must be nonblank and unique.'
@@ -136,7 +135,7 @@ function createRetentionModel(
     return {
       id: item.id,
       label: item.label,
-      color: nextColor(item.id),
+      color: chartColor(item.id === 'other' ? 'other' : index),
       readings,
     };
   });

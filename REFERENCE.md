@@ -73,7 +73,7 @@ AppearanceOptions.theme?: ThemePreference
 AppearanceOptions.baseColor?: 'neutral' | 'slate' | 'warm' — Palette for surfaces, text, and borders; independent of the accent.
 AppearanceOptions.accentColor?: string — Emphasis color for checked controls and selected dates; options use the base palette.
 AppearanceOptions.darkAccentColor?: string
-AppearanceOptions.chartColors?: string[] — Ordered overrides for up to ten named categories. Empty slots use default hues.
+AppearanceOptions.chartColors?: string[]
 AppearanceOptions.density?: 'comfortable' | 'compact' | 'spacious'
 AppearanceOptions.cornerRadius?: 'large' | 'medium' | 'none' | 'small'
 AppearanceOptions.elevation?: 'flat' | 'raised' | 'subtle'
@@ -83,7 +83,7 @@ AppearanceSettings.theme: ThemePreference
 AppearanceSettings.baseColor: 'neutral' | 'slate' | 'warm' — Palette for surfaces, text, and borders; independent of the accent.
 AppearanceSettings.accentColor: string — Emphasis color for checked controls and selected dates; options use the base palette.
 AppearanceSettings.darkAccentColor?: string
-AppearanceSettings.chartColors: string[] — Ordered overrides for up to ten named categories. Empty slots use default hues.
+AppearanceSettings.chartColors: string[]
 AppearanceSettings.density: 'comfortable' | 'compact' | 'spacious'
 AppearanceSettings.cornerRadius: 'large' | 'medium' | 'none' | 'small'
 AppearanceSettings.elevation: 'flat' | 'raised' | 'subtle'

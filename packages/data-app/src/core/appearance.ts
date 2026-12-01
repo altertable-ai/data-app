@@ -196,21 +196,18 @@ export function applyAppearance(value?: AppearanceOptions): () => void {
       `color-mix(in srgb, ${settings.accentColor} 50%, white)`,
     '--atbl-input-on-accent': '',
   };
-  // Keep authored slots in place and fill vacant slots with unused default hues.
-  const configured = settings.chartColors.slice(0, chartPaletteSize);
-  const used = new Set(configured.map(token => token.toLowerCase()));
-  const fallback = [
-    ...defaultChartColors.slice(configured.length),
-    ...defaultChartColors.slice(0, configured.length),
-  ].filter(token => !used.has(token));
-  const chartColors = [...configured, ...fallback];
+  const palette = settings.chartColors.length
+    ? settings.chartColors
+    : defaultChartColors;
+  const isDefault =
+    palette.length === chartPaletteSize &&
+    palette.every(
+      (color, index) => color.toLowerCase() === defaultChartColors[index]
+    );
   for (let index = 0; index < chartPaletteSize; index++) {
-    const hue = chartColors[index]!;
-    const defaultIndex = defaultChartColors.indexOf(hue.toLowerCase());
-    inputs[`--atbl-input-chart-${index + 1}`] =
-      defaultIndex >= 0
-        ? `var(--atbl-palette-chart-${defaultIndex + 1})`
-        : `color-mix(in srgb, ${hue} var(--atbl-chart-strength), white)`;
+    inputs[`--atbl-input-chart-${index + 1}`] = isDefault
+      ? ''
+      : `color-mix(in srgb, ${palette[index % palette.length]} var(--atbl-chart-strength), white)`;
   }
 
   const previousAttributes = Object.keys(attributes).map(

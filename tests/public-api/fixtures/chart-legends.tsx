@@ -24,16 +24,15 @@ import { createRoot } from 'react-dom/client';
 import { Line as NativeLine, Rectangle } from 'recharts';
 
 injectDataAppStyles();
-const options = new URLSearchParams(location.search);
-if (!options.has('cssDefaults')) {
-  applyAppearance({
-    theme: options.has('dark') ? 'dark' : 'light',
-    ...(options.has('palette') && {
-      accentColor: '#cc5500',
-      chartColors: ['#8040c0', '#208040'],
-    }),
-  });
-}
+applyAppearance(
+  new URLSearchParams(location.search).has('palette')
+    ? {
+        theme: 'light',
+        accentColor: '#cc5500',
+        chartColors: ['#8040c0', '#208040'],
+      }
+    : { theme: 'light' }
+);
 
 const revenueAndConversion = [
   { month: 'Jan', revenue: 42, forecast: 40, conversion: 2.4 },
@@ -454,52 +453,8 @@ function WrappedVerticalAxisInspection() {
   );
 }
 
-function ClientSeries() {
-  const clients = [
-    'other',
-    'sdk',
-    'web',
-    'cli',
-    'mcp',
-    'dbt',
-    'jdbc',
-    'api',
-    'sql',
-  ];
-  const counts = Object.fromEntries(clients.map(key => [key, 3]));
-  return (
-    <ComposedChart
-      ariaLabel="Queries by client"
-      data={[
-        { day: 'Mon', ...counts, importer: 2, metabase: 4 },
-        { day: 'Tue', ...counts, importer: 4, metabase: 5 },
-      ]}
-    >
-      <ComposedChart.XAxis dataKey="day" />
-      <ComposedChart.YAxis />
-      <ComposedChart.Legend position="right" maxVisibleItems={11} />
-      {clients.map(key => (
-        <ComposedChart.Bar
-          key={key}
-          dataKey={key}
-          name={key === 'other' ? 'Autres' : key}
-          stackId="clients"
-        />
-      ))}
-      <>
-        <ComposedChart.Line dataKey="importer" name="Importer" />
-        <ComposedChart.Bar
-          dataKey="metabase"
-          name="Metabase"
-          fill={chartColor(0)}
-        />
-      </>
-    </ComposedChart>
-  );
-}
-
 // Keep large-series rendering cases out of the public gallery.
-const examples = (
+createRoot(document.getElementById('root')!).render(
   <Stack>
     <Button onClick={() => applyAppearance({ theme: 'dark' })}>
       Switch to dark theme
@@ -1363,8 +1318,4 @@ const examples = (
       </Example>
     </Grid>
   </Stack>
-);
-
-createRoot(document.getElementById('root')!).render(
-  options.has('categories') ? <ClientSeries /> : examples
 );

@@ -79,6 +79,7 @@ const serviceSeries = ['API', 'Search', 'Exports'].map((name, index) => ({
   key: ['service', index].join(KEY_SEPARATOR),
   name,
   dots: name !== 'Search',
+  color: `var(--atbl-chart-${index + 1})`,
 }));
 const serviceResponseTimes = dailyResponseTime.map((day, dayIndex) => ({
   day: day.label,
@@ -212,6 +213,7 @@ export function GalleryBasics() {
                     key={series.key}
                     dataKey={series.key}
                     name={series.name}
+                    stroke={series.color}
                     dot={series.dots}
                   />
                 ))}

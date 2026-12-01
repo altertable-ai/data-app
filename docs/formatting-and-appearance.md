@@ -81,7 +81,7 @@ labels describe the connection; they do not grant access.
 
 Keep default appearance. Customize only when requested, configuring it once: `baseColor` for
 the base palette, `accentColor` and optional `darkAccentColor` for emphasis,
-and `chartColors` for the first one to ten named-category colors. Set the
+and `chartColors` for a repeating palette of one to ten named-category colors. Set the
 public `--atbl-chart-other` token separately to customize the aggregate.
 Preserve semantic favorable/unfavorable colors.
 Embedded apps follow the parent's resolved theme.

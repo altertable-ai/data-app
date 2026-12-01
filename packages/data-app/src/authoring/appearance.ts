@@ -9,7 +9,6 @@ export type AppearanceSettings = {
   /** Emphasis color for checked controls and selected dates; options use the base palette. */
   accentColor: string;
   darkAccentColor?: string;
-  /** Ordered overrides for up to ten named categories. Empty slots use default hues. */
   chartColors: string[];
   density: 'compact' | 'comfortable' | 'spacious';
   cornerRadius: 'none' | 'small' | 'medium' | 'large';
