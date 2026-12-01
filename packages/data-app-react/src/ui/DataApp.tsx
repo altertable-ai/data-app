@@ -56,19 +56,44 @@ type StoryFindings = readonly (Omit<StoryFinding, 'evidence'> & {
   evidence: RegisteredBinding;
 })[];
 
+/** Rejects a view on a static screen without making `view` a discriminant: contextual
+ * typing would otherwise read a `view` supplied only through a spread as missing and
+ * type a `story` callback against the static screen. */
+type NoView = { readonly 'A static screen has no view.': never };
 /** A setup or static screen: the page shell without a view, filters, story, or export. */
 type DataAppScreenProps = DataAppBaseProps & {
-  view?: never;
+  /** A static screen has no view. */
+  view?: NoView;
   summaryViews?: never;
   story?: never;
   datasets?: never;
   details?: never;
 };
 
+type AnyExportDataset = ExportDataset<any, any>;
+type ExportDatasets = readonly [AnyExportDataset, ...AnyExportDataset[]];
+/** A dataset of `view` or of a summary view. */
+type AppDataset<Data, Input, SummaryViews extends readonly AnyView[]> =
+  | ExportDataset<Data, Input>
+  | ExportOf<SummaryViews[number]>;
+/** Shown in place of a listed dataset whose view `<DataApp>` does not run. */
+type DatasetOutsideApp =
+  'This dataset belongs to a view that is neither `view` nor listed in `summaryViews`. Add its view to `summaryViews`, or remove the dataset from `datasets`.';
+/** Keep each listed dataset that the app runs; name the others where they are listed. */
+type OwnedDatasets<Datasets extends ExportDatasets, Owned> = {
+  [Index in keyof Datasets]: Datasets[Index] extends Owned
+    ? Datasets[Index]
+    : DatasetOutsideApp;
+};
+
 export type DataAppProps<
   Data,
   Input = unknown,
   SummaryViews extends readonly AnyView[] = [],
+  Datasets extends ExportDatasets = readonly [
+    AppDataset<Data, Input, SummaryViews>,
+    ...AppDataset<Data, Input, SummaryViews>[],
+  ],
 > = Omit<DataAppBaseProps, 'dataContext'> &
   DataAppControlProps & {
     /** The headline view. `<DataApp>` renders the controls for every filter its
@@ -88,29 +113,37 @@ export type DataAppProps<
       }
     ) => StoryFindings;
     /** Omit to leave CSV export out of the toolbar. Datasets may belong to `view` or a summary view. */
-    datasets?: readonly [
-      ExportDataset<Data, Input> | ExportOf<SummaryViews[number]>,
-      ...(ExportDataset<Data, Input> | ExportOf<SummaryViews[number]>)[],
-    ];
+    datasets?: Datasets &
+      OwnedDatasets<Datasets, AppDataset<Data, Input, SummaryViews>>;
     /** Detail destinations available to dataset actions and metric record inspection. */
     details?: readonly DetailContent<any, any>[];
   };
 
-/** Renders a setup or static screen from its `dataContext` and children. */
-export function DataApp(props: DataAppScreenProps): ReactNode;
-/** Executes the primary view and its summary views, and owns controls, inspection, exports, and stories. */
+/**
+ * Without `view`, renders a setup or static screen from its `dataContext` and children.
+ * With `view`, executes it and its summary views, and owns controls, inspection, exports, and stories.
+ */
+// One signature keeps compiler errors on the prop that is wrong. With an overload
+// per kind of screen, a mistake in a view-backed app can be reported as the
+// static screen's errors, which hides the actual cause.
 export function DataApp<
-  Data,
-  Input,
+  Data = never,
+  Input = never,
   const SummaryViews extends readonly AnyView[] = [],
->(props: DataAppProps<Data, Input, SummaryViews>): ReactNode;
-export function DataApp(
-  props: DataAppScreenProps | DataAppProps<unknown, unknown, readonly AnyView[]>
-) {
-  const clientFilters =
-    props.view &&
-    (getViewDefinition(props.view) as { clientFilters: ClientFilters })
-      .clientFilters;
+  const Datasets extends ExportDatasets = [AnyExportDataset],
+>(
+  props:
+    | DataAppScreenProps
+    | (DataAppProps<Data, Input, SummaryViews, Datasets> & {
+        /** The view owns its data context. */
+        dataContext?: never;
+      })
+): ReactNode;
+export function DataApp(props: DataAppScreenProps | AnyDataAppProps) {
+  const clientFilters = hasView(props)
+    ? (getViewDefinition(props.view) as { clientFilters: ClientFilters })
+        .clientFilters
+    : undefined;
   const target = useFocusedTarget(clientFilters?.widgets);
   if (target)
     return (
@@ -119,8 +152,17 @@ export function DataApp(
         target={target}
       />
     );
-  if (!props.view) return <DataAppFrame {...props} />;
+  if (!hasView(props)) return <DataAppFrame {...props} />;
   return <ViewDataApp {...props} />;
+}
+
+type AnyDataAppProps = DataAppProps<unknown, unknown, readonly AnyView[]>;
+
+/** A static screen never receives a view; its `view` type only rejects one at compile time. */
+function hasView(
+  props: DataAppScreenProps | AnyDataAppProps
+): props is AnyDataAppProps {
+  return props.view !== undefined;
 }
 
 function ViewDataApp<Data, Input, SummaryViews extends readonly AnyView[]>(

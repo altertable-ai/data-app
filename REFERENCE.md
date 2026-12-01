@@ -344,22 +344,23 @@ CsvTable (type, @altertable/data-app-react/ui): One named dataset with ordered c
 CsvTable.name: string
 CsvTable.columns: readonly string[]
 CsvTable.rows: readonly (readonly CsvCell[])[]
-DataApp (component, @altertable/data-app-react): (props: DataAppScreenProps); <Data, Input, const SummaryViews extends readonly AnyView[] = [ ]>(props: DataAppProps<Data, Input, SummaryViews>) — Renders a setup or static screen from its `dataContext` and children. Executes the primary view and its summary views, and owns controls, inspection, exports, and stories.
-DataApp.props.children: ReactNode
-DataApp.props.dataContext: DataContext
-DataApp.props.description?: ReactNode — Override the declared subtitle; null hides it.
-DataApp.props.showToolbar?: boolean — Show page actions. Defaults to true; does not hide filters or data states. Embedded surfaces have no toolbar: the host runs page actions through its bridge.
-DataApp.props.toolbarActions?: ReactNode — Standalone toolbar controls; embedded surfaces omit them.
-DataApp.props.footerActions?: ReactNode — Standalone footer controls; embedded surfaces omit them.
-DataApp.props.footer?: ReactNode — Optional source, coverage, or methodology note below the app content. Compose prose and inline components; typography and spacing are provided.
-DataApp.props.showSearch?: boolean — Show declared search controls. Defaults to true; hiding preserves their values.
-DataApp.props.showFilters?: boolean — Show declared filter controls, including display options. Defaults to true; hiding preserves their values.
-DataApp.props.view: DataAppView<Data, Input> — The headline view. `<DataApp>` renders the controls for every filter its client's operations read and owns their URL state.
-DataApp.props.summaryViews?: SummaryViews — Other views that the story and CSV export read, sharing `view`’s data context. They load with `view` instead of waiting for their sections to near the viewport.
-DataApp.props.showSearchSuggestions?: boolean — Show supplied datasets’ record suggestions on the first declared search. Defaults to true.
-DataApp.props.story?: ((snapshot: DisplayedSnapshot<Data, Input>, ...summaries: { [Index in keyof SummaryViews]: SnapshotOf<SummaryViews[Index]>; }) => StoryFindings) — Omit to leave presentation out of the toolbar. Receives `view`’s displayed snapshot, then one per summary view in `summaryViews` order.
-DataApp.props.datasets?: readonly [ExportDataset<Data, Input> | ExportOf<SummaryViews[number]>, ...(ExportDataset<Data, Input> | ExportOf<...>)[]] — Omit to leave CSV export out of the toolbar. Datasets may belong to `view` or a summary view.
-DataApp.props.details?: readonly DetailContent<any, any>[] — Detail destinations available to dataset actions and metric record inspection.
+DataApp (component, @altertable/data-app-react): <Data = never, Input = never, const SummaryViews extends readonly AnyView[] = [ ], const Datasets extends ExportDatasets = [ AnyExportDataset ]>(props: DataAppScreenProps | (DataAppProps<Data, Input, SummaryViews, Datasets> & { dataContext?: never; })) — Without `view`, renders a setup or static screen from its `dataContext` and children. With `view`, executes it and its summary views, and owns controls, inspection, exports, and stories.
+DataApp.children: ReactNode
+DataApp.dataContext: DataContext [variant 1 of 2]
+DataApp.description?: ReactNode — Override the declared subtitle; null hides it.
+DataApp.showToolbar?: boolean — Show page actions. Defaults to true; does not hide filters or data states. Embedded surfaces have no toolbar: the host runs page actions through its bridge.
+DataApp.toolbarActions?: ReactNode — Standalone toolbar controls; embedded surfaces omit them.
+DataApp.footerActions?: ReactNode — Standalone footer controls; embedded surfaces omit them.
+DataApp.footer?: ReactNode — Optional source, coverage, or methodology note below the app content. Compose prose and inline components; typography and spacing are provided.
+DataApp.view?: NoView [variant 1 of 2] — A static screen has no view.
+DataApp.showSearch?: boolean [variant 2 of 2] — Show declared search controls. Defaults to true; hiding preserves their values.
+DataApp.showFilters?: boolean [variant 2 of 2] — Show declared filter controls, including display options. Defaults to true; hiding preserves their values.
+DataApp.view: DataAppView<Data, Input> [variant 2 of 2] — The headline view. `<DataApp>` renders the controls for every filter its client's operations read and owns their URL state.
+DataApp.summaryViews?: SummaryViews [variant 2 of 2] — Other views that the story and CSV export read, sharing `view`’s data context. They load with `view` instead of waiting for their sections to near the viewport.
+DataApp.showSearchSuggestions?: boolean [variant 2 of 2] — Show supplied datasets’ record suggestions on the first declared search. Defaults to true.
+DataApp.story?: ((snapshot: DisplayedSnapshot<Data, Input>, ...summaries: { [Index in keyof SummaryViews]: SnapshotOf<SummaryViews[Index]>; }) => StoryFindings) [variant 2 of 2] — Omit to leave presentation out of the toolbar. Receives `view`’s displayed snapshot, then one per summary view in `summaryViews` order.
+DataApp.datasets?: (Datasets & OwnedDatasets<Datasets, AppDataset<Data, Input, SummaryViews>>) [variant 2 of 2] — Omit to leave CSV export out of the toolbar. Datasets may belong to `view` or a summary view.
+DataApp.details?: readonly DetailContent<any, any>[] [variant 2 of 2] — Detail destinations available to dataset actions and metric record inspection.
 DataAppConfig (type, @altertable/data-app, @altertable/data-app/config): <Queries>
 DataAppConfig.title: string
 DataAppConfig.scope: { organization: string; environment: string; } — Display labels; scope does not grant data access.
@@ -385,7 +386,21 @@ DataAppError.requestId?: string
 DataAppError.…: plus props inherited from built-in
 DataAppOperationRegistry (type, @altertable/data-app, @altertable/data-app/config): <Operations>
 DataAppOperationRegistry.createDataClient: () => DataClient<Operations> — Run operations in the browser using its installed query bridge.
-DataAppProps (type, @altertable/data-app-react): <Data, Input, SummaryViews> = props listed as DataApp.props.*
+DataAppProps (type, @altertable/data-app-react): <Data, Input, SummaryViews, Datasets>
+DataAppProps.children: ReactNode
+DataAppProps.description?: ReactNode — Override the declared subtitle; null hides it.
+DataAppProps.showToolbar?: boolean — Show page actions. Defaults to true; does not hide filters or data states. Embedded surfaces have no toolbar: the host runs page actions through its bridge.
+DataAppProps.toolbarActions?: ReactNode — Standalone toolbar controls; embedded surfaces omit them.
+DataAppProps.footerActions?: ReactNode — Standalone footer controls; embedded surfaces omit them.
+DataAppProps.footer?: ReactNode — Optional source, coverage, or methodology note below the app content. Compose prose and inline components; typography and spacing are provided.
+DataAppProps.showSearch?: boolean — Show declared search controls. Defaults to true; hiding preserves their values.
+DataAppProps.showFilters?: boolean — Show declared filter controls, including display options. Defaults to true; hiding preserves their values.
+DataAppProps.view: DataAppView<Data, Input> — The headline view. `<DataApp>` renders the controls for every filter its client's operations read and owns their URL state.
+DataAppProps.summaryViews?: SummaryViews — Other views that the story and CSV export read, sharing `view`’s data context. They load with `view` instead of waiting for their sections to near the viewport.
+DataAppProps.showSearchSuggestions?: boolean — Show supplied datasets’ record suggestions on the first declared search. Defaults to true.
+DataAppProps.story?: ((snapshot: DisplayedSnapshot<Data, Input>, ...summaries: { [Index in keyof SummaryViews]: SnapshotOf<SummaryViews[Index]>; }) => StoryFindings) — Omit to leave presentation out of the toolbar. Receives `view`’s displayed snapshot, then one per summary view in `summaryViews` order.
+DataAppProps.datasets?: (Datasets & OwnedDatasets<Datasets, AppDataset<Data, Input, SummaryViews>>) — Omit to leave CSV export out of the toolbar. Datasets may belong to `view` or a summary view.
+DataAppProps.details?: readonly DetailContent<any, any>[] — Detail destinations available to dataset actions and metric record inspection.
 DataAppProvider (component, @altertable/data-app-react/ui): <const Queries extends QueryDefinitions>(props: {…}) — Provide one app identity and shared requests to a custom React root.
 DataAppProvider.app: DataAppDefinition<Queries>
 DataAppProvider.children: ReactNode
