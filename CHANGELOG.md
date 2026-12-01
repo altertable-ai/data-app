@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.81.1](https://github.com/altertable-ai/data-app/compare/v0.81.0...v0.81.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* report invalid queries where they are declared ([#183](https://github.com/altertable-ai/data-app/issues/183)) ([0d9899c](https://github.com/altertable-ai/data-app/commit/0d9899cbd9fe25f3a90610cbcf0d7c790e3a3bbc))
+* report misplaced DataApp datasets on the dataset ([#184](https://github.com/altertable-ai/data-app/issues/184)) ([d2eafc3](https://github.com/altertable-ai/data-app/commit/d2eafc312938aedb0c239d580788a1089654b91e))
+
+
+### Performance Improvements
+
+* reduce data app bundle and interaction costs ([#181](https://github.com/altertable-ai/data-app/issues/181)) ([1b56810](https://github.com/altertable-ai/data-app/commit/1b56810d644317757e6fda924321ce8d21c30abd))
+
 ## [0.81.0](https://github.com/altertable-ai/data-app/compare/v0.80.0...v0.81.0) (2026-12-01)
 
 
