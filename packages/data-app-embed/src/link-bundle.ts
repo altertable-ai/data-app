@@ -17,11 +17,25 @@ export async function linkDataAppBundle({
 }): Promise<string> {
   const runtime = parseRuntimeReference(javascript);
   if (!runtime) return javascript;
-  // Integrity also rejects error responses.
   const response = await fetch(runtimeBaseUrl + runtime.file, {
     integrity: runtime.integrity,
     signal,
   });
 
-  return `${await response.text()}\n${javascript}`;
+  if (!response.ok)
+    throw new Error(
+      `Failed to fetch data app runtime: HTTP ${response.status}.`
+    );
+
+  // Bun does not enforce fetch's integrity option. Verify the received bytes in
+  // every runtime before returning executable source.
+  const bytes = await response.arrayBuffer();
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-384', bytes));
+  const integrity = `sha384-${btoa(String.fromCharCode(...digest))}`;
+  if (integrity !== runtime.integrity)
+    throw new Error(
+      `Data app runtime integrity check failed: ${runtime.file}.`
+    );
+
+  return `${new TextDecoder().decode(bytes)}\n${javascript}`;
 }

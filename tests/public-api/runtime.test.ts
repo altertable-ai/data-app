@@ -1,6 +1,8 @@
+import { execFile } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { promisify } from 'node:util';
 import { runInContext, createContext } from 'node:vm';
 
 import { linkDataAppBundle } from '@altertable/data-app-embed';
@@ -69,12 +71,12 @@ function run(...scripts: string[]) {
 const reference = `/*! @altertable/data-app-runtime ${dataAppRuntime.file} ${dataAppRuntime.integrity} */`;
 
 /** Serves one runtime file and records the requested paths. */
-async function serveRuntime(script: string) {
+async function serveRuntime(script: string, status = 200) {
   const requests: string[] = [];
   const server = createServer((request, response) => {
     requests.push(request.url!);
     const found = request.url === `/${dataAppRuntime.file}`;
-    response.writeHead(found ? 200 : 404).end(found ? script : undefined);
+    response.writeHead(found ? status : 404).end(found ? script : undefined);
   }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   onTestFinished(() => {
@@ -215,3 +217,40 @@ test('the esbuild plugin resolves shared modules before later plugins', async ()
   });
   expect(resolved).toEqual([]);
 });
+
+const execute = promisify(execFile);
+for (const runtime of ['node', 'bun']) {
+  test.each([
+    ['valid', 200, false, 'linked'],
+    ['corrupt', 200, true, 'rejected'],
+    ['missing', 404, false, 'rejected'],
+    ['server error', 500, false, 'rejected'],
+  ] as const)(
+    `${runtime} linking handles %s runtime responses`,
+    async (_, status, corrupt, expected) => {
+      const { runtimeBaseUrl } = await serveRuntime(
+        corrupt ? 'altered' : dataAppRuntime.script,
+        status
+      );
+      const source = `
+      import { linkDataAppBundle } from '@altertable/data-app-embed';
+      import { dataAppBundleOptions, dataAppRuntime } from '@altertable/data-app-runtime';
+      const javascript = dataAppBundleOptions.banner + 'application();';
+      try {
+        const linked = await linkDataAppBundle({javascript, runtimeBaseUrl: process.env.RUNTIME_TEST_BASE});
+        console.log(linked === dataAppRuntime.script + '\\n' + javascript ? 'linked' : 'corrupt');
+      } catch { console.log('rejected'); }
+    `;
+      const { stdout } = await execute(
+        runtime,
+        [
+          ...(runtime === 'node' ? ['--input-type=module'] : []),
+          '--eval',
+          source,
+        ],
+        { env: { ...process.env, RUNTIME_TEST_BASE: runtimeBaseUrl } }
+      );
+      expect(stdout.trim()).toBe(expected);
+    }
+  );
+}
