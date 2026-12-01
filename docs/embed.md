@@ -50,8 +50,12 @@ Supply a self-contained JavaScript bundle; first link bundles that use the
 
 ## Shared runtime
 
-Keep React and the SDK out of each app bundle. With esbuild, put this plugin
-before plugins that handle every import:
+To keep React and the SDK out of each app bundle, change both the bundler and the
+host. Before deploying the bundler change, publish the runtime and update every
+host to link bundles. Hosts that do not link bundles cannot run the new ones.
+
+In the bundler, with esbuild, put this plugin before plugins that handle every
+import:
 
 ```ts
 import { dataAppRuntimePlugin } from '@altertable/data-app-runtime/esbuild';
@@ -84,11 +88,10 @@ In Rolldown, `external` is an input option; the rest are output options. Without
 the esbuild plugin, use static imports for shared modules. Importing a subpath
 the runtime does not provide can fail when the app starts.
 
-Before deploying the bundler, publish `dataAppRuntime.script` from
-`@altertable/data-app-runtime` as `dataAppRuntime.file` at a URL the host can
-fetch. Serve it with `Cache-Control: public, max-age=31536000, immutable`, and
-allow CORS if its origin differs from the host's. Keep old files while bundles
-still use them.
+Publish `dataAppRuntime.script` from `@altertable/data-app-runtime` as
+`dataAppRuntime.file` at a URL the host can fetch. Serve it with
+`Cache-Control: public, max-age=31536000, immutable`, and allow CORS if its
+origin differs from the host's. Keep old files while bundles still use them.
 
 In the host, link each bundle before passing it to the bridge:
 
