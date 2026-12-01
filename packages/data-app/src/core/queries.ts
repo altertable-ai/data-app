@@ -120,7 +120,9 @@ type CheckedParameters<
 type CheckedProjections<Projections extends QueryProjections> =
   KnownRecord<Projections> &
     (keyof Projections extends never
-      ? never
+      ? {
+          readonly 'Declare at least one projection: one per column the SQL returns.': never;
+        }
       : '' extends keyof Projections
         ? never
         : { [Name in keyof Projections]: CheckedField<Projections[Name]> });
