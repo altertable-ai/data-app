@@ -6,7 +6,7 @@ import {
 } from 'react';
 
 import { classNames } from './classNames.ts';
-import { type CsvExport } from './csv-export.ts';
+import { type CsvExportSource } from './csv-export.ts';
 import { ExportControl } from './ExportControl.tsx';
 import { IconButton } from './IconButton.tsx';
 import { AppIcon } from './icons.ts';
@@ -33,7 +33,7 @@ export type AppToolbarProps = {
   /** Null reserves a disabled story action while its findings are unavailable. */
   story?: ComponentProps<typeof PresentStory> | null;
   /** Null reserves a disabled export action while its data is unavailable. */
-  csvExport?: CsvExport | null;
+  csvExport?: CsvExportSource | null;
 } & Omit<ComponentPropsWithRef<'div'>, 'children'>;
 
 /** Header actions only. Put reader-controlled inputs in DataApp filters below the header.

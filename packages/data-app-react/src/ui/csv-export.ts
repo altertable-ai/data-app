@@ -17,6 +17,17 @@ export type CsvExport = {
   tables: readonly [CsvTable, ...CsvTable[]];
 };
 
+/** Internal download plan: toolbar and host actions read names without preparing rows. */
+export type CsvTableSource = CsvTable | { name: string; read: () => CsvTable };
+export type CsvExportSource = {
+  filename: string;
+  tables: readonly [CsvTableSource, ...CsvTableSource[]];
+};
+
+function readTable(table: CsvTableSource): CsvTable {
+  return 'read' in table ? table.read() : table;
+}
+
 function formatCsv({
   columns,
   rows,
@@ -46,8 +57,8 @@ function filenameWithExtension(name: string, extension: 'csv' | 'zip'): string {
 }
 
 function createCsvDownload(
-  data: CsvExport,
-  selectedTable?: CsvTable
+  data: CsvExportSource,
+  selectedTable?: CsvTableSource
 ): { filename: string; blob: Blob; route: 'export:csv' | 'export:zip' } {
   if (!data.tables.length)
     throw new Error('CSV export needs at least one dataset.');
@@ -64,7 +75,7 @@ function createCsvDownload(
         selectedTable ? table.name : data.filename,
         'csv'
       ),
-      blob: new Blob(['\uFEFF' + formatCsv(table)], {
+      blob: new Blob(['\uFEFF' + formatCsv(readTable(table))], {
         type: 'text/csv;charset=utf-8',
       }),
       route: 'export:csv',
@@ -72,7 +83,7 @@ function createCsvDownload(
   const files = Object.fromEntries(
     data.tables.map((dataset, index) => [
       names[index]!,
-      strToU8('\uFEFF' + formatCsv(dataset)),
+      strToU8('\uFEFF' + formatCsv(readTable(dataset))),
     ])
   );
   return {
@@ -83,8 +94,8 @@ function createCsvDownload(
 }
 
 export async function exportCsv(
-  data: CsvExport,
-  table?: CsvTable
+  data: CsvExportSource,
+  table?: CsvTableSource
 ): Promise<void> {
   const { filename, blob, route } = createCsvDownload(data, table);
   const transport = getDataAppTransport();

@@ -16,6 +16,62 @@ describe('export', () => {
     return (await bytes(download)).toString('utf8');
   }
 
+  test('export-only datasets stay unread until their CSV is downloaded', async ({
+    page,
+  }) => {
+    await page.goto('/search-catalog?export-probe');
+    const reads = page.getByLabel('Export reads');
+    const button = page.getByRole('button', { name: 'Export', exact: true });
+    await button.click();
+    expect(await reads.textContent()).toBe('0');
+    let downloaded = page.waitForEvent('download');
+    await page
+      .getByRole('menuitem', { name: 'Export Projects CSV', exact: true })
+      .click();
+    expect(await contents(await downloaded)).toContain('Alpha');
+    expect(await reads.textContent()).toBe('0');
+    await button.click();
+    downloaded = page.waitForEvent('download');
+    await page
+      .getByRole('menuitem', { name: 'Export People CSV', exact: true })
+      .click();
+    expect(await contents(await downloaded)).toBe(
+      '\uFEFFName\r\nAlice\r\nAmira\r\nBob\r\n'
+    );
+    expect(await reads.textContent()).toBe('3');
+    await button.click();
+    downloaded = page.waitForEvent('download');
+    await page
+      .getByRole('menuitem', { name: 'Export People CSV', exact: true })
+      .click();
+    await downloaded;
+    expect(await reads.textContent()).toBe('3');
+  });
+
+  test('deferred export conversion failures leave the app usable and can be retried', async ({
+    page,
+  }) => {
+    await page.goto('/search-catalog?export-probe&fail-export');
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    await page
+      .getByRole('menuitem', { name: 'Export People CSV', exact: true })
+      .click();
+    await page.getByText('Couldn’t export data.', { exact: true }).waitFor();
+    expect(
+      await page
+        .getByRole('heading', { name: 'Workspace explorer' })
+        .isVisible()
+    ).toBe(true);
+    const downloaded = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Try again', exact: true }).click();
+    expect(await contents(await downloaded)).toContain('Alice');
+    await expect
+      .poll(() =>
+        page.getByText('Couldn’t export data.', { exact: true }).count()
+      )
+      .toBe(0);
+  });
+
   test('standalone toolbar downloads a UTF-8 CSV with escaped cells', async ({
     page,
   }) => {

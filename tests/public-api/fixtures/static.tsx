@@ -204,36 +204,68 @@ const formattingContent = formattingView.content(result => (
   />
 ));
 
+const groupSearchAttributes = [
+  {
+    name: 'name',
+    getter: (row: (typeof rows)[number]) => {
+      const output = document.getElementById('search-reads')!;
+      output.textContent = String(Number(output.textContent) + 1);
+      return row.name;
+    },
+  },
+] as const;
+
+const groupCountSearchAttributes = [
+  { name: 'name', getter: (row: (typeof rows)[number]) => String(row.count) },
+] as const;
+
 function GroupsTable({
   result,
 }: {
   result: Parameters<Parameters<typeof groupsView.content>[0]>[0];
 }) {
   const [search, setSearch] = useState(params.get('initial-search') ?? '');
+  const [searchCounts, setSearchCounts] = useState(false);
   return (
-    <TableWidget
-      dataset={groups}
-      source={result}
-      count={params.has('server-total') ? 123 : undefined}
-      showCount={!params.has('hide-count')}
-      {...(params.has('preview-table') ? { limit: 2 } : {})}
-      noMatchesFallback={
-        params.has('custom-empty-action')
-          ? {
-              title: 'No groups match',
-              description: 'Choose another group name.',
-              action: <a href="https://example.com/help">Read help</a>,
-            }
-          : undefined
-      }
-      search={{
-        label: 'Search groups',
-        value: search,
-        resetValue: params.has('search-default') ? 'missing' : undefined,
-        onChange: setSearch,
-        attributes: [{ name: 'name', getter: row => row.name }],
-      }}
-    />
+    <>
+      {params.has('search-fields') && (
+        <label>
+          Search field
+          <select
+            value={searchCounts ? 'count' : 'name'}
+            onChange={event => setSearchCounts(event.target.value === 'count')}
+          >
+            <option value="name">Name</option>
+            <option value="count">Count</option>
+          </select>
+        </label>
+      )}
+      <TableWidget
+        dataset={groups}
+        source={result}
+        count={params.has('server-total') ? 123 : undefined}
+        showCount={!params.has('hide-count')}
+        {...(params.has('preview-table') ? { limit: 2 } : {})}
+        noMatchesFallback={
+          params.has('custom-empty-action')
+            ? {
+                title: 'No groups match',
+                description: 'Choose another group name.',
+                action: <a href="https://example.com/help">Read help</a>,
+              }
+            : undefined
+        }
+        search={{
+          label: 'Search groups',
+          value: search,
+          resetValue: params.has('search-default') ? 'missing' : undefined,
+          onChange: setSearch,
+          attributes: searchCounts
+            ? groupCountSearchAttributes
+            : groupSearchAttributes,
+        }}
+      />
+    </>
   );
 }
 const groupsContent = groupsView.content(result => (

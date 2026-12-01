@@ -57,11 +57,9 @@ function fold(text: string) {
 }
 
 function literalRanges(
-  text: string,
+  folded: ReturnType<typeof fold>,
   terms: readonly string[]
 ): SearchRange[][] {
-  const folded = fold(text);
-
   return terms.map(term => {
     const ranges: SearchRange[] = [];
     for (
@@ -81,7 +79,7 @@ function literalRanges(
 /** Highlight literal query terms in supplied text without filtering or reordering results. */
 export function matchSearchText(text: string, query: string): SearchMatchValue {
   const terms = fold(query.trim()).value.split(/\s+/).filter(Boolean);
-  return { text, ranges: mergeRanges(literalRanges(text, terms).flat()) };
+  return { text, ranges: mergeRanges(literalRanges(fold(text), terms).flat()) };
 }
 
 /**
@@ -95,22 +93,52 @@ export function searchItems<Item>(
   query: string,
   options: SearchItemsOptions<Item>
 ): SearchHit<Item>[] {
-  const normalizedQuery = fold(query.trim()).value;
+  return search(items, query, options);
+}
+
+/** Cache normalized fields while a table displays the same immutable rows. */
+export function createSearchItems<Item>(items: readonly Item[]) {
+  const prepared: PreparedField[][] = [];
+  return (query: string, options: SearchItemsOptions<Item>) =>
+    search(items, query, options, prepared);
+}
+
+type PreparedField = { text: string; folded: ReturnType<typeof fold> };
+
+function search<Item>(
+  items: readonly Item[],
+  query: string,
+  options: SearchItemsOptions<Item>,
+  prepared?: PreparedField[][]
+): SearchHit<Item>[] {
+  const { attributes } = options;
+  const trimmedQuery = query.trim();
+  const normalizedQuery = fold(trimmedQuery).value;
   const terms = normalizedQuery.split(/\s+/).filter(Boolean);
   const mode = options.mode ?? 'literal';
   const hits: SearchHit<Item>[] = [];
 
-  for (const item of items) {
+  const limit =
+    options.limit === undefined
+      ? Infinity
+      : Math.max(0, Math.trunc(options.limit) || 0);
+  if (limit === 0) return hits;
+  for (const [index, item] of items.entries()) {
     const matches: Record<string, SearchMatchValue> = {};
     let score = 0;
     let matched = terms.length === 0;
     const matchedTerms = new Set<number>();
 
-    for (const attribute of options.attributes) {
+    const fields =
+      prepared && mode === 'literal' && terms.length
+        ? (prepared[index] ??= [])
+        : undefined;
+    if (fields) fields.length = attributes.length;
+    for (const [fieldIndex, attribute] of attributes.entries()) {
       const value = attribute.getter(item);
       const fuzzy =
         mode === 'fuzzy' && normalizedQuery
-          ? fuzzysort.single(query.trim(), value)
+          ? fuzzysort.single(trimmedQuery, value)
           : null;
       if (fuzzy && fuzzy.score >= (options.fuzzyThreshold ?? 0.3)) {
         matched = true;
@@ -118,11 +146,19 @@ export function searchItems<Item>(
         matches[attribute.name] = {
           text: value,
           ranges: mergeRanges(
-            [...fuzzy.indexes].map(index => ({ start: index, end: index + 1 }))
+            [...fuzzy.indexes].map(index => ({
+              start: index,
+              end: index + 1,
+            }))
           ),
         };
       } else if (mode === 'literal' && terms.length) {
-        const termMatches = literalRanges(value, terms);
+        let field = fields?.[fieldIndex];
+        if (!field || field.text !== value) {
+          field = { text: value, folded: fold(value) };
+          if (fields) fields[fieldIndex] = field;
+        }
+        const termMatches = literalRanges(field.folded, terms);
         termMatches.forEach((ranges, index) => {
           if (ranges.length) matchedTerms.add(index);
         });
@@ -137,11 +173,12 @@ export function searchItems<Item>(
 
     if (mode === 'literal' && terms.length)
       matched = matchedTerms.size === terms.length;
-    if (matched) hits.push({ item, score, matches });
+    if (matched) {
+      hits.push({ item, score, matches });
+      if ((mode === 'literal' || !terms.length) && hits.length >= limit) break;
+    }
   }
   if (mode === 'fuzzy' && terms.length) hits.sort((a, b) => b.score - a.score);
 
-  return options.limit === undefined
-    ? hits
-    : hits.slice(0, Math.max(0, options.limit));
+  return hits.length <= limit ? hits : hits.slice(0, limit);
 }

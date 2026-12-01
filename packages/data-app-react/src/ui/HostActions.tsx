@@ -13,7 +13,7 @@ import {
 } from 'react';
 
 import { AboutData } from './AboutData.tsx';
-import { type CsvExport } from './csv-export.ts';
+import { type CsvExportSource } from './csv-export.ts';
 import { type DataContext } from './data-context.ts';
 import { useCsvExport } from './ExportControl.tsx';
 import {
@@ -35,7 +35,7 @@ export type HostActionsProps = {
     onCancel?: () => void;
   };
   /** Null offers a disabled export while its data is unavailable. */
-  csvExport?: CsvExport | null;
+  csvExport?: CsvExportSource | null;
   /** Null offers a disabled story while its findings are unavailable. */
   story?: PresentStoryProps | null;
   dataContext: DataContext;
