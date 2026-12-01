@@ -484,10 +484,43 @@ summaryView.dataset({
   columns: { name: {} },
   evidence: { id: 'summary-rows', glossaryIds: ['total'] },
 });
-summaryView.dataset({
+const summaryRows = summaryView.dataset({
   name: 'Summary rows',
   select: summary => summary.rows,
   rowKey: row => row.name,
   columns: { name: {} },
   evidence: { id: 'summary-rows', glossaryIds: ['total'] },
 });
+
+// Exports may list datasets of the app view and of its summary views.
+<DataApp
+  view={rowsView}
+  summaryViews={[summaryView]}
+  datasets={[groupRows, summaryRows]}
+>
+  Rows
+</DataApp>;
+// The error stays on the dataset whose view the app does not run, and the story
+// keeps its typed snapshot.
+<DataApp
+  view={rowsView}
+  datasets={[
+    groupRows,
+    // @ts-expect-error Add the dataset's view to `summaryViews` to export it.
+    summaryRows,
+  ]}
+  story={snapshot => [
+    {
+      id: 'groups',
+      headline: `${snapshot.data.length} groups`,
+      visual: null,
+      evidence: groupRows,
+    },
+  ]}
+>
+  Rows
+</DataApp>;
+// @ts-expect-error A static screen has no view.
+<DataApp dataContext={rowsContext} view={rowsView}>
+  Rows
+</DataApp>;
