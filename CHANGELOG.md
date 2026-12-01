@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.81.0](https://github.com/altertable-ai/data-app/compare/v0.80.0...v0.81.0) (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* refresh whole pages past the host cache and run client queries by ID ([#179](https://github.com/altertable-ai/data-app/issues/179))
+
+### Features
+
+* add a shared runtime for app bundles ([#178](https://github.com/altertable-ai/data-app/issues/178)) ([22ed93e](https://github.com/altertable-ai/data-app/commit/22ed93edbf21a1a7d025d63dfe6193d12c6331d4))
+* refresh whole pages past the host cache and run client queries by ID ([#179](https://github.com/altertable-ai/data-app/issues/179)) ([a14fa8b](https://github.com/altertable-ai/data-app/commit/a14fa8b6f6fe6ccfb6825b65fdb93b36155a1281))
+
+
+### Bug Fixes
+
+* format fractional count metrics ([#176](https://github.com/altertable-ai/data-app/issues/176)) ([7bb26e0](https://github.com/altertable-ai/data-app/commit/7bb26e0f3c5672c47c9801fb6d5f790966e2cc37))
+
 ## [0.80.0](https://github.com/altertable-ai/data-app/compare/v0.79.0...v0.80.0) (2026-11-25)
 
 
