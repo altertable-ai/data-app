@@ -120,6 +120,7 @@ test('a retry uses the cache after a failed load and repeats a failed refresh', 
 
   host.failing.clear();
   await retry.click();
+  await expect.poll(host.count).toBe(1);
   await section.getByRole('status', { name: 'Dated count' }).waitFor();
   expect(host.take()).toEqual(['dated']);
 
@@ -135,6 +136,7 @@ test('a retry uses the cache after a failed load and repeats a failed refresh', 
   await retry.waitFor();
   host.failing.clear();
   await retry.click();
+  await expect.poll(host.count).toBe(1);
   await expect.poll(() => retry.count()).toBe(0);
   expect(host.take()).toEqual(['dated forced']);
 });
@@ -353,6 +355,7 @@ test('details force their first load after a refresh and report a failed one', a
 
   host.failing.clear();
   await retry.click();
+  await expect.poll(host.count).toBe(1);
   await expect.poll(() => retry.count()).toBe(0);
   expect(host.take()).toEqual(['record a forced']);
 });
