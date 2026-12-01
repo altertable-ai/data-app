@@ -1,9 +1,9 @@
 # Stories and CSV export
 
 The bound `<DataApp>` from `@altertable/data-app-react` accepts an optional `story`
-callback and optional nonempty `datasets` list. Omit either prop to omit its toolbar
-control, or the matching [page action](embed.md#page-actions) when embedded. Supplied features use the displayed snapshot, including during refresh or
-failure. A story callback returning `[]` leaves a disabled presentation action.
+list of findings and an optional nonempty `datasets` list. Omit either prop to omit its
+toolbar control, or the matching [page action](embed.md#page-actions) when embedded.
+Supplied features use the displayed snapshot, including during refresh or failure.
 Set `showToolbar={false}` to omit page actions together; data loading, error states,
 and declared filters remain available. Setup and static screens omit `view`.
 
@@ -14,33 +14,33 @@ explanatory prose in the app body.
 ## Present data with stories
 
 This example adds a story to the sample-count bindings in [widgets](widgets.md).
-Return one to four findings with a headline, visual, and registered dataset or
-metric as `evidence`. The story receives `view`'s displayed snapshot, then one
-snapshot per entry in `summaryViews`. Reuse each binding with its own view's
-snapshot and derive scope from it:
+Declare each finding on the view that owns its metric or dataset, and reference that
+binding as `evidence`. `present()` receives that view's displayed snapshot. Return a
+headline and visual, or `null` when the result doesn't support the finding, such as
+a trend without a comparison period. Derive scope from the same snapshot:
 
 ```tsx
 // ... sampleCountsView, sampleTotalView, sampleCounts, totalSamples, and contents
+const totalFinding = sampleTotalView.finding({
+  id: 'total-samples',
+  evidence: totalSamples,
+  present(snapshot) {
+    const { value } = totalSamples.read(snapshot);
+    return {
+      headline: `Total samples: ${formatMetric(value.current, totalSamples.definition.format)}`,
+      context: sampleTotalView.scope(snapshot),
+      visual: <MetricWidget metric={totalSamples} source={snapshot} />,
+    };
+  },
+});
+
 function App() {
   return (
     <DataApp
       view={sampleCountsView}
       summaryViews={[sampleTotalView]}
       datasets={[sampleCounts]}
-      story={(countsSnapshot, totalSnapshot) => {
-        const total = totalSamples.read(totalSnapshot);
-        return [
-          {
-            id: 'total-samples',
-            headline: `Total samples: ${formatMetric(total.value.current, totalSamples.definition.format)}`,
-            context: sampleCountsView.scope(countsSnapshot),
-            visual: (
-              <MetricWidget metric={totalSamples} source={totalSnapshot} />
-            ),
-            evidence: totalSamples,
-          },
-        ];
-      }}
+      story={[totalFinding]}
     >
       <DataSection content={totalContent} />
       <DataSection content={countsContent} />
@@ -48,6 +48,9 @@ function App() {
   );
 }
 ```
+
+List findings in presentation order, and keep a story to eight or fewer. To combine
+data from several views in one finding, return it from one operation.
 
 List a view in `summaryViews` only when the story or export reads it: summary
 views load with the page instead of when their sections near the viewport.

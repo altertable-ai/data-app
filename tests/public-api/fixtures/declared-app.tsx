@@ -160,7 +160,7 @@ export function DeclaredApp() {
       view={alpha}
       {...(new URLSearchParams(location.search).has('no-exports')
         ? {}
-        : { story: () => [], datasets: [alphaDataset] as const })}
+        : { story: [], datasets: [alphaDataset] as const })}
     >
       <button onClick={() => resolve('alpha', 1)}>Resolve alpha 1</button>
       <button onClick={() => resolve('alpha', 2)}>Resolve alpha 2</button>

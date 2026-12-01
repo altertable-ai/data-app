@@ -1,7 +1,4 @@
-import {
-  type DisplayedSnapshot,
-  invariant,
-} from '@altertable/data-app/internal';
+import { invariant } from '@altertable/data-app/internal';
 import { type ReactNode } from 'react';
 
 import { type DataContext } from './data-context.ts';
@@ -19,35 +16,32 @@ export type StoryFinding = {
   evidence: WidgetEvidence | MetricDefinition;
 };
 
-/** One to four findings with unique, nonempty IDs and registered evidence.
- * Receives the displayed result and its original input during refresh or failure. */
-export type BoundStory<Data, Input> = (
-  snapshot: DisplayedSnapshot<Data, Input>
-) => readonly StoryFinding[];
+/** Check a story's IDs, including findings that currently present nothing. */
+export function assertFindingIds(findings: readonly { id: string }[]) {
+  const ids = new Set<string>();
+  for (const { id } of findings) {
+    invariant(
+      !!id.trim() && !ids.has(id),
+      `Story finding IDs must be nonempty and unique: ${id}.`
+    );
+    ids.add(id);
+  }
+}
 
 /** Validate the authored findings before handing them to the presentation UI. */
 export function storySteps(
   findings: readonly StoryFinding[],
   context: DataContext
 ): StoryStep[] {
-  invariant(
-    findings.length >= 1 && findings.length <= 4,
-    'A story needs one to four findings.'
-  );
-  const ids = new Set<string>();
+  assertFindingIds(findings);
   const knownQueries =
     context.queryNames && new Set(Object.values(context.queryNames));
 
   return findings.map(finding => {
     invariant(
-      !!finding.id.trim() && !ids.has(finding.id),
-      `Story finding IDs must be nonempty and unique: ${finding.id}.`
-    );
-    invariant(
       !!finding.headline.trim(),
       `Story finding ${finding.id} needs a headline.`
     );
-    ids.add(finding.id);
     const evidence =
       'evidence' in finding.evidence
         ? finding.evidence.evidence

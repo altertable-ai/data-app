@@ -38,6 +38,7 @@ export type StoryStep = {
 
 export type PresentStoryProps = {
   title: string;
+  /** Keep to eight or fewer. An empty list disables the trigger. */
   findings: readonly StoryFinding[];
   empty?: AboutEmpty;
   scope?: ReactNode;

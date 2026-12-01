@@ -48,6 +48,7 @@ import {
   type BreakdownTarget,
   type FilterPatch,
 } from './exploration.ts';
+import { Finding, type FindingDefinition } from './finding.ts';
 import {
   startMarkedLoad,
   usePageRefresh,
@@ -204,6 +205,10 @@ type BoundView<
       ? MetricValues
       : MetricValuesWithoutPrevious
   ): Metric<Data, FilterInput<Filters>>;
+  /** Declare a finding for `<DataApp>`'s `story`. */
+  finding(
+    definition: FindingDefinition<Data, FilterInput<Filters>>
+  ): Finding<Data, FilterInput<Filters>>;
   scope(snapshot: DisplayedSnapshot<Data, FilterInput<Filters>>): string;
   /** Options are optional. For a read-only `?_widget=<id>` link, declare content at module scope with a stable `id`. Use `waitForReady` for custom asynchronous drawing. */
   content(
@@ -472,6 +477,9 @@ export function createDataHooks<Operations extends DataOperations>(
               : undefined,
             view
           );
+        },
+        finding(finding: FindingDefinition<Data, Input>) {
+          return new Finding(finding, view);
         },
         scope(snapshot: DisplayedSnapshot<Data, Input>) {
           return resolved.describeInput(snapshot.input);

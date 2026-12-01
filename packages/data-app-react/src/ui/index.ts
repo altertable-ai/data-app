@@ -75,7 +75,7 @@ export type {
 } from './AboutData.tsx';
 export { PresentStory } from './PresentStory.tsx';
 export type { PresentStoryProps } from './PresentStory.tsx';
-export type { StoryFinding, BoundStory } from './story.ts';
+export type { StoryFinding } from './story.ts';
 export { Checkbox } from './Checkbox.tsx';
 export type { CheckboxProps } from './Checkbox.tsx';
 export { AppIcon } from './icons.ts';

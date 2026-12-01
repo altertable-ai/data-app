@@ -462,61 +462,72 @@ function OrderResults({ result }: { result: OrderSource }) {
 const orderContent = orderView.content(result => (
   <OrderResults key={JSON.stringify(result.input)} result={result} />
 ));
-type OrderSnapshot = Parameters<typeof orderView.scope>[0];
-function presentOrders(snapshot: OrderSnapshot) {
-  const { data, input } = snapshot;
-  const { countries, days, bands } = data;
-  const scope = orderView.scope(snapshot);
-  const { leadingCountry, largestValueBand, orderCount } =
-    summarizeOrders(data);
-  const findings = [];
-  if (data.previous && input.period.comparison) {
-    const current = summarizeOrders(data);
+const comparisonFinding = orderView.finding({
+  id: 'period-comparison',
+  evidence: periodDataset,
+  present(snapshot) {
+    const { data, input } = snapshot;
+    const { comparison } = input.period;
+    if (!data.previous || !comparison) return null;
+    const { revenue } = summarizeOrders(data);
     const change =
       data.previous.revenue > 0
-        ? (current.revenue - data.previous.revenue) / data.previous.revenue
+        ? (revenue - data.previous.revenue) / data.previous.revenue
         : null;
-    findings.push({
-      id: 'period-comparison',
+    return {
       headline:
         change === null
-          ? `Paid revenue reached ${formatMetric(current.revenue, currency)}`
+          ? `Paid revenue reached ${formatMetric(revenue, currency)}`
           : `Paid revenue ${change >= 0 ? 'rose' : 'fell'} ${formatPercent(Math.abs(change))} against the previous period`,
-      context: `${scope}. Compared with ${formatDateRange({ start: input.period.comparison.from.toISOString().slice(0, 10), end: new Date(input.period.comparison.to.getTime() - 1).toISOString().slice(0, 10) })} ${period.policy.timeZone}.`,
+      context: `${orderView.scope(snapshot)}. Compared with ${formatDateRange({ start: comparison.from.toISOString().slice(0, 10), end: new Date(comparison.to.getTime() - 1).toISOString().slice(0, 10) })} ${period.policy.timeZone}.`,
       visual: (
         <Grid columns={2}>
           <MetricWidget metric={revenueMetric} source={snapshot} />
           <MetricWidget metric={refundsMetric} source={snapshot} />
         </Grid>
       ),
-      evidence: periodDataset,
-    });
-  }
-  if (leadingCountry && leadingCountry.revenue > 0)
-    findings.push({
-      id: 'revenue',
+    };
+  },
+});
+const revenueFinding = orderView.finding({
+  id: 'revenue',
+  evidence: countryDataset,
+  present(snapshot) {
+    const { leadingCountry } = summarizeOrders(snapshot.data);
+    if (!leadingCountry || leadingCountry.revenue <= 0) return null;
+    return {
       headline: `${leadingCountry.country} earned paid revenue of ${formatMetric(leadingCountry.revenue, currency)}`,
-      context: scope,
-      visual: <CountryRanking countries={countries} />,
-      evidence: countryDataset,
-    });
-  findings.push({
-    id: 'orders-per-day',
-    headline: `${formatMetric(orderCount, orderCountMetric.definition.format)} orders over the selected UTC dates`,
-    context: `${scope}. ${describeWeeklyOrderTrend(days)}`,
-    visual: <DailyLineChart days={days} />,
-    evidence: dayDataset,
-  });
-  if (largestValueBand)
-    findings.push({
-      id: 'order-values',
+      context: orderView.scope(snapshot),
+      visual: <CountryRanking countries={snapshot.data.countries} />,
+    };
+  },
+});
+const ordersPerDayFinding = orderView.finding({
+  id: 'orders-per-day',
+  evidence: dayDataset,
+  present(snapshot) {
+    const { days } = snapshot.data;
+    const { orderCount } = summarizeOrders(snapshot.data);
+    return {
+      headline: `${formatMetric(orderCount, orderCountMetric.definition.format)} orders over the selected UTC dates`,
+      context: `${orderView.scope(snapshot)}. ${describeWeeklyOrderTrend(days)}`,
+      visual: <DailyLineChart days={days} />,
+    };
+  },
+});
+const orderValuesFinding = orderView.finding({
+  id: 'order-values',
+  evidence: valueDataset,
+  present(snapshot) {
+    const { largestValueBand, orderCount } = summarizeOrders(snapshot.data);
+    if (!largestValueBand) return null;
+    return {
       headline: `${largestValueBand.band} is the most common order value`,
-      context: `${scope}. ${formatPercent(largestValueBand.orderCount / orderCount)} of orders.`,
-      visual: <OrderValuePieChart bands={bands} />,
-      evidence: valueDataset,
-    });
-  return findings;
-}
+      context: `${orderView.scope(snapshot)}. ${formatPercent(largestValueBand.orderCount / orderCount)} of orders.`,
+      visual: <OrderValuePieChart bands={snapshot.data.bands} />,
+    };
+  },
+});
 function App() {
   return (
     <DataApp
@@ -529,7 +540,12 @@ function App() {
         itemsDataset,
         periodDataset,
       ]}
-      story={presentOrders}
+      story={[
+        comparisonFinding,
+        revenueFinding,
+        ordersPerDayFinding,
+        orderValuesFinding,
+      ]}
     >
       <DataSection content={orderContent} />
     </DataApp>

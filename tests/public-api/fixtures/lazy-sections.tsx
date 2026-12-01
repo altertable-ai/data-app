@@ -157,6 +157,15 @@ class AuthoringBoundary extends Component<
   }
 }
 
+const breakdownFinding = breakdownView.finding({
+  id: 'breakdown',
+  evidence: breakdownCounts,
+  present: ({ input }) => ({
+    headline: `Breakdown for ${input.region || 'all regions'}`,
+    visual: <RegionResult title="Breakdown" {...input} />,
+  }),
+});
+
 function App() {
   const sections = (
     <Stack>
@@ -173,14 +182,7 @@ function App() {
           view={summaryView}
           summaryViews={[breakdownView]}
           datasets={[breakdownCounts]}
-          story={(_summary, breakdown) => [
-            {
-              id: 'breakdown',
-              headline: `Breakdown for ${breakdown.input.region || 'all regions'}`,
-              visual: <RegionResult title="Breakdown" {...breakdown.input} />,
-              evidence: breakdownCounts,
-            },
-          ]}
+          story={[breakdownFinding]}
         >
           {sections}
         </DataApp>

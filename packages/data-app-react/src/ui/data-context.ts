@@ -5,7 +5,6 @@ import { type ReactNode } from 'react';
 
 import { type DataIdentifierDefinition } from './data-identifiers.tsx';
 import { type MetricDefinition } from './metric.ts';
-import { type StoryFinding } from './story.ts';
 import { type WidgetEvidence } from './WidgetEvidence.ts';
 
 export type GlossaryEntry = {
@@ -139,14 +138,6 @@ export function createDataContext<const Names extends Record<string, string>>(
       };
     }
 
-    function finding(
-      input: Omit<StoryFinding, 'evidence'> & {
-        evidence: Parameters<typeof evidence>[0];
-      }
-    ): StoryFinding & { evidence: WidgetEvidence } {
-      return { ...input, evidence: evidence(input.evidence) };
-    }
-
     function metric(definition: {
       id: string;
       glossaryId: keyof Context['glossary'] & string;
@@ -173,7 +164,7 @@ export function createDataContext<const Names extends Record<string, string>>(
       };
     }
 
-    return { ...context, queryNames, evidence, finding, metric };
+    return { ...context, queryNames, evidence, metric };
   }
 
   return bindDataContext;

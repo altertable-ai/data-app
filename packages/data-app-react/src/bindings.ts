@@ -145,7 +145,7 @@ export type DatasetDeclaration<Data, Input, Row> = DatasetDefinition<
   EvidenceDeclaration
 >;
 
-/** Real view ownership and registered references, shared by metrics and datasets. */
+/** Real view ownership, plus the registered references of metrics and datasets. */
 export class RegisteredBinding {
   #owner?: object;
   #evidence?: WidgetEvidence;
@@ -160,30 +160,15 @@ export class RegisteredBinding {
   protected assertSource(source: object) {
     if (this.#owner) assertSourceOwner(this.#owner, source);
   }
-  static evidence(
-    binding: RegisteredBinding,
-    owners: readonly object[]
-  ): WidgetEvidence {
+  static evidence(binding: RegisteredBinding, owner: object): WidgetEvidence {
     invariant(
-      binding instanceof RegisteredBinding,
-      'Story evidence must be a registered metric or dataset binding.'
-    );
-    invariant(
-      !!binding.#owner && owners.includes(binding.#owner),
-      'Story evidence must belong to the app view or one of its summary views.'
-    );
-    invariant(
-      binding.#evidence,
-      'Story evidence must have registered references.'
+      binding instanceof RegisteredBinding &&
+        binding.#owner === owner &&
+        binding.#evidence,
+      'Finding evidence must be a metric or dataset from the same view.'
     );
     return binding.#evidence;
   }
-}
-export function registeredEvidence(
-  binding: RegisteredBinding,
-  owners: readonly object[]
-): WidgetEvidence {
-  return RegisteredBinding.evidence(binding, owners);
 }
 
 export class ExportDataset<Data, Input> extends RegisteredBinding {

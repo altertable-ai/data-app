@@ -127,11 +127,7 @@ function App() {
   // B's client, stays outside it to keep its own client while A is selected.
   return (
     <>
-      <DataApp
-        view={selected.view}
-        datasets={[selected.dataset]}
-        story={() => []}
-      >
+      <DataApp view={selected.view} datasets={[selected.dataset]}>
         <button onClick={() => pending.get('A')?.(response(11))}>
           Resolve A
         </button>
