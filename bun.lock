@@ -5,15 +5,15 @@
     "": {
       "name": "data-app-workspace",
       "devDependencies": {
-        "@altertable/data-app": "0.81.0",
-        "@altertable/data-app-bun": "0.81.0",
-        "@altertable/data-app-embed": "0.81.0",
-        "@altertable/data-app-examples": "0.81.0",
-        "@altertable/data-app-manifest": "0.81.0",
-        "@altertable/data-app-react": "0.81.0",
-        "@altertable/data-app-runtime": "0.81.0",
-        "@altertable/data-app-upgrade": "0.81.0",
-        "@altertable/data-app-worker": "0.81.0",
+        "@altertable/data-app": "0.81.1",
+        "@altertable/data-app-bun": "0.81.1",
+        "@altertable/data-app-embed": "0.81.1",
+        "@altertable/data-app-examples": "0.81.1",
+        "@altertable/data-app-manifest": "0.81.1",
+        "@altertable/data-app-react": "0.81.1",
+        "@altertable/data-app-runtime": "0.81.1",
+        "@altertable/data-app-upgrade": "0.81.1",
+        "@altertable/data-app-worker": "0.81.1",
         "@types/bun": "1.4.3",
         "@types/react": "19.3.0",
         "@types/react-dom": "19.3.0",
@@ -42,7 +42,7 @@
     },
     "packages/data-app": {
       "name": "@altertable/data-app",
-      "version": "0.81.0",
+      "version": "0.81.1",
       "dependencies": {
         "@internationalized/date": "3.12.4",
         "chrono-node": "2.10.3",
@@ -50,27 +50,27 @@
     },
     "packages/data-app-bun": {
       "name": "@altertable/data-app-bun",
-      "version": "0.81.0",
+      "version": "0.81.1",
       "bin": {
         "data-app-preview": "./bin/preview.js",
       },
       "dependencies": {
-        "@altertable/data-app": "0.81.0",
-        "@altertable/data-app-manifest": "0.81.0",
+        "@altertable/data-app": "0.81.1",
+        "@altertable/data-app-manifest": "0.81.1",
         "@altertable/lakehouse": "0.4.1",
         "get-tsconfig": "4.14.3",
       },
       "devDependencies": {
-        "@altertable/data-app-embed": "0.81.0",
+        "@altertable/data-app-embed": "0.81.1",
         "react": "19.3.1",
         "react-dom": "19.3.1",
       },
     },
     "packages/data-app-embed": {
       "name": "@altertable/data-app-embed",
-      "version": "0.81.0",
+      "version": "0.81.1",
       "dependencies": {
-        "@altertable/data-app": "0.81.0",
+        "@altertable/data-app": "0.81.1",
       },
       "peerDependencies": {
         "react": ">=19.2.0",
@@ -81,14 +81,14 @@
     },
     "packages/data-app-examples": {
       "name": "@altertable/data-app-examples",
-      "version": "0.81.0",
+      "version": "0.81.1",
     },
     "packages/data-app-examples/templates/starter-local-data-app": {
       "name": "data-app-starter",
       "dependencies": {
-        "@altertable/data-app": "0.81.0",
-        "@altertable/data-app-bun": "0.81.0",
-        "@altertable/data-app-react": "0.81.0",
+        "@altertable/data-app": "0.81.1",
+        "@altertable/data-app-bun": "0.81.1",
+        "@altertable/data-app-react": "0.81.1",
         "react": "19.3.1",
         "react-dom": "19.3.1",
       },
@@ -105,9 +105,9 @@
     "packages/data-app-examples/templates/starter-local-finding-data-app": {
       "name": "data-app-finding-starter",
       "dependencies": {
-        "@altertable/data-app": "0.81.0",
-        "@altertable/data-app-bun": "0.81.0",
-        "@altertable/data-app-react": "0.81.0",
+        "@altertable/data-app": "0.81.1",
+        "@altertable/data-app-bun": "0.81.1",
+        "@altertable/data-app-react": "0.81.1",
         "react": "19.3.1",
         "react-dom": "19.3.1",
       },
@@ -124,9 +124,9 @@
     "packages/data-app-examples/templates/starter-local-metric-data-app": {
       "name": "data-app-metric-starter",
       "dependencies": {
-        "@altertable/data-app": "0.81.0",
-        "@altertable/data-app-bun": "0.81.0",
-        "@altertable/data-app-react": "0.81.0",
+        "@altertable/data-app": "0.81.1",
+        "@altertable/data-app-bun": "0.81.1",
+        "@altertable/data-app-react": "0.81.1",
         "react": "19.3.1",
         "react-dom": "19.3.1",
       },
@@ -142,16 +142,16 @@
     },
     "packages/data-app-manifest": {
       "name": "@altertable/data-app-manifest",
-      "version": "0.81.0",
+      "version": "0.81.1",
       "dependencies": {
         "typescript": "5.9.3",
       },
     },
     "packages/data-app-react": {
       "name": "@altertable/data-app-react",
-      "version": "0.81.0",
+      "version": "0.81.1",
       "dependencies": {
-        "@altertable/data-app": "0.81.0",
+        "@altertable/data-app": "0.81.1",
         "@floating-ui/react": "0.27.20",
         "@internationalized/date": "3.12.4",
         "@tanstack/react-query": "5.107.1",
@@ -169,28 +169,28 @@
     },
     "packages/data-app-runtime": {
       "name": "@altertable/data-app-runtime",
-      "version": "0.81.0",
+      "version": "0.81.1",
       "dependencies": {
-        "@altertable/data-app": "0.81.0",
+        "@altertable/data-app": "0.81.1",
       },
       "devDependencies": {
-        "@altertable/data-app-react": "0.81.0",
+        "@altertable/data-app-react": "0.81.1",
         "react": "19.3.1",
         "react-dom": "19.3.1",
       },
     },
     "packages/data-app-upgrade": {
       "name": "@altertable/data-app-upgrade",
-      "version": "0.81.0",
+      "version": "0.81.1",
       "dependencies": {
         "typescript": "5.9.3",
       },
     },
     "packages/data-app-worker": {
       "name": "@altertable/data-app-worker",
-      "version": "0.81.0",
+      "version": "0.81.1",
       "devDependencies": {
-        "@altertable/data-app-embed": "0.81.0",
+        "@altertable/data-app-embed": "0.81.1",
       },
     },
   },

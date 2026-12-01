@@ -1,6 +1,6 @@
 {
   "name": "@altertable/data-app-runtime",
-  "version": "0.81.0",
+  "version": "0.81.1",
   "description": "Shared runtime script, bundler options, and esbuild plugin for Altertable data apps.",
   "keywords": [
     "altertable",
@@ -51,10 +51,10 @@
     "typecheck": "bun ../../node_modules/typescript/bin/tsc --noEmit -p tsconfig.build.json"
   },
   "dependencies": {
-    "@altertable/data-app": "0.81.0"
+    "@altertable/data-app": "0.81.1"
   },
   "devDependencies": {
-    "@altertable/data-app-react": "0.81.0",
+    "@altertable/data-app-react": "0.81.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   }
