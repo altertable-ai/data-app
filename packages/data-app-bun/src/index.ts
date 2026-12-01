@@ -12,10 +12,6 @@ import {
   type QueryResult,
 } from '@altertable/data-app/contract';
 import {
-  readRequestBody,
-  RequestBodyTooLargeError,
-} from '@altertable/data-app/internal';
-import {
   AltertableLakehouseClient,
   AltertableLakehouseError,
   NetworkError,
@@ -24,6 +20,7 @@ import {
 } from '@altertable/lakehouse';
 
 import { queryResponse } from './query-response.ts';
+import { readRequestBody, RequestBodyTooLargeError } from './request-body.ts';
 
 /** Serve one app and its registered queries on localhost through the CLI's lakehouse proxy. */
 export function serveLocalApp({

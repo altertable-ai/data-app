@@ -31,17 +31,17 @@ start an isolated Altertable mock using the same pinned image as the gallery.
 
 ## Find the code
 
-| Task                            | Location                                                    |
-| ------------------------------- | ----------------------------------------------------------- |
-| Static manifest tooling         | `packages/data-app-manifest`                                |
-| Operations and data state       | `packages/data-app/src/core`                                |
-| Browser clients and navigation  | `packages/data-app/src/client`                              |
-| Authorization and local serving | `packages/data-app/src/server`, `packages/data-app-bun/src` |
-| Iframe hosting and bootstrap    | `packages/data-app-embed`, `packages/data-app-worker`       |
-| React bindings and UI           | `packages/data-app-react/src`                               |
-| Starter templates               | `packages/data-app-examples/templates`                      |
-| App authoring guides            | `docs`                                                      |
-| Build and release tooling       | `scripts`                                                   |
+| Task                            | Location                                              |
+| ------------------------------- | ----------------------------------------------------- |
+| Static manifest tooling         | `packages/data-app-manifest`                          |
+| Operations and data state       | `packages/data-app/src/core`                          |
+| Browser clients and navigation  | `packages/data-app/src/client`                        |
+| Authorization and local serving | `packages/data-app-bun/src`                           |
+| Iframe hosting and bootstrap    | `packages/data-app-embed`, `packages/data-app-worker` |
+| React bindings and UI           | `packages/data-app-react/src`                         |
+| Starter templates               | `packages/data-app-examples/templates`                |
+| App authoring guides            | `docs`                                                |
+| Build and release tooling       | `scripts`                                             |
 
 ## Package boundaries
 

@@ -187,6 +187,26 @@
         {
           "type": "generic",
           "path": "packages/data-app-examples/templates/starter-local-finding-data-app/README.md"
+        },
+        {
+          "type": "json",
+          "path": "package.json",
+          "jsonpath": "$.devDependencies['@altertable/data-app-runtime']"
+        },
+        {
+          "type": "json",
+          "path": "packages/data-app-runtime/package.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "packages/data-app-runtime/package.json",
+          "jsonpath": "$.dependencies['@altertable/data-app']"
+        },
+        {
+          "type": "json",
+          "path": "packages/data-app-runtime/package.json",
+          "jsonpath": "$.devDependencies['@altertable/data-app-react']"
         }
       ]
     }

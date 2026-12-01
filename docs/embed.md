@@ -44,8 +44,68 @@ direct network access. Data requests go through the host's dispatcher.
 Supply an HTTP(S) `bootstrapUrl` to use an externally served trusted bootstrap,
 such as the [Worker asset](worker.md).
 
-Supply a self-contained JavaScript bundle. Bundle mode uses an opaque
+Supply a self-contained JavaScript bundle; first link bundles that use the
+[shared runtime](#shared-runtime). Bundle mode uses an opaque
 `sandbox="allow-scripts"` frame; both modes use `referrerPolicy="no-referrer"`.
+
+## Shared runtime
+
+To keep React and the SDK out of each app bundle, change both the bundler and the
+host. Before deploying the bundler change, publish the runtime and update every
+host to link bundles. Hosts that do not link bundles cannot run the new ones.
+
+In the bundler, with esbuild, put this plugin before plugins that handle every
+import:
+
+```ts
+import { dataAppRuntimePlugin } from '@altertable/data-app-runtime/esbuild';
+import { build } from 'esbuild';
+
+await build({
+  // ...
+  bundle: true,
+  define: { 'process.env.NODE_ENV': '"production"' },
+  jsx: 'automatic',
+  plugins: [dataAppRuntimePlugin()],
+});
+```
+
+With other bundlers, apply all of `dataAppBundleOptions`. For example, with Bun:
+
+```ts
+import { dataAppBundleOptions } from '@altertable/data-app-runtime';
+
+await Bun.build({
+  // ...
+  target: 'browser',
+  define: { 'process.env.NODE_ENV': '"production"' },
+  jsx: { runtime: 'automatic', development: false },
+  ...dataAppBundleOptions,
+});
+```
+
+In Rolldown, `external` is an input option; the rest are output options. Without
+the esbuild plugin, use static imports for shared modules. Importing a subpath
+the runtime does not provide can fail when the app starts.
+
+Publish `dataAppRuntime.script` from `@altertable/data-app-runtime` as
+`dataAppRuntime.file` at a URL the host can fetch. Serve it with
+`Cache-Control: public, max-age=31536000, immutable`, and allow CORS if its
+origin differs from the host's. Keep old files while bundles still use them.
+
+In the host, link each bundle before passing it to the bridge:
+
+```ts
+import { linkDataAppBundle } from '@altertable/data-app-embed';
+
+const javascript = await linkDataAppBundle({
+  javascript: bundle.javascript,
+  runtimeBaseUrl: 'https://app.example.com/data-app-runtime/',
+});
+const source = { type: 'bundle' as const, javascript };
+```
+
+Self-contained bundles are returned unchanged.
 
 ## Trusted bootstrap
 

@@ -1,6 +1,7 @@
+import { dataAppRuntime } from '@altertable/data-app-runtime';
 import { describe, expect } from 'vitest';
 
-import { test } from '@/tests/public-api/browser';
+import { isChromium, test } from '@/tests/public-api/browser';
 
 describe('runtime-errors', () => {
   test('uncaught React rendering failures hide the app and offer retry', async ({
@@ -197,4 +198,34 @@ test('app descriptions are inherited and presentation can override or hide them'
       .getByText('Explore activity across groups.', { exact: true })
       .count()
   ).toBe(0);
+});
+
+test('bundles run with a runtime the host loads from its cache', async ({
+  page,
+}) => {
+  for (const [index, path] of [
+    '/bundle-host?bundle=runtime-plugin',
+    '/bundle-host?bundle=runtime-options&packaged',
+  ].entries()) {
+    await page.goto(path);
+    const app = page.frameLocator('iframe');
+    await app.getByRole('button', { name: 'Query', exact: true }).click();
+    await expect
+      .poll(() =>
+        app
+          .getByRole('status', { name: 'Query result', exact: true })
+          .textContent()
+      )
+      .toContain('"version":1');
+    if (!isChromium(page)) continue;
+    const transferred = await page.evaluate(
+      file =>
+        performance
+          .getEntriesByType('resource')
+          .filter(entry => entry.name.endsWith(file))
+          .map(entry => (entry as PerformanceResourceTiming).transferSize > 0),
+      dataAppRuntime.file
+    );
+    expect(transferred).toEqual([index === 0]);
+  }
 });
