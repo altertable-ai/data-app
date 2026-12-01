@@ -123,10 +123,10 @@ type ParameterNames<
 type QueryLimit<Limit extends number> = number extends Limit
   ? number
   : `${Limit}` extends '0' | `-${string}`
-    ? never
+    ? { readonly 'A query limit must be a positive integer.': never }
     : `${Limit}` extends `${bigint}`
       ? Limit
-      : never;
+      : { readonly 'A query limit must be a positive integer.': never };
 
 export type RegisteredQuery<Queries extends QueryDefinitions> = <
   Name extends keyof Queries & string,
