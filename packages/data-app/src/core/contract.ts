@@ -26,6 +26,7 @@ export type {
   DateTimeRangePolicy,
   RegisteredQuery,
   ConnectionOperation,
+  QueryDefinition,
   QueryDefinitions,
   QueryParameters,
   QueryParameterValue,

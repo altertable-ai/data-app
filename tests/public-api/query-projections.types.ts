@@ -133,11 +133,11 @@ defineDataApp({
   title: 'Invalid',
   description: 'Reject unsupported column syntax.',
   scope: { organization: 'demo', environment: 'test' },
-  // @ts-expect-error The manifest uses a closed type vocabulary.
   queries: {
     invalid: {
       statement: 'SELECT 1',
       params: {},
+      // @ts-expect-error The manifest uses a closed type vocabulary.
       projections: { value: { type: 'Date' } },
     },
   },
@@ -230,11 +230,11 @@ defineDataApp({
   title: 'Object projections',
   description: 'Projections use the same field shape as parameters.',
   scope: { organization: 'demo', environment: 'test' },
-  // @ts-expect-error Projections require field objects rather than type strings.
   queries: {
     value: {
       statement: 'SELECT 1 AS value',
       params: {},
+      // @ts-expect-error Projections require field objects rather than type strings.
       projections: { value: 'number' },
     },
   },

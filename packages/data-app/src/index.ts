@@ -3,6 +3,7 @@ export type {
   DataAppConfig,
   DataAppDefinition,
   DataAppOperationRegistry,
+  QueryDefinition,
   QueryDefinitions,
   QueryParameterValue,
   QueryParameter,

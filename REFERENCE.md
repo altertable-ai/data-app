@@ -291,7 +291,7 @@ ComposedChartLegendProps.interactive?: boolean — Enable hover emphasis and cli
 ComposedChartLegendProps.…: plus props inherited from React, recharts
 ComposedChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as ComposedChart.*
 connectionCheck (function, @altertable/data-app/contract): <const Queries extends QueryDefinitions & { connection: QueryDefinitions[string]; }>(queries: CheckedQueries<Queries>): ConnectionOperation — A connectivity probe uses the app's registered connection query.
-connectionCheck.queries.connection: QueryDefinition & KnownRecord<Queries['connection']> & { statement: Queries['connection']['statement'] extends '' ? never : Queries['connection']['statement']; params: CheckedParameters<...>; projections: CheckedProjections<...>; }
+connectionCheck.queries.connection: QueryDefinition | (QueryDefinition & CheckedQuery<Queries['connection']>)
 ConnectionOperation (type, @altertable/data-app/contract): The built-in connection operation shares one contract with setup clients.
 ConnectionOperation.input: (value: unknown) => Record<string, never>
 ConnectionOperation.run: (context: OperationContext, input: Record<string, never>) => Promise<true>
@@ -366,7 +366,7 @@ DataAppConfig.scope: { organization: string; environment: string; } — Display 
 DataAppConfig.description: string — Explain what the app helps readers explore.
 DataAppConfig.appearance?: AppearanceOptions — Omit to use the standard appearance.
 DataAppConfig.dateFormatting?: { locale?: string | undefined; timeZone?: string | undefined; } — Shared date display defaults. Reporting views and individual fields may override the time zone.
-DataAppConfig.queries: Queries — Named SQL statements with typed parameters and result projections.
+DataAppConfig.queries: Queries — Named SQL queries. Every query needs `params`; use `{}` when the SQL has none.
 DataAppDefinition (type, @altertable/data-app, @altertable/data-app/config): <Queries> — An app declaration with operations bound to its query registry.
 DataAppDefinition.title: string
 DataAppDefinition.scope: { organization: string; environment: string; } — Display labels; scope does not grant data access.
@@ -645,7 +645,7 @@ defineDataApp.config.scope: { organization: string; environment: string; } — D
 defineDataApp.config.description: string — Explain what the app helps readers explore.
 defineDataApp.config.appearance?: AppearanceOptions — Omit to use the standard appearance.
 defineDataApp.config.dateFormatting?: { locale?: string | undefined; timeZone?: string | undefined; } — Shared date display defaults. Reporting views and individual fields may override the time zone.
-defineDataApp.config.queries: Queries & KnownRecord<Queries> & ('' extends keyof Queries ? never : unknown) & { [Name in keyof Queries]: KnownRecord<Queries[Name]> & { ...; }; } — Named SQL statements with typed parameters and result projections.
+defineDataApp.config.queries: Queries & CheckedRegistry<Queries> — Named SQL queries. Every query needs `params`; use `{}` when the SQL has none.
 defineDataIdentifiers (function, @altertable/data-app-react): <const Tables extends Record<string, TableIdentifier>, const Columns extends Record<string, ColumnIdentifier<Extract<keyof Tables, string>>>>(options: {…}): { definitions: Readonly<Record<IdentifierId<Tables, Columns>, DataIdentifierDefinition>>; DataIdentifier: ({ id, display }: { ...; }) => Eleme… — Register exact source names once; returned JSX IDs are checked against this registry.
 defineDataIdentifiers.options.tables: Tables
 defineDataIdentifiers.options.columns: Columns
@@ -1274,6 +1274,10 @@ queryDateTimeRangeParams.input.range: ResolvedDateTimeRange
 queryDateTimeRangeParams.input.comparison: ResolvedDateTimeRange | null
 queryDateTimeRangeParams.input.selection?: DateTimeRangeSelection — Original selection, retained so relative bounds can be resolved when a query runs.
 queryDateTimeRangeParams.now.…: plus props inherited from built-in
+QueryDefinition (type, @altertable/data-app, @altertable/data-app/config, @altertable/data-app/contract)
+QueryDefinition.statement: string
+QueryDefinition.params: Readonly<Record<string, QueryParameter>> — Required, even when empty: use `{}` when the SQL has no parameters.
+QueryDefinition.projections: Readonly<Record<string, QueryField>>
 QueryDefinitions (type, @altertable/data-app, @altertable/data-app/config, @altertable/data-app/contract): <Record<string, QueryDefinition>> = { readonly [x: string]: QueryDefinition; }
 QueryField (type, @altertable/data-app, @altertable/data-app/config, @altertable/data-app/contract)
 QueryField.type: keyof QueryValues

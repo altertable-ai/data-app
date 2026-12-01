@@ -144,16 +144,17 @@ defineDataApp({
   description: 'Validate query parameter declarations.',
   scope: { organization: 'demo', environment: 'test' },
   appearance: {},
-  // @ts-expect-error Parameter maps and defaults must match the authoring schema.
   queries: {
     ping: {
       projections: { value: { type: 'number' } } as const,
       statement: 'SELECT 1',
+      // @ts-expect-error Parameters are a keyed map.
       params: [],
     },
     scalar: {
       projections: { value: { type: 'number' } } as const,
       statement: 'SELECT $value',
+      // @ts-expect-error Defaults must match the authoring schema.
       params: { value: { type: 'number', defaultValue: [] } },
     },
   },
@@ -227,4 +228,37 @@ defineDataApp({
   title: 'Missing description',
   scope: { organization: 'demo', environment: 'test' },
   queries: {},
+});
+
+const missingParams = {
+  statement: 'SELECT 1 AS value',
+  projections: { value: { type: 'number' } },
+} as const;
+defineDataApp({
+  title: 'Missing params',
+  description: 'Report the query that omits params.',
+  scope: { organization: 'demo', environment: 'test' },
+  queries: {
+    valid: { ...missingParams, params: {} },
+    // @ts-expect-error Every query declares params, even when empty.
+    invalid: missingParams,
+  },
+});
+defineOperation({
+  queries: {
+    valid: { ...missingParams, params: {} },
+    // @ts-expect-error Standalone operations also require params.
+    invalid: missingParams,
+  },
+  policy: { maxQueryRows: 1 },
+  async run() {
+    return true;
+  },
+});
+connectionCheck({
+  // @ts-expect-error Connection queries also require params.
+  connection: {
+    statement: 'SELECT 1 AS value',
+    projections: { value: { type: 'number' } },
+  },
 });
