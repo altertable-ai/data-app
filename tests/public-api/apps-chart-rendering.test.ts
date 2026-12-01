@@ -29,7 +29,10 @@ test('nine categorical series and Other have distinct painted colors in both the
         })
       );
     });
-    expect(new Set(Object.values(colors)).size).toBe(10);
+    expect(
+      new Set(Object.values(colors)).size,
+      JSON.stringify({ options, colors })
+    ).toBe(10);
     const gray = colors.Autres!;
     const channels = [gray >> 16, (gray >> 8) & 255, gray & 255];
     expect(Math.max(...channels) - Math.min(...channels)).toBeLessThan(16);

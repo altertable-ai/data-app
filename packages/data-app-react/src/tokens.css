@@ -106,7 +106,7 @@
   --atbl-chart-7: var(--atbl-input-chart-7, var(--atbl-palette-chart-7));
   --atbl-chart-8: var(--atbl-input-chart-8, var(--atbl-palette-chart-8));
   --atbl-chart-9: var(--atbl-input-chart-9, var(--atbl-palette-chart-9));
-  --atbl-chart-other: light-dark(#858992, #a1a6af);
+  --atbl-chart-other: var(--atbl-palette-chart-other);
 
   /* Typography roles: sizes use rem; weights and line heights describe the role. */
   --atbl-type-emphasis-weight: 680;

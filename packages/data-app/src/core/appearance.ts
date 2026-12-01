@@ -209,7 +209,7 @@ export function applyAppearance(value?: AppearanceOptions): () => void {
     inputs[`--atbl-input-chart-${index + 1}`] =
       defaultIndex >= 0
         ? `var(--atbl-palette-chart-${defaultIndex + 1})`
-        : `light-dark(${hue}, color-mix(in srgb, ${hue} 60%, white))`;
+        : `color-mix(in srgb, ${hue} var(--atbl-chart-strength), white)`;
   }
 
   const previousAttributes = Object.keys(attributes).map(
