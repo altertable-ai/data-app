@@ -23,14 +23,18 @@ const sampleCountsView = defineView({
   operation: 'sampleCountsByGroup',
   emptyFallback: { title: 'No matching groups' },
 });
-// ... sampleCounts dataset and story callback
+// ... sampleCounts dataset and countsFinding
 const sampleContent = sampleCountsView.content(result => (
   <TableWidget dataset={sampleCounts} source={result} />
 ));
 
 function App() {
   return (
-    <DataApp view={sampleCountsView} story={story} datasets={[sampleCounts]}>
+    <DataApp
+      view={sampleCountsView}
+      story={[countsFinding]}
+      datasets={[sampleCounts]}
+    >
       <DataSection content={sampleContent} />
     </DataApp>
   );
@@ -106,7 +110,7 @@ The destination owns its input parser, operation, datasets, context, and content
 Pass its content to `<DataApp details={[groupDetail]}>`:
 
 ```tsx
-// ... operations, sampleDataContext, main view, datasets, and story
+// ... operations, sampleDataContext, main view, datasets, and countsFinding
 // ... defineDetailView from the main view's createDataHooks() result
 const groupView = defineDetailView({
   id: 'group',
@@ -135,7 +139,7 @@ function App() {
     <DataApp
       view={sampleCountsView}
       datasets={[sampleCounts]}
-      story={story}
+      story={[countsFinding]}
       details={[groupDetail]}
     >
       <DataSection content={sampleContent} />

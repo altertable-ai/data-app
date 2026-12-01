@@ -657,31 +657,33 @@ const content = sales.content(source => (
     )}
   </>
 ));
+const overviewFinding = sales.finding({
+  id: 'overview',
+  evidence: places,
+  present: snapshot => ({
+    headline: 'Order overview',
+    context: 'Every order in scope.',
+    visual: (
+      <MetricWidget
+        metric={total}
+        source={snapshot}
+        actions={
+          new URLSearchParams(location.search).has('story-actions')
+            ? totalActions
+            : undefined
+        }
+      />
+    ),
+  }),
+});
+
 function App() {
   return (
     <DataApp
       view={sales}
       datasets={[places, orderPlaces, ...(showDays ? [days] : [])]}
       details={[ordersDetail, orderRecordDetail]}
-      story={snapshot => [
-        {
-          id: 'overview',
-          headline: 'Order overview',
-          context: 'Every order in scope.',
-          visual: (
-            <MetricWidget
-              metric={total}
-              source={snapshot}
-              actions={
-                new URLSearchParams(location.search).has('story-actions')
-                  ? totalActions
-                  : undefined
-              }
-            />
-          ),
-          evidence: places,
-        },
-      ]}
+      story={[overviewFinding]}
     >
       <ConfigurationBoundary>
         <DataSection content={content} />

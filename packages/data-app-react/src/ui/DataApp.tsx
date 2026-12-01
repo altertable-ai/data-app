@@ -8,13 +8,13 @@ import { type ReactNode } from 'react';
 
 import { useDataApp } from '../app-context.ts';
 import {
-  registeredEvidence,
   exportDatasets,
   RegisteredBinding,
   type ExportDataset,
 } from '../bindings.ts';
 import { DateFormattingContext } from '../date-formatting.ts';
 import { DetailRoutes, type DetailContent } from '../details.tsx';
+import type { Finding } from '../finding.ts';
 import { useForegroundLoads, usePageRefresh } from '../page-refresh.tsx';
 import { SearchSuggestionsContext } from '../search-suggestions.ts';
 import { ownedSource } from '../source-owner.ts';
@@ -34,7 +34,7 @@ import {
   type DataAppControlProps,
 } from './DataAppFrame.tsx';
 import { FocusedWidget, useFocusedTarget } from './FocusedWidget.tsx';
-import type { StoryFinding } from './story.ts';
+import { assertFindingIds } from './story.ts';
 
 /** A declared data or time view that `<DataApp>` can run and describe. */
 export type DataAppView<Data, Input> = DeclaredView<Data, Input> & {
@@ -42,28 +42,20 @@ export type DataAppView<Data, Input> = DeclaredView<Data, Input> & {
 };
 type AnyView = DataAppView<any, any>;
 /** Read a view's data and input through its `scope()` signature. */
-type SnapshotOf<View> = View extends {
-  scope(snapshot: infer Snapshot): string;
-}
-  ? Snapshot
-  : never;
 type ExportOf<View> = View extends {
   scope(snapshot: DisplayedSnapshot<infer Data, infer Input>): string;
 }
   ? ExportDataset<Data, Input>
   : never;
-type StoryFindings = readonly (Omit<StoryFinding, 'evidence'> & {
-  evidence: RegisteredBinding;
-})[];
+type FindingOf<View> = View extends {
+  scope(snapshot: DisplayedSnapshot<infer Data, infer Input>): string;
+}
+  ? Finding<Data, Input>
+  : never;
 
-/** Rejects a view on a static screen without making `view` a discriminant: contextual
- * typing would otherwise read a `view` supplied only through a spread as missing and
- * type a `story` callback against the static screen. */
-type NoView = { readonly 'A static screen has no view.': never };
 /** A setup or static screen: the page shell without a view, filters, story, or export. */
 type DataAppScreenProps = DataAppBaseProps & {
-  /** A static screen has no view. */
-  view?: NoView;
+  view?: never;
   summaryViews?: never;
   story?: never;
   datasets?: never;
@@ -76,14 +68,25 @@ type ExportDatasets = readonly [AnyExportDataset, ...AnyExportDataset[]];
 type AppDataset<Data, Input, SummaryViews extends readonly AnyView[]> =
   | ExportDataset<Data, Input>
   | ExportOf<SummaryViews[number]>;
-/** Shown in place of a listed dataset whose view `<DataApp>` does not run. */
-type DatasetOutsideApp =
-  'This dataset belongs to a view that is neither `view` nor listed in `summaryViews`. Add its view to `summaryViews`, or remove the dataset from `datasets`.';
-/** Keep each listed dataset that the app runs; name the others where they are listed. */
-type OwnedDatasets<Datasets extends ExportDatasets, Owned> = {
-  [Index in keyof Datasets]: Datasets[Index] extends Owned
-    ? Datasets[Index]
-    : DatasetOutsideApp;
+type AnyFinding = Finding<any, any>;
+/** A finding of `view` or of a summary view. */
+type AppFinding<Data, Input, SummaryViews extends readonly AnyView[]> =
+  | Finding<Data, Input>
+  | FindingOf<SummaryViews[number]>;
+/** Shown in place of a listed item whose view `<DataApp>` does not run. */
+type OutsideApp = {
+  datasets: 'This dataset belongs to a view that is neither `view` nor listed in `summaryViews`. Add its view to `summaryViews`, or remove the dataset from `datasets`.';
+  story: 'This finding belongs to a view that is neither `view` nor listed in `summaryViews`. Add its view to `summaryViews`, or remove the finding from `story`.';
+};
+/** Keep each listed item that the app runs; explain the others where they are listed. */
+type OwnedItems<
+  Prop extends keyof OutsideApp,
+  Items extends readonly unknown[],
+  Owned,
+> = {
+  [Index in keyof Items]: Items[Index] extends Owned
+    ? Items[Index]
+    : OutsideApp[Prop];
 };
 
 export type DataAppProps<
@@ -94,6 +97,11 @@ export type DataAppProps<
     AppDataset<Data, Input, SummaryViews>,
     ...AppDataset<Data, Input, SummaryViews>[],
   ],
+  Findings extends readonly AnyFinding[] = readonly AppFinding<
+    Data,
+    Input,
+    SummaryViews
+  >[],
 > = Omit<DataAppBaseProps, 'dataContext'> &
   DataAppControlProps & {
     /** The headline view. `<DataApp>` renders the controls for every filter its
@@ -104,17 +112,13 @@ export type DataAppProps<
     summaryViews?: SummaryViews;
     /** Show supplied datasets’ record suggestions on the first declared search. Defaults to true. */
     showSearchSuggestions?: boolean;
-    /** Omit to leave presentation out of the toolbar. Receives `view`’s displayed
-     * snapshot, then one per summary view in `summaryViews` order. */
-    story?: (
-      snapshot: DisplayedSnapshot<Data, Input>,
-      ...summaries: {
-        [Index in keyof SummaryViews]: SnapshotOf<SummaryViews[Index]>;
-      }
-    ) => StoryFindings;
+    /** Findings from `view` or a summary view, in presentation order. Keep to eight or
+     * fewer. Omit to leave presentation out of the toolbar. */
+    story?: Findings &
+      OwnedItems<'story', Findings, AppFinding<Data, Input, SummaryViews>>;
     /** Omit to leave CSV export out of the toolbar. Datasets may belong to `view` or a summary view. */
     datasets?: Datasets &
-      OwnedDatasets<Datasets, AppDataset<Data, Input, SummaryViews>>;
+      OwnedItems<'datasets', Datasets, AppDataset<Data, Input, SummaryViews>>;
     /** Detail destinations available to dataset actions and metric record inspection. */
     details?: readonly DetailContent<any, any>[];
   };
@@ -131,19 +135,20 @@ export function DataApp<
   Input = never,
   const SummaryViews extends readonly AnyView[] = [],
   const Datasets extends ExportDatasets = [AnyExportDataset],
+  const Findings extends readonly AnyFinding[] = [],
 >(
   props:
     | DataAppScreenProps
-    | (DataAppProps<Data, Input, SummaryViews, Datasets> & {
+    | (DataAppProps<Data, Input, SummaryViews, Datasets, Findings> & {
         /** The view owns its data context. */
         dataContext?: never;
       })
 ): ReactNode;
 export function DataApp(props: DataAppScreenProps | AnyDataAppProps) {
-  const clientFilters = hasView(props)
-    ? (getViewDefinition(props.view) as { clientFilters: ClientFilters })
-        .clientFilters
-    : undefined;
+  const clientFilters =
+    props.view &&
+    (getViewDefinition(props.view) as { clientFilters: ClientFilters })
+      .clientFilters;
   const target = useFocusedTarget(clientFilters?.widgets);
   if (target)
     return (
@@ -152,18 +157,11 @@ export function DataApp(props: DataAppScreenProps | AnyDataAppProps) {
         target={target}
       />
     );
-  if (!hasView(props)) return <DataAppFrame {...props} />;
+  if (!props.view) return <DataAppFrame {...props} />;
   return <ViewDataApp {...props} />;
 }
 
 type AnyDataAppProps = DataAppProps<unknown, unknown, readonly AnyView[]>;
-
-/** A static screen never receives a view; its `view` type only rejects one at compile time. */
-function hasView(
-  props: DataAppScreenProps | AnyDataAppProps
-): props is AnyDataAppProps {
-  return props.view !== undefined;
-}
 
 function ViewDataApp<Data, Input, SummaryViews extends readonly AnyView[]>(
   props: DataAppProps<Data, Input, SummaryViews>
@@ -257,7 +255,6 @@ function PrimaryDataApp<
     [view, primary],
     ...summaries.map(({ view, result }) => [view, result] as const),
   ]);
-  const owners = [...results.keys()];
   assertAppFilters(view, clientFilters);
   for (const summary of summaries) {
     invariant(
@@ -266,14 +263,18 @@ function PrimaryDataApp<
     );
     assertAppFilters(summary.view, clientFilters);
   }
-  const datasetOwners = (datasets ?? []).map(dataset => {
-    const owner = RegisteredBinding.owner(dataset);
+  function ownerOf(binding: RegisteredBinding, label: string) {
+    const owner = RegisteredBinding.owner(binding);
     invariant(
       owner && results.has(owner),
-      'A toolbar dataset must belong to the app view or one of its summary views.'
+      `${label} must belong to the app view or one of its summary views.`
     );
     return owner;
-  });
+  }
+  const datasetOwners = (datasets ?? []).map(dataset =>
+    ownerOf(dataset, 'A toolbar dataset')
+  );
+  if (story) assertFindingIds(story);
   /** Read the owners' displayed snapshots, marked for their bindings, once each has loaded. */
   function readDisplayed<Value>(
     sourceOwners: readonly object[],
@@ -318,11 +319,12 @@ function PrimaryDataApp<
   };
   const storyReading =
     story &&
-    readDisplayed(owners, ([snapshot, ...summarySnapshots]) =>
-      story(snapshot!, ...(summarySnapshots as never)).map(finding => ({
-        ...finding,
-        evidence: registeredEvidence(finding.evidence, owners),
-      }))
+    readDisplayed(
+      story.map(finding => ownerOf(finding, 'A story finding')),
+      snapshots =>
+        story
+          .map((finding, index) => finding.present(snapshots[index]!))
+          .filter(finding => finding !== null)
     );
   const csvExport =
     datasets &&

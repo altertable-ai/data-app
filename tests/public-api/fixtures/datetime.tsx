@@ -128,7 +128,7 @@ function App() {
   if (new URLSearchParams(location.search).has('controls'))
     return <PickerControls />;
   return (
-    <DataApp view={view} datasets={[dataset]} story={() => []}>
+    <DataApp view={view} datasets={[dataset]}>
       <DataSection content={content} />
       <ReportingZone />
     </DataApp>

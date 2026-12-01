@@ -68,4 +68,12 @@ export const migrationsByVersion: Readonly<
         'Review custom lakehouses and hand-written operations: clients now run registered queries by ID through `queryAllById()`.',
     },
   ],
+  '0.82.0': [
+    {
+      id: 'declared-story-findings',
+      pattern: /\bBoundStory\b|\bstory\s*[=:]|\.finding\(/,
+      message:
+        'Declare story findings with `view.finding()` and list them in `story`. Replace `dataContext.finding()` and `BoundStory`.',
+    },
+  ],
 };

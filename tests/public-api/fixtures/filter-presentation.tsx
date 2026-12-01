@@ -386,6 +386,22 @@ function CustomerTable({
     />
   );
 }
+function createMatchingFinding(customers: ReturnType<typeof createCustomers>) {
+  return view.finding({
+    id: 'matching-customers',
+    evidence: customers,
+    present: snapshot => ({
+      headline: `${snapshot.data.rows.length} customer accounts match this selection`,
+      context:
+        'Sample records, using the currently displayed search and filters.',
+      visual: (
+        <TextContent>
+          <p>{snapshot.data.rows.length} matching accounts</p>
+        </TextContent>
+      ),
+    }),
+  });
+}
 function App() {
   const [selectedCustomer, setSelectedCustomer] = useState<
     (typeof records)[number] | null
@@ -397,6 +413,7 @@ function App() {
         : undefined
     )
   );
+  const [matchingFinding] = useState(() => createMatchingFinding(customers));
   const content = view.content(source => (
     <CustomerTable source={source} customers={customers} />
   ));
@@ -409,20 +426,7 @@ function App() {
         )}
         showSearch={!new URLSearchParams(location.search).has('hideSearch')}
         datasets={[customers]}
-        story={snapshot => [
-          {
-            id: 'matching-customers',
-            headline: `${snapshot.data.rows.length} customer accounts match this selection`,
-            context:
-              'Sample records, using the currently displayed search and filters.',
-            visual: (
-              <TextContent>
-                <p>{snapshot.data.rows.length} matching accounts</p>
-              </TextContent>
-            ),
-            evidence: customers,
-          },
-        ]}
+        story={[matchingFinding]}
       >
         <DataSection content={content} />
       </DataApp>

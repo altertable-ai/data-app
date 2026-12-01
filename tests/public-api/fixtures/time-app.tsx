@@ -124,7 +124,7 @@ const dataApp = defineDataApp({
 });
 function App() {
   return (
-    <DataApp view={view} datasets={[dataset]} story={() => []}>
+    <DataApp view={view} datasets={[dataset]}>
       <DataSection content={content} />
     </DataApp>
   );

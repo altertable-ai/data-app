@@ -135,6 +135,28 @@ const countsContent = countsView.content(source => (
 const totalContent = totalView.content(source => (
   <MetricWidget metric={total} source={source} />
 ));
+const totalFinding = totalView.finding({
+  id: 'total-samples',
+  evidence: total,
+  present(snapshot) {
+    const { value } = total.read(snapshot);
+    return {
+      headline: `Total samples: ${formatMetric(value.current, total.definition.format)}`,
+      context: `Demonstration values for ${totalView.scope(snapshot)}.`,
+      visual: <MetricWidget metric={total} source={snapshot} />,
+      visualKind: 'metric',
+    };
+  },
+});
+const countsFinding = countsView.finding({
+  id: 'counts-by-group',
+  evidence: counts,
+  present: snapshot => ({
+    headline: 'Counts by group',
+    context: `Demonstration values for ${countsView.scope(snapshot)}.`,
+    visual: <TableWidget dataset={counts} source={snapshot} />,
+  }),
+});
 
 function App() {
   return (
@@ -142,27 +164,7 @@ function App() {
       view={countsView}
       summaryViews={[totalView]}
       datasets={[counts]}
-      story={(countsSnapshot, totalSnapshot) => {
-        const value = total.read(totalSnapshot);
-        const scope = countsView.scope(countsSnapshot);
-        return [
-          {
-            id: 'total-samples',
-            headline: `Total samples: ${formatMetric(value.value.current, total.definition.format)}`,
-            context: `Demonstration values for ${scope}.`,
-            visual: <MetricWidget metric={total} source={totalSnapshot} />,
-            visualKind: 'metric',
-            evidence: total,
-          },
-          {
-            id: 'counts-by-group',
-            headline: 'Counts by group',
-            context: `Demonstration values for ${scope}.`,
-            visual: <TableWidget dataset={counts} source={countsSnapshot} />,
-            evidence: counts,
-          },
-        ];
-      }}
+      story={[totalFinding, countsFinding]}
     >
       <DataSection content={totalContent} label="Sample total" />
       <DataSection content={countsContent} label="Group counts" />

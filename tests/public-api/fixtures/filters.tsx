@@ -104,7 +104,6 @@ function App() {
     <DataApp
       view={view}
       datasets={[dataset]}
-      story={() => []}
       showSearch={hideControls || hideSearch ? false : undefined}
       showFilters={hideControls || hideFilters ? false : undefined}
     >

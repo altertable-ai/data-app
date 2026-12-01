@@ -239,7 +239,7 @@ function App() {
       view={primaryView}
       summaryViews={params.has('summary') ? [secondaryView] : []}
       datasets={[primaryDataset]}
-      story={() => []}
+      story={[]}
     >
       {params.has('explicit-status') && (
         <DataWidget title="Manual refresh" status={{ kind: 'updating' }}>

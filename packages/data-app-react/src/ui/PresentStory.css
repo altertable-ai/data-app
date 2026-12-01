@@ -187,7 +187,9 @@
 }
 .altertable-present-dots {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
 }
 .altertable-present-dots button {
   display: grid;

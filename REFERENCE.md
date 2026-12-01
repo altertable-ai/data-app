@@ -149,7 +149,6 @@ BooleanSelection (type, @altertable/data-app/contract)
 BooleanSelection.kind: 'all' [variant 1 of 2]
 BooleanSelection.kind: 'is' [variant 2 of 2]
 BooleanSelection.value: boolean [variant 2 of 2]
-BoundStory (type, @altertable/data-app-react/ui): <Data, Input> = (snapshot: DisplayedSnapshot<Data, Input>) => readonly StoryFinding[] — One to four findings with unique, nonempty IDs and registered evidence. Receives the displayed result and its original input during refresh or failure.
 Breakdown (component, @altertable/data-app-react): (props: BreakdownProps) — Mutually exclusive parts of one observed whole. Every share uses the supplied total.
 Breakdown.total: number
 Breakdown.items: readonly BreakdownItem[]
@@ -321,6 +320,7 @@ createDataHooks().defineView().filter: (): FilterTarget<Partial<{ [Key in keyof 
 createDataHooks().defineView().breakdown: <Key extends DisplayChoiceName<Filters>>(key: Key): FiltersOf<Operations[Name]>[Key] extends ChoiceFilter<infer Value extends string> ? BreakdownTarget<Value> : never
 createDataHooks().defineView().dataset: <Row = DatasetRows<Data>, const Columns extends Record<string, object> = Record<string, object>>(definition: BoundDatasetDefinition<Data, FilterInput<Filters>, Row, Columns, Context>): Dataset<OutputOf<Operations[Name]>, FilterInput<FiltersOf<Operations[Name]>>, Row>
 createDataHooks().defineView().metric: (definition: Parameters<Context['metric']>[0], select: (data: Data, input: FilterInput<Filters>) => HasPeriod<Filters> extends true ? MetricValues : { current: number; previous?: never; }): Metric<OutputOf<Operations[Name]>, FilterInput<FiltersOf<Operations[Name]>>>
+createDataHooks().defineView().finding: (definition: FindingDefinition<Data, FilterInput<Filters>>): Finding<OutputOf<Operations[Name]>, FilterInput<FiltersOf<Operations[Name]>>> — Declare a finding for `<DataApp>`'s `story`.
 createDataHooks().defineView().scope: (snapshot: DisplayedSnapshot<Data, FilterInput<Filters>>): string
 createDataHooks().defineView().content: (render: (state: DataContentState<Data, FilterInput<Filters>>) => ReactNode, options?: WidgetContentOptions): ViewContent<OutputOf<Operations[Name]>, FilterInput<FiltersOf<Operations[Name]>>> — Options are optional. For a read-only `?_widget=<id>` link, declare content at module scope with a stable `id`. Use `waitForReady` for custom asynchronous drawing.
 createDataHooks().defineDetailView: <Name extends keyof Operations & string, const Context extends AuthoringDataContext = AuthoringDataContext>(definition: DetailViewDefinition<OutputOf<Operations[Name]>, InputOf<Operations[Name]>> & { operation: Name; dataContext: Context; }): BoundDetailView<OutputOf<Operations[Name]>, InputOf<Oper…
@@ -344,7 +344,7 @@ CsvTable (type, @altertable/data-app-react/ui): One named dataset with ordered c
 CsvTable.name: string
 CsvTable.columns: readonly string[]
 CsvTable.rows: readonly (readonly CsvCell[])[]
-DataApp (component, @altertable/data-app-react): <Data = never, Input = never, const SummaryViews extends readonly AnyView[] = [ ], const Datasets extends ExportDatasets = [ AnyExportDataset ]>(props: DataAppScreenProps | (DataAppProps<Data, Input, SummaryViews, Datasets> & { dataContext?: never; })) — Without `view`, renders a setup or static screen from its `dataContext` and children. With `view`, executes it and its summary views, and owns controls, inspection, exports, and stories.
+DataApp (component, @altertable/data-app-react): <Data = never, Input = never, const SummaryViews extends readonly AnyView[] = [ ], const Datasets extends ExportDatasets = [ AnyExportDataset ], const Findings extends readonly AnyFinding[] = [ ]>(props: DataAppScreenProps | (DataAppProps<Data, Input, SummaryViews, Datasets, Findings> & { dataConte… — Without `view`, renders a setup or static screen from its `dataContext` and children. With `view`, executes it and its summary views, and owns controls, inspection, exports, and stories.
 DataApp.children: ReactNode
 DataApp.dataContext: DataContext [variant 1 of 2]
 DataApp.description?: ReactNode — Override the declared subtitle; null hides it.
@@ -352,14 +352,13 @@ DataApp.showToolbar?: boolean — Show page actions. Defaults to true; does not 
 DataApp.toolbarActions?: ReactNode — Standalone toolbar controls; embedded surfaces omit them.
 DataApp.footerActions?: ReactNode — Standalone footer controls; embedded surfaces omit them.
 DataApp.footer?: ReactNode — Optional source, coverage, or methodology note below the app content. Compose prose and inline components; typography and spacing are provided.
-DataApp.view?: NoView [variant 1 of 2] — A static screen has no view.
 DataApp.showSearch?: boolean [variant 2 of 2] — Show declared search controls. Defaults to true; hiding preserves their values.
 DataApp.showFilters?: boolean [variant 2 of 2] — Show declared filter controls, including display options. Defaults to true; hiding preserves their values.
 DataApp.view: DataAppView<Data, Input> [variant 2 of 2] — The headline view. `<DataApp>` renders the controls for every filter its client's operations read and owns their URL state.
 DataApp.summaryViews?: SummaryViews [variant 2 of 2] — Other views that the story and CSV export read, sharing `view`’s data context. They load with `view` instead of waiting for their sections to near the viewport.
 DataApp.showSearchSuggestions?: boolean [variant 2 of 2] — Show supplied datasets’ record suggestions on the first declared search. Defaults to true.
-DataApp.story?: ((snapshot: DisplayedSnapshot<Data, Input>, ...summaries: { [Index in keyof SummaryViews]: SnapshotOf<SummaryViews[Index]>; }) => StoryFindings) [variant 2 of 2] — Omit to leave presentation out of the toolbar. Receives `view`’s displayed snapshot, then one per summary view in `summaryViews` order.
-DataApp.datasets?: (Datasets & OwnedDatasets<Datasets, AppDataset<Data, Input, SummaryViews>>) [variant 2 of 2] — Omit to leave CSV export out of the toolbar. Datasets may belong to `view` or a summary view.
+DataApp.story?: (Findings & OwnedItems<'story', Findings, AppFinding<Data, Input, SummaryViews>>) [variant 2 of 2] — Findings from `view` or a summary view, in presentation order. Keep to eight or fewer. Omit to leave presentation out of the toolbar.
+DataApp.datasets?: (Datasets & OwnedItems<'datasets', Datasets, AppDataset<Data, Input, SummaryViews>>) [variant 2 of 2] — Omit to leave CSV export out of the toolbar. Datasets may belong to `view` or a summary view.
 DataApp.details?: readonly DetailContent<any, any>[] [variant 2 of 2] — Detail destinations available to dataset actions and metric record inspection.
 DataAppConfig (type, @altertable/data-app, @altertable/data-app/config): <Queries>
 DataAppConfig.title: string
@@ -386,7 +385,7 @@ DataAppError.requestId?: string
 DataAppError.…: plus props inherited from built-in
 DataAppOperationRegistry (type, @altertable/data-app, @altertable/data-app/config): <Operations>
 DataAppOperationRegistry.createDataClient: () => DataClient<Operations> — Run operations in the browser using its installed query bridge.
-DataAppProps (type, @altertable/data-app-react): <Data, Input, SummaryViews, Datasets>
+DataAppProps (type, @altertable/data-app-react): <Data, Input, SummaryViews, Datasets, Findings>
 DataAppProps.children: ReactNode
 DataAppProps.description?: ReactNode — Override the declared subtitle; null hides it.
 DataAppProps.showToolbar?: boolean — Show page actions. Defaults to true; does not hide filters or data states. Embedded surfaces have no toolbar: the host runs page actions through its bridge.
@@ -398,8 +397,8 @@ DataAppProps.showFilters?: boolean — Show declared filter controls, including 
 DataAppProps.view: DataAppView<Data, Input> — The headline view. `<DataApp>` renders the controls for every filter its client's operations read and owns their URL state.
 DataAppProps.summaryViews?: SummaryViews — Other views that the story and CSV export read, sharing `view`’s data context. They load with `view` instead of waiting for their sections to near the viewport.
 DataAppProps.showSearchSuggestions?: boolean — Show supplied datasets’ record suggestions on the first declared search. Defaults to true.
-DataAppProps.story?: ((snapshot: DisplayedSnapshot<Data, Input>, ...summaries: { [Index in keyof SummaryViews]: SnapshotOf<SummaryViews[Index]>; }) => StoryFindings) — Omit to leave presentation out of the toolbar. Receives `view`’s displayed snapshot, then one per summary view in `summaryViews` order.
-DataAppProps.datasets?: (Datasets & OwnedDatasets<Datasets, AppDataset<Data, Input, SummaryViews>>) — Omit to leave CSV export out of the toolbar. Datasets may belong to `view` or a summary view.
+DataAppProps.story?: (Findings & OwnedItems<'story', Findings, AppFinding<Data, Input, SummaryViews>>) — Findings from `view` or a summary view, in presentation order. Keep to eight or fewer. Omit to leave presentation out of the toolbar.
+DataAppProps.datasets?: (Datasets & OwnedItems<'datasets', Datasets, AppDataset<Data, Input, SummaryViews>>) — Omit to leave CSV export out of the toolbar. Datasets may belong to `view` or a summary view.
 DataAppProps.details?: readonly DetailContent<any, any>[] — Detail destinations available to dataset actions and metric record inspection.
 DataAppProvider (component, @altertable/data-app-react/ui): <const Queries extends QueryDefinitions>(props: {…}) — Provide one app identity and shared requests to a custom React root.
 DataAppProvider.app: DataAppDefinition<Queries>
@@ -857,6 +856,14 @@ FilterPresentation (type, @altertable/data-app/contract): Where a filter's or di
 FilterPresentation.control?: 'toolbar' | 'widget' — Widget controls render beside their visualization instead of in the toolbar. Scope filters remain available in the Filters sheet and active summaries.
 FilterPresentation.prominence?: 'primary' | 'secondary' — Secondary scope controls live in the Filters sheet with compact pickers when active; secondary display options follow primary options. Defaults to primary.
 FilterValues (type, @altertable/data-app/contract): <Collection> = { [Key in keyof Collection]: Collection[Key] extends DimensionSelectionFilter<infer Value extends DimensionValue> ? DimensionSelection<...> : ...; }
+Finding (class, @altertable/data-app-react): <Data, Input> — A story finding bound to the view whose displayed result it presents.
+Finding.id: string
+Finding.present: (snapshot: DisplayedSnapshot<Data, Input>) => StoryFinding | null
+Finding.assertSource: (source: object) => void
+FindingDefinition (type, @altertable/data-app-react): <Data, Input>
+FindingDefinition.id: string — Unique within the story; links to the finding use it.
+FindingDefinition.evidence: ExportDataset<Data, Input> | Metric<Data, Input> — A metric or dataset from the same view.
+FindingDefinition.present: (snapshot: DisplayedSnapshot<Data, Input>) => Omit<StoryFinding, 'evidence' | 'id'> | null — Present the view's displayed result, or return null when it doesn't support the finding.
 formatCount (function, @altertable/data-app/format): (value: number | null | undefined, options?: CommonOptions & { compact?: boolean; }): string — Negative counts render as missing. Compact notation is opt-in.
 formatCount.options.locale?: string
 formatCount.options.missing?: string
@@ -1273,7 +1280,7 @@ PieChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as Pie
 pluralize (function, @altertable/data-app/format): (count: number, singular: string, plural?: string): string
 PresentStory (component, @altertable/data-app-react/ui): (props: PresentStoryProps) — Uses an already loaded snapshot. Navigation is stored in `?_present=1&_step=`, and step inspection uses `?_about=`. The presentation owns its modal structure.
 PresentStory.title: string
-PresentStory.findings: readonly StoryFinding[]
+PresentStory.findings: readonly StoryFinding[] — Keep to eight or fewer. An empty list disables the trigger.
 PresentStory.empty?: AboutEmpty
 PresentStory.scope?: ReactNode
 PresentStory.dataContext: DataContext

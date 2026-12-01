@@ -107,7 +107,7 @@ const content = view.content(source => (
 ));
 function App() {
   return (
-    <DataApp view={view} story={() => []} datasets={[dataset]}>
+    <DataApp view={view} datasets={[dataset]}>
       <DataSection content={content} />
     </DataApp>
   );
