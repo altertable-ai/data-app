@@ -21,19 +21,19 @@ export type ThemeController = {
   subscribe: (listener: () => void) => () => void;
 };
 
-// The first three light swatches are Okabe–Ito blue, orange, and bluish green.
-// https://jfly.uni-koeln.de/color/
-// The stylesheet pairs each hue with its dark-theme counterpart.
+// Plotly qualitative palette with pink and purple exchanged.
+// https://plotly.com/python/discrete-color/
 const defaultChartColors = [
-  '#0072b2',
-  '#e69f00',
-  '#009e73',
-  '#9849e3',
-  '#e44c65',
-  '#008ccd',
-  '#6a9c10',
-  '#d735a1',
-  '#34479c',
+  '#636efa',
+  '#ef553b',
+  '#00cc96',
+  '#ff6692',
+  '#ffa15a',
+  '#19d3f3',
+  '#ab63fa',
+  '#b6e880',
+  '#ff97ff',
+  '#fecb52',
 ];
 export const chartPaletteSize = defaultChartColors.length;
 

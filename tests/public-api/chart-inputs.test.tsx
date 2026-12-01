@@ -169,5 +169,5 @@ test('parts and populations keep a translated Other separate from named categori
     expect(markup).toContain(chartColor(0));
     expect(markup).toContain(chartColor('other'));
   }
-  expect(chartColor(9)).toBe(chartColor(0));
+  expect(chartColor(10)).toBe(chartColor(0));
 });

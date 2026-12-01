@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import { test } from '@/tests/public-api/browser';
 import { readChartImage } from '@/tests/public-api/chart-image';
 
-test('nine categorical series and Other have distinct painted colors in both themes and with a short custom palette', async ({
+test('ten categorical series and Other have distinct painted colors in both themes and with a short custom palette', async ({
   page,
 }) => {
   for (const options of ['', '&dark', '&cssDefaults', '&palette']) {
@@ -14,7 +14,7 @@ test('nine categorical series and Other have distinct painted colors in both the
       exact: true,
     });
     const markers = chart.locator('.altertable-chart-legend-marker');
-    await expect.poll(() => markers.count()).toBe(10);
+    await expect.poll(() => markers.count()).toBe(11);
     const colors = await markers.evaluateAll(elements => {
       const ctx = document.createElement('canvas').getContext('2d')!;
       return Object.fromEntries(
@@ -32,7 +32,7 @@ test('nine categorical series and Other have distinct painted colors in both the
     expect(
       new Set(Object.values(colors)).size,
       JSON.stringify({ options, colors })
-    ).toBe(10);
+    ).toBe(11);
     const gray = colors.Autres!;
     const channels = [gray >> 16, (gray >> 8) & 255, gray & 255];
     expect(Math.max(...channels) - Math.min(...channels)).toBeLessThan(16);

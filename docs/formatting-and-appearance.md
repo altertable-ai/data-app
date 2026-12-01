@@ -38,7 +38,7 @@ For signed or fractional measures, use `formatNumber()` with
 ## Choose chart colors
 
 Give named categories a consistent order. Aim for a handful of visible series.
-When more than nine categories matter, split the chart or group the tail into
+When more than ten categories matter, split the chart or group the tail into
 Other if summing it answers the question. Keep exact values available in a table.
 See [Tseng et al.’s study of category count and accuracy](https://arxiv.org/abs/2303.15583).
 
@@ -81,7 +81,7 @@ labels describe the connection; they do not grant access.
 
 Keep default appearance. Customize only when requested, configuring it once: `baseColor` for
 the base palette, `accentColor` and optional `darkAccentColor` for emphasis,
-and `chartColors` for the first one to nine named-category colors. Set the
+and `chartColors` for the first one to ten named-category colors. Set the
 public `--atbl-chart-other` token separately to customize the aggregate.
 Preserve semantic favorable/unfavorable colors.
 Embedded apps follow the parent's resolved theme.

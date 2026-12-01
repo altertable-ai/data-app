@@ -455,7 +455,17 @@ function WrappedVerticalAxisInspection() {
 }
 
 function ClientSeries() {
-  const clients = ['other', 'sdk', 'web', 'cli', 'mcp', 'dbt', 'jdbc', 'api'];
+  const clients = [
+    'other',
+    'sdk',
+    'web',
+    'cli',
+    'mcp',
+    'dbt',
+    'jdbc',
+    'api',
+    'sql',
+  ];
   const counts = Object.fromEntries(clients.map(key => [key, 3]));
   return (
     <ComposedChart
@@ -467,7 +477,7 @@ function ClientSeries() {
     >
       <ComposedChart.XAxis dataKey="day" />
       <ComposedChart.YAxis />
-      <ComposedChart.Legend position="right" maxVisibleItems={10} />
+      <ComposedChart.Legend position="right" maxVisibleItems={11} />
       {clients.map(key => (
         <ComposedChart.Bar
           key={key}

@@ -68,6 +68,7 @@ export const dataAppStyleTokens = [
   '--atbl-chart-7',
   '--atbl-chart-8',
   '--atbl-chart-9',
+  '--atbl-chart-10',
   '--atbl-chart-other',
   '--atbl-type-emphasis-weight',
   '--atbl-type-meta-weight',

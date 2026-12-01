@@ -11,28 +11,30 @@
   --atbl-palette-positive: #147862;
   --atbl-palette-danger: #b42318;
   /* Paired mark colors retain their hue on light and dark chart surfaces. */
-  --atbl-palette-chart-1: #0072b2;
-  --atbl-palette-chart-2: #e69f00;
-  --atbl-palette-chart-3: #009e73;
-  --atbl-palette-chart-4: #9849e3;
-  --atbl-palette-chart-5: #e44c65;
-  --atbl-palette-chart-6: #008ccd;
-  --atbl-palette-chart-7: #6a9c10;
-  --atbl-palette-chart-8: #d735a1;
-  --atbl-palette-chart-9: #34479c;
+  --atbl-palette-chart-1: #636efa;
+  --atbl-palette-chart-2: #ef553b;
+  --atbl-palette-chart-3: #00cc96;
+  --atbl-palette-chart-4: #ff6692;
+  --atbl-palette-chart-5: #ffa15a;
+  --atbl-palette-chart-6: #19d3f3;
+  --atbl-palette-chart-7: #ab63fa;
+  --atbl-palette-chart-8: #b6e880;
+  --atbl-palette-chart-9: #ff97ff;
+  --atbl-palette-chart-10: #fecb52;
   --atbl-palette-chart-other: #b6bbc3;
   --atbl-chart-strength: 100%;
 }
 :root[data-atbl-theme='dark'] {
   --atbl-palette-chart-1: #8396ff;
-  --atbl-palette-chart-2: #ff9956;
+  --atbl-palette-chart-2: #ff768b;
   --atbl-palette-chart-3: #22d3b0;
-  --atbl-palette-chart-4: #c58aff;
-  --atbl-palette-chart-5: #ff768b;
+  --atbl-palette-chart-4: #f87ad2;
+  --atbl-palette-chart-5: #ff9956;
   --atbl-palette-chart-6: #42c5ff;
-  --atbl-palette-chart-7: #a8de52;
-  --atbl-palette-chart-8: #f87ad2;
-  --atbl-palette-chart-9: #8fb8ee;
+  --atbl-palette-chart-7: #c58aff;
+  --atbl-palette-chart-8: #a8de52;
+  --atbl-palette-chart-9: #ffa6ff;
+  --atbl-palette-chart-10: #ffd16b;
   --atbl-palette-chart-other: #cbd0d7;
   --atbl-chart-strength: 60%;
   --atbl-palette-background: #151719;
