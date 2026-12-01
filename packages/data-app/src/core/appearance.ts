@@ -21,17 +21,19 @@ export type ThemeController = {
   subscribe: (listener: () => void) => () => void;
 };
 
+// Plotly qualitative palette with pink and purple exchanged.
+// https://plotly.com/python/discrete-color/
 const defaultChartColors = [
-  '#8396ff',
-  '#ff768b',
-  '#22d3b0',
-  '#f87ad2',
-  '#ff9956',
-  '#42c5ff',
-  '#c58aff',
-  '#a8de52',
-  '#ffa6ff',
-  '#ffd16b',
+  '#636efa',
+  '#ef553b',
+  '#00cc96',
+  '#ff6692',
+  '#ffa15a',
+  '#19d3f3',
+  '#ab63fa',
+  '#b6e880',
+  '#ff97ff',
+  '#fecb52',
 ];
 export const chartPaletteSize = defaultChartColors.length;
 
