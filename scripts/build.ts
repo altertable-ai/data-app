@@ -160,6 +160,7 @@ for (const { directory, manifest } of packages) {
       const styles = await bundle({
         entrypoints: [`${directory}/src/${entry}`],
         target: 'browser',
+        minify: !development,
       });
       const stylesheet = styles.outputs.find(output =>
         output.path.endsWith('.css')
