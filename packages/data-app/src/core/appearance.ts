@@ -21,12 +21,13 @@ export type ThemeController = {
   subscribe: (listener: () => void) => () => void;
 };
 
-// Light-theme category colors returned by the portable appearance API.
+// The first three light swatches are Okabe–Ito blue, orange, and bluish green.
+// https://jfly.uni-koeln.de/color/
 // The stylesheet pairs each hue with its dark-theme counterpart.
 const defaultChartColors = [
-  '#435df5',
-  '#e96c18',
-  '#009889',
+  '#0072b2',
+  '#e69f00',
+  '#009e73',
   '#9849e3',
   '#e44c65',
   '#008ccd',

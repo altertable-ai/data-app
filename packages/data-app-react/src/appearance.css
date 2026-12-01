@@ -11,9 +11,9 @@
   --atbl-palette-positive: #147862;
   --atbl-palette-danger: #b42318;
   /* Paired mark colors retain their hue on light and dark chart surfaces. */
-  --atbl-palette-chart-1: #435df5;
-  --atbl-palette-chart-2: #e96c18;
-  --atbl-palette-chart-3: #009889;
+  --atbl-palette-chart-1: #0072b2;
+  --atbl-palette-chart-2: #e69f00;
+  --atbl-palette-chart-3: #009e73;
   --atbl-palette-chart-4: #9849e3;
   --atbl-palette-chart-5: #e44c65;
   --atbl-palette-chart-6: #008ccd;
