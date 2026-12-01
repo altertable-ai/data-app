@@ -20,7 +20,7 @@
   --atbl-palette-chart-7: #6a9c10;
   --atbl-palette-chart-8: #d735a1;
   --atbl-palette-chart-9: #34479c;
-  --atbl-palette-chart-other: #858992;
+  --atbl-palette-chart-other: #90949c;
   --atbl-chart-strength: 100%;
 }
 :root[data-atbl-theme='dark'] {
@@ -33,7 +33,7 @@
   --atbl-palette-chart-7: #a8de52;
   --atbl-palette-chart-8: #f87ad2;
   --atbl-palette-chart-9: #8fb8ee;
-  --atbl-palette-chart-other: #a1a6af;
+  --atbl-palette-chart-other: #afb4bc;
   --atbl-chart-strength: 60%;
   --atbl-palette-background: #151719;
   --atbl-palette-surface: #202326;
