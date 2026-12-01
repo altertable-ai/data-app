@@ -27,6 +27,7 @@ import {
   type QuerySnapshot,
 } from './queries.ts';
 export type {
+  QueryDefinition,
   QueryDefinitions,
   QueryParameterValue,
   QueryParameter,
@@ -47,7 +48,7 @@ export type DataAppConfig<Queries extends QueryDefinitions = QueryDefinitions> =
     appearance?: AppearanceOptions;
     /** Shared date display defaults. Reporting views and individual fields may override the time zone. */
     dateFormatting?: { locale?: string; timeZone?: string };
-    /** Named SQL statements with typed parameters and result projections. */
+    /** Named SQL queries. Every query needs `params`; use `{}` when the SQL has none. */
     queries: Queries;
   };
 

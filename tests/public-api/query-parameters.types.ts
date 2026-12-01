@@ -71,12 +71,12 @@ const header = {
 };
 defineDataApp({
   ...header,
-  // @ts-expect-error Reject invalid parameter types and defaults.
   queries: {
     value: {
       statement: 'SELECT $value',
       projections: { value: { type: 'number' } },
       params: {
+        // @ts-expect-error Reject invalid parameter types and defaults.
         value: { type: 'number', defaultValue: 'ten' },
       },
     },

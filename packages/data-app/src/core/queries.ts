@@ -74,8 +74,9 @@ export type QueryInputParameters<
           ? QueryValue<Params[Name]>
           : never;
 };
-type QueryDefinition = {
+export type QueryDefinition = {
   statement: string;
+  /** Required, even when empty: use `{}` when the SQL has no parameters. */
   params: Readonly<Record<string, QueryParameter>>;
   projections: QueryProjections;
 };
@@ -124,18 +125,30 @@ type CheckedProjections<Projections extends QueryProjections> =
         ? never
         : { [Name in keyof Projections]: CheckedField<Projections[Name]> });
 
-/** Author declarations preserve finite names, fixed types, and one parameter map. */
-export type CheckedQueries<Queries extends QueryDefinitions> =
-  KnownRecord<Queries> &
-    ('' extends keyof Queries ? never : unknown) & {
-      [Name in keyof Queries]: KnownRecord<Queries[Name]> & {
-        statement: Queries[Name]['statement'] extends ''
-          ? never
-          : Queries[Name]['statement'];
-        params: CheckedParameters<Queries[Name]['params']>;
-        projections: CheckedProjections<Queries[Name]['projections']>;
+type CheckedQuery<Query extends QueryDefinition> =
+  KnownRecord<Query> extends never
+    ? never
+    : {
+        statement: Query['statement'] extends '' ? never : Query['statement'];
+        params: CheckedParameters<Query['params']>;
+        projections: CheckedProjections<Query['projections']>;
       };
-    };
+
+declare const literalNames: unique symbol;
+
+/** A malformed query widens the registry's names to `string`. Rejecting that without
+ * a top-level `never` lets TypeScript report the invalid query or field. */
+type CheckedRegistry<Queries extends QueryDefinitions> =
+  string extends keyof Queries
+    ? { readonly [literalNames]: true }
+    : KnownRecord<Queries> &
+        ('' extends keyof Queries ? never : unknown) & {
+          [Name in keyof Queries]: CheckedQuery<Queries[Name]>;
+        };
+
+/** Author declarations preserve finite names, fixed types, and one parameter map. */
+export type CheckedQueries<Queries extends QueryDefinitions> = Queries &
+  CheckedRegistry<Queries>;
 type FrozenField<Field extends { type: string; nullable?: boolean }> =
   Field extends { type: 'dimension' }
     ? Readonly<Field>

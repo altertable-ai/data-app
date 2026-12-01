@@ -400,11 +400,11 @@ test('malformed field declarations fail even when a query would return no rows',
         title: 'Invalid fields',
         description: 'Validate JavaScript manifest boundaries.',
         scope: { organization: 'demo', environment: 'test' },
-        // @ts-expect-error Untyped manifests can supply malformed fields.
         queries: {
           values: {
             statement: 'SELECT value WHERE false',
             params: {},
+            // @ts-expect-error Untyped manifests can supply malformed fields.
             projections: { value: field },
           },
         },

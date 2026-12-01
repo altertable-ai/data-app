@@ -36,7 +36,8 @@ count, and their average.
    comparison from real fields, definitions, time coverage, and missing
    observations. Preserve supplied metric definitions.
 2. **Declare the query.** Write DuckDB SQL with named parameters, and declare
-   every parameter and result alias. See [queries](contract.md).
+   every parameter and result alias. Every query needs `params`; use
+   `params: {}` when the SQL has none. See [queries](contract.md).
 
    ```ts
    export const dataApp = defineDataApp({

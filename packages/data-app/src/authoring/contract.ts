@@ -34,6 +34,7 @@ import {
   type IsUnion,
 } from '../core/queries.ts';
 export type {
+  QueryDefinition,
   QueryDefinitions,
   QueryParameters,
   QueryParameterValue,
