@@ -1,4 +1,4 @@
-import { dataAppBundleOptions } from './index.ts';
+import { dataAppBundleOptions } from './bundler.ts';
 
 /** The subset of esbuild's plugin API this plugin uses. */
 type EsbuildPluginBuild = {

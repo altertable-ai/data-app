@@ -140,17 +140,11 @@ for (const { directory, manifest } of packages) {
     define.DATA_APP_BOOTSTRAP = JSON.stringify(bootstrap);
   }
   if (manifest.name === '@altertable/data-app-runtime') {
-    const script = await inline(`${directory}/src/script.ts`, {
+    const script = await inline(`${directory}/src/index.ts`, {
       'import.meta.env': '{}',
     });
-    const digest = new Bun.CryptoHasher('sha384').update(script).digest();
-    define.DATA_APP_RUNTIME_SCRIPT = JSON.stringify(script);
-    define.DATA_APP_RUNTIME_INTEGRITY = JSON.stringify(
-      `sha384-${digest.toString('base64')}`
-    );
-    define.DATA_APP_RUNTIME_FILE = JSON.stringify(
-      `data-app-runtime.${manifest.version}.${digest.toString('hex').slice(0, 16)}.js`
-    );
+    await Bun.write(resolve(outdir, 'index.js'), script);
+    define.DATA_APP_RUNTIME_VERSION = JSON.stringify(manifest.version);
   }
   if (manifest.name === '@altertable/data-app-react') {
     for (const [constant, entry] of Object.entries({

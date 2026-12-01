@@ -33,9 +33,9 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": {
-      "types": "./dist/types/index.d.ts",
-      "import": "./dist/index.js"
+    "./bundler": {
+      "types": "./dist/types/bundler.d.ts",
+      "import": "./dist/bundler.js"
     },
     "./esbuild": {
       "types": "./dist/types/esbuild.d.ts",
@@ -50,10 +50,8 @@
     "build": "bun ../../scripts/build.ts data-app-runtime",
     "typecheck": "bun ../../node_modules/typescript/bin/tsc --noEmit -p tsconfig.build.json"
   },
-  "dependencies": {
-    "@altertable/data-app": "0.81.1"
-  },
   "devDependencies": {
+    "@altertable/data-app": "0.81.1",
     "@altertable/data-app-react": "0.81.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"

@@ -87,8 +87,8 @@ export default {
     },
     'packages/data-app-runtime': {
       ...packages['packages/data-app-runtime'],
-      // Built into the embedded runtime script rather than exported.
-      entry: [...packages['packages/data-app-runtime']!.entry, 'src/script.ts'],
+      // Built as a classic script rather than exported.
+      entry: [...packages['packages/data-app-runtime']!.entry, 'src/index.ts'],
     },
     'packages/data-app-examples': {
       ...packages['packages/data-app-examples'],

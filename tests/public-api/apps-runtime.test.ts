@@ -1,4 +1,4 @@
-import { dataAppRuntime } from '@altertable/data-app-runtime';
+import { dataAppRuntimeVersion } from '@altertable/data-app-runtime/bundler';
 import { describe, expect } from 'vitest';
 
 import { isChromium, test } from '@/tests/public-api/browser';
@@ -219,12 +219,12 @@ test('bundles run with a runtime the host loads from its cache', async ({
       .toContain('"version":1');
     if (!isChromium(page)) continue;
     const transferred = await page.evaluate(
-      file =>
+      path =>
         performance
           .getEntriesByType('resource')
-          .filter(entry => entry.name.endsWith(file))
+          .filter(entry => entry.name.endsWith(path))
           .map(entry => (entry as PerformanceResourceTiming).transferSize > 0),
-      dataAppRuntime.file
+      `/runtime/${dataAppRuntimeVersion}/index.js`
     );
     expect(transferred).toEqual([index === 0]);
   }
