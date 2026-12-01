@@ -1,6 +1,10 @@
 import { useState } from 'react';
 
-import { exportCsv, type CsvExport, type CsvTable } from './csv-export.ts';
+import {
+  exportCsv,
+  type CsvExportSource,
+  type CsvTableSource,
+} from './csv-export.ts';
 import { IconButton } from './IconButton.tsx';
 import { AppIcon } from './icons.ts';
 import {
@@ -14,11 +18,11 @@ import { Toast } from './Toast.tsx';
 import { Tooltip } from './Tooltip.tsx';
 
 /** Runs CSV downloads for a toolbar control or a host action; failures render a retryable toast. */
-export function useCsvExport(csv: CsvExport | undefined) {
+export function useCsvExport(csv: CsvExportSource | undefined) {
   const [status, setStatus] = useState<'idle' | 'pending' | 'error'>('idle');
   const [retryTableName, setRetryTableName] = useState<string>();
 
-  async function download(table?: CsvTable) {
+  async function download(table?: CsvTableSource) {
     if (!csv?.tables.length || status === 'pending') return;
     setRetryTableName(table?.name);
     setStatus('pending');
@@ -46,11 +50,11 @@ export function useCsvExport(csv: CsvExport | undefined) {
   return { status, download, errorToast };
 }
 
-export function ExportControl({ csv }: { csv?: CsvExport }) {
+export function ExportControl({ csv }: { csv?: CsvExportSource }) {
   const [open, setOpen] = useState(false);
   const { status, download: runDownload, errorToast } = useCsvExport(csv);
 
-  function download(table?: CsvTable) {
+  function download(table?: CsvTableSource) {
     setOpen(false);
     return runDownload(table);
   }

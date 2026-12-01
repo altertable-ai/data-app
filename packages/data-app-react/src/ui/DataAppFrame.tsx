@@ -13,7 +13,7 @@ import { AppLayout } from './AppLayout.tsx';
 import { AppScope } from './AppScope.tsx';
 import { AppToolbar } from './AppToolbar.tsx';
 import { ControlBar } from './ControlBar.tsx';
-import { type CsvExport } from './csv-export.ts';
+import { type CsvExport, type CsvExportSource } from './csv-export.ts';
 import { type DataContext } from './data-context.ts';
 import { type SectionResult } from './DataSectionBoundary.tsx';
 import { DataViewToast } from './DataViewToast.tsx';
@@ -79,7 +79,7 @@ type DataAppFrameProps<Data, Input> = DataAppBaseProps &
      * No findings keep the action disabled. */
     story?: DataReading<readonly StoryFinding[]>;
     /** Omit to leave CSV export out of the toolbar. */
-    csvExport?: DataReading<CsvExport>;
+    csvExport?: DataReading<CsvExportSource>;
   };
 
 /** Owns the page title, header, gutter, and width; body content uses section headings.

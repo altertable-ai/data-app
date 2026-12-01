@@ -20,7 +20,12 @@ import {
 import { parseDetailInput, type DetailNavigation } from './details.tsx';
 import { DetailRecords, DetailView } from './details.tsx';
 import { assertSourceOwner } from './source-owner.ts';
-import type { CsvCell, CsvTable, CsvExport } from './ui/csv-export.ts';
+import type {
+  CsvCell,
+  CsvTable,
+  CsvExportSource,
+  CsvTableSource,
+} from './ui/csv-export.ts';
 import type { EvidenceDeclaration } from './ui/data-context.ts';
 import { DateDisplay } from './ui/DateDisplay.tsx';
 import type { MetricDefinition } from './ui/metric.ts';
@@ -519,7 +524,7 @@ export function exportDatasets({
   tables: readonly DisplayedTable[];
   scope: string;
   appTitle: string;
-}): CsvExport {
+}): CsvExportSource {
   const [first, ...rest] = tables;
   invariant(first, 'An export needs at least one dataset.');
   const name = rest.length ? appTitle : first.dataset.name;
@@ -529,8 +534,16 @@ export function exportDatasets({
       .replace(/[^\p{L}\p{N}]+/gu, '-')
       .replace(/^-|-$/g, '')
       .slice(0, 200) || 'data';
-  function csv({ dataset, snapshot }: DisplayedTable) {
-    return datasetCsv(dataset, snapshot);
+  function csv({ dataset, snapshot }: DisplayedTable): CsvTableSource {
+    // Menus and host actions need only names. Keep the displayed snapshot and
+    // materialize each selected table once, when a download reads its cells.
+    let table: CsvTable | undefined;
+    return {
+      name: dataset.name,
+      read() {
+        return (table ??= datasetCsv(dataset, snapshot));
+      },
+    };
   }
   return { filename, tables: [csv(first), ...rest.map(csv)] };
 }

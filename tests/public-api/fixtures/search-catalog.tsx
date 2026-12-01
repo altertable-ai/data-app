@@ -157,6 +157,25 @@ const projects = view.dataset({
   },
   evidence: { id: 'projects', queryNames: ['catalog'] },
 });
+let failExport = new URLSearchParams(location.search).has('fail-export');
+const exportPeople = view.dataset({
+  name: 'People',
+  select: data => data.people,
+  rowKey: row => row.id,
+  columns: {
+    name: {
+      value(row) {
+        increment('export-reads');
+        if (failExport) {
+          failExport = false;
+          throw new Error('Export source unavailable');
+        }
+        return row.name;
+      },
+    },
+  },
+  evidence: { id: 'export-people', queryNames: ['catalog'] },
+});
 const peopleCount = view.metric(
   { id: 'people-count', glossaryId: 'people', format: { kind: 'count' } },
   data => ({ current: data.people.length })
@@ -251,7 +270,12 @@ function App() {
     <DataApp
       view={view}
       showSearch={!new URLSearchParams(location.search).has('hideSearch')}
-      datasets={[people, projects]}
+      datasets={[
+        new URLSearchParams(location.search).has('export-probe')
+          ? exportPeople
+          : people,
+        projects,
+      ]}
       story={snapshot => [
         {
           id: 'workspace-summary',
