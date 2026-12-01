@@ -215,9 +215,6 @@ Use `<ComposedChart>` from `@altertable/data-app-react/ui` for multiple series o
 standalone charts' themed series primitives; axes, scatter, tooltip, and reference
 primitives are also available.
 
-Assign each named series a distinct palette slot with `stroke` or `fill`.
-Give the aggregate the series ID `other` to use its dedicated silver.
-
 Declare shared measure semantics with `valueFormat` (currency, count, or ratio).
 Numeric Y axes automatically use a common k/M/B/T scale and precision derived from
 visible ticks; tooltips retain the measure format. Ratios use percentages without

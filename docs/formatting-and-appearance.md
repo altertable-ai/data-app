@@ -36,7 +36,8 @@ For signed or fractional measures, use `formatNumber()` with
 `notation: 'compact'` and preserve the measure's units.
 
 Use `chartColor()` from `@altertable/data-app-react` for palette colors.
-Use `chartColor('other')` for the aggregate.
+For the Other aggregate, use the series ID `other`, or `chartColor('other')`
+when setting the color explicitly.
 
 ## Display dates consistently
 
@@ -72,7 +73,5 @@ labels describe the connection; they do not grant access.
 
 Keep default appearance. Customize only when requested, configuring it once: `baseColor` for
 the base palette, `accentColor` and optional `darkAccentColor` for emphasis,
-and `chartColors` for a repeating palette of one to ten named-category colors. Set the
-public `--atbl-chart-other` token separately to customize the aggregate.
-Preserve semantic favorable/unfavorable colors.
+and `chartColors` for charts. Preserve semantic favorable/unfavorable colors.
 Embedded apps follow the parent's resolved theme.
