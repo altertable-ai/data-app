@@ -103,7 +103,7 @@ export function createSearchItems<Item>(items: readonly Item[]) {
     search(items, query, options, prepared);
 }
 
-type PreparedField = { text: string; folded?: ReturnType<typeof fold> };
+type PreparedField = { text: string; folded: ReturnType<typeof fold> };
 
 function search<Item>(
   items: readonly Item[],
@@ -129,13 +129,13 @@ function search<Item>(
     let matched = terms.length === 0;
     const matchedTerms = new Set<number>();
 
-    const fields = prepared && (prepared[index] ??= []);
+    const fields =
+      prepared && mode === 'literal' && terms.length
+        ? (prepared[index] ??= [])
+        : undefined;
     if (fields) fields.length = attributes.length;
     for (const [fieldIndex, attribute] of attributes.entries()) {
       const value = attribute.getter(item);
-      const previous = fields?.[fieldIndex];
-      const field = previous?.text === value ? previous : { text: value };
-      if (fields) fields[fieldIndex] = field;
       const fuzzy =
         mode === 'fuzzy' && normalizedQuery
           ? fuzzysort.single(trimmedQuery, value)
@@ -153,10 +153,12 @@ function search<Item>(
           ),
         };
       } else if (mode === 'literal' && terms.length) {
-        const termMatches = literalRanges(
-          (field.folded ??= fold(value)),
-          terms
-        );
+        let field = fields?.[fieldIndex];
+        if (!field || field.text !== value) {
+          field = { text: value, folded: fold(value) };
+          if (fields) fields[fieldIndex] = field;
+        }
+        const termMatches = literalRanges(field.folded, terms);
         termMatches.forEach((ranges, index) => {
           if (ranges.length) matchedTerms.add(index);
         });

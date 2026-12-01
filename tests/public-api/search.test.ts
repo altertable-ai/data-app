@@ -71,3 +71,15 @@ test('limited fuzzy search ranks all matches before selecting the best result', 
     rows[0]
   );
 });
+
+test('limited literal search scans past nonmatches and returns fewer results when exhausted', () => {
+  const rows = ['unrelated', 'Café one', 'skip', 'Café two', 'Café three'];
+  const attributes = [{ name: 'name', getter: (row: string) => row }] as const;
+  expect(
+    searchItems(rows, 'cafe', { attributes, limit: 2 }).map(hit => hit.item)
+  ).toEqual(['Café one', 'Café two']);
+  expect(
+    searchItems(rows, 'cafe', { attributes, limit: 10 }).map(hit => hit.item)
+  ).toEqual(['Café one', 'Café two', 'Café three']);
+  expect(searchItems(rows, 'missing', { attributes, limit: 2 })).toEqual([]);
+});

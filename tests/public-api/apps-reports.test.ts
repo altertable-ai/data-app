@@ -787,3 +787,26 @@ test('table pagination reuses search results and later searches match accented t
   await search.fill('Group');
   await expect.poll(() => table.getByRole('row').count()).toBe(11);
 });
+
+test('table search invalidates normalized fields when the searchable text changes', async ({
+  page,
+}) => {
+  await page.goto('/static?search-fields');
+  const table = page.getByRole('region', {
+    name: 'Events by group',
+    exact: true,
+  });
+  const search = table.getByRole('searchbox', { name: 'Search groups' });
+  await search.fill('1234');
+  await table.getByText('No matching results', { exact: true }).waitFor();
+  await page.getByLabel('Search field').selectOption('count');
+  await expect
+    .poll(() => table.getByRole('row').allTextContents())
+    .toEqual(['NameCount', 'Café <table>1234']);
+  await page.getByLabel('Search field').selectOption('name');
+  await table.getByText('No matching results', { exact: true }).waitFor();
+  await search.fill('cafe');
+  await expect
+    .poll(() => table.getByRole('row').allTextContents())
+    .toEqual(['NameCount', 'Café <table>1234']);
+});
