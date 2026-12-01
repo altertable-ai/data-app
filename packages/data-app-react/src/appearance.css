@@ -32,6 +32,13 @@
   --atbl-palette-text: #f2f3f4;
   --atbl-palette-muted: #aeb5bc;
   --atbl-palette-border: #3b4248;
+  --atbl-palette-accent: var(--atbl-input-dark-accent, var(--atbl-text));
+  --atbl-palette-on-accent: var(--atbl-input-on-accent, var(--atbl-background));
+  --atbl-palette-positive: #6bc39a;
+  --atbl-palette-danger: #f97066;
+  --atbl-backdrop: rgb(0 0 0 / 55%);
+  --atbl-code-surface: #242a31;
+  --atbl-code-text: #e5e9ef;
 }
 :root[data-atbl-base-color='slate'] {
   --atbl-palette-background: #f8fafc;
@@ -64,15 +71,6 @@
   --atbl-palette-text: #f5f1eb;
   --atbl-palette-muted: #bcb3a8;
   --atbl-palette-border: #494239;
-}
-:root[data-atbl-theme='dark'] {
-  --atbl-palette-accent: var(--atbl-input-dark-accent, var(--atbl-text));
-  --atbl-palette-on-accent: var(--atbl-input-on-accent, var(--atbl-background));
-  --atbl-palette-positive: #6bc39a;
-  --atbl-palette-danger: #f97066;
-  --atbl-backdrop: rgb(0 0 0 / 55%);
-  --atbl-code-surface: #242a31;
-  --atbl-code-text: #e5e9ef;
 }
 :root[data-atbl-density='compact'] {
   --atbl-control-height: 2.125rem;
