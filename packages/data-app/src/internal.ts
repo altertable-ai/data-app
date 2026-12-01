@@ -1,4 +1,5 @@
 /** Shared implementation for the coordinated data-app packages; not an app authoring API. */
+export { chartPaletteSize } from './core/appearance.ts';
 export { downloadBlob } from './client/download.ts';
 export { localFrameBridge } from './client/iframe.ts';
 export { createBridgeEndpoint } from './core/bridge-endpoint.ts';

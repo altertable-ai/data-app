@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { chartColor } from './chartColor.ts';
+import { createChartColorAllocator } from './chartColor.ts';
 import { classNames } from './classNames.ts';
 
 export type BreakdownItem = { id: string; label: ReactNode; value: number };
@@ -31,6 +31,14 @@ export function Breakdown({
       items.reduce((sum, item) => sum + item.value, 0) <= total,
     'Breakdown items must be nonnegative parts of the observed total.'
   );
+  // Reranking the same parts should keep each swatch attached to its ID.
+  const nextColor = createChartColorAllocator();
+  const colors = new Map(
+    items
+      .map(item => item.id)
+      .sort()
+      .map(id => [id, nextColor(id)])
+  );
   const dominant = total > 0 && items.some(item => item.value / total >= 0.85);
 
   return (
@@ -49,7 +57,7 @@ export function Breakdown({
             key={item.id}
             style={{
               width: `${total ? (item.value / total) * 100 : 0}%`,
-              backgroundColor: chartColor(item.id),
+              backgroundColor: colors.get(item.id)!,
             }}
           />
         ))}
@@ -58,7 +66,7 @@ export function Breakdown({
         {items.map(item => {
           const share = total ? item.value / total : 0;
           const color = {
-            '--altertable-breakdown-color': chartColor(item.id),
+            '--altertable-breakdown-color': colors.get(item.id)!,
           } as CSSProperties;
 
           return (

@@ -1,4 +1,10 @@
-import { Button, Grid, GridItem, Stack } from '@altertable/data-app-react';
+import {
+  chartColor,
+  Button,
+  Grid,
+  GridItem,
+  Stack,
+} from '@altertable/data-app-react';
 import {
   ChartLegend,
   BarChart,
@@ -18,15 +24,16 @@ import { createRoot } from 'react-dom/client';
 import { Line as NativeLine, Rectangle } from 'recharts';
 
 injectDataAppStyles();
-applyAppearance(
-  new URLSearchParams(location.search).has('palette')
-    ? {
-        theme: 'light',
-        accentColor: '#cc5500',
-        chartColors: ['#8040c0', '#208040'],
-      }
-    : { theme: 'light' }
-);
+const options = new URLSearchParams(location.search);
+if (!options.has('cssDefaults')) {
+  applyAppearance({
+    theme: options.has('dark') ? 'dark' : 'light',
+    ...(options.has('palette') && {
+      accentColor: '#cc5500',
+      chartColors: ['#8040c0', '#208040'],
+    }),
+  });
+}
 
 const revenueAndConversion = [
   { month: 'Jan', revenue: 42, forecast: 40, conversion: 2.4 },
@@ -58,7 +65,7 @@ const serviceSeries = [
   key: ['service', index].join(':'),
   name,
   label: `${name} — production workspaces in ${index % 2 === 0 ? 'Europe' : 'North America'} (ms)`,
-  color: `var(--atbl-chart-${(index % 8) + 1})`,
+  color: chartColor(index),
 }));
 const serviceResponseTimes = dailyResponseTime.map((day, dayIndex) => ({
   day: day.label,
@@ -447,8 +454,42 @@ function WrappedVerticalAxisInspection() {
   );
 }
 
+function ClientSeries() {
+  const clients = ['other', 'sdk', 'web', 'cli', 'mcp', 'dbt', 'jdbc', 'api'];
+  const counts = Object.fromEntries(clients.map(key => [key, 3]));
+  return (
+    <ComposedChart
+      ariaLabel="Queries by client"
+      data={[
+        { day: 'Mon', ...counts, importer: 2, metabase: 4 },
+        { day: 'Tue', ...counts, importer: 4, metabase: 5 },
+      ]}
+    >
+      <ComposedChart.XAxis dataKey="day" />
+      <ComposedChart.YAxis />
+      <ComposedChart.Legend position="right" maxVisibleItems={10} />
+      {clients.map(key => (
+        <ComposedChart.Bar
+          key={key}
+          dataKey={key}
+          name={key === 'other' ? 'Autres' : key}
+          stackId="clients"
+        />
+      ))}
+      <>
+        <ComposedChart.Line dataKey="importer" name="Importer" />
+        <ComposedChart.Bar
+          dataKey="metabase"
+          name="Metabase"
+          fill={chartColor(0)}
+        />
+      </>
+    </ComposedChart>
+  );
+}
+
 // Keep large-series rendering cases out of the public gallery.
-createRoot(document.getElementById('root')!).render(
+const examples = (
   <Stack>
     <Button onClick={() => applyAppearance({ theme: 'dark' })}>
       Switch to dark theme
@@ -1312,4 +1353,8 @@ createRoot(document.getElementById('root')!).render(
       </Example>
     </Grid>
   </Stack>
+);
+
+createRoot(document.getElementById('root')!).render(
+  options.has('categories') ? <ClientSeries /> : examples
 );

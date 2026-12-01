@@ -9,6 +9,7 @@ import {
 } from './chart-data.ts';
 import { useChartLegendFocus } from './chart-legend-interaction.tsx';
 import { ChartTooltipContent } from './chart-primitives.tsx';
+import { createChartColorAllocator } from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
 import { ComposedChart } from './ComposedChart.tsx';
@@ -88,10 +89,11 @@ function createFunnelModel(
       );
     });
   }
+  const nextColor = createChartColorAllocator();
   const populations: FunnelPopulation[] = series.map((item, index) => ({
     id: item.id,
     label: item.label,
-    color: `var(--atbl-chart-${(index % 8) + 1})`,
+    color: nextColor(item.id),
     hatchId: [chartId, 'hatch', index].join('-'),
   }));
   const rows: FunnelRow[] = steps.map((step, index) => ({

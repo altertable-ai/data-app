@@ -3,6 +3,7 @@ import { useRef, useState, type ComponentRef, type RefObject } from 'react';
 
 import type { ChartItem, ValueChartProps } from './chart-data.ts';
 import { validateValueChartItems } from './chart-data.ts';
+import { createChartColorAllocator } from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
 import {
   ExplorationActionControl,
@@ -45,6 +46,7 @@ export function PieChart<Row extends PieChartItem>({
   const total = maximum
     ? items.reduce((sum, item) => sum + item.value / maximum, 0)
     : 0;
+  const nextColor = createChartColorAllocator();
   let cursor = -Math.PI / 2;
   const slices: {
     row: Row;
@@ -52,7 +54,7 @@ export function PieChart<Row extends PieChartItem>({
     color: string;
     path: string;
   }[] = [];
-  for (const [index, item] of items.entries()) {
+  for (const item of items) {
     const share = total ? item.value / maximum / total : 0;
     const start = cursor;
     cursor += share * Math.PI * 2;
@@ -63,7 +65,7 @@ export function PieChart<Row extends PieChartItem>({
     slices.push({
       row: item,
       share,
-      color: `var(--atbl-chart-${(index % 8) + 1})`,
+      color: nextColor(item.id),
       path: `${share === 1 ? 'M' : 'M110,110 L'}${point(start)} A100,100 0 0 1 ${point(middle)} A100,100 0 0 1 ${point(cursor)} Z`,
     });
   }

@@ -21,19 +21,27 @@ export type ThemeController = {
   subscribe: (listener: () => void) => () => void;
 };
 
+// Light-theme category colors returned by the portable appearance API.
+// The stylesheet pairs each hue with its dark-theme counterpart.
+const defaultChartColors = [
+  '#435df5',
+  '#e96c18',
+  '#009889',
+  '#9849e3',
+  '#e44c65',
+  '#008ccd',
+  '#6a9c10',
+  '#d735a1',
+  '#34479c',
+];
+export const chartPaletteSize = defaultChartColors.length;
+
 const defaults: AppearanceSettings = {
   theme: 'light',
   baseColor: 'neutral',
   accentColor: '#202124',
   darkAccentColor: '#f2f3f4',
-  chartColors: [
-    '#285fc0',
-    '#a95319',
-    '#147862',
-    '#7243aa',
-    '#aa3958',
-    '#475569',
-  ],
+  chartColors: defaultChartColors,
   density: 'comfortable',
   cornerRadius: 'medium',
   elevation: 'subtle',
@@ -79,7 +87,7 @@ export function parseAppearance(value: unknown): AppearanceSettings {
     chartColors:
       Array.isArray(value.chartColors) &&
       value.chartColors.length >= 1 &&
-      value.chartColors.length <= 8 &&
+      value.chartColors.length <= chartPaletteSize &&
       value.chartColors.every(color)
         ? value.chartColors
         : undefined,
@@ -187,13 +195,22 @@ export function applyAppearance(value?: AppearanceOptions): () => void {
       `color-mix(in srgb, ${settings.accentColor} 50%, white)`,
     '--atbl-input-on-accent': '',
   };
-  const chartColors = settings.chartColors.length
-    ? settings.chartColors
-    : defaults.chartColors;
-  // Every categorical slot is defined, including after shrinking a custom palette.
-  for (let index = 0; index < 8; index++)
+  // Keep authored slots in place and fill vacant slots with unused default hues.
+  const configured = settings.chartColors.slice(0, chartPaletteSize);
+  const used = new Set(configured.map(token => token.toLowerCase()));
+  const fallback = [
+    ...defaultChartColors.slice(configured.length),
+    ...defaultChartColors.slice(0, configured.length),
+  ].filter(token => !used.has(token));
+  const chartColors = [...configured, ...fallback];
+  for (let index = 0; index < chartPaletteSize; index++) {
+    const hue = chartColors[index]!;
+    const defaultIndex = defaultChartColors.indexOf(hue.toLowerCase());
     inputs[`--atbl-input-chart-${index + 1}`] =
-      chartColors[index % chartColors.length]!;
+      defaultIndex >= 0
+        ? `var(--atbl-palette-chart-${defaultIndex + 1})`
+        : `light-dark(${hue}, color-mix(in srgb, ${hue} 60%, white))`;
+  }
 
   const previousAttributes = Object.keys(attributes).map(
     name => [name, root.getAttribute(name)] as const

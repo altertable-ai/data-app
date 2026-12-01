@@ -1,4 +1,7 @@
+import { Breakdown, chartColor } from '@altertable/data-app-react';
 import {
+  FunnelChart,
+  RetentionChart,
   LineChart,
   BarChart,
   AreaChart,
@@ -130,4 +133,41 @@ test('pie actions receive original rows even when domain fields match plot metad
     for (const row of received)
       expect(row).toBe(rows.find(original => original.id === row.id));
   }
+});
+
+test('parts and populations keep a translated Other separate from named categories', () => {
+  const items = [
+    { id: 'other', label: 'Autres', value: 1 },
+    { id: 'a', label: 'Alpha', value: 3 },
+  ];
+  const props = { ariaLabel: 'Population', unit: 'users' };
+  const views = {
+    breakdown: <Breakdown items={items} total={4} />,
+    pie: <PieChart {...props} items={items} />,
+    funnel: (
+      <FunnelChart
+        {...props}
+        steps={[{ id: 'joined', label: 'Joined' }]}
+        series={items.map(item => ({ ...item, values: [item.value] }))}
+      />
+    ),
+    retention: (
+      <RetentionChart
+        {...props}
+        series={items.map(item => ({
+          ...item,
+          cohortSize: item.value,
+          points: [
+            { offset: 0, label: 'Day 0', rate: 1, retainedCount: item.value },
+          ],
+        }))}
+      />
+    ),
+  };
+  for (const view of Object.values(views)) {
+    const markup = renderToStaticMarkup(view);
+    expect(markup).toContain(chartColor(0));
+    expect(markup).toContain(chartColor('other'));
+  }
+  expect(chartColor(9)).toBe(chartColor(0));
 });

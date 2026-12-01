@@ -35,7 +35,17 @@ formatCount(2_200_000); // "2,200,000"
 For signed or fractional measures, use `formatNumber()` with
 `notation: 'compact'` and preserve the measure's units.
 
-Use `chartColor()` from `@altertable/data-app-react` for palette colors.
+## Choose chart colors
+
+Give named categories a consistent order. Aim for a handful of visible series.
+When more than nine categories matter, split the chart or group the tail into
+Other if summing it answers the question. Keep exact values available in a table.
+See [Tseng et al.’s study of category count and accuracy](https://arxiv.org/abs/2303.15583).
+
+For custom marks or a shared legend, import `chartColor()` from
+`@altertable/data-app-react`. Use a zero-based position from a fixed category
+list for each named series. Use `chartColor('other')` for the aggregate.
+The single-string ID hash can assign the same color to unrelated IDs.
 
 ## Display dates consistently
 
@@ -71,5 +81,7 @@ labels describe the connection; they do not grant access.
 
 Keep default appearance. Customize only when requested, configuring it once: `baseColor` for
 the base palette, `accentColor` and optional `darkAccentColor` for emphasis,
-and `chartColors` for charts. Preserve semantic favorable/unfavorable colors.
+and `chartColors` for the first one to nine named-category colors. Set the
+public `--atbl-chart-other` token separately to customize the aggregate.
+Preserve semantic favorable/unfavorable colors.
 Embedded apps follow the parent's resolved theme.

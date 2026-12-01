@@ -10,7 +10,16 @@
   --atbl-palette-on-accent: var(--atbl-input-on-accent, #fff);
   --atbl-palette-positive: #147862;
   --atbl-palette-danger: #b42318;
-  --atbl-chart-strength: 100%;
+  /* Paired mark colors retain their hue on light and dark chart surfaces. */
+  --atbl-palette-chart-1: light-dark(#435df5, #8396ff);
+  --atbl-palette-chart-2: light-dark(#e96c18, #ff9956);
+  --atbl-palette-chart-3: light-dark(#009889, #22d3b0);
+  --atbl-palette-chart-4: light-dark(#9849e3, #c58aff);
+  --atbl-palette-chart-5: light-dark(#e44c65, #ff768b);
+  --atbl-palette-chart-6: light-dark(#008ccd, #42c5ff);
+  --atbl-palette-chart-7: light-dark(#6a9c10, #a8de52);
+  --atbl-palette-chart-8: light-dark(#d735a1, #f87ad2);
+  --atbl-palette-chart-9: light-dark(#34479c, #8fb8ee);
 }
 :root[data-atbl-theme='dark'] {
   --atbl-palette-background: #151719;
@@ -60,7 +69,6 @@
   --atbl-backdrop: rgb(0 0 0 / 55%);
   --atbl-code-surface: #242a31;
   --atbl-code-text: #e5e9ef;
-  --atbl-chart-strength: 60%;
 }
 :root[data-atbl-density='compact'] {
   --atbl-control-height: 2.125rem;

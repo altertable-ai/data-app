@@ -1,7 +1,56 @@
+import { normalizeAppearance } from '@altertable/data-app/appearance';
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
 import { readChartImage } from '@/tests/public-api/chart-image';
+
+test('nine categorical series and Other have distinct painted colors in both themes and with a short custom palette', async ({
+  page,
+}) => {
+  for (const options of ['', '&dark', '&cssDefaults', '&palette']) {
+    await page.goto(`/chart-legends?categories${options}`);
+    const chart = page.getByRole('region', {
+      name: 'Queries by client',
+      exact: true,
+    });
+    const markers = chart.locator('.altertable-chart-legend-marker');
+    await expect.poll(() => markers.count()).toBe(10);
+    const colors = await markers.evaluateAll(elements => {
+      const ctx = document.createElement('canvas').getContext('2d')!;
+      return Object.fromEntries(
+        elements.map(element => {
+          ctx.fillStyle = getComputedStyle(element).color;
+          ctx.fillRect(0, 0, 1, 1);
+          const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+          return [
+            element.parentElement!.textContent,
+            r! * 65536 + g! * 256 + b!,
+          ];
+        })
+      );
+    });
+    expect(new Set(Object.values(colors)).size).toBe(10);
+    const gray = colors.Autres!;
+    const channels = [gray >> 16, (gray >> 8) & 255, gray & 255];
+    expect(Math.max(...channels) - Math.min(...channels)).toBeLessThan(16);
+    if (options === '' || options === '&cssDefaults') {
+      const namedColors = normalizeAppearance().chartColors.map(color =>
+        parseInt(color.slice(1), 16)
+      );
+      expect(new Set(Object.values(colors))).toEqual(
+        new Set([...namedColors, gray])
+      );
+    }
+    if (options === '&palette') {
+      expect(colors.Metabase).toBe(0x8040c0);
+      expect(colors.sdk).toBe(0x208040);
+    }
+    const plot = await readChartImage(chart.getByRole('application'));
+    const painted = new Set(plot.pixels);
+    for (const color of Object.values(colors))
+      expect(painted.has(color)).toBe(true);
+  }
+});
 
 test('standalone series use the configured chart palette independently of brand accent', async ({
   page,
