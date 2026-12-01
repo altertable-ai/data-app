@@ -2,6 +2,7 @@ import { formatCount, pluralize } from '@altertable/data-app/format';
 import { invariant, type DataReading } from '@altertable/data-app/internal';
 import { useMergeRefs } from '@floating-ui/react';
 import {
+  useMemo,
   useRef,
   useState,
   type ComponentRef,
@@ -20,7 +21,7 @@ import { AppIcon } from './icons.ts';
 import { type EmptyContent } from './presentation.ts';
 import { type WidgetStatus } from './RequestHint.tsx';
 import {
-  searchItems,
+  createSearchItems,
   type SearchHit,
   type SearchItemsOptions,
 } from './searchItems.ts';
@@ -152,14 +153,35 @@ function TableWidgetContent<Row>({
   loading?: boolean;
   skeletonRows?: number;
 }) {
-  const keys = rows.map(rowKey);
-  invariant(
-    keys.every(key =>
-      typeof key === 'string' ? !!key.trim() : Number.isFinite(key)
-    ) && new Set(keys.map(String)).size === keys.length,
-    'TableWidget row keys must be nonempty and unique.'
+  const rowKeys = useMemo(() => {
+    const keys = rows.map(rowKey);
+    invariant(
+      keys.every(key =>
+        typeof key === 'string' ? !!key.trim() : Number.isFinite(key)
+      ) && new Set(keys.map(String)).size === keys.length,
+      'TableWidget row keys must be nonempty and unique.'
+    );
+    return JSON.stringify(keys);
+  }, [rows, rowKey]);
+  const attributes = search?.attributes;
+  const searchRows = useMemo(() => createSearchItems(rows), [rows]);
+  const hits = useMemo(
+    () =>
+      attributes &&
+      searchRows(search?.value ?? '', {
+        attributes,
+        mode: search?.mode,
+        fuzzyThreshold: search?.fuzzyThreshold,
+      }),
+    [
+      searchRows,
+      attributes,
+      search?.value,
+      search?.mode,
+      search?.fuzzyThreshold,
+    ]
   );
-  const rowKeys = JSON.stringify(keys);
+  const matchCount = hits?.length ?? rows.length;
 
   const pageSize =
     pagination === false || limit !== undefined
@@ -178,27 +200,20 @@ function TableWidgetContent<Row>({
   ) {
     setPageState({ page: 0, rowKeys, searchValue: search?.value, pageSize });
   }
-  const hits = search
-    ? searchItems(rows, search.value, {
-        attributes: search.attributes,
-        mode: search.mode,
-        fuzzyThreshold: search.fuzzyThreshold,
-      })
-    : rows.map(item => ({ item, score: 0, matches: {} }));
   const pageCount = pageSize
-    ? Math.max(1, Math.ceil(hits.length / pageSize))
+    ? Math.max(1, Math.ceil(matchCount / pageSize))
     : 1;
   const page = Math.min(pageState.page, pageCount - 1);
   const start = pageSize ? page * pageSize : 0;
-  const visible = hits.slice(
-    start,
-    pageSize ? start + pageSize : Math.max(0, limit ?? hits.length)
-  );
+  const end = pageSize ? start + pageSize : Math.max(0, limit ?? matchCount);
+  const visible = hits
+    ? hits.slice(start, end)
+    : rows.slice(start, end).map(item => ({ item, score: 0, matches: {} }));
   const pager = pageSize && pageCount > 1 && (
     <nav className="altertable-table-pagination" aria-label="Table pages">
       <span className="altertable-table-pagination-range">
         {formatCount(start + 1)}–{formatCount(start + visible.length)} of{' '}
-        {formatCount(hits.length)} {pluralize(hits.length, 'result')}
+        {formatCount(matchCount)} {pluralize(matchCount, 'result')}
       </span>
       <span className="altertable-table-pagination-controls">
         <span>
@@ -247,7 +262,7 @@ function TableWidgetContent<Row>({
       {...props}
       className={classNames('altertable-table-widget', props.className)}
       title={title}
-      count={loading || !showCount ? undefined : (count ?? hits.length)}
+      count={loading || !showCount ? undefined : (count ?? matchCount)}
       description={description}
       action={action}
       evidence={evidence}
@@ -260,7 +275,7 @@ function TableWidgetContent<Row>({
             visible={visible}
             rowKey={rowKey}
             rowCount={rows.length}
-            matchCount={hits.length}
+            matchCount={matchCount}
             search={search}
             emptyFallback={emptyFallback}
             noMatchesFallback={noMatchesFallback}

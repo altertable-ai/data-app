@@ -204,6 +204,17 @@ const formattingContent = formattingView.content(result => (
   />
 ));
 
+const groupSearchAttributes = [
+  {
+    name: 'name',
+    getter: (row: (typeof rows)[number]) => {
+      const output = document.getElementById('search-reads')!;
+      output.textContent = String(Number(output.textContent) + 1);
+      return row.name;
+    },
+  },
+] as const;
+
 function GroupsTable({
   result,
 }: {
@@ -231,7 +242,7 @@ function GroupsTable({
         value: search,
         resetValue: params.has('search-default') ? 'missing' : undefined,
         onChange: setSearch,
-        attributes: [{ name: 'name', getter: row => row.name }],
+        attributes: groupSearchAttributes,
       }}
     />
   );
