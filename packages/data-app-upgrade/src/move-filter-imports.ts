@@ -1,4 +1,5 @@
-import ts from 'typescript';
+import MagicString from 'magic-string';
+import { parseSync, type ImportDeclaration } from 'oxc-parser';
 
 const contractModule = '@altertable/data-app/contract';
 const reactModule = '@altertable/data-app-react';
@@ -8,111 +9,92 @@ const filterExports = new Map([
   ['multiChoiceVariable', 'multiChoiceFilter'],
 ]);
 
-function renameFilterImport(specifier: ts.ImportSpecifier): ts.ImportSpecifier {
-  const exportedName = (specifier.propertyName ?? specifier.name).text;
-  const replacement = filterExports.get(exportedName);
-  return replacement
-    ? ts.factory.updateImportSpecifier(
-        specifier,
-        specifier.isTypeOnly,
-        ts.factory.createIdentifier(replacement),
-        specifier.name
-      )
-    : specifier;
+type NamedImport = Extract<
+  ImportDeclaration['specifiers'][number],
+  { type: 'ImportSpecifier' }
+>;
+
+function importedName({ imported }: NamedImport): string {
+  return imported.type === 'Identifier' ? imported.name : imported.value;
+}
+
+function isFilter(specifier: NamedImport): boolean {
+  return filterExports.has(importedName(specifier));
+}
+
+/** The specifier importing the renamed export under the same local name. */
+function renamed(specifier: NamedImport): string {
+  const kind = specifier.importKind === 'type' ? 'type ' : '';
+  const name = filterExports.get(importedName(specifier));
+  return `${kind}${name} as ${specifier.local.name}`;
 }
 
 function rewriteImport(
-  declaration: ts.ImportDeclaration,
-  file: ts.SourceFile
-): ts.ImportDeclaration[] {
-  const { moduleSpecifier, importClause } = declaration;
-  const bindings = importClause?.namedBindings;
+  declaration: ImportDeclaration,
+  source: string,
+  output: MagicString
+) {
+  const moduleName = declaration.source.value;
   if (
-    !ts.isStringLiteral(moduleSpecifier) ||
-    declaration.attributes ||
-    !importClause ||
-    !bindings ||
-    !ts.isNamedImports(bindings)
+    (moduleName !== contractModule && moduleName !== reactModule) ||
+    declaration.attributes.length
   )
-    return [];
-
-  const moduleName = moduleSpecifier.text;
-  if (moduleName !== contractModule && moduleName !== reactModule) return [];
-
-  const specifiers = bindings.elements.map(renameFilterImport);
-  const renamedFilters = specifiers.filter(
-    (specifier, index) => specifier !== bindings.elements[index]
+    return;
+  const named = declaration.specifiers.filter(
+    specifier => specifier.type === 'ImportSpecifier'
   );
-  if (renamedFilters.length === 0) return [];
+  const filters = named.filter(isFilter);
+  if (!filters.length) return;
 
-  const singleQuote = file.text[moduleSpecifier.getStart(file)] === "'";
-  const remaining =
-    moduleName === contractModule
-      ? specifiers
-      : bindings.elements.filter(
-          (specifier, index) => specifier === specifiers[index]
-        );
-  const replacements: ts.ImportDeclaration[] = [];
-  if (remaining.length || importClause.name) {
-    const clause = ts.factory.updateImportClause(
-      importClause,
-      importClause.phaseModifier,
-      importClause.name,
-      remaining.length
-        ? ts.factory.updateNamedImports(bindings, remaining)
-        : undefined
-    );
-    replacements.push(
-      ts.factory.updateImportDeclaration(
-        declaration,
-        declaration.modifiers,
-        clause,
-        ts.factory.createStringLiteral(moduleName, singleQuote),
-        undefined
-      )
+  if (moduleName === contractModule) {
+    for (const filter of filters)
+      output.overwrite(filter.start, filter.end, renamed(filter));
+    return;
+  }
+
+  // The filters move to the contract module; the rest of the import stays.
+  const type = declaration.importKind === 'type' ? 'type ' : '';
+  const quote = source[declaration.source.start];
+  const semicolon = source[declaration.end - 1] === ';' ? ';' : '';
+  function from(module: string) {
+    return ` from ${quote}${module}${quote}${semicolon}`;
+  }
+  const moved = `import ${type}{ ${filters.map(renamed).join(', ')} }${from(contractModule)}`;
+  const lastKept = named.findLastIndex(specifier => !isFilter(specifier));
+  if (lastKept < 0) {
+    const [first] = declaration.specifiers;
+    const rest =
+      first?.type === 'ImportDefaultSpecifier'
+        ? `import ${type}${first.local.name}${from(reactModule)}\n`
+        : '';
+    output.overwrite(declaration.start, declaration.end, rest + moved);
+    return;
+  }
+  // Each filter leaves with its comma and the rest of its line, so the others
+  // keep their comments.
+  for (const [index, specifier] of named.entries()) {
+    if (index > lastKept || !isFilter(specifier)) continue;
+    const separator = /\s*,[ \t]*(?:\r?\n[ \t]*)?/y;
+    separator.lastIndex = specifier.end;
+    output.remove(
+      specifier.start,
+      separator.test(source) ? separator.lastIndex : named[index + 1]!.start
     );
   }
-  if (moduleName === reactModule)
-    replacements.push(
-      ts.factory.createImportDeclaration(
-        undefined,
-        ts.factory.createImportClause(
-          importClause.phaseModifier,
-          undefined,
-          ts.factory.createNamedImports(renamedFilters)
-        ),
-        ts.factory.createStringLiteral(contractModule, singleQuote)
-      )
-    );
-  return replacements;
+  if (lastKept < named.length - 1)
+    output.remove(named[lastKept]!.end, named.at(-1)!.end);
+  output.appendLeft(declaration.end, `\n${moved}`);
 }
 
 /** Move named imports while preserving their local names and call sites. */
 export function moveFilterImports(source: string): string {
-  const file = ts.createSourceFile('app.tsx', source, ts.ScriptTarget.Latest);
-  const printer = ts.createPrinter();
-  const chunks: string[] = [];
-  let cursor = 0;
-  for (const statement of file.statements) {
-    if (!ts.isImportDeclaration(statement)) continue;
-    const replacements = rewriteImport(statement, file);
-    if (!replacements.length) continue;
-
-    const replacement = replacements
-      .map(declaration =>
-        printer.printNode(
-          ts.EmitHint.Unspecified,
-          ts.setEmitFlags(
-            declaration,
-            ts.EmitFlags.NoLeadingComments | ts.EmitFlags.NoTrailingComments
-          ),
-          file
-        )
-      )
-      .join('\n');
-    chunks.push(source.slice(cursor, statement.getStart(file)), replacement);
-    cursor = statement.end;
-  }
-  chunks.push(source.slice(cursor));
-  return chunks.join('');
+  const { program } = parseSync('app.tsx', source, {
+    lang: 'tsx',
+    sourceType: 'module',
+  });
+  const output = new MagicString(source);
+  for (const statement of program.body)
+    if (statement.type === 'ImportDeclaration')
+      rewriteImport(statement, source, output);
+  return output.toString();
 }

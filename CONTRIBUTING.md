@@ -94,7 +94,7 @@ through types and JSDoc, never generated output.
    also catch the mistake. Run it as early as possible, and name the item and the fix.
 
 Add each new message to `tests/public-api/compiler-messages.types.ts`. Its test
-checks the line and text of each error in TypeScript 7 and 5.9.
+checks the line and text of each error in TypeScript 7.
 
 ## Documentation boundary
 
