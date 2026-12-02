@@ -1,4 +1,10 @@
-import { Button, Grid, GridItem, Stack } from '@altertable/data-app-react';
+import {
+  chartPaletteColor,
+  Button,
+  Grid,
+  GridItem,
+  Stack,
+} from '@altertable/data-app-react';
 import {
   ChartLegend,
   BarChart,
@@ -58,7 +64,7 @@ const serviceSeries = [
   key: ['service', index].join(':'),
   name,
   label: `${name} — production workspaces in ${index % 2 === 0 ? 'Europe' : 'North America'} (ms)`,
-  color: `var(--atbl-chart-${(index % 8) + 1})`,
+  color: chartPaletteColor(index),
 }));
 const serviceResponseTimes = dailyResponseTime.map((day, dayIndex) => ({
   day: day.label,

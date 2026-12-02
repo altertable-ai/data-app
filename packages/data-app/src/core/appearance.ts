@@ -21,19 +21,28 @@ export type ThemeController = {
   subscribe: (listener: () => void) => () => void;
 };
 
+// Plotly qualitative palette with pink and purple exchanged.
+// https://plotly.com/python/discrete-color/
+const defaultChartColors = [
+  '#636efa',
+  '#ef553b',
+  '#00cc96',
+  '#ff6692',
+  '#ffa15a',
+  '#19d3f3',
+  '#ab63fa',
+  '#b6e880',
+  '#ff97ff',
+  '#fecb52',
+];
+export const chartPaletteSize = defaultChartColors.length;
+
 const defaults: AppearanceSettings = {
   theme: 'light',
   baseColor: 'neutral',
   accentColor: '#202124',
   darkAccentColor: '#f2f3f4',
-  chartColors: [
-    '#285fc0',
-    '#a95319',
-    '#147862',
-    '#7243aa',
-    '#aa3958',
-    '#475569',
-  ],
+  chartColors: defaultChartColors,
   density: 'comfortable',
   cornerRadius: 'medium',
   elevation: 'subtle',
@@ -79,7 +88,7 @@ export function parseAppearance(value: unknown): AppearanceSettings {
     chartColors:
       Array.isArray(value.chartColors) &&
       value.chartColors.length >= 1 &&
-      value.chartColors.length <= 8 &&
+      value.chartColors.length <= chartPaletteSize &&
       value.chartColors.every(color)
         ? value.chartColors
         : undefined,
@@ -187,13 +196,19 @@ export function applyAppearance(value?: AppearanceOptions): () => void {
       `color-mix(in srgb, ${settings.accentColor} 50%, white)`,
     '--atbl-input-on-accent': '',
   };
-  const chartColors = settings.chartColors.length
+  const palette = settings.chartColors.length
     ? settings.chartColors
-    : defaults.chartColors;
-  // Every categorical slot is defined, including after shrinking a custom palette.
-  for (let index = 0; index < 8; index++)
-    inputs[`--atbl-input-chart-${index + 1}`] =
-      chartColors[index % chartColors.length]!;
+    : defaultChartColors;
+  const isDefault =
+    palette.length === chartPaletteSize &&
+    palette.every(
+      (color, index) => color.toLowerCase() === defaultChartColors[index]
+    );
+  for (let index = 0; index < chartPaletteSize; index++) {
+    inputs[`--atbl-input-chart-${index + 1}`] = isDefault
+      ? ''
+      : `color-mix(in srgb, ${palette[index % palette.length]} var(--atbl-chart-strength), white)`;
+  }
 
   const previousAttributes = Object.keys(attributes).map(
     name => [name, root.getAttribute(name)] as const

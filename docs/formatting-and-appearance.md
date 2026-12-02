@@ -35,7 +35,10 @@ formatCount(2_200_000); // "2,200,000"
 For signed or fractional measures, use `formatNumber()` with
 `notation: 'compact'` and preserve the measure's units.
 
-Use `chartColor()` from `@altertable/data-app-react` for palette colors.
+Use `chartColor(id)` for a stable category ID or `chartPaletteColor(index)` for a
+zero-based palette position. Both come from `@altertable/data-app-react`.
+For the Other aggregate, use the series ID `other`, or `chartColor('other')`
+when setting the color explicitly.
 
 ## Display dates consistently
 

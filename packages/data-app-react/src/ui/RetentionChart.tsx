@@ -7,6 +7,7 @@ import {
   type HorizontalGridProps,
 } from './chart-data.ts';
 import { useChartLegendFocus } from './chart-legend-interaction.tsx';
+import { chartItemColor } from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
 import { ComposedChart } from './ComposedChart.tsx';
@@ -134,7 +135,7 @@ function createRetentionModel(
     return {
       id: item.id,
       label: item.label,
-      color: `var(--atbl-chart-${(index % 8) + 1})`,
+      color: chartItemColor(item.id, index),
       readings,
     };
   });

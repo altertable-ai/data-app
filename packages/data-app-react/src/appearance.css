@@ -10,15 +10,46 @@
   --atbl-palette-on-accent: var(--atbl-input-on-accent, #fff);
   --atbl-palette-positive: #147862;
   --atbl-palette-danger: #b42318;
+  /* Paired mark colors retain their hue on light and dark chart surfaces. */
+  --atbl-palette-chart-1: #636efa;
+  --atbl-palette-chart-2: #ef553b;
+  --atbl-palette-chart-3: #00cc96;
+  --atbl-palette-chart-4: #ff6692;
+  --atbl-palette-chart-5: #ffa15a;
+  --atbl-palette-chart-6: #19d3f3;
+  --atbl-palette-chart-7: #ab63fa;
+  --atbl-palette-chart-8: #b6e880;
+  --atbl-palette-chart-9: #ff97ff;
+  --atbl-palette-chart-10: #fecb52;
+  --atbl-palette-chart-other: #b6bbc3;
   --atbl-chart-strength: 100%;
 }
 :root[data-atbl-theme='dark'] {
+  --atbl-palette-chart-1: #8396ff;
+  --atbl-palette-chart-2: #ff768b;
+  --atbl-palette-chart-3: #22d3b0;
+  --atbl-palette-chart-4: #f87ad2;
+  --atbl-palette-chart-5: #ff9956;
+  --atbl-palette-chart-6: #42c5ff;
+  --atbl-palette-chart-7: #c58aff;
+  --atbl-palette-chart-8: #a8de52;
+  --atbl-palette-chart-9: #ffa6ff;
+  --atbl-palette-chart-10: #ffd16b;
+  --atbl-palette-chart-other: #cbd0d7;
+  --atbl-chart-strength: 60%;
   --atbl-palette-background: #151719;
   --atbl-palette-surface: #202326;
   --atbl-palette-subtle: #292d31;
   --atbl-palette-text: #f2f3f4;
   --atbl-palette-muted: #aeb5bc;
   --atbl-palette-border: #3b4248;
+  --atbl-palette-accent: var(--atbl-input-dark-accent, var(--atbl-text));
+  --atbl-palette-on-accent: var(--atbl-input-on-accent, var(--atbl-background));
+  --atbl-palette-positive: #6bc39a;
+  --atbl-palette-danger: #f97066;
+  --atbl-backdrop: rgb(0 0 0 / 55%);
+  --atbl-code-surface: #242a31;
+  --atbl-code-text: #e5e9ef;
 }
 :root[data-atbl-base-color='slate'] {
   --atbl-palette-background: #f8fafc;
@@ -51,16 +82,6 @@
   --atbl-palette-text: #f5f1eb;
   --atbl-palette-muted: #bcb3a8;
   --atbl-palette-border: #494239;
-}
-:root[data-atbl-theme='dark'] {
-  --atbl-palette-accent: var(--atbl-input-dark-accent, var(--atbl-text));
-  --atbl-palette-on-accent: var(--atbl-input-on-accent, var(--atbl-background));
-  --atbl-palette-positive: #6bc39a;
-  --atbl-palette-danger: #f97066;
-  --atbl-backdrop: rgb(0 0 0 / 55%);
-  --atbl-code-surface: #242a31;
-  --atbl-code-text: #e5e9ef;
-  --atbl-chart-strength: 60%;
 }
 :root[data-atbl-density='compact'] {
   --atbl-control-height: 2.125rem;

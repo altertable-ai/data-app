@@ -3,6 +3,25 @@ import { expect } from 'vitest';
 import { test } from '@/tests/public-api/browser';
 import { readChartImage } from '@/tests/public-api/chart-image';
 
+test('ten named series and Other resolve to distinct colors in both themes', async ({
+  page,
+}) => {
+  await page.goto('/chart-legends');
+  for (const theme of ['light', 'dark']) {
+    const colors = await page.evaluate(theme => {
+      const root = document.documentElement;
+      root.dataset.atblTheme = theme;
+      const style = getComputedStyle(root);
+      return Array.from({ length: 10 }, (_, i) => String(i + 1))
+        .concat('other')
+        .map(slot => style.getPropertyValue(`--atbl-chart-${slot}`).trim());
+    }, theme);
+    expect(colors.every(Boolean)).toBe(true);
+    expect(new Set(colors).size).toBe(11);
+    expect(colors.at(-1)).toBe(theme === 'light' ? '#b6bbc3' : '#cbd0d7');
+  }
+});
+
 test('standalone series use the configured chart palette independently of brand accent', async ({
   page,
 }) => {

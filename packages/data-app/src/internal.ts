@@ -1,4 +1,8 @@
 /** Shared implementation for the coordinated data-app packages; not an app authoring API. */
+/** Suggest known string literals in editors while accepting arbitrary strings. */
+export type LiteralUnion<T extends string> = T | (string & {});
+
+export { chartPaletteSize } from './core/appearance.ts';
 export { downloadBlob } from './client/download.ts';
 export { localFrameBridge } from './client/iframe.ts';
 export { createBridgeEndpoint } from './core/bridge-endpoint.ts';

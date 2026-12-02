@@ -1,6 +1,7 @@
 import { injectDataAppStyles } from '@altertable/data-app-react';
 import {
   applyAppearance,
+  normalizeAppearance,
   type AppearanceOptions,
 } from '@altertable/data-app/appearance';
 
@@ -17,7 +18,11 @@ Object.assign(window, {
   },
 });
 
-for (let index = 1; index <= 8; index++) {
+const slots = [
+  ...normalizeAppearance().chartColors.map((_, index) => index + 1),
+  'other',
+];
+for (const index of slots) {
   const swatch = document.createElement('div');
   swatch.dataset.chart = String(index);
   swatch.style.backgroundColor = `var(--atbl-chart-${index})`;

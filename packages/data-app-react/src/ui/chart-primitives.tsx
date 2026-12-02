@@ -53,14 +53,27 @@ import {
   useChartLegendSeries,
 } from './chart-legend-interaction.tsx';
 import { ChartValueFormat, axisValueFormatter } from './chart-value-format.ts';
-import { chartBarFill } from './chartColor.ts';
+import {
+  chartBarFill,
+  chartPaletteColor,
+  otherChartColor,
+} from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
 import { TooltipSurface } from './TooltipSurface.tsx';
-const seriesColor = 'var(--atbl-chart-1)';
+
+const firstSeriesColor = chartPaletteColor(0);
+
+function isOtherSeries<Row, Value>({
+  id,
+  dataKey,
+}: Partial<Pick<LineProps<Row, Value>, 'id' | 'dataKey'>>) {
+  return id === 'other' || dataKey === 'other';
+}
+
 /** Hollow sample marker shared by standalone and composed series. */
 export function ChartDot({
   active = false,
-  stroke = seriesColor,
+  stroke = firstSeriesColor,
   fill = active ? stroke : 'var(--atbl-surface)',
   r = active ? 4.5 : 3,
   ...props
@@ -216,7 +229,7 @@ export function ChartBar<Row = unknown, Value = number | null>(
   return (
     <ChartSeries id={series.id}>
       <Bar<Row, Value>
-        fill={chartBarFill}
+        fill={isOtherSeries(props) ? otherChartColor : chartBarFill}
         radius={props.stackId == null ? [5, 5, 0, 0] : 0}
         maxBarSize={30}
         isAnimationActive={false}
@@ -242,11 +255,14 @@ export function ChartBar<Row = unknown, Value = number | null>(
 /** Sample dots are opt-in with dot=true.
  * activeDot independently controls the hovered point. Native dot props and renderers remain available. */
 export function ChartLine<Row = unknown, Value = number | null>({
-  stroke = seriesColor,
+  stroke: explicitStroke,
   dot = false,
   activeDot,
   ...props
 }: LineProps<Row, Value>) {
+  const stroke =
+    explicitStroke ??
+    (isOtherSeries(props) ? otherChartColor : firstSeriesColor);
   const series = useChartSeries(props.id);
   const legend = useChartLegendSeries(series.id, props.dataKey);
   return (
@@ -294,11 +310,14 @@ export function ChartLine<Row = unknown, Value = number | null>({
 
 /** Filled series with the same sample-dot and activeDot options as ChartLine. */
 export function ChartArea<Row = unknown, Value = number | null>({
-  stroke = seriesColor,
+  stroke: explicitStroke,
   dot = false,
   activeDot,
   ...props
 }: AreaProps<Row, Value>) {
+  const stroke =
+    explicitStroke ??
+    (isOtherSeries(props) ? otherChartColor : firstSeriesColor);
   const series = useChartSeries(props.id);
   const legend = useChartLegendSeries(series.id, props.dataKey);
   return (
@@ -355,7 +374,7 @@ export function ChartScatter<Row = unknown, Value = number>(
   return (
     <ChartSeries id={series.id}>
       <Scatter<Row, Value>
-        fill={seriesColor}
+        fill={isOtherSeries(props) ? otherChartColor : firstSeriesColor}
         isAnimationActive={false}
         {...props}
         id={series.id}
