@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.82.0](https://github.com/altertable-ai/data-app/compare/v0.81.1...v0.82.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* publish the shared runtime as index.js ([#191](https://github.com/altertable-ai/data-app/issues/191))
+* declare story findings on views ([#187](https://github.com/altertable-ai/data-app/issues/187))
+
+### Features
+
+* declare story findings on views ([#187](https://github.com/altertable-ai/data-app/issues/187)) ([5756dc8](https://github.com/altertable-ai/data-app/commit/5756dc8cc0b0cee20872d5d1a151b2eb730f912c))
+* publish the shared runtime as index.js ([#191](https://github.com/altertable-ai/data-app/issues/191)) ([25de531](https://github.com/altertable-ai/data-app/commit/25de53126ba415d3cd8f24c4b97ca81b640f199d))
+
+
+### Bug Fixes
+
+* distinguish chart series and reserve silver for Other ([#189](https://github.com/altertable-ai/data-app/issues/189)) ([cf88500](https://github.com/altertable-ai/data-app/commit/cf885008d94a140459252fd1600feafdadbf2b78))
+* explain how to fix rejected declarations ([#186](https://github.com/altertable-ai/data-app/issues/186)) ([ec65e9c](https://github.com/altertable-ai/data-app/commit/ec65e9cbc41e651f3fcbd63d8963a9130c46cdd7))
+* parse data app sources without the TypeScript 5 compiler ([#190](https://github.com/altertable-ai/data-app/issues/190)) ([7b31998](https://github.com/altertable-ai/data-app/commit/7b319986118e44940c338db8abed1ab77cd83c8e))
+
 ## [0.81.1](https://github.com/altertable-ai/data-app/compare/v0.81.0...v0.81.1) (2026-12-01)
 
 
