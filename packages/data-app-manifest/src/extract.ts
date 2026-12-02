@@ -10,6 +10,8 @@ import {
  * a manifest from being returned. This tooling package loads a native parser.
  * Source uses TSX grammar, matching hosted app compilation.
  * Hosts own source limits, execution deadlines, diagnostic caps, and app typechecking.
+ * Source nested deeply enough to overflow the parser's native stack aborts the
+ * process instead of throwing, so parse untrusted source in a child process.
  */
 export function extractDataAppManifest(
   source: string

@@ -42,7 +42,12 @@ function compareVersions(left: Version, right: Version): number {
   return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
 }
 
-/** Apply available codemods in release order and list guides for the requested upgrade. */
+/**
+ * Apply available codemods in release order and list guides for the requested upgrade.
+ * Codemods parse with a native parser: source nested deeply enough to overflow its
+ * stack aborts the process instead of throwing, so upgrade untrusted source in a
+ * child process.
+ */
 export function upgradeDataApp({
   source,
   fromVersion,
