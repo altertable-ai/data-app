@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import { dataAppBundleOptions } from '@altertable/data-app-runtime';
+import { dataAppBundleOptions } from '@altertable/data-app-runtime/bundler';
 import { dataAppRuntimePlugin } from '@altertable/data-app-runtime/esbuild';
 import { build } from 'esbuild';
 

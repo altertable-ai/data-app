@@ -2,7 +2,7 @@ import { Database } from 'bun:sqlite';
 import { join } from 'node:path';
 
 import { serveLocalApp } from '@altertable/data-app-bun';
-import { dataAppRuntime } from '@altertable/data-app-runtime';
+import { dataAppRuntimeVersion } from '@altertable/data-app-runtime/bundler';
 
 import { dataApp as hostedStarterApp } from '@/packages/data-app-examples/templates/starter-data-app/index';
 import { dataApp as localStarterApp } from '@/packages/data-app-examples/templates/starter-local-data-app/app';
@@ -147,8 +147,8 @@ const server = Bun.serve({
       const file = Bun.file(join(directory, `${bundleName}.js`));
       if (await file.exists()) return new Response(file);
     }
-    if (url.pathname === `/runtime/${dataAppRuntime.file}`)
-      return new Response(dataAppRuntime.script, {
+    if (url.pathname === `/runtime/${dataAppRuntimeVersion}/index.js`)
+      return new Response(Bun.file('packages/data-app-runtime/dist/index.js'), {
         headers: {
           'content-type': 'text/javascript',
           'cache-control': 'public, max-age=31536000, immutable',

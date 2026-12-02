@@ -201,7 +201,7 @@
         {
           "type": "json",
           "path": "packages/data-app-runtime/package.json",
-          "jsonpath": "$.dependencies['@altertable/data-app']"
+          "jsonpath": "$.devDependencies['@altertable/data-app']"
         },
         {
           "type": "json",

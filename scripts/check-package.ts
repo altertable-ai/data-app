@@ -121,6 +121,12 @@ try {
       for (const path of Object.values(target))
         assert(paths.has(path.slice(2)), `${manifest.name}: missing ${path}`);
     }
+    // A CDN serves the runtime script, which is not a module export.
+    if (manifest.name === '@altertable/data-app-runtime')
+      assert(
+        paths.has('dist/index.js'),
+        `${manifest.name}: missing dist/index.js`
+      );
     if ('bin' in manifest)
       for (const path of Object.values(manifest.bin))
         assert(
@@ -636,27 +642,29 @@ if (typeof localLakehouse !== 'function' || typeof serveAppFile !== 'function') 
     `export { default } from '@altertable/data-app-worker';`
   );
   const runtimeOnly = join(temporary, 'runtime-only');
-  const runtimeNames = await install(runtimeOnly, [
-    archive(''),
-    archive('-runtime'),
+  const runtimeNames = await install(runtimeOnly, [archive('-runtime')]);
+  excludes(runtimeNames, [
+    'react',
+    'react-dom',
+    '@altertable/data-app',
+    '@altertable/data-app-react',
   ]);
-  excludes(runtimeNames, ['react', 'react-dom', '@altertable/data-app-react']);
   await run(
     [
       'node',
       '--input-type=module',
       '-e',
-      `import { dataAppBundleOptions, dataAppRuntime } from '@altertable/data-app-runtime';
+      `import { dataAppBundleOptions, dataAppRuntimeVersion } from '@altertable/data-app-runtime/bundler';
 import { dataAppRuntimePlugin } from '@altertable/data-app-runtime/esbuild';
-if (!dataAppRuntime.file || !dataAppRuntime.integrity || !dataAppRuntime.script) throw new Error('Runtime script unavailable');
-if (!dataAppBundleOptions.banner.includes(dataAppRuntime.file)) throw new Error('Runtime bundle options unavailable');
+if (!dataAppBundleOptions.banner) throw new Error('Runtime bundle options unavailable');
+if (dataAppRuntimeVersion !== ${JSON.stringify(workspace.version)}) throw new Error('Runtime version differs');
 if (typeof dataAppRuntimePlugin !== 'function') throw new Error('Runtime plugin unavailable');`,
     ],
     runtimeOnly
   );
   await typecheck(
     runtimeOnly,
-    `export { dataAppBundleOptions, dataAppRuntime } from '@altertable/data-app-runtime';
+    `export { dataAppBundleOptions, dataAppRuntimeVersion } from '@altertable/data-app-runtime/bundler';
 export { dataAppRuntimePlugin } from '@altertable/data-app-runtime/esbuild';`
   );
   await install(temporary, [

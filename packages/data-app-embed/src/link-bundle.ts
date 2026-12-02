@@ -1,27 +1,22 @@
-import { parseRuntimeReference } from '@altertable/data-app/internal';
-
 /**
- * Adds the runtime a bundle needs, making it self-contained. Returns bundles
- * that are already self-contained unchanged. Rejects if the runtime fails its
- * integrity check or cannot be fetched.
+ * Adds the shared runtime to a bundle that needs it, making it self-contained.
+ * Rejects if the runtime cannot be fetched.
  */
 export async function linkDataAppBundle({
   javascript,
-  runtimeBaseUrl,
+  runtimeUrl,
   signal,
 }: {
   javascript: string;
-  /** URL ending in `/` where runtime files are served. */
-  runtimeBaseUrl: string;
+  /** URL of the runtime script for the version the bundle was built with. */
+  runtimeUrl: string;
   signal?: AbortSignal;
 }): Promise<string> {
-  const runtime = parseRuntimeReference(javascript);
-  if (!runtime) return javascript;
-  // Integrity also rejects error responses.
-  const response = await fetch(runtimeBaseUrl + runtime.file, {
-    integrity: runtime.integrity,
-    signal,
-  });
+  const response = await fetch(runtimeUrl, { signal });
+  if (!response.ok)
+    throw new Error(
+      `Failed to fetch the data app runtime from ${runtimeUrl} (HTTP ${response.status}).`
+    );
 
   return `${await response.text()}\n${javascript}`;
 }

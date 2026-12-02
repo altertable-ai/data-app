@@ -170,10 +170,8 @@
     "packages/data-app-runtime": {
       "name": "@altertable/data-app-runtime",
       "version": "0.81.1",
-      "dependencies": {
-        "@altertable/data-app": "0.81.1",
-      },
       "devDependencies": {
+        "@altertable/data-app": "0.81.1",
         "@altertable/data-app-react": "0.81.1",
         "react": "19.3.1",
         "react-dom": "19.3.1",

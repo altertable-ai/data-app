@@ -51,7 +51,7 @@ Supply a self-contained JavaScript bundle; first link bundles that use the
 ## Shared runtime
 
 To keep React and the SDK out of each app bundle, change both the bundler and the
-host. Before deploying the bundler change, publish the runtime and update every
+host. Before deploying the bundler change, serve the runtime and update every
 host to link bundles. Hosts that do not link bundles cannot run the new ones.
 
 In the bundler, with esbuild, put this plugin before plugins that handle every
@@ -73,7 +73,7 @@ await build({
 With other bundlers, apply all of `dataAppBundleOptions`. For example, with Bun:
 
 ```ts
-import { dataAppBundleOptions } from '@altertable/data-app-runtime';
+import { dataAppBundleOptions } from '@altertable/data-app-runtime/bundler';
 
 await Bun.build({
   // ...
@@ -88,24 +88,35 @@ In Rolldown, `external` is an input option; the rest are output options. Without
 the esbuild plugin, use static imports for shared modules. Importing a subpath
 the runtime does not provide can fail when the app starts.
 
-Publish `dataAppRuntime.script` from `@altertable/data-app-runtime` as
-`dataAppRuntime.file` at a URL the host can fetch. Serve it with
-`Cache-Control: public, max-age=31536000, immutable`, and allow CORS if its
-origin differs from the host's. Keep old files while bundles still use them.
+Save `dataAppRuntimeVersion` from `@altertable/data-app-runtime/bundler` with
+each bundle you build this way. Always load a bundle with its saved version, even
+after upgrading the package. Self-contained bundles have no runtime version.
 
-In the host, link each bundle before passing it to the bridge:
+Serve each version's `dist/index.js` at a URL the host can fetch. For example,
+proxy `/data-app-runtimes/<version>/index.js` to
+`https://cdn.jsdelivr.net/npm/@altertable/data-app-runtime@<version>/dist/index.js`:
+
+- Accept only exact versions, and keep each one available while bundles use it.
+- Serve successful responses with
+  `Cache-Control: public, max-age=31536000, immutable`. Pass error statuses
+  through without that header.
+- Allow CORS if the URL's origin differs from the host's.
+- Use a source you trust. The host does not check the script's integrity.
+
+In the host, link each bundle that has a runtime version before passing it to the
+bridge. Pass self-contained bundles unchanged:
 
 ```ts
 import { linkDataAppBundle } from '@altertable/data-app-embed';
 
-const javascript = await linkDataAppBundle({
-  javascript: bundle.javascript,
-  runtimeBaseUrl: 'https://app.example.com/data-app-runtime/',
-});
+const javascript = bundle.runtimeVersion
+  ? await linkDataAppBundle({
+      javascript: bundle.javascript,
+      runtimeUrl: `https://app.example.com/data-app-runtimes/${bundle.runtimeVersion}/index.js`,
+    })
+  : bundle.javascript;
 const source = { type: 'bundle' as const, javascript };
 ```
-
-Self-contained bundles are returned unchanged.
 
 ## Trusted bootstrap
 

@@ -1,40 +1,49 @@
-import { formatRuntimeReference } from '@altertable/data-app/internal';
+import * as dataApp from '@altertable/data-app';
+import * as dataAppReact from '@altertable/data-app-react';
+import * as ui from '@altertable/data-app-react/ui';
+import * as appearance from '@altertable/data-app/appearance';
+import * as client from '@altertable/data-app/client';
+import * as config from '@altertable/data-app/config';
+import * as contract from '@altertable/data-app/contract';
+import * as format from '@altertable/data-app/format';
+import * as react from 'react';
+import * as reactDom from 'react-dom';
+import * as reactDomClient from 'react-dom/client';
+import * as jsxRuntime from 'react/jsx-runtime';
 
-import { RUNTIME_GLOBAL, RUNTIME_MODULES } from './modules.ts';
+import { RUNTIME_GLOBAL, type RuntimeModule } from './modules.ts';
 
-// The package build embeds the compiled script and its hashes.
-declare const DATA_APP_RUNTIME_SCRIPT: string;
-declare const DATA_APP_RUNTIME_FILE: string;
-declare const DATA_APP_RUNTIME_INTEGRITY: string;
+const modules = {
+  react,
+  'react/jsx-runtime': jsxRuntime,
+  'react-dom': reactDom,
+  'react-dom/client': reactDomClient,
+  '@altertable/data-app': dataApp,
+  '@altertable/data-app/appearance': appearance,
+  '@altertable/data-app/client': client,
+  '@altertable/data-app/config': config,
+  '@altertable/data-app/contract': contract,
+  '@altertable/data-app/format': format,
+  '@altertable/data-app-react': dataAppReact,
+  '@altertable/data-app-react/ui': ui,
+} satisfies Record<RuntimeModule, object>;
 
-/** The classic script that provides React and the SDK to app bundles. */
-export const dataAppRuntime: {
-  /** Versioned, content-hashed file name. */
-  readonly file: string;
-  /** Subresource Integrity hash of `script`. */
-  readonly integrity: string;
-  readonly script: string;
-} = {
-  file: DATA_APP_RUNTIME_FILE,
-  integrity: DATA_APP_RUNTIME_INTEGRITY,
-  script: DATA_APP_RUNTIME_SCRIPT,
-};
+function requireModule(name: string) {
+  if (!Object.hasOwn(modules, name))
+    throw new Error(`The data app runtime does not provide "${name}".`);
 
-/**
- * Bundler options that use {@link dataAppRuntime} instead of bundling React and the SDK. Apply them
- * together. Add other banners after `banner` and other footers before `footer`.
- */
-export const dataAppBundleOptions: {
-  readonly format: 'cjs';
-  /** Modules the runtime provides. */
-  readonly external: string[];
-  /** Records the runtime in the bundle's first line and opens its wrapper. */
-  readonly banner: string;
-  /** Closes the wrapper. */
-  readonly footer: string;
-} = {
-  format: 'cjs',
-  external: [...RUNTIME_MODULES],
-  banner: `${formatRuntimeReference(dataAppRuntime)}${RUNTIME_GLOBAL}(function (require, module, exports) {\n`,
-  footer: '\n});',
-};
+  return modules[name as RuntimeModule];
+}
+
+function runBundle(
+  bundle: (
+    require: typeof requireModule,
+    module: { exports: object },
+    exports: object
+  ) => void
+) {
+  const module = { exports: {} };
+  bundle(requireModule, module, module.exports);
+}
+
+Object.defineProperty(globalThis, RUNTIME_GLOBAL, { value: runBundle });
