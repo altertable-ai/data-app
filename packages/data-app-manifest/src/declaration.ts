@@ -16,6 +16,7 @@ import {
 } from 'oxc-parser';
 import { ScopeTracker, walk, type ScopeTrackerNode } from 'oxc-walker';
 
+import { findExcessiveNesting } from './nesting.ts';
 import {
   createLocator,
   skipTrivia,
@@ -67,11 +68,26 @@ type Container = Namespace | TSEnumDeclaration;
 export function findManifestDeclarationNode(
   source: string
 ): ManifestDeclaration {
+  const locate = createLocator(source);
+  const nesting = findExcessiveNesting(source);
+  if (nesting !== null) {
+    const position = locate(nesting);
+    return {
+      node: null,
+      diagnostics: [
+        {
+          code: 'syntax',
+          message: 'The source nests too deeply to parse.',
+          start: position,
+          end: position,
+        },
+      ],
+    };
+  }
   const { program, errors } = parseSync('source.tsx', source, {
     lang: 'tsx',
     sourceType: 'module',
   });
-  const locate = createLocator(source);
   const diagnostics: DataAppManifestDiagnostic[] = [];
   function report(
     code: DataAppManifestDiagnostic['code'],

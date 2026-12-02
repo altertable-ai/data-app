@@ -1,6 +1,8 @@
 import MagicString from 'magic-string';
 import { parseSync, type ImportDeclaration } from 'oxc-parser';
 
+import { findExcessiveNesting } from './nesting.ts';
+
 const contractModule = '@altertable/data-app/contract';
 const reactModule = '@altertable/data-app-react';
 const filterExports = new Map([
@@ -88,6 +90,11 @@ function rewriteImport(
 
 /** Move named imports while preserving their local names and call sites. */
 export function moveFilterImports(source: string): string {
+  const nesting = findExcessiveNesting(source);
+  if (nesting !== null)
+    throw new RangeError(
+      `The source nests too deeply to parse at offset ${nesting}.`
+    );
   const { program } = parseSync('app.tsx', source, {
     lang: 'tsx',
     sourceType: 'module',
