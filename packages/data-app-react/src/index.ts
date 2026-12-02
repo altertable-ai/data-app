@@ -16,6 +16,7 @@ export {
   VisualizationWidget,
   TableWidget,
   chartColor,
+  chartPaletteColor,
   Breakdown,
   Ranking,
   Comparison,

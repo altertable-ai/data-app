@@ -7,7 +7,7 @@ import {
   type HorizontalGridProps,
 } from './chart-data.ts';
 import { useChartLegendFocus } from './chart-legend-interaction.tsx';
-import { chartColor } from './chartColor.ts';
+import { chartItemColor } from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
 import { ComposedChart } from './ComposedChart.tsx';
@@ -135,7 +135,7 @@ function createRetentionModel(
     return {
       id: item.id,
       label: item.label,
-      color: chartColor(item.id === 'other' ? 'other' : index),
+      color: chartItemColor(item.id, index),
       readings,
     };
   });

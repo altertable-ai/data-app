@@ -3,7 +3,7 @@ import { useRef, useState, type ComponentRef, type RefObject } from 'react';
 
 import type { ChartItem, ValueChartProps } from './chart-data.ts';
 import { validateValueChartItems } from './chart-data.ts';
-import { chartColor } from './chartColor.ts';
+import { chartItemColor } from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
 import {
   ExplorationActionControl,
@@ -64,7 +64,7 @@ export function PieChart<Row extends PieChartItem>({
     slices.push({
       row: item,
       share,
-      color: chartColor(item.id === 'other' ? 'other' : index),
+      color: chartItemColor(item.id, index),
       path: `${share === 1 ? 'M' : 'M110,110 L'}${point(start)} A100,100 0 0 1 ${point(middle)} A100,100 0 0 1 ${point(cursor)} Z`,
     });
   }

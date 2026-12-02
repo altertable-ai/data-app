@@ -1,22 +1,28 @@
 import { chartPaletteSize, invariant } from '@altertable/data-app/internal';
 
-/** A zero-based palette position, the reserved "other" aggregate, or a stable ID.
- * Arbitrary strings hash independently and can collide. Use positions from a shared
- * category order when distinct colors must match across charts. */
-export function chartColor(id: string | number): string {
-  if (id === 'other') return 'var(--atbl-chart-other)';
-  if (typeof id === 'number') {
-    invariant(
-      Number.isSafeInteger(id) && id >= 0,
-      'Chart color positions must be nonnegative integers.'
-    );
-    return `var(--atbl-chart-${(id % chartPaletteSize) + 1})`;
-  }
+export const otherChartColor = 'var(--atbl-chart-other)';
 
+/** Select a palette slot by zero-based position, wrapping after the last slot. */
+export function chartPaletteColor(index: number): string {
+  invariant(
+    Number.isSafeInteger(index) && index >= 0,
+    'Chart color positions must be nonnegative integers.'
+  );
+  return `var(--atbl-chart-${(index % chartPaletteSize) + 1})`;
+}
+
+/** Resolve a stable category ID to a color, reserving silver for "other".
+ * Different IDs can hash to the same palette slot. */
+export function chartColor(id: string): string {
+  if (id === 'other') return otherChartColor;
   let hash = 2_166_136_261;
   for (const codePoint of id)
     hash = Math.imul(hash ^ codePoint.codePointAt(0)!, 16_777_619);
-  return chartColor(hash >>> 0);
+  return chartPaletteColor(hash >>> 0);
+}
+
+export function chartItemColor(id: string, index: number): string {
+  return id === 'other' ? otherChartColor : chartPaletteColor(index);
 }
 
 export const chartBarFill =

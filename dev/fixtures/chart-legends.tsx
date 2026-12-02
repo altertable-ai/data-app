@@ -1,5 +1,5 @@
 import {
-  chartColor,
+  chartPaletteColor,
   Button,
   Grid,
   GridItem,
@@ -40,7 +40,7 @@ const serviceSeries = [
   key: ['service', index].join(KEY_SEPARATOR),
   name,
   label: `${name} — production workspaces in ${index % 2 === 0 ? 'Europe' : 'North America'} (ms)`,
-  color: chartColor(index),
+  color: chartPaletteColor(index),
 }));
 const serviceResponseTimes = dailyResponseTime.map((day, dayIndex) => ({
   day: day.label,

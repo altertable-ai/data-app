@@ -165,7 +165,7 @@ Button.variant?: 'elevated' | 'ghost' | 'inline' | 'outline' | 'primary' — Inl
 Button.size?: 'compact' | 'default' | 'icon' | 'icon-compact'
 Button.…: plus props inherited from React
 ButtonProps (type, @altertable/data-app-react): = props listed as Button.*
-chartColor (function, @altertable/data-app-react): (id: string | number): string — A zero-based palette position, the reserved "other" aggregate, or a stable ID. Arbitrary strings hash independently and can collide.
+chartColor (function, @altertable/data-app-react): (id: string): string — Resolve a stable category ID to a color, reserving silver for "other". Different IDs can hash to the same palette slot.
 ChartCursorGroup (type, @altertable/data-app-react/ui): Opaque shared-cursor handle. Create with useChartCursorGroup and pass through chart cursorGroup props.
 ChartLegend (component, @altertable/data-app-react/ui): (props: ChartLegendProps)
 ChartLegend.children: ReactNode
@@ -186,6 +186,7 @@ ChartLegendMarkerProps (type, @altertable/data-app-react/ui)
 ChartLegendMarkerProps.kind: ChartLegendMarkerKind
 ChartLegendMarkerProps.…: plus props inherited from React
 ChartLegendProps (type, @altertable/data-app-react/ui): = props listed as ChartLegend.*
+chartPaletteColor (function, @altertable/data-app-react): (index: number): string — Select a palette slot by zero-based position, wrapping after the last slot.
 Checkbox (component, @altertable/data-app-react/ui): (props: CheckboxProps)
 Checkbox.label: string
 Checkbox.description?: ReactNode

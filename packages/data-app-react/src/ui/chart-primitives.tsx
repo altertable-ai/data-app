@@ -53,24 +53,27 @@ import {
   useChartLegendSeries,
 } from './chart-legend-interaction.tsx';
 import { ChartValueFormat, axisValueFormatter } from './chart-value-format.ts';
-import { chartBarFill, chartColor } from './chartColor.ts';
+import {
+  chartBarFill,
+  chartPaletteColor,
+  otherChartColor,
+} from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
 import { TooltipSurface } from './TooltipSurface.tsx';
-const seriesColor = 'var(--atbl-chart-1)';
 
-function seriesDefaultColor(
-  props: { id?: string; dataKey?: unknown },
-  fallback = seriesColor
-) {
-  return props.id === 'other' || props.dataKey === 'other'
-    ? chartColor('other')
-    : fallback;
+const firstSeriesColor = chartPaletteColor(0);
+
+function isOtherSeries<Row, Value>({
+  id,
+  dataKey,
+}: Partial<Pick<LineProps<Row, Value>, 'id' | 'dataKey'>>) {
+  return id === 'other' || dataKey === 'other';
 }
 
 /** Hollow sample marker shared by standalone and composed series. */
 export function ChartDot({
   active = false,
-  stroke = seriesColor,
+  stroke = firstSeriesColor,
   fill = active ? stroke : 'var(--atbl-surface)',
   r = active ? 4.5 : 3,
   ...props
@@ -226,7 +229,7 @@ export function ChartBar<Row = unknown, Value = number | null>(
   return (
     <ChartSeries id={series.id}>
       <Bar<Row, Value>
-        fill={seriesDefaultColor(props, chartBarFill)}
+        fill={isOtherSeries(props) ? otherChartColor : chartBarFill}
         radius={props.stackId == null ? [5, 5, 0, 0] : 0}
         maxBarSize={30}
         isAnimationActive={false}
@@ -257,7 +260,9 @@ export function ChartLine<Row = unknown, Value = number | null>({
   activeDot,
   ...props
 }: LineProps<Row, Value>) {
-  const stroke = explicitStroke ?? seriesDefaultColor(props);
+  const stroke =
+    explicitStroke ??
+    (isOtherSeries(props) ? otherChartColor : firstSeriesColor);
   const series = useChartSeries(props.id);
   const legend = useChartLegendSeries(series.id, props.dataKey);
   return (
@@ -310,7 +315,9 @@ export function ChartArea<Row = unknown, Value = number | null>({
   activeDot,
   ...props
 }: AreaProps<Row, Value>) {
-  const stroke = explicitStroke ?? seriesDefaultColor(props);
+  const stroke =
+    explicitStroke ??
+    (isOtherSeries(props) ? otherChartColor : firstSeriesColor);
   const series = useChartSeries(props.id);
   const legend = useChartLegendSeries(series.id, props.dataKey);
   return (
@@ -367,7 +374,7 @@ export function ChartScatter<Row = unknown, Value = number>(
   return (
     <ChartSeries id={series.id}>
       <Scatter<Row, Value>
-        fill={seriesDefaultColor(props)}
+        fill={isOtherSeries(props) ? otherChartColor : firstSeriesColor}
         isAnimationActive={false}
         {...props}
         id={series.id}

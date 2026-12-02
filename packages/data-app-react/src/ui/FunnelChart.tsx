@@ -9,7 +9,7 @@ import {
 } from './chart-data.ts';
 import { useChartLegendFocus } from './chart-legend-interaction.tsx';
 import { ChartTooltipContent } from './chart-primitives.tsx';
-import { chartColor } from './chartColor.ts';
+import { chartItemColor } from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
 import { ComposedChart } from './ComposedChart.tsx';
@@ -92,7 +92,7 @@ function createFunnelModel(
   const populations: FunnelPopulation[] = series.map((item, index) => ({
     id: item.id,
     label: item.label,
-    color: chartColor(item.id === 'other' ? 'other' : index),
+    color: chartItemColor(item.id, index),
     hatchId: [chartId, 'hatch', index].join('-'),
   }));
   const rows: FunnelRow[] = steps.map((step, index) => ({
