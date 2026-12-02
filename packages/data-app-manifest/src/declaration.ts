@@ -14,7 +14,7 @@ import {
   type TSEnumDeclaration,
   type TSSatisfiesExpression,
 } from 'oxc-parser';
-import { ScopeTracker, walk } from 'oxc-walker';
+import { ScopeTracker, walk, type ScopeTrackerNode } from 'oxc-walker';
 
 import {
   createLocator,
@@ -214,11 +214,16 @@ function findImportCalls(
     for (const { id } of node.body.members)
       if (id.type !== 'TemplateLiteral') addMerged(key, moduleExportName(id));
   }
-  function collectContainers(statements: Statement[], prefix: string) {
+  function collectContainers(
+    statements: Statement[],
+    prefix: string,
+    privatePrefix = prefix
+  ) {
     for (const exported of statements) {
       const statement = unwrapExport(exported);
+      const scope = exported === statement ? privatePrefix : prefix;
       if (statement.type === 'TSEnumDeclaration') {
-        addEnum(statement, prefix);
+        addEnum(statement, scope);
       } else if (statement.type === 'TSModuleDeclaration') {
         const names = namespaceNames(statement);
         if (!names) continue;
@@ -227,7 +232,7 @@ function findImportCalls(
             typeOnlyNamespaces.add(identifier);
         // `namespace A.B` is a namespace B exported from a namespace A.
         const keys = names.map(
-          (_, index) => prefix + names.slice(0, index + 1).join('.')
+          (_, index) => scope + names.slice(0, index + 1).join('.')
         );
         containerKeys.set(statement, keys);
         const key = keys.at(-1)!;
@@ -236,7 +241,13 @@ function findImportCalls(
           if (member.type === 'ExportNamedDeclaration' && member.declaration)
             for (const name of declaredValues(member.declaration))
               addMerged(key, name);
-        collectContainers(statement.body.body, `${key}.`);
+        // Only exported members merge across namespace blocks. Private members
+        // can still merge with other declarations inside this same block.
+        collectContainers(
+          statement.body.body,
+          `${key}.`,
+          `${key} block ${statement.body.start}.`
+        );
       }
     }
   }
@@ -248,7 +259,24 @@ function findImportCalls(
   collectContainers(program.body, '');
 
   // Declarations can follow their references, so scopes are collected first.
-  const scopes = new ScopeTracker({ preserveExitedScopes: true });
+  class ManifestScopeTracker extends ScopeTracker {
+    protected override declareIdentifier(
+      name: string,
+      data: ScopeTrackerNode,
+      namespaces: { value?: boolean; type?: boolean } = { value: true }
+    ) {
+      // Do not let a type-only namespace overwrite a merged function or hide
+      // an enclosing value. Value lookup must resolve the actual declaration.
+      super.declareIdentifier(
+        name,
+        data,
+        typeOnlyNamespaces.has(data.node)
+          ? { ...namespaces, value: false }
+          : namespaces
+      );
+    }
+  }
+  const scopes = new ManifestScopeTracker({ preserveExitedScopes: true });
   walk(program, {
     scopeTracker: scopes,
     enter(node, parent) {
@@ -264,13 +292,7 @@ function findImportCalls(
   function isImport(name: string): boolean {
     if (!imports.has(name)) return false;
     const declaration = scopes.getDeclaration(name);
-    // A type-only namespace declares no value, so the name still reads the import.
-    if (
-      declaration &&
-      declaration.scope !== '' &&
-      !typeOnlyNamespaces.has(declaration.node)
-    )
-      return false;
+    if (declaration && declaration.scope !== '') return false;
     return !containers.some(key => merged.get(key)?.has(name));
   }
   walk(program, {

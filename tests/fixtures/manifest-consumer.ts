@@ -171,6 +171,8 @@ throw new Error('Must not execute');
     'namespace Helpers { namespace defineDataApp { export type Options = unknown; } function defineDataApp(value: unknown) { return value; } defineDataApp({}); }',
     'namespace N { const defineDataApp = (value: unknown) => value; namespace Inner { namespace defineDataApp { export type Options = unknown; } defineDataApp({}); } }',
     'namespace N { namespace Inner { export function defineDataApp() {} } namespace Inner { defineDataApp({}); } }',
+    'namespace N { enum E { defineDataApp = 1 } enum E { value = defineDataApp({}) } }',
+    'namespace N { export enum E { defineDataApp = 1 } } namespace N { export enum E { value = defineDataApp({}) } }',
     'const helpers = { defineDataApp() {} }; helpers.defineDataApp({});',
     'const view = <div>{"defineDataApp({})"}</div>; const identity = <T,>(x: T) => x;',
   ];
@@ -193,6 +195,7 @@ throw new Error('Must not execute');
     'namespace N { namespace defineDataApp { export type T = unknown; } defineDataApp({}); }',
     'namespace N { namespace Inner { export function defineDataApp() {} } } namespace N { namespace Inner { defineDataApp({}); } }',
     'namespace N { namespace Inner { defineDataApp({}); } } namespace N { namespace Inner { export function defineDataApp() {} } }',
+    'namespace N { enum E { defineDataApp = 1 } } namespace N { enum E { value = defineDataApp({}) } }',
     // Enum members and namespace exports of one name do not see each other.
     'enum E { a } namespace E { export const defineDataApp = 1; } enum E { b = defineDataApp({}) }',
     'function f() { defineDataApp({}); }',
