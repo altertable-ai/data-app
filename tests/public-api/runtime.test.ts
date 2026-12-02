@@ -5,17 +5,19 @@ import type { AddressInfo } from 'node:net';
 import { runInContext, createContext } from 'node:vm';
 
 import { linkDataAppBundle } from '@altertable/data-app-embed';
+import {
+  dataAppBundleOptions,
+  dataAppRuntimeVersion,
+} from '@altertable/data-app-runtime/bundler';
 import { dataAppRuntimePlugin } from '@altertable/data-app-runtime/esbuild';
 import { build, type BuildOptions } from 'esbuild';
 import { expect, onTestFinished, test } from 'vitest';
-
-import { version } from '@/package.json';
 
 const runtimeScript = readFileSync(
   'packages/data-app-runtime/dist/index.js',
   'utf8'
 );
-const runtimePath = `/${version}/index.js`;
+const runtimePath = `/${dataAppRuntimeVersion}/index.js`;
 
 const app = `
 import { useState } from 'react';
@@ -54,6 +56,15 @@ async function bundle(options: BuildOptions = {}) {
   return result.outputFiles![0]!.text;
 }
 
+const { format, external, banner, footer } = dataAppBundleOptions;
+const runtimeOptions = {
+  format,
+  external,
+  banner: { js: banner },
+  footer: { js: footer },
+  plugins: [],
+} satisfies BuildOptions;
+
 /** Runs scripts in one new global scope. */
 function run(...scripts: string[]) {
   const frame = createContext({});
@@ -84,8 +95,11 @@ async function serveRuntime() {
   };
 }
 
-test('bundles share modules from the linked runtime', async () => {
-  const javascript = await bundle();
+test.each([
+  ['esbuild plugin', {}],
+  ['bundler options', runtimeOptions],
+])('%s bundles share modules from the linked runtime', async (_, options) => {
+  const javascript = await bundle(options);
   expect(javascript.length).toBeLessThan(5_000);
   const { runtimeUrl, requests } = await serveRuntime();
   const linked = await linkDataAppBundle({ javascript, runtimeUrl });
@@ -120,7 +134,7 @@ test('linking rejects missing and cancelled runtimes', async () => {
 
 test('bundles name modules the runtime does not provide', async () => {
   const javascript = await bundle({
-    external: ['react/compiler-runtime'],
+    ...runtimeOptions,
     stdin: { contents: `import 'react/compiler-runtime';` },
   });
   expect(() => run(runtimeScript, javascript)).toThrow(

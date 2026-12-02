@@ -1,4 +1,4 @@
-import { RUNTIME_GLOBAL, RUNTIME_MODULES } from './modules.ts';
+import { dataAppBundleOptions } from './bundler.ts';
 
 /** The subset of esbuild's plugin API this plugin uses. */
 type EsbuildPluginBuild = {
@@ -15,8 +15,8 @@ type EsbuildPluginBuild = {
 };
 
 /**
- * esbuild plugin that uses the shared runtime instead of bundling React and the SDK. Register
- * before plugins that handle every import.
+ * esbuild plugin that applies {@link dataAppBundleOptions}. It also bundles subpaths the runtime
+ * does not provide and supports dynamic imports. Register before plugins that handle every import.
  */
 export function dataAppRuntimePlugin(): {
   name: string;
@@ -26,14 +26,15 @@ export function dataAppRuntimePlugin(): {
     name: 'altertable-data-app-runtime',
     setup(build) {
       const { initialOptions } = build;
-      initialOptions.format = 'cjs';
+      const { format, external, banner, footer } = dataAppBundleOptions;
+      initialOptions.format = format;
       initialOptions.banner = {
         ...initialOptions.banner,
-        js: `${RUNTIME_GLOBAL}(function (require, module, exports) {\n${initialOptions.banner?.js ?? ''}`,
+        js: banner + (initialOptions.banner?.js ?? ''),
       };
       initialOptions.footer = {
         ...initialOptions.footer,
-        js: `${initialOptions.footer?.js ?? ''}\n});`,
+        js: (initialOptions.footer?.js ?? '') + footer,
       };
       // Dynamic imports must use the wrapper's `require`.
       initialOptions.supported = {
@@ -42,7 +43,7 @@ export function dataAppRuntimePlugin(): {
       };
       // esbuild's `external` option would also match subpaths.
       build.onResolve(
-        { filter: new RegExp(`^(?:${RUNTIME_MODULES.join('|')})$`) },
+        { filter: new RegExp(`^(?:${external.join('|')})$`) },
         ({ path }) => ({ path, external: true })
       );
     },

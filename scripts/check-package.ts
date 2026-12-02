@@ -654,14 +654,18 @@ if (typeof localLakehouse !== 'function' || typeof serveAppFile !== 'function') 
       'node',
       '--input-type=module',
       '-e',
-      `import { dataAppRuntimePlugin } from '@altertable/data-app-runtime/esbuild';
+      `import { dataAppBundleOptions, dataAppRuntimeVersion } from '@altertable/data-app-runtime/bundler';
+import { dataAppRuntimePlugin } from '@altertable/data-app-runtime/esbuild';
+if (!dataAppBundleOptions.banner) throw new Error('Runtime bundle options unavailable');
+if (dataAppRuntimeVersion !== ${JSON.stringify(workspace.version)}) throw new Error('Runtime version differs');
 if (typeof dataAppRuntimePlugin !== 'function') throw new Error('Runtime plugin unavailable');`,
     ],
     runtimeOnly
   );
   await typecheck(
     runtimeOnly,
-    `export { dataAppRuntimePlugin } from '@altertable/data-app-runtime/esbuild';`
+    `export { dataAppBundleOptions, dataAppRuntimeVersion } from '@altertable/data-app-runtime/bundler';
+export { dataAppRuntimePlugin } from '@altertable/data-app-runtime/esbuild';`
   );
   await install(temporary, [
     ...archives.values(),

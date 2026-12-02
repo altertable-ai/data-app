@@ -144,6 +144,7 @@ for (const { directory, manifest } of packages) {
       'import.meta.env': '{}',
     });
     await Bun.write(resolve(outdir, 'index.js'), script);
+    define.DATA_APP_RUNTIME_VERSION = JSON.stringify(manifest.version);
   }
   if (manifest.name === '@altertable/data-app-react') {
     for (const [constant, entry] of Object.entries({
