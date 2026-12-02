@@ -1,4 +1,8 @@
-import { chartPaletteSize, invariant } from '@altertable/data-app/internal';
+import {
+  chartPaletteSize,
+  invariant,
+  type LiteralUnion,
+} from '@altertable/data-app/internal';
 
 export const otherChartColor = 'var(--atbl-chart-other)';
 
@@ -13,7 +17,7 @@ export function chartPaletteColor(index: number): string {
 
 /** Resolve a stable category ID to a color, reserving silver for "other".
  * Different IDs can hash to the same palette slot. */
-export function chartColor(id: string): string {
+export function chartColor(id: LiteralUnion<'other'>): string {
   if (id === 'other') return otherChartColor;
   let hash = 2_166_136_261;
   for (const codePoint of id)
