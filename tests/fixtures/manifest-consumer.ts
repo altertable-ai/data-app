@@ -21,7 +21,7 @@ export function verifyManifestConsumer() {
   };
   try {
     for (const key of Object.keys(originals) as (keyof typeof originals)[]) {
-      // Fail closed: even attempted access is observable if the compiler catches it.
+      // Fail closed: even attempted access is observable if the parser catches it.
       Object.defineProperty(fs, key, {
         configurable: true,
         writable: true,
@@ -153,11 +153,12 @@ throw new Error('Must not execute');
     'function shadow() { defineDataApp({}); function defineDataApp() {} }',
     'function shadow() { defineDataApp({}); var defineDataApp; }',
     'function shadow() { declare function defineDataApp(): void; defineDataApp({}); }',
-    "namespace N { import defineDataApp = require('never-load'); defineDataApp({}); }",
     'function shadow({ defineDataApp }: unknown) { defineDataApp({}); }',
     'function shadow() { const { defineDataApp } = {}; defineDataApp({}); }',
     'class C { constructor(public defineDataApp: unknown) { defineDataApp({}); } }',
     'enum E { defineDataApp = 1, value = defineDataApp({}) }',
+    'enum E { defineDataApp = 1 } enum E { value = defineDataApp({}) }',
+    'function local() { enum E { defineDataApp = 1 } enum E { value = defineDataApp({}) } }',
     'namespace N { export function defineDataApp() {} } namespace N { defineDataApp({}); }',
     'namespace N { defineDataApp({}); } namespace N { export function defineDataApp() {} }',
     'namespace N { export const defineDataApp = 1; } namespace N { defineDataApp({}); }',
@@ -165,6 +166,13 @@ throw new Error('Must not execute');
     'namespace N.Nested { defineDataApp({}); } namespace N { export namespace Nested { export function defineDataApp() {} } }',
     'namespace N { export namespace Nested { export function defineDataApp() {} } } namespace N { export namespace Nested { defineDataApp({}); } }',
     'namespace N { type defineDataApp = unknown; const unrelated = 1; }',
+    'namespace app { export type T = unknown; }',
+    'namespace Helpers { function defineDataApp(value: unknown) { return value; } namespace defineDataApp { export type Options = unknown; } defineDataApp({}); }',
+    'namespace Helpers { namespace defineDataApp { export type Options = unknown; } function defineDataApp(value: unknown) { return value; } defineDataApp({}); }',
+    'namespace N { const defineDataApp = (value: unknown) => value; namespace Inner { namespace defineDataApp { export type Options = unknown; } defineDataApp({}); } }',
+    'namespace N { namespace Inner { export function defineDataApp() {} } namespace Inner { defineDataApp({}); } }',
+    'namespace N { enum E { defineDataApp = 1 } enum E { value = defineDataApp({}) } }',
+    'namespace N { export enum E { defineDataApp = 1 } } namespace N { export enum E { value = defineDataApp({}) } }',
     'const helpers = { defineDataApp() {} }; helpers.defineDataApp({});',
     'const view = <div>{"defineDataApp({})"}</div>; const identity = <T,>(x: T) => x;',
   ];
@@ -184,6 +192,12 @@ throw new Error('Must not execute');
     'interface defineDataApp {} defineDataApp({});',
     'namespace N { type defineDataApp = unknown; defineDataApp({}); }',
     'namespace N { interface defineDataApp {} defineDataApp({}); }',
+    'namespace N { namespace defineDataApp { export type T = unknown; } defineDataApp({}); }',
+    'namespace N { namespace Inner { export function defineDataApp() {} } } namespace N { namespace Inner { defineDataApp({}); } }',
+    'namespace N { namespace Inner { defineDataApp({}); } } namespace N { namespace Inner { export function defineDataApp() {} } }',
+    'namespace N { enum E { defineDataApp = 1 } } namespace N { enum E { value = defineDataApp({}) } }',
+    // Enum members and namespace exports of one name do not see each other.
+    'enum E { a } namespace E { export const defineDataApp = 1; } enum E { b = defineDataApp({}) }',
     'function f() { defineDataApp({}); }',
     'const app = {};',
     'declare const app: unknown;',
@@ -291,6 +305,8 @@ throw new Error('Must not execute');
     'const broken = ;',
     'const view = <div>;',
     'const f = <T>(x: T) => x;',
+    "namespace N { import defineDataApp = require('never-load'); }",
+    'const object = { method() };',
   ]) {
     const result = extractDataAppManifest(`${declaration}\n${malformed}`);
     assert.equal(result.manifest, null);
