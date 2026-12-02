@@ -167,6 +167,10 @@ throw new Error('Must not execute');
     'namespace N { export namespace Nested { export function defineDataApp() {} } } namespace N { export namespace Nested { defineDataApp({}); } }',
     'namespace N { type defineDataApp = unknown; const unrelated = 1; }',
     'namespace app { export type T = unknown; }',
+    'namespace Helpers { function defineDataApp(value: unknown) { return value; } namespace defineDataApp { export type Options = unknown; } defineDataApp({}); }',
+    'namespace Helpers { namespace defineDataApp { export type Options = unknown; } function defineDataApp(value: unknown) { return value; } defineDataApp({}); }',
+    'namespace N { const defineDataApp = (value: unknown) => value; namespace Inner { namespace defineDataApp { export type Options = unknown; } defineDataApp({}); } }',
+    'namespace N { namespace Inner { export function defineDataApp() {} } namespace Inner { defineDataApp({}); } }',
     'const helpers = { defineDataApp() {} }; helpers.defineDataApp({});',
     'const view = <div>{"defineDataApp({})"}</div>; const identity = <T,>(x: T) => x;',
   ];
@@ -187,6 +191,8 @@ throw new Error('Must not execute');
     'namespace N { type defineDataApp = unknown; defineDataApp({}); }',
     'namespace N { interface defineDataApp {} defineDataApp({}); }',
     'namespace N { namespace defineDataApp { export type T = unknown; } defineDataApp({}); }',
+    'namespace N { namespace Inner { export function defineDataApp() {} } } namespace N { namespace Inner { defineDataApp({}); } }',
+    'namespace N { namespace Inner { defineDataApp({}); } } namespace N { namespace Inner { export function defineDataApp() {} } }',
     // Enum members and namespace exports of one name do not see each other.
     'enum E { a } namespace E { export const defineDataApp = 1; } enum E { b = defineDataApp({}) }',
     'function f() { defineDataApp({}); }',
