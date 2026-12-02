@@ -35,6 +35,7 @@ import filterPresentation from '@/tests/public-api/fixtures/filter-presentation.
 import filters from '@/tests/public-api/fixtures/filters.html';
 import focusRings from '@/tests/public-api/fixtures/focus-rings.html';
 import focusedWidget from '@/tests/public-api/fixtures/focused-widget.html';
+import freshnessApp from '@/tests/public-api/fixtures/freshness-app.html';
 import inspectionApp from '@/tests/public-api/fixtures/inspection-app.html';
 import layout from '@/tests/public-api/fixtures/layout.html';
 import lazySections from '@/tests/public-api/fixtures/lazy-sections.html';
@@ -129,6 +130,8 @@ const server = Bun.serve({
     '/clients': clients,
     '/diagnostics': diagnosticsHost,
     '/loading': loading,
+    '/freshness-app': freshnessApp,
+    '/freshness-app-host': bundleHost,
     '/refresh-app': refreshApp,
     '/refresh-app-host': bundleHost,
     '/refresh-sections': refreshSections,

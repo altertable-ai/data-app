@@ -334,7 +334,8 @@ export const registeredQueryRoute = /* @__PURE__ */ defineMessageRoute({
       !result.rows.every(
         row => Array.isArray(row) && row.length === result.columns.length
       ) ||
-      (result.queryId !== undefined && typeof result.queryId !== 'string')
+      (result.queryId !== undefined && typeof result.queryId !== 'string') ||
+      (result.cachedAt !== undefined && !isTimestamp(result.cachedAt))
     )
       throw new Error('Invalid query result.');
 
@@ -342,6 +343,7 @@ export const registeredQueryRoute = /* @__PURE__ */ defineMessageRoute({
       columns: result.columns,
       rows: result.rows,
       ...(result.queryId === undefined ? {} : { queryId: result.queryId }),
+      ...(result.cachedAt === undefined ? {} : { cachedAt: result.cachedAt }),
     };
   },
 });
@@ -350,3 +352,7 @@ export const dataAppRoutes = {
   'data:query': registeredQueryRoute,
   'navigation:update': navigationUpdateRoute,
 };
+
+function isTimestamp(value: unknown): value is string {
+  return typeof value === 'string' && Number.isFinite(Date.parse(value));
+}

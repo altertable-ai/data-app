@@ -20,6 +20,7 @@ const entries = {
   'annotation-state': 'tests/public-api/fixtures/annotation-state-app.tsx',
   'content-sizing': 'tests/public-api/fixtures/content-sizing-app.tsx',
   'refresh-app-host': 'tests/public-api/fixtures/refresh-app.tsx',
+  'freshness-app-host': 'tests/public-api/fixtures/freshness-app.tsx',
   'refresh-sections-host': 'tests/public-api/fixtures/refresh-sections.tsx',
   diagnostics: 'tests/public-api/fixtures/diagnostics-app.tsx',
 } as const;

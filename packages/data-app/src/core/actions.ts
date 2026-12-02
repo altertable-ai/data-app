@@ -3,8 +3,9 @@ import { isRecord } from './record.ts';
 /** Page actions an embedded app offers its host, replaced as a whole on every change.
  * An absent key means the app does not offer that action. */
 export type DataAppActions = {
-  /** Run `refresh`; while `refreshing`, run `cancelRefresh` if `cancellable`. */
-  refresh?: { refreshing: boolean; cancellable: boolean };
+  /** Run `refresh`; while `refreshing`, run `cancelRefresh` if `cancellable`.
+   * `updatedAt` is when the shown data was read, as an ISO timestamp. */
+  refresh?: { refreshing: boolean; cancellable: boolean; updatedAt?: string };
   /** Run `exportCsv`. `tables` names the datasets an action's `table` may select. */
   exportCsv?: { enabled: boolean; tables: readonly string[] };
   /** Run `presentStory`; while `presenting`, run `closeStory`. */
@@ -33,12 +34,18 @@ export function parseDataAppActions(value: unknown): DataAppActions {
     if (
       !isRecord(refresh) ||
       typeof refresh.refreshing !== 'boolean' ||
-      typeof refresh.cancellable !== 'boolean'
+      typeof refresh.cancellable !== 'boolean' ||
+      (refresh.updatedAt !== undefined &&
+        (typeof refresh.updatedAt !== 'string' ||
+          !Number.isFinite(Date.parse(refresh.updatedAt))))
     )
       throw new Error('Invalid refresh action.');
     actions.refresh = {
       refreshing: refresh.refreshing,
       cancellable: refresh.cancellable,
+      ...(refresh.updatedAt === undefined
+        ? {}
+        : { updatedAt: refresh.updatedAt }),
     };
   }
   if (exportCsv !== undefined) {

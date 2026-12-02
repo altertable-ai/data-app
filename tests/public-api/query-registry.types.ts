@@ -262,3 +262,24 @@ connectionCheck({
     projections: { value: { type: 'number' } },
   },
 });
+
+defineDataApp({
+  title: 'Cached queries',
+  description: 'Verify query maxAge declarations.',
+  scope: { organization: 'demo', environment: 'test' },
+  queries: {
+    hourly: {
+      projections: { value: { type: 'number' } },
+      statement: 'SELECT 1 AS value',
+      params: {},
+      maxAge: '1h',
+    },
+    seconds: {
+      projections: { value: { type: 'number' } },
+      statement: 'SELECT 1 AS value',
+      params: {},
+      // @ts-expect-error maxAge uses minutes, hours, or days.
+      maxAge: '30s',
+    },
+  },
+});

@@ -138,6 +138,7 @@ test('a date filter applies its coverage to defaults, URL values, and server par
       },
       comparison: null,
       selection: period.defaultValue,
+      reference: request.reference,
     });
     expect(
       period.read(

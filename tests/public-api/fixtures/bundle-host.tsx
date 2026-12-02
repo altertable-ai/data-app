@@ -39,6 +39,7 @@ const starter =
   location.pathname.startsWith('/starter-') ||
   location.pathname === '/cost-dashboard' ||
   location.pathname === '/refresh-app-host' ||
+  location.pathname === '/freshness-app-host' ||
   location.pathname === '/refresh-sections-host';
 const bundleName = params.get('bundle') ?? 'bundle';
 const bundle = await fetch(
@@ -95,6 +96,9 @@ function HostActionBar({
         >
           {refresh.refreshing ? 'Cancel refresh' : 'Refresh data'}
         </button>
+      )}
+      {refresh?.updatedAt && (
+        <output aria-label="Data updated at">{refresh.updatedAt}</output>
       )}
       {exportCsv &&
         (exportCsv.tables.length > 1 ? (

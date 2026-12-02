@@ -19,7 +19,7 @@ import {
   QueryError,
 } from '@altertable/lakehouse';
 
-import { queryResponse } from './query-response.ts';
+import { queryResponse, type QueryCache } from './query-response.ts';
 import { readRequestBody, RequestBodyTooLargeError } from './request-body.ts';
 
 /** Serve one app and its registered queries on localhost through the CLI's lakehouse proxy. */
@@ -33,6 +33,7 @@ export function serveLocalApp({
   port?: number;
 }) {
   const lakehouse = localLakehouse();
+  const cache: QueryCache = new Map();
   // Read the runtime environment without letting the SDK build inline NODE_ENV.
   const { NODE_ENV: runtimeMode } = process.env;
   const server = Bun.serve({
@@ -43,7 +44,7 @@ export function serveLocalApp({
     routes: { '/': page },
     fetch(request) {
       if (new URL(request.url).pathname.startsWith('/api/query/'))
-        return handleLocalQuery(request, app.queries, lakehouse);
+        return handleLocalQuery(request, app.queries, lakehouse, cache);
       return new Response('Not found', { status: 404 });
     },
   });
@@ -55,7 +56,8 @@ export function serveLocalApp({
 async function handleLocalQuery(
   request: Request,
   queries: QueryDefinitions,
-  lakehouse: SqlLakehouse
+  lakehouse: SqlLakehouse,
+  cache: QueryCache
 ): Promise<Response> {
   const url = new URL(request.url);
   const encodedId = url.pathname.slice('/api/query/'.length);
@@ -93,7 +95,9 @@ async function handleLocalQuery(
       !raw ||
       typeof raw !== 'object' ||
       Array.isArray(raw) ||
-      Object.keys(raw).some(key => key !== 'limit' && key !== 'params')
+      Object.keys(raw).some(
+        key => key !== 'limit' && key !== 'params' && key !== 'forceRefresh'
+      )
     )
       throw new Error('Invalid local query.');
     input = registeredQueryRoute.input({ ...raw, queryId });
@@ -103,7 +107,13 @@ async function handleLocalQuery(
       { status: error instanceof RequestBodyTooLargeError ? 413 : 400 }
     );
   }
-  return queryResponse(lakehouse, queries[queryId]!, input, request.signal);
+  return queryResponse(
+    lakehouse,
+    queries[queryId]!,
+    input,
+    request.signal,
+    cache
+  );
 }
 
 /** Throw an actionable startup error when the selected lakehouse credentials are missing. */

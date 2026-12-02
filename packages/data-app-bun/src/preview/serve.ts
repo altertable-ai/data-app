@@ -4,6 +4,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { extractDataAppManifest } from '@altertable/data-app-manifest';
 import {
   registeredQueryRoute,
+  type QueryMaxAge,
   type SqlLakehouse,
 } from '@altertable/data-app/contract';
 import {
@@ -17,7 +18,11 @@ import {
   type PathsMatcher,
 } from 'get-tsconfig';
 
-import { queryResponse, type LocalQueryDefinition } from '../query-response.ts';
+import {
+  queryResponse,
+  type LocalQueryDefinition,
+  type QueryCache,
+} from '../query-response.ts';
 import { createReloadChannel } from '../reload-channel.ts';
 import { readRequestBody, RequestBodyTooLargeError } from '../request-body.ts';
 
@@ -191,6 +196,9 @@ export async function serveAppFile({
         queries[id] = {
           statement: definition.statement,
           params: definition.params,
+          ...(typeof definition.maxAge === 'string' && {
+            maxAge: definition.maxAge as QueryMaxAge,
+          }),
         };
       }
       const stylesheet = result.outputs.find(output =>
@@ -227,6 +235,7 @@ export async function serveAppFile({
   if ('error' in currentBuild) console.error(currentBuild.error);
 
   const reload = createReloadChannel();
+  const cache: QueryCache = new Map();
   let rebuildQueue = Promise.resolve();
   let rebuildTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -326,7 +335,8 @@ export async function serveAppFile({
           lakehouse,
           lastSuccessfulQueries[query.queryId]!,
           query,
-          request.signal
+          request.signal,
+          cache
         );
       }
       return new Response('Not found', { status: 404 });

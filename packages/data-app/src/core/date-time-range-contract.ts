@@ -1,7 +1,9 @@
 import {
+  CalendarDateTime,
   fromDate,
   parseDate,
   toCalendarDateTime,
+  toZoned,
   today,
 } from '@internationalized/date';
 
@@ -24,6 +26,9 @@ export type DateTimeRangeInput = {
   comparison: ResolvedDateTimeRange | null;
   /** Original selection, retained so relative bounds can be resolved when a query runs. */
   selection?: DateTimeRangeSelection;
+  /** The instant the browser resolved `range` from; queries resolve `selection` from
+   * it too, so the page's sections share one window. */
+  reference?: string;
 };
 
 export type DateTimeRangePolicyOptions = {
@@ -156,4 +161,33 @@ export function createDateTimeRangePolicy({
       return { range, comparison: previous };
     },
   };
+}
+
+/** Round `now` down to `step` milliseconds of wall-clock time in `timeZone`, so page loads
+ * within one step resolve relative ranges to the same bounds, never before the start of
+ * the current day. */
+export function floorReference(
+  now: Date,
+  step: number,
+  timeZone: string
+): Date {
+  const wall = toCalendarDateTime(fromDate(now, timeZone))
+    .toDate('UTC')
+    .getTime();
+  const day = fixedUnitMilliseconds.DAY;
+  const floored = new Date(
+    Math.max(Math.floor(wall / step) * step, Math.floor(wall / day) * day)
+  );
+  return toZoned(
+    new CalendarDateTime(
+      floored.getUTCFullYear(),
+      floored.getUTCMonth() + 1,
+      floored.getUTCDate(),
+      floored.getUTCHours(),
+      floored.getUTCMinutes(),
+      floored.getUTCSeconds(),
+      floored.getUTCMilliseconds()
+    ),
+    timeZone
+  ).toDate();
 }

@@ -12,8 +12,17 @@ import {
   queryDateTimeRangeParams,
   resolveDateTimeRange,
   type DateTimeRange,
+  registeredQueryRoute,
 } from '@altertable/data-app/contract';
-import { expect, expectTypeOf, test, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  expectTypeOf,
+  test,
+  vi,
+} from 'vitest';
 
 const relative: DateTimeRange = {
   from: {
@@ -466,4 +475,171 @@ test('nonpositive fixed relative ranges are rejected by variables before queryin
     }
   }
   expect(period.valid(period.defaultValue)).toBe(true);
+});
+
+describe('query maxAge', () => {
+  const boundsQuery = {
+    statement:
+      'SELECT CAST($period_from AS TIMESTAMP) AS start, CAST($period_to AS TIMESTAMP) AS end',
+    params: {
+      period_from: { type: 'string' },
+      period_to: { type: 'string' },
+    },
+    projections: { start: { type: 'string' }, end: { type: 'string' } },
+  } as const;
+
+  test.each(['0m', '2d', '25h', '1.5h', '30s', '01h'])(
+    'rejects maxAge %s',
+    maxAge => {
+      expect(() =>
+        defineDataApp({
+          title: 'Invalid',
+          description: 'Invalid maxAge',
+          scope: { organization: 'test', environment: 'test' },
+          queries: {
+            events: { ...boundsQuery, maxAge: maxAge as '1h' },
+          },
+        })
+      ).toThrow('Invalid maxAge for query events.');
+    }
+  );
+
+  test('the app keeps declared maxAge values', () => {
+    const app = defineDataApp({
+      title: 'Cached',
+      description: 'Cached query',
+      scope: { organization: 'test', environment: 'test' },
+      queries: { events: { ...boundsQuery, maxAge: '6h' } },
+    });
+    expect(app.queries.events.maxAge).toBe('6h');
+  });
+
+  test('every query declares maxAge, or none does', () => {
+    expect(() =>
+      defineDataApp({
+        title: 'Partial',
+        description: 'One cached query',
+        scope: { organization: 'test', environment: 'test' },
+        queries: {
+          events: { ...boundsQuery, maxAge: '1h' },
+          live: boundsQuery,
+        },
+      })
+    ).toThrow('Declare maxAge on every query or on none.');
+  });
+});
+
+describe('data read time', () => {
+  const period = dateTimeRangeFilter({ key: 'period', defaultValue: '1d' });
+  const app = defineDataApp({
+    title: 'Cached',
+    description: 'Cached date queries',
+    scope: { organization: 'test', environment: 'test' },
+    queries: {
+      events: {
+        statement:
+          'SELECT CAST($period_from AS TIMESTAMP) AS start, CAST($period_to AS TIMESTAMP) AS end',
+        params: {
+          period_from: { type: 'string' },
+          period_to: { type: 'string' },
+        },
+        projections: { start: { type: 'string' }, end: { type: 'string' } },
+        maxAge: '1h',
+      },
+    },
+  });
+
+  function client(cachedAt?: string) {
+    const sent: Record<string, unknown>[] = [];
+    const operations = {
+      events: app.defineOperation({
+        filters: { period },
+        policy: { maxQueryRows: 1 },
+        async run({ query }, input) {
+          await query(
+            'events',
+            queryDateTimeRangeParams(period, input.period, 'period').current
+          );
+          return null;
+        },
+      }),
+    };
+    return {
+      sent,
+      client: createDataClient({
+        operations,
+        lakehouse: {
+          async queryAllById(_queryId, { params }) {
+            sent.push(params!);
+            return {
+              columns: [{ name: 'start' }, { name: 'end' }],
+              rows: [],
+              ...(cachedAt && { cachedAt }),
+            };
+          },
+        },
+      }),
+    };
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-02T10:47:00.000Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test('queries bind relative bounds at the page reference', async () => {
+    const { client: events, sent } = client();
+    const response = await events.query('events', {
+      period: period.request(
+        period.defaultValue,
+        new Date('2026-12-02T10:00:00.000Z')
+      ),
+    });
+    expect(sent[0]).toEqual({
+      period_from: '2026-12-01T10:00:00.000',
+      period_to: '2026-12-02T10:00:00.000',
+    });
+    expect(response.queriedAt).toBe('2026-12-02T10:00:00.000Z');
+  });
+
+  test('a cached result reports when the host computed it', async () => {
+    const { client: events } = client('2026-12-02T09:30:00.000Z');
+    const response = await events.query('events', {
+      period: period.request(period.defaultValue),
+    });
+    expect(response.queriedAt).toBe('2026-12-02T09:30:00.000Z');
+  });
+
+  test('a fresh result reports when the operation read it', async () => {
+    const { client: events } = client();
+    const response = await events.query('events', {
+      period: period.request(period.defaultValue),
+    });
+    expect(response.queriedAt).toBe('2026-12-02T10:47:00.000Z');
+  });
+
+  test('rejects an invalid reference or cache time', () => {
+    const input = { queryId: 'events', limit: 1 };
+    expect(
+      registeredQueryRoute.output(
+        { columns: [], rows: [], cachedAt: '2026-12-02T09:30:00.000Z' },
+        input
+      ).cachedAt
+    ).toBe('2026-12-02T09:30:00.000Z');
+    expect(() =>
+      registeredQueryRoute.output(
+        { columns: [], rows: [], cachedAt: 'yesterday' },
+        input
+      )
+    ).toThrow('Invalid query result.');
+    expect(() =>
+      period.parseInput({
+        ...period.request(period.defaultValue),
+        reference: 'soon',
+      })
+    ).toThrow('Invalid datetime reference.');
+  });
 });

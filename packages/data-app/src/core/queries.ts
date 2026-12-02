@@ -74,11 +74,16 @@ export type QueryInputParameters<
           ? QueryValue<Params[Name]>
           : never;
 };
+/** Whole minutes, hours, or days, between `'1m'` and `'1d'`. */
+export type QueryMaxAge = `${number}${'m' | 'h' | 'd'}`;
 export type QueryDefinition = {
   statement: string;
   /** Required, even when empty: use `{}` when the SQL has no parameters. */
   params: Readonly<Record<string, QueryParameter>>;
   projections: QueryProjections;
+  /** How old a result may be when the host serves it from its cache, such as `'15m'`
+   * for data loaded every 15 minutes. Omit it to use the host's default. */
+  maxAge?: QueryMaxAge;
 };
 export type QueryDefinitions = Readonly<Record<string, QueryDefinition>>;
 export type IsUnion<Value, Whole = Value> = Value extends Whole
@@ -134,6 +139,7 @@ type CheckedQuery<Query extends QueryDefinition> =
         statement: Query['statement'] extends '' ? never : Query['statement'];
         params: CheckedParameters<Query['params']>;
         projections: CheckedProjections<Query['projections']>;
+        maxAge?: QueryMaxAge;
       };
 
 declare const literalNames: unique symbol;
@@ -176,6 +182,7 @@ export type QuerySnapshot<Queries extends QueryDefinitions> = {
         Queries[Name]['projections'][Field]
       >;
     };
+    readonly maxAge?: QueryMaxAge;
   };
 };
 
@@ -234,6 +241,23 @@ export function isQueryParameters(value: unknown): value is QueryParameters {
   return isRecord(value) && Object.values(value).every(isQueryParameterValue);
 }
 
+const maxAgeUnits = { m: 60_000, h: 3_600_000, d: 86_400_000 } as const;
+
+/** A declared maxAge in milliseconds. */
+export function maxAgeMilliseconds(maxAge: QueryMaxAge): number {
+  const [, amount, unit] = /^([1-9]\d*)([mhd])$/.exec(maxAge) ?? [];
+  return Number(amount) * maxAgeUnits[unit as keyof typeof maxAgeUnits];
+}
+
+/** How far page loads round relative date ranges down so they share cached results:
+ * the shortest maxAge, at most an hour, or 0 when the queries declare none. */
+export function referenceStep(queries: QueryDefinitions): number {
+  const maxAges = Object.values(queries).flatMap(({ maxAge }) =>
+    maxAge === undefined ? [] : [maxAgeMilliseconds(maxAge)]
+  );
+  return maxAges.length ? Math.min(...maxAges, maxAgeUnits.h) : 0;
+}
+
 function snapshotField<Field extends QueryField>(
   field: Field
 ): Readonly<Field> {
@@ -253,6 +277,13 @@ function snapshotField<Field extends QueryField>(
 export function snapshotQueries<const Queries extends QueryDefinitions>(
   definitions: Queries
 ): QuerySnapshot<Queries> {
+  const cached = Object.values(definitions).filter(
+    query => query.maxAge !== undefined
+  ).length;
+  invariant(
+    cached === 0 || cached === Object.keys(definitions).length,
+    'Declare maxAge on every query or on none.'
+  );
   return Object.freeze(
     Object.fromEntries(
       Object.entries(definitions).map(([name, query]) => {
@@ -312,6 +343,12 @@ export function snapshotQueries<const Queries extends QueryDefinitions>(
             })
           )
         );
+        const maxAge =
+          typeof query.maxAge === 'string' && maxAgeMilliseconds(query.maxAge);
+        invariant(
+          query.maxAge === undefined || (!!maxAge && maxAge <= maxAgeUnits.d),
+          `Invalid maxAge for query ${name}. Use whole minutes, hours, or days between '1m' and '1d', such as '15m'.`
+        );
         const projectionEntries = Object.entries(query.projections);
         invariant(
           projectionEntries.length > 0 &&
@@ -331,6 +368,7 @@ export function snapshotQueries<const Queries extends QueryDefinitions>(
                 ])
               )
             ),
+            ...(query.maxAge === undefined ? {} : { maxAge: query.maxAge }),
           }),
         ];
       })
@@ -347,7 +385,8 @@ export function decodeQueryResult<Projections extends QueryProjections>(
     !result ||
     !Array.isArray(result.columns) ||
     !Array.isArray(result.rows) ||
-    (result.queryId !== undefined && typeof result.queryId !== 'string')
+    (result.queryId !== undefined && typeof result.queryId !== 'string') ||
+    (result.cachedAt !== undefined && typeof result.cachedAt !== 'string')
   ) {
     throw new Error('Query result must contain columns and rows.');
   }
@@ -384,6 +423,7 @@ export function decodeQueryResult<Projections extends QueryProjections>(
     columns: returnedColumns,
     rows,
     ...(result.queryId === undefined ? {} : { queryId: result.queryId }),
+    ...(result.cachedAt === undefined ? {} : { cachedAt: result.cachedAt }),
   };
 }
 

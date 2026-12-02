@@ -48,11 +48,11 @@ const router = createMessageRouter(
     'export:zip': fileExportRoute,
   },
   {
-    async 'data:query'({ queryId, limit, params }, { signal }) {
+    async 'data:query'({ queryId, limit, params, forceRefresh }, { signal }) {
       const response = await fetch('/api/query', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ queryId, limit, params }),
+        body: JSON.stringify({ queryId, limit, params, forceRefresh }),
         signal,
       });
       const body = await response.json();

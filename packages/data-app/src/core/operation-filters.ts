@@ -8,7 +8,10 @@ import type {
   DateTimeRangeFilter,
   DateTimeRangeSelection,
 } from './date-time-filter.ts';
-import type { DateTimeRangeInput } from './date-time-range-contract.ts';
+import {
+  floorReference,
+  type DateTimeRangeInput,
+} from './date-time-range-contract.ts';
 import { invariant } from './invariant.ts';
 import type { IsUnion } from './queries.ts';
 
@@ -71,14 +74,21 @@ export function dateFilterName(filters: FilterCollection): string | undefined {
 export function resolveFilterInput<Filters extends FilterCollection>(
   filters: Filters,
   values: FilterValues<Filters>,
-  reference = new Date()
+  reference = new Date(),
+  /** Round the reference down to this many milliseconds in each date filter's zone. */
+  step = 0
 ): FilterInput<Filters> {
   const input: Record<string, unknown> = {};
   for (const [name, filter] of Object.entries(filters)) {
     const value = values[name as keyof Filters];
     input[name] =
       filter.kind === 'dateTimeRange'
-        ? filter.request(value as DateTimeRangeSelection, reference)
+        ? filter.request(
+            value as DateTimeRangeSelection,
+            step
+              ? floorReference(reference, step, filter.policy.timeZone)
+              : reference
+          )
         : value;
   }
   return input as FilterInput<Filters>;

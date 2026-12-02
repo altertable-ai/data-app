@@ -1,8 +1,11 @@
 import {
   DataSourceError,
   registeredQueryRoute,
+  type QueryMaxAge,
+  type QueryResult,
   type SqlLakehouse,
 } from '@altertable/data-app/contract';
+import { maxAgeMilliseconds } from '@altertable/data-app/internal';
 
 const errorStatus = {
   unauthorized: 401,
@@ -15,13 +18,21 @@ const errorStatus = {
 export type LocalQueryDefinition = {
   statement: string;
   params: Readonly<Record<string, unknown>>;
+  maxAge?: QueryMaxAge;
 };
+
+const MAX_CACHED_RESULTS = 100;
+
+/** Results of queries that declare `maxAge`, kept as a host would keep them, so local
+ * development shows the same cached data and its age. Least recently stored first. */
+export type QueryCache = Map<string, { result: QueryResult; cachedAt: number }>;
 
 export async function queryResponse(
   lakehouse: SqlLakehouse,
   definition: LocalQueryDefinition,
   input: ReturnType<typeof registeredQueryRoute.input>,
-  signal: AbortSignal
+  signal: AbortSignal,
+  cache: QueryCache
 ): Promise<Response> {
   if (
     Object.keys(input.params ?? {}).some(
@@ -29,13 +40,39 @@ export async function queryResponse(
     )
   )
     return Response.json({ reason: 'query_rejected' }, { status: 400 });
-  try {
-    const result = await lakehouse.queryAll(definition.statement, {
-      limit: input.limit,
-      params: input.params,
-      signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
+  const maxAge = definition.maxAge && maxAgeMilliseconds(definition.maxAge);
+  const key = JSON.stringify([
+    definition.statement,
+    input.params ?? {},
+    input.limit,
+  ]);
+  const cached = maxAge ? cache.get(key) : undefined;
+  if (
+    maxAge &&
+    cached &&
+    !input.forceRefresh &&
+    Date.now() - cached.cachedAt < maxAge
+  )
+    return Response.json({
+      ...cached.result,
+      cachedAt: new Date(cached.cachedAt).toISOString(),
     });
-    return Response.json(registeredQueryRoute.output(result, input));
+  try {
+    const result = registeredQueryRoute.output(
+      await lakehouse.queryAll(definition.statement, {
+        limit: input.limit,
+        params: input.params,
+        signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
+      }),
+      input
+    );
+    if (maxAge) {
+      cache.delete(key);
+      cache.set(key, { result, cachedAt: Date.now() });
+      if (cache.size > MAX_CACHED_RESULTS)
+        cache.delete(cache.keys().next().value!);
+    }
+    return Response.json(result);
   } catch (error) {
     if (error instanceof DataSourceError)
       return Response.json(

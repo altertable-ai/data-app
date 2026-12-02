@@ -21,6 +21,8 @@ export type ViewResult<Data, Input> = {
   cancel: () => unknown;
   refreshing: boolean;
   queries?: DisclosedQuery[];
+  /** When the shown data was read from the lakehouse, as an ISO timestamp. */
+  queriedAt?: string;
   emptyFallback: EmptyContent;
 };
 

@@ -305,6 +305,7 @@ function PrimaryDataApp<
     ...primary,
     ...controls,
     queries: allResults.flatMap(({ queries }) => queries ?? []),
+    updatedAt: oldestTimestamp(allResults.map(({ queriedAt }) => queriedAt)),
     refreshing:
       foreground.refreshing || allResults.some(({ refreshing }) => refreshing),
     viewRefreshing: primary.refreshing,
@@ -396,4 +397,12 @@ function PrimaryDataApp<
 
 function isDefined<Value>(value: Value | undefined): value is Value {
   return value !== undefined;
+}
+
+/** The oldest of the shown results' read times, so the page never looks fresher than its data. */
+function oldestTimestamp(timestamps: readonly (string | undefined)[]) {
+  const times = timestamps
+    .map(timestamp => (timestamp === undefined ? NaN : Date.parse(timestamp)))
+    .filter(Number.isFinite);
+  return times.length ? Math.min(...times) : undefined;
 }

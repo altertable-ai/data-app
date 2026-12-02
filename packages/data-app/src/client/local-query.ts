@@ -11,14 +11,19 @@ export function createLocalQueryLakehouse(
   request: typeof fetch = fetch
 ): HostedLakehouse {
   return {
-    async queryAllById(queryId, { limit, params, signal }) {
-      const input = registeredQueryRoute.input({ queryId, limit, params });
+    async queryAllById(queryId, { limit, params, signal, forceRefresh }) {
+      const input = registeredQueryRoute.input({
+        queryId,
+        limit,
+        params,
+        forceRefresh,
+      });
       const response = await request(
         `${endpoint.replace(/\/$/, '')}/${encodeURIComponent(queryId)}`,
         {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ limit, params }),
+          body: JSON.stringify({ limit, params, forceRefresh }),
           signal,
         }
       );
