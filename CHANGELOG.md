@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.82.1](https://github.com/altertable-ai/data-app/compare/v0.82.0...v0.82.1) (2026-12-03)
+
+
+### Reverts
+
+* parse data app sources without the TypeScript 5 compiler ([#190](https://github.com/altertable-ai/data-app/issues/190)) ([#195](https://github.com/altertable-ai/data-app/issues/195)) ([fb52eb3](https://github.com/altertable-ai/data-app/commit/fb52eb3d28f5db567feefe1be7ba048b744a84eb))
+
 ## [0.82.0](https://github.com/altertable-ai/data-app/compare/v0.81.1...v0.82.0) (2026-12-02)
 
 
