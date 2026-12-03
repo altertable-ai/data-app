@@ -76,19 +76,31 @@ async function compile(compiler: string) {
     });
 }
 
-test('TypeScript explains each mistake on its own line', async () => {
-  const errors = await compile('node_modules/typescript/bin/tsc');
+test.each([
+  // The version this repository typechecks with.
+  ['TypeScript 7', 'node_modules/typescript/bin/tsc'],
+  // The version that the manifest tooling ships, which app validation reports.
+  [
+    'TypeScript 5.9',
+    'packages/data-app-manifest/node_modules/typescript/bin/tsc',
+  ],
+])(
+  '%s explains each mistake on its own line',
+  async (_version, compiler) => {
+    const errors = await compile(compiler);
 
-  expect(expected.length).toBeGreaterThan(0);
-  expect(
-    errors.filter(error => !expected.some(({ line }) => line === error.line))
-  ).toEqual([]);
-  for (const { line, message } of expected)
+    expect(expected.length).toBeGreaterThan(0);
     expect(
-      errors
-        .filter(error => error.line === line)
-        .map(error => error.text)
-        .join('\n'),
-      `line ${line}`
-    ).toContain(message);
-}, 60_000);
+      errors.filter(error => !expected.some(({ line }) => line === error.line))
+    ).toEqual([]);
+    for (const { line, message } of expected)
+      expect(
+        errors
+          .filter(error => error.line === line)
+          .map(error => error.text)
+          .join('\n'),
+        `line ${line}`
+      ).toContain(message);
+  },
+  60_000
+);

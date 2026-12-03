@@ -1,18 +1,14 @@
-import type { Expression, Node, ObjectExpression } from 'oxc-parser';
-import { walk } from 'oxc-walker';
+import ts from 'typescript';
 
 import {
   findManifestDeclarationNode,
   isLiteralPropertyAssignment,
   nodeToManifest,
-  propertyKey,
   unwrapExpression,
   type DataAppLiteralValue,
   type DataAppManifest,
   type DataAppManifestDiagnostic,
-  type LiteralProperty,
 } from './declaration.ts';
-import { lastTrailingComment, lineStart, skipTrivia } from './source-text.ts';
 
 /** The rewritten source, or the extraction diagnostics that prevent rewriting it. */
 export type DataAppManifestOverride =
@@ -23,7 +19,7 @@ type Path = (string | number)[];
 
 type Member = {
   key: string;
-  property: LiteralProperty;
+  property: ts.PropertyAssignment;
   /** Whitespace and comments before the property. */
   leading: string;
   /** Whitespace and comments between the property and its comma. */
@@ -34,6 +30,7 @@ type Member = {
   lineComment: boolean;
 };
 
+const printer = ts.createPrinter();
 // ECMAScript IdentifierName: such keys need no quotes.
 const identifierName = /^[\p{ID_Start}$_][\p{ID_Continue}$\u200C\u200D]*$/u;
 
@@ -56,50 +53,57 @@ export function overrideDataAppManifest(
   const declaration = findManifestDeclarationNode(source);
   if (!declaration.node)
     return { source: null, diagnostics: declaration.diagnostics };
-  const { node } = declaration;
-  const current = nodeToManifest(node, source);
+  const { node, root } = declaration;
+  const current = nodeToManifest(node, root);
   if (!current.manifest)
     return { source: null, diagnostics: current.diagnostics };
   return {
     source:
-      source.slice(0, node.start) +
-      applyManifestChanges(node, source, current.manifest, manifest) +
-      source.slice(node.end),
+      root.text.slice(0, node.getStart(root)) +
+      applyManifestChanges(node, root, current.manifest, manifest) +
+      root.text.slice(node.getEnd()),
     diagnostics: [],
   };
 }
 
 function applyManifestChanges(
-  declaration: ObjectExpression,
-  text: string,
+  declaration: ts.ObjectLiteralExpression,
+  root: ts.SourceFile,
   current: DataAppManifest,
   next: DataAppManifest
 ): string {
+  const text = root.text;
   const authoredString = firstStringLiteral(declaration);
-  const quoteMark =
-    authoredString && text[authoredString.start] !== "'" ? '"' : "'";
+  const singleQuote = authoredString
+    ? text[authoredString.getStart(root)] === "'"
+    : true;
 
   function rewrite(
-    node: Expression,
+    node: ts.Expression,
     before: DataAppLiteralValue,
     after: unknown,
     path: Path
   ): string {
-    if (sameLiteral(before, after)) return text.slice(node.start, node.end);
+    if (sameLiteral(before, after))
+      return text.slice(node.getStart(root), node.getEnd());
     const value = unwrapExpression(node);
     if (value !== node)
       return (
-        text.slice(node.start, value.start) +
+        text.slice(node.getStart(root), value.getStart(root)) +
         rewrite(value, before, after, path) +
-        text.slice(value.end, node.end)
+        text.slice(value.getEnd(), node.getEnd())
       );
-    if (node.type === 'ObjectExpression' && isObject(before) && isObject(after))
+    if (
+      ts.isObjectLiteralExpression(node) &&
+      isObject(before) &&
+      isObject(after)
+    )
       return rewriteObject(node, before, after, path);
     return print(after, path, node);
   }
 
   function rewriteObject(
-    node: ObjectExpression,
+    node: ts.ObjectLiteralExpression,
     before: DataAppManifest,
     after: DataAppManifest,
     path: Path
@@ -109,33 +113,41 @@ function applyManifestChanges(
     if (!node.properties.length) return print(after, path);
 
     const members: Member[] = [];
-    let start = node.start + 1;
-    for (const property of node.properties) {
-      // Extraction accepted the object, so every property is a literal-named
-      // assignment.
+    const list = node
+      .getChildren(root)
+      .find(child => child.kind === ts.SyntaxKind.SyntaxList);
+    const children = list?.getChildren(root) ?? [];
+    let start = node.getStart(root) + 1;
+    for (const [index, property] of children.entries()) {
+      // Skips commas: extraction accepted the object, so every property is a
+      // literal-named assignment.
       if (!isLiteralPropertyAssignment(property)) continue;
-      const next = skipTrivia(text, property.end);
-      const comma = text[next] === ',';
-      const end = comma ? next + 1 : property.end;
-      const comment = lastTrailingComment(text, end);
-      const memberEnd = comment?.end ?? end;
+      const key = property.name.text;
+      const sibling = children[index + 1];
+      const comma =
+        sibling?.kind === ts.SyntaxKind.CommaToken ? sibling : undefined;
+      const end = comma ? comma.getEnd() : property.getEnd();
+      const comments = ts.getTrailingCommentRanges(text, end);
+      const memberEnd = comments?.at(-1)?.end ?? end;
       members.push({
-        key: propertyKey(property),
+        key,
         property,
-        leading: text.slice(start, property.start),
-        beforeComma: comma ? text.slice(property.end, next) : '',
-        comma,
+        leading: text.slice(start, property.getStart(root)),
+        beforeComma: comma
+          ? text.slice(property.getEnd(), comma.getStart(root))
+          : '',
+        comma: !!comma,
         trailing: text.slice(end, memberEnd),
-        lineComment: !!comment?.line,
+        lineComment:
+          comments?.at(-1)?.kind === ts.SyntaxKind.SingleLineCommentTrivia,
       });
       start = memberEnd;
     }
-    const closing = text.slice(start, node.end);
+    const closing = text.slice(start, node.getEnd());
 
     // New properties follow the indentation and trailing comma of the last one.
     const last = members.at(-1)!;
-    const lineEnding =
-      /\r\n|\n/.exec(text.slice(node.start, node.end))?.[0] ?? '\n';
+    const lineEnding = /\r\n|\n/.exec(node.getText(root))?.[0] ?? '\n';
     const newline = last.leading.lastIndexOf('\n');
     const separator =
       newline < 0
@@ -148,15 +160,18 @@ function applyManifestChanges(
           ({ key, property, leading, beforeComma, trailing, lineComment }) => ({
             body:
               leading +
-              text.slice(property.start, property.value.start) +
-              rewrite(property.value, before[key]!, after[key], [
+              text.slice(
+                property.getStart(root),
+                property.initializer.getStart(root)
+              ) +
+              rewrite(property.initializer, before[key]!, after[key], [
                 ...path,
                 key,
               ]) +
-              text.slice(property.value.end, property.end),
+              text.slice(property.initializer.getEnd(), property.getEnd()),
             beforeComma,
             trailing,
-            resume: lineComment ? indentAt(property.start) : undefined,
+            resume: lineComment ? indentAt(property.getStart(root)) : undefined,
           })
         ),
       ...keys
@@ -186,16 +201,19 @@ function applyManifestChanges(
         part.trailing;
       resume = part.resume;
     }
-    if (resume !== undefined) resume = indentAt(node.start);
+    if (resume !== undefined) resume = indentAt(node.getStart(root));
     append(closing);
     return object;
   }
 
   function indentAt(position: number): string {
-    return /^[ \t]*/.exec(text.slice(lineStart(text, position)))![0];
+    const { line } = root.getLineAndCharacterOfPosition(position);
+    return /^[ \t]*/.exec(
+      text.slice(root.getPositionOfLineAndCharacter(line, 0))
+    )![0];
   }
 
-  function print(value: unknown, path: Path, replaced?: Node): string {
+  function print(value: unknown, path: Path, replaced?: ts.Node): string {
     if (typeof value === 'string') return printString(value, replaced);
     if (typeof value === 'number' && Number.isFinite(value))
       return Object.is(value, -0) ? '-0' : String(value);
@@ -221,19 +239,31 @@ function applyManifestChanges(
     );
   }
 
-  function printString(value: string, replaced?: Node): string {
+  function printString(value: string, replaced?: ts.Node): string {
     // Templates keep multiline strings such as SQL readable.
-    if (value.includes('\n') || replaced?.type === 'TemplateLiteral')
-      return quote(value, '`');
-    const authored = replaced?.type === 'Literal' && text[replaced.start];
-    return quote(
-      value,
-      authored === "'" || authored === '"' ? authored : quoteMark
-    );
+    const literal =
+      value.includes('\n') ||
+      (replaced && ts.isNoSubstitutionTemplateLiteral(replaced))
+        ? ts.factory.createNoSubstitutionTemplateLiteral(value)
+        : ts.factory.createStringLiteral(
+            value,
+            replaced && ts.isStringLiteral(replaced)
+              ? text[replaced.getStart(root)] === "'"
+              : singleQuote
+          );
+    return printLiteral(literal);
   }
 
   function printKey(key: string): string {
-    return identifierName.test(key) ? key : quote(key, quoteMark);
+    return identifierName.test(key)
+      ? key
+      : printLiteral(ts.factory.createStringLiteral(key, singleQuote));
+  }
+
+  function printLiteral(literal: ts.Expression): string {
+    // Non-ASCII text stays readable instead of becoming \u escapes.
+    ts.setEmitFlags(literal, ts.EmitFlags.NoAsciiEscaping);
+    return printer.printNode(ts.EmitHint.Unspecified, literal, root);
   }
 
   return rewrite(declaration, current, next, []);
@@ -269,64 +299,10 @@ function isObject(value: unknown): value is DataAppManifest {
   return prototype === Object.prototype || prototype === null;
 }
 
-function firstStringLiteral(node: Node): Node | undefined {
-  let first: Node | undefined;
-  walk(node, {
-    enter(child) {
-      if (first) this.skip();
-      else if (child.type === 'Literal' && typeof child.value === 'string')
-        first = child;
-    },
-  });
-  return first;
-}
-
-const escapes: Record<string, string> = {
-  '\t': '\\t',
-  '\v': '\\v',
-  '\f': '\\f',
-  '\b': '\\b',
-  '\r': '\\r',
-  '\n': '\\n',
-  '\\': '\\\\',
-  '"': '\\"',
-  "'": "\\'",
-  '`': '\\`',
-  '\r\n': '\\r\\n',
-};
-// The parser reads source as well-formed Unicode, so an unpaired surrogate must
-// be an escape to read back.
-const unpaired =
-  /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
-// Templates keep their line feeds; a `\r\n` or `\r` would read back as `\n`.
-const escaped = {
-  // oxlint-disable-next-line no-control-regex -- Control characters are escaped.
-  "'": escapedBy(/[\\'\u0000-\u001f\u2028\u2029\u0085]/),
-  // oxlint-disable-next-line no-control-regex -- Control characters are escaped.
-  '"': escapedBy(/[\\"\u0000-\u001f\u2028\u2029\u0085]/),
-  // oxlint-disable-next-line no-control-regex -- Control characters are escaped.
-  '`': escapedBy(/\r\n|[\\`\u0000-\u0009\u000b-\u001f\u2028\u2029\u0085]/),
-};
-function escapedBy(delimited: RegExp): RegExp {
-  return new RegExp(`${delimited.source}|${unpaired.source}`, 'g');
-}
-
-/**
- * A string or template literal that reads back as `value`. Only the delimiter,
- * backslashes, control characters, and line separators are escaped, so other
- * non-ASCII text stays readable.
- */
-function quote(value: string, mark: keyof typeof escaped): string {
-  const body = value.replace(escaped[mark], (match, offset: number) => {
-    if (match === '\0')
-      // A digit after `\0` would read as an octal escape.
-      return /\d/.test(value[offset + 1] ?? '') ? '\\x00' : '\\0';
-    return (
-      escapes[match] ??
-      `\\u${match.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`
-    );
-  });
-  return mark + (mark === '`' ? body.replaceAll('${', '\\${') : body) + mark;
+function firstStringLiteral(node: ts.Node): ts.StringLiteral | undefined {
+  return ts.isStringLiteral(node)
+    ? node
+    : ts.forEachChild(node, firstStringLiteral);
 }
 
 function describe(path: Path): string {

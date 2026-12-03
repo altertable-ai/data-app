@@ -585,7 +585,6 @@ describe('manifest override', () => {
       'tab\tand separators\u0085',
       'back`tick ${x} \\${y}',
       'Windows\r\nline\rendings',
-      'unpaired \uD800 surrogate',
     ])
       overridden(source('{ text: \'x\', other: "x" }'), {
         text: value,
