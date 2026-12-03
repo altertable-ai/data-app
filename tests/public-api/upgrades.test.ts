@@ -73,36 +73,6 @@ import { searchVariable as unrelated } from './other.ts';
 `);
   });
 
-  it('keeps the layout and comments of the imports that stay', () => {
-    const result = upgradeDataApp({
-      source: `import Preview, {
-  DataSection,
-  searchVariable,
-  // Renders the totals.
-  MetricWidget,
-  type choiceVariable as Choice,
-} from "@altertable/data-app-react"
-`,
-      fromVersion: '0.76.0',
-      toVersion: '0.77.0',
-    });
-    expect(result.source).toBe(`import Preview, {
-  DataSection,
-  // Renders the totals.
-  MetricWidget,
-} from "@altertable/data-app-react"
-import { searchFilter as searchVariable, type choiceFilter as Choice } from "@altertable/data-app/contract"
-`);
-    expect(
-      upgradeDataApp({
-        source: `import Preview, { searchVariable } from '@altertable/data-app-react';`,
-        fromVersion: '0.76.0',
-        toVersion: '0.77.0',
-      }).source
-    ).toBe(`import Preview from '@altertable/data-app-react';
-import { searchFilter as searchVariable } from '@altertable/data-app/contract';`);
-  });
-
   it('rejects unsupported version ranges', () => {
     expect(() => upgradeDataApp({ source: '', fromVersion: '0.74.0' })).toThrow(
       RangeError

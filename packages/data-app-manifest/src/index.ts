@@ -1,4 +1,4 @@
-/** Static data app manifest tooling for Node.js and Bun; loads a native parser. */
+/** Static data app manifest tooling for Node.js and Bun; loads the TypeScript compiler. */
 export { extractDataAppManifest } from './extract.ts';
 export { overrideDataAppManifest } from './override.ts';
 export type {

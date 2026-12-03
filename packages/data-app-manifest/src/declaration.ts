@@ -1,29 +1,4 @@
-import {
-  parseSync,
-  type BindingPattern,
-  type CallExpression,
-  type Expression,
-  type ImportSpecifier,
-  type Node,
-  type ObjectExpression,
-  type ObjectProperty,
-  type ParenthesizedExpression,
-  type Program,
-  type Statement,
-  type TSAsExpression,
-  type TSEnumDeclaration,
-  type TSSatisfiesExpression,
-} from 'oxc-parser';
-import { ScopeTracker, walk, type ScopeTrackerNode } from 'oxc-walker';
-
-import {
-  createLocator,
-  skipTrivia,
-  type DataAppSourcePosition,
-} from './source-text.ts';
-
-export type { DataAppSourcePosition };
-
+import ts from 'typescript';
 /** Values decoded from the static declaration, without configuration schema validation. */
 export type DataAppLiteralValue =
   | string
@@ -36,6 +11,12 @@ export type DataAppLiteralValue =
 /** Authored properties are preserved; this does not assert a valid DataAppConfig. */
 export type DataAppManifest = { [key: string]: DataAppLiteralValue };
 
+/** Offsets are UTF-16 code units; lines and columns are one-based. End is exclusive. */
+export type DataAppSourcePosition = {
+  offset: number;
+  line: number;
+  column: number;
+};
 export type DataAppManifestDiagnostic = {
   code: 'syntax' | 'declaration' | 'literal';
   message: string;
@@ -48,17 +29,8 @@ export type DataAppManifestExtraction =
   | { manifest: null; diagnostics: DataAppManifestDiagnostic[] };
 
 export type ManifestDeclaration =
-  | { node: ObjectExpression; diagnostics: [] }
+  | { node: ts.ObjectLiteralExpression; root: ts.SourceFile; diagnostics: [] }
   | { node: null; diagnostics: DataAppManifestDiagnostic[] };
-
-type Span = { start: number; end: number };
-type ExpressionWrapper =
-  | ParenthesizedExpression
-  | TSAsExpression
-  | TSSatisfiesExpression;
-/** Includes `declare global`, which is not a namespace. */
-type Namespace = Extract<Node, { type: 'TSModuleDeclaration' }>;
-type Container = Namespace | TSEnumDeclaration;
 
 /**
  * Locate the object literal passed to the one imported defineDataApp call, without
@@ -67,92 +39,178 @@ type Container = Namespace | TSEnumDeclaration;
 export function findManifestDeclarationNode(
   source: string
 ): ManifestDeclaration {
-  const { program, errors } = parseSync('source.tsx', source, {
-    lang: 'tsx',
-    sourceType: 'module',
+  const sourceName = 'source.tsx';
+  const file = ts.createSourceFile(
+    sourceName,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX
+  );
+  // An in-memory compiler host enables public syntax diagnostics and binding identity.
+  // No import or library source is loaded, including app-authored modules.
+  const program = ts.createProgram({
+    rootNames: [sourceName],
+    options: { noResolve: true, noLib: true, jsx: ts.JsxEmit.Preserve },
+    host: {
+      getSourceFile: name => (name === sourceName ? file : undefined),
+      getDefaultLibFileName: () => '',
+      writeFile: () => {},
+      getCurrentDirectory: () => '',
+      getCanonicalFileName: name => name,
+      useCaseSensitiveFileNames: () => true,
+      getNewLine: () => '\n',
+      fileExists: name => name === sourceName,
+      readFile: () => undefined,
+    },
   });
-  const locate = createLocator(source);
   const diagnostics: DataAppManifestDiagnostic[] = [];
   function report(
     code: DataAppManifestDiagnostic['code'],
     message: string,
-    { start, end }: Span
+    node: ts.Node
   ) {
-    diagnostics.push({ code, message, start: locate(start), end: locate(end) });
+    diagnostics.push(diagnosticAt(file, code, message, node));
   }
-  for (const error of errors) {
-    if (error.severity !== 'Error') continue;
-    report('syntax', error.message, error.labels[0] ?? { start: 0, end: 0 });
+  for (const diagnostic of program.getSyntacticDiagnostics(file)) {
+    const start = diagnostic.start ?? 0;
+    diagnostics.push({
+      code: 'syntax',
+      message: ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'),
+      start: position(file, start),
+      end: position(file, start + (diagnostic.length ?? 0)),
+    });
   }
   if (diagnostics.length) return { node: null, diagnostics };
 
-  // The import can be redeclared at module level, which is ambiguous, so count
-  // the value declarations of each module-level name.
+  const checker = program.getTypeChecker();
+  // The checker owns reference resolution, including merged namespaces and
+  // enum/parameter shadows. Invalid duplicate lexical declarations can be omitted
+  // from its symbols, so count direct module value declarations separately.
   const moduleBindings = new Map<string, number>();
-  const definitions: ImportSpecifier[] = [];
-  for (const statement of program.body) {
-    for (const name of declaredValues(unwrapExport(statement)))
-      moduleBindings.set(name, (moduleBindings.get(name) ?? 0) + 1);
+  function addBinding(name: ts.BindingName) {
+    if (ts.isIdentifier(name))
+      moduleBindings.set(name.text, (moduleBindings.get(name.text) ?? 0) + 1);
+    else
+      for (const element of name.elements)
+        if (ts.isBindingElement(element)) addBinding(element.name);
+  }
+  for (const statement of file.statements) {
+    if (ts.isImportDeclaration(statement)) {
+      const clause = statement.importClause;
+      if (clause?.isTypeOnly) continue;
+      if (clause?.name) addBinding(clause.name);
+      if (clause?.namedBindings) {
+        if (ts.isNamespaceImport(clause.namedBindings))
+          addBinding(clause.namedBindings.name);
+        else
+          for (const binding of clause.namedBindings.elements)
+            if (!binding.isTypeOnly) addBinding(binding.name);
+      }
+    } else if (ts.isImportEqualsDeclaration(statement) && !statement.isTypeOnly)
+      addBinding(statement.name);
+    else if (ts.isVariableStatement(statement)) {
+      for (const declaration of statement.declarationList.declarations)
+        addBinding(declaration.name);
+    } else if (
+      ts.isFunctionDeclaration(statement) ||
+      ts.isClassDeclaration(statement) ||
+      ts.isEnumDeclaration(statement)
+    ) {
+      if (statement.name && ts.isIdentifier(statement.name))
+        addBinding(statement.name);
+    } else if (
+      ts.isModuleDeclaration(statement) &&
+      ts.isIdentifier(statement.name)
+    ) {
+      const symbol = checker.getSymbolAtLocation(statement.name);
+      if (symbol && symbol.flags & ts.SymbolFlags.Value)
+        addBinding(statement.name);
+    }
+  }
+  const imports = new Set<ts.Symbol>();
+  for (const statement of file.statements) {
     if (
-      statement.type !== 'ImportDeclaration' ||
-      statement.importKind === 'type' ||
-      statement.source.value !== '@altertable/data-app'
+      !ts.isImportDeclaration(statement) ||
+      !ts.isStringLiteral(statement.moduleSpecifier) ||
+      statement.moduleSpecifier.text !== '@altertable/data-app'
     )
       continue;
-    for (const specifier of statement.specifiers)
+    const clause = statement.importClause;
+    if (
+      !clause ||
+      clause.isTypeOnly ||
+      !clause.namedBindings ||
+      !ts.isNamedImports(clause.namedBindings)
+    )
+      continue;
+    for (const binding of clause.namedBindings.elements) {
       if (
-        specifier.type === 'ImportSpecifier' &&
-        specifier.importKind !== 'type' &&
-        moduleExportName(specifier.imported) === 'defineDataApp'
+        binding.isTypeOnly ||
+        (binding.propertyName ?? binding.name).text !== 'defineDataApp'
       )
-        definitions.push(specifier);
+        continue;
+      const symbol = checker.getSymbolAtLocation(binding.name);
+      if (symbol) {
+        if (moduleBindings.get(binding.name.text) !== 1)
+          report(
+            'declaration',
+            'The defineDataApp import binding is ambiguous.',
+            binding
+          );
+        imports.add(symbol);
+      }
+    }
   }
-  for (const definition of definitions)
-    if (moduleBindings.get(definition.local.name) !== 1)
-      report(
-        'declaration',
-        'The defineDataApp import binding is ambiguous.',
-        definition
-      );
-
-  const imports = new Set(definitions.map(({ local }) => local.name));
-  const calls = findImportCalls(program, imports);
+  const calls: ts.CallExpression[] = [];
+  function visit(node: ts.Node) {
+    if (ts.isCallExpression(node)) {
+      let callee: ts.Expression = node.expression;
+      while (
+        ts.isParenthesizedExpression(callee) ||
+        ts.isAsExpression(callee) ||
+        ts.isTypeAssertionExpression(callee) ||
+        ts.isNonNullExpression(callee) ||
+        ts.isSatisfiesExpression(callee)
+      )
+        callee = callee.expression;
+      if (ts.isIdentifier(callee)) {
+        const symbol = checker.getSymbolAtLocation(callee);
+        if (symbol && imports.has(symbol)) calls.push(node);
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(file);
   if (calls.length !== 1) {
     report(
       'declaration',
       'Declare exactly one module-level call to the named defineDataApp import from @altertable/data-app.',
-      calls[1]?.call ??
-        calls[0]?.call ?? {
-          start: program.body[0]?.start ?? source.length,
-          end: source.length,
-        }
+      calls[1] ?? calls[0] ?? file
     );
     return { node: null, diagnostics };
   }
-  const { call, ancestors } = calls[0]!;
-  let depth = ancestors.length - 1;
-  let expression: Node = call;
-  while (isExpressionWrapper(ancestors[depth]!))
-    expression = ancestors[depth--]!;
-  const parent = ancestors[depth]!;
-  const list = ancestors[depth - 1];
+  const call = calls[0]!;
+  let expression: ts.Expression = call;
+  while (isExpressionWrapper(expression.parent)) expression = expression.parent;
+  const parent = expression.parent;
   const variable =
-    parent.type === 'VariableDeclarator' &&
-    parent.init === expression &&
-    parent.id.type === 'Identifier' &&
-    moduleBindings.get(parent.id.name) === 1 &&
-    list?.type === 'VariableDeclaration' &&
-    list.kind !== 'using' &&
-    list.kind !== 'await using' &&
-    isModuleLevel(ancestors, depth - 2);
-  const standalone =
-    parent.type === 'ExpressionStatement' && ancestors[depth - 1] === program;
+    ts.isVariableDeclaration(parent) &&
+    parent.initializer === expression &&
+    ts.isIdentifier(parent.name) &&
+    moduleBindings.get(parent.name.text) === 1 &&
+    ts.isVariableDeclarationList(parent.parent) &&
+    !(parent.parent.flags & ts.NodeFlags.Using) &&
+    ts.isVariableStatement(parent.parent.parent) &&
+    parent.parent.parent.parent === file;
+  const standalone = ts.isExpressionStatement(parent) && parent.parent === file;
   const defaultExport =
-    parent.type === 'ExportDefaultDeclaration' &&
-    ancestors[depth - 1] === program;
+    ts.isExportAssignment(parent) &&
+    !parent.isExportEquals &&
+    parent.parent === file;
   if (
-    call.callee.type !== 'Identifier' ||
-    call.optional ||
+    !ts.isIdentifier(call.expression) ||
+    !!call.questionDotToken ||
     !(variable || standalone || defaultExport)
   ) {
     report(
@@ -162,13 +220,11 @@ export function findManifestDeclarationNode(
     );
     return { node: null, diagnostics };
   }
-  const first = call.arguments[0];
-  const argument =
-    first && first.type !== 'SpreadElement' && unwrapExpression(first);
+  const argument = call.arguments[0] && unwrapExpression(call.arguments[0]);
   if (
     call.arguments.length !== 1 ||
     !argument ||
-    argument.type !== 'ObjectExpression'
+    !ts.isObjectLiteralExpression(argument)
   ) {
     report(
       'declaration',
@@ -178,260 +234,7 @@ export function findManifestDeclarationNode(
     return { node: null, diagnostics };
   }
   if (diagnostics.length) return { node: null, diagnostics };
-  return { node: argument, diagnostics: [] };
-}
-
-/** A variable statement is module-level directly or under `export`. */
-function isModuleLevel(ancestors: Node[], depth: number): boolean {
-  const node = ancestors[depth];
-  return (
-    node?.type === 'Program' ||
-    (node?.type === 'ExportNamedDeclaration' &&
-      ancestors[depth - 1]?.type === 'Program')
-  );
-}
-
-/**
- * Calls whose callee is one of the `imports` rather than a binding that shadows
- * it, in source order and with the nodes that contain each call.
- */
-function findImportCalls(
-  program: Program,
-  imports: Set<string>
-): { call: CallExpression; ancestors: Node[] }[] {
-  const calls: { call: CallExpression; ancestors: Node[] }[] = [];
-  if (!imports.size) return calls;
-
-  // Merged namespaces and enums share their exported values across blocks, which
-  // lexical scopes cannot see: `namespace N { export const x = 1 } namespace N { x }`.
-  const merged = new Map<string, Set<string>>();
-  const containerKeys = new Map<Container, string[]>();
-  const typeOnlyNamespaces = new Set<Node>();
-  function addEnum(node: TSEnumDeclaration, scope: string) {
-    // Enum members and namespace exports of one name do not see each other.
-    const key = `${scope}${node.id.name} enum`;
-    containerKeys.set(node, [key]);
-    for (const { id } of node.body.members)
-      if (id.type !== 'TemplateLiteral') addMerged(key, moduleExportName(id));
-  }
-  function collectContainers(
-    statements: Statement[],
-    prefix: string,
-    privatePrefix = prefix
-  ) {
-    for (const exported of statements) {
-      const statement = unwrapExport(exported);
-      const scope = exported === statement ? privatePrefix : prefix;
-      if (statement.type === 'TSEnumDeclaration') {
-        addEnum(statement, scope);
-      } else if (statement.type === 'TSModuleDeclaration') {
-        const names = namespaceNames(statement);
-        if (!names) continue;
-        if (!isInstantiated(statement))
-          for (const identifier of namespaceIdentifiers(statement))
-            typeOnlyNamespaces.add(identifier);
-        // `namespace A.B` is a namespace B exported from a namespace A.
-        const keys = names.map(
-          (_, index) => scope + names.slice(0, index + 1).join('.')
-        );
-        containerKeys.set(statement, keys);
-        const key = keys.at(-1)!;
-        if (statement.body?.type !== 'TSModuleBlock') continue;
-        for (const member of statement.body.body)
-          if (member.type === 'ExportNamedDeclaration' && member.declaration)
-            for (const name of declaredValues(member.declaration))
-              addMerged(key, name);
-        // Only exported members merge across namespace blocks. Private members
-        // can still merge with other declarations inside this same block.
-        collectContainers(
-          statement.body.body,
-          `${key}.`,
-          `${key} block ${statement.body.start}.`
-        );
-      }
-    }
-  }
-  function addMerged(key: string, name: string) {
-    let names = merged.get(key);
-    if (!names) merged.set(key, (names = new Set()));
-    names.add(name);
-  }
-  collectContainers(program.body, '');
-
-  // Declarations can follow their references, so scopes are collected first.
-  class ManifestScopeTracker extends ScopeTracker {
-    protected override declareIdentifier(
-      name: string,
-      data: ScopeTrackerNode,
-      namespaces: { value?: boolean; type?: boolean } = { value: true }
-    ) {
-      // Do not let a type-only namespace overwrite a merged function or hide
-      // an enclosing value. Value lookup must resolve the actual declaration.
-      super.declareIdentifier(
-        name,
-        data,
-        typeOnlyNamespaces.has(data.node)
-          ? { ...namespaces, value: false }
-          : namespaces
-      );
-    }
-  }
-  const scopes = new ManifestScopeTracker({ preserveExitedScopes: true });
-  walk(program, {
-    scopeTracker: scopes,
-    enter(node, parent) {
-      // Enums in a function merge within their block.
-      if (node.type === 'TSEnumDeclaration' && !containerKeys.has(node))
-        addEnum(node, `${parent?.start} `);
-    },
-  });
-  scopes.freeze();
-
-  const ancestors: Node[] = [];
-  const containers: string[] = [];
-  function isImport(name: string): boolean {
-    if (!imports.has(name)) return false;
-    const declaration = scopes.getDeclaration(name);
-    if (declaration && declaration.scope !== '') return false;
-    return !containers.some(key => merged.get(key)?.has(name));
-  }
-  walk(program, {
-    scopeTracker: scopes,
-    enter(node) {
-      if (node.type === 'CallExpression') {
-        let callee: Expression = node.callee;
-        while (
-          callee.type === 'ParenthesizedExpression' ||
-          callee.type === 'TSAsExpression' ||
-          callee.type === 'TSTypeAssertion' ||
-          callee.type === 'TSNonNullExpression' ||
-          callee.type === 'TSSatisfiesExpression'
-        )
-          callee = callee.expression;
-        if (callee.type === 'Identifier' && isImport(callee.name))
-          calls.push({ call: node, ancestors: [...ancestors] });
-      }
-      ancestors.push(node);
-      if (
-        node.type === 'TSModuleDeclaration' ||
-        node.type === 'TSEnumDeclaration'
-      )
-        containers.push(...(containerKeys.get(node) ?? []));
-    },
-    leave(node) {
-      ancestors.pop();
-      if (
-        node.type === 'TSModuleDeclaration' ||
-        node.type === 'TSEnumDeclaration'
-      )
-        containers.length -= containerKeys.get(node)?.length ?? 0;
-    },
-  });
-  return calls;
-}
-
-function unwrapExport<T extends Node>(statement: T) {
-  return (statement.type === 'ExportNamedDeclaration' ||
-    statement.type === 'ExportDefaultDeclaration') &&
-    statement.declaration
-    ? statement.declaration
-    : statement;
-}
-
-/** The value names a statement declares; type-only declarations declare none. */
-function declaredValues(statement: Node): string[] {
-  switch (statement.type) {
-    case 'ImportDeclaration':
-      return statement.importKind === 'type'
-        ? []
-        : statement.specifiers
-            .filter(
-              specifier =>
-                specifier.type !== 'ImportSpecifier' ||
-                specifier.importKind !== 'type'
-            )
-            .map(specifier => specifier.local.name);
-    case 'TSImportEqualsDeclaration':
-      return statement.importKind === 'type' ? [] : [statement.id.name];
-    case 'VariableDeclaration':
-      return statement.declarations.flatMap(({ id }) => bindingNames(id));
-    case 'FunctionDeclaration':
-    case 'TSDeclareFunction':
-    case 'ClassDeclaration':
-    case 'TSEnumDeclaration':
-      return statement.id ? [statement.id.name] : [];
-    case 'TSModuleDeclaration': {
-      const name = namespaceNames(statement)?.[0];
-      return name !== undefined && isInstantiated(statement) ? [name] : [];
-    }
-    default:
-      return [];
-  }
-}
-
-/** The name of an import, export, or enum member, written as an identifier or a string. */
-function moduleExportName(name: { name: string } | { value: string }): string {
-  return 'name' in name ? name.name : name.value;
-}
-
-function bindingNames(pattern: BindingPattern | null): string[] {
-  if (!pattern) return [];
-  switch (pattern.type) {
-    case 'Identifier':
-      return [pattern.name];
-    case 'ObjectPattern':
-      return pattern.properties.flatMap(property =>
-        bindingNames(
-          property.type === 'RestElement' ? property.argument : property.value
-        )
-      );
-    case 'ArrayPattern':
-      return pattern.elements.flatMap(element =>
-        bindingNames(
-          element?.type === 'RestElement' ? element.argument : element
-        )
-      );
-    case 'AssignmentPattern':
-      return bindingNames(pattern.left);
-    default:
-      return [];
-  }
-}
-
-/** `['A', 'B']` for `namespace A.B`; undefined for `declare module 'name'` and `declare global`. */
-function namespaceNames(node: Namespace): string[] | undefined {
-  if (node.kind === 'global' || node.id.type === 'Literal') return undefined;
-  return namespaceIdentifiers(node).map(identifier => identifier.name);
-}
-
-function namespaceIdentifiers(node: Namespace) {
-  const identifiers = [];
-  let name: Node = node.id;
-  while (name.type === 'TSQualifiedName') {
-    identifiers.unshift(name.right);
-    name = name.left;
-  }
-  if (name.type === 'Identifier') identifiers.unshift(name);
-  return identifiers;
-}
-
-/** Whether a namespace declares a value, rather than only types. */
-function isInstantiated(node: Namespace): boolean {
-  if (node.body?.type !== 'TSModuleBlock') return false;
-  return node.body.body.some(exported => {
-    const statement = unwrapExport(exported);
-    switch (statement.type) {
-      case 'TSInterfaceDeclaration':
-      case 'TSTypeAliasDeclaration':
-        return false;
-      case 'TSImportEqualsDeclaration':
-        return exported !== statement;
-      case 'TSModuleDeclaration':
-        return isInstantiated(statement);
-      default:
-        return true;
-    }
-  });
+  return { node: argument, root: file, diagnostics: [] };
 }
 
 /**
@@ -439,74 +242,59 @@ function isInstantiated(node: Namespace): boolean {
  * other non-literal values are diagnostics; no source is executed.
  */
 export function nodeToManifest(
-  node: ObjectExpression,
-  source: string
+  node: ts.ObjectLiteralExpression,
+  root: ts.SourceFile
 ): DataAppManifestExtraction {
-  const locate = createLocator(source);
   const diagnostics: DataAppManifestDiagnostic[] = [];
   function report(
+    code: DataAppManifestDiagnostic['code'],
     message: string,
-    { start, end }: Span,
+    at: ts.Node,
     path: (string | number)[]
   ) {
-    diagnostics.push({
-      code: 'literal',
-      message,
-      start: locate(start),
-      end: locate(end),
-      path,
-    });
+    diagnostics.push(diagnosticAt(root, code, message, at, path));
   }
-  const unsupported =
-    'Use only literal objects, arrays, strings, finite signed numbers, booleans, and null.';
 
   function read(
-    node: Expression,
+    node: ts.Expression,
     path: (string | number)[]
   ): DataAppLiteralValue {
     node = unwrapExpression(node);
-    if (node.type === 'Literal') {
-      if (typeof node.value === 'string' || typeof node.value === 'boolean')
-        return node.value;
-      if (node.raw === 'null') return null;
-    }
-    if (
-      node.type === 'TemplateLiteral' &&
-      !node.expressions.length &&
-      typeof node.quasis[0]!.value.cooked === 'string'
-    )
-      return node.quasis[0]!.value.cooked;
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))
+      return node.text;
+    if (node.kind === ts.SyntaxKind.TrueKeyword) return true;
+    if (node.kind === ts.SyntaxKind.FalseKeyword) return false;
+    if (node.kind === ts.SyntaxKind.NullKeyword) return null;
     const signed =
-      node.type === 'UnaryExpression' &&
-      (node.operator === '+' || node.operator === '-')
+      ts.isPrefixUnaryExpression(node) &&
+      (node.operator === ts.SyntaxKind.PlusToken ||
+        node.operator === ts.SyntaxKind.MinusToken)
         ? node
         : undefined;
-    const operand = signed ? unwrapExpression(signed.argument) : node;
-    if (operand.type === 'Literal' && typeof operand.value === 'number') {
-      const value = operand.value * (signed?.operator === '-' ? -1 : 1);
+    const operand = signed ? unwrapExpression(signed.operand) : node;
+    if (ts.isNumericLiteral(operand)) {
+      const value =
+        Number(operand.text) *
+        (signed?.operator === ts.SyntaxKind.MinusToken ? -1 : 1);
       if (Number.isFinite(value)) return value;
-      report('Numbers must be finite.', node, path);
+      report('literal', 'Numbers must be finite.', node, path);
       return null;
     }
-    if (node.type === 'ArrayExpression') {
-      // A hole has no node: it is reported after the previous comma or bracket.
-      let hole = node.start + 1;
-      return node.elements.map((element, index) => {
-        const elementPath = [...path, index];
-        const at = element ?? { start: hole, end: hole };
-        hole = skipTrivia(source, at.end) + 1;
-        if (element && element.type !== 'SpreadElement')
-          return read(element, elementPath);
-        report(unsupported, at, elementPath);
-        return null;
-      });
-    }
-    if (node.type === 'ObjectExpression') return readObject(node, path);
-    report(unsupported, node, path);
+    if (ts.isArrayLiteralExpression(node))
+      return node.elements.map((element, index) =>
+        read(element, [...path, index])
+      );
+    if (ts.isObjectLiteralExpression(node)) return readObject(node, path);
+    report(
+      'literal',
+      'Use only literal objects, arrays, strings, finite signed numbers, booleans, and null.',
+      node,
+      path
+    );
     return null;
   }
   function readObject(
-    node: ObjectExpression,
+    node: ts.ObjectLiteralExpression,
     path: (string | number)[]
   ): DataAppManifest {
     const entries: [string, DataAppLiteralValue][] = [];
@@ -514,18 +302,24 @@ export function nodeToManifest(
     for (const property of node.properties) {
       if (!isLiteralPropertyAssignment(property)) {
         report(
+          'literal',
           'Use explicit literal properties without spreads, computed keys, shorthand, methods, or accessors.',
           property,
           path
         );
         continue;
       }
-      const key = propertyKey(property);
+      const key = property.name.text;
       const propertyPath = [...path, key];
       if (keys.has(key))
-        report(`Duplicate property ${key}.`, property.key, propertyPath);
+        report(
+          'literal',
+          `Duplicate property ${key}.`,
+          property.name,
+          propertyPath
+        );
       keys.add(key);
-      entries.push([key, read(property.value, propertyPath)]);
+      entries.push([key, read(property.initializer, propertyPath)]);
     }
     return Object.fromEntries(entries);
   }
@@ -534,45 +328,54 @@ export function nodeToManifest(
   return { manifest, diagnostics: [] };
 }
 
-function isExpressionWrapper(node: Node): node is ExpressionWrapper {
+function position(file: ts.SourceFile, offset: number): DataAppSourcePosition {
+  const { line, character } = file.getLineAndCharacterOfPosition(offset);
+  return { offset, line: line + 1, column: character + 1 };
+}
+
+function diagnosticAt(
+  file: ts.SourceFile,
+  code: DataAppManifestDiagnostic['code'],
+  message: string,
+  node: ts.Node,
+  path?: (string | number)[]
+): DataAppManifestDiagnostic {
+  return {
+    code,
+    message,
+    start: position(file, node.getStart(file)),
+    end: position(file, node.getEnd()),
+    ...(path ? { path } : {}),
+  };
+}
+
+function isExpressionWrapper(
+  node: ts.Node
+): node is
+  | ts.ParenthesizedExpression
+  | ts.AsExpression
+  | ts.SatisfiesExpression {
   return (
-    node.type === 'ParenthesizedExpression' ||
-    node.type === 'TSAsExpression' ||
-    node.type === 'TSSatisfiesExpression'
+    ts.isParenthesizedExpression(node) ||
+    ts.isAsExpression(node) ||
+    ts.isSatisfiesExpression(node)
   );
 }
 
-export function unwrapExpression(node: Expression): Expression {
+export function unwrapExpression(node: ts.Expression): ts.Expression {
   while (isExpressionWrapper(node)) node = node.expression;
   return node;
 }
 
-export type LiteralProperty = ObjectProperty & {
-  computed: false;
-  key: Extract<
-    ObjectProperty['key'],
-    { type: 'Identifier' } | { type: 'Literal'; value: string | number }
-  >;
-};
-
-/** A property with an identifier, string, or number key and an explicit value. */
 export function isLiteralPropertyAssignment(
-  node: ObjectExpression['properties'][number]
-): node is LiteralProperty {
+  node: ts.Node
+): node is ts.PropertyAssignment & {
+  name: ts.Identifier | ts.StringLiteral | ts.NumericLiteral;
+} {
   return (
-    node.type === 'Property' &&
-    node.kind === 'init' &&
-    !node.method &&
-    !node.shorthand &&
-    !node.computed &&
-    (node.key.type === 'Identifier' ||
-      (node.key.type === 'Literal' &&
-        (typeof node.key.value === 'string' ||
-          typeof node.key.value === 'number')))
+    ts.isPropertyAssignment(node) &&
+    (ts.isIdentifier(node.name) ||
+      ts.isStringLiteral(node.name) ||
+      ts.isNumericLiteral(node.name))
   );
-}
-
-/** The key as JavaScript reads it: `0x1` and `1` are the same property. */
-export function propertyKey({ key }: LiteralProperty): string {
-  return key.type === 'Identifier' ? key.name : String(key.value);
 }
