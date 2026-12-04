@@ -28,6 +28,7 @@ export type {
   ConnectionOperation,
   QueryDefinition,
   QueryDefinitions,
+  QueryMaxAge,
   QueryParameters,
   QueryParameterValue,
   QueryParameter,

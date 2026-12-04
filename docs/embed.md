@@ -297,8 +297,10 @@ The host resolves `queryId` against the app's saved `defineDataApp({ queries })`
 registry and runs that SQL with the supplied parameter values. It must enforce
 viewer permissions, maximum rows, execution time, concurrency, and response size.
 The route carries `{ queryId, limit, params?, forceRefresh? }` and returns column
-metadata and row arrays. If the host caches results, `forceRefresh: true` must run
-the query again and update the cache; a host without a cache can ignore it. See
+metadata and row arrays. A host may cache results for up to the query's saved
+`maxAge`, or its own default when the query has none. Return a cached result with
+`cachedAt`, the ISO time it was computed. `forceRefresh: true` must run the query
+again and update the cache; a host without a cache can ignore it. See
 `RegisteredQueryInput` and `QueryResult` in the
 [API reference](../REFERENCE.md). Unknown IDs must fail before execution.
 
@@ -354,12 +356,12 @@ refreshButton.onclick = () => host.runAction({ type: 'refresh' });
 `onActionsChange` receives the complete `DataAppActions` on every change. Render
 only the keys present:
 
-| Offered state                           | Run                               | Notes                                                                  |
-| --------------------------------------- | --------------------------------- | ---------------------------------------------------------------------- |
-| `refresh: { refreshing, cancellable }`  | `refresh`, `cancelRefresh`        | Cancel only while `refreshing` and `cancellable`.                      |
-| `exportCsv: { enabled, tables }`        | `exportCsv` with optional `table` | Omit `table` to export every dataset, as a ZIP when there are several. |
-| `presentStory: { enabled, presenting }` | `presentStory`, `closeStory`      | Shows the iframe fullscreen while presenting.                          |
-| `aboutData: { enabled }`                | `aboutData`                       | Opens the data inspector in the frame.                                 |
+| Offered state                                      | Run                               | Notes                                                                                                          |
+| -------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `refresh: { refreshing, cancellable, updatedAt? }` | `refresh`, `cancelRefresh`        | Cancel only while `refreshing` and `cancellable`. Show `updatedAt`, the ISO time of the shown data, beside it. |
+| `exportCsv: { enabled, tables }`                   | `exportCsv` with optional `table` | Omit `table` to export every dataset, as a ZIP when there are several.                                         |
+| `presentStory: { enabled, presenting }`            | `presentStory`, `closeStory`      | Shows the iframe fullscreen while presenting.                                                                  |
+| `aboutData: { enabled }`                           | `aboutData`                       | Opens the data inspector in the frame.                                                                         |
 
 Call `runAction()` from the user's click: the bridge needs that gesture to show
 a story fullscreen. It exits fullscreen when the story closes, and leaving

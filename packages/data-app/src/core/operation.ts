@@ -59,7 +59,13 @@ export async function executeDataOperation(
     const body: DataQueryBody<unknown> = {
       data: output,
       requestId,
-      queriedAt: new Date().toISOString(),
+      queriedAt: new Date(
+        Math.min(
+          Date.now(),
+          execution.oldestCachedAt ?? Infinity,
+          dateReference(operation, input) ?? Infinity
+        )
+      ).toISOString(),
       queryIds: execution.queryIds,
       queries: execution.queries,
     };
@@ -86,6 +92,7 @@ function createOperationLakehouse(
 ) {
   const queryIds: string[] = [];
   const queries: DisclosedQuery[] = [];
+  let oldestCachedAt: number | undefined;
   const lakehouse: HostedLakehouse = {
     async queryAllById(name, options) {
       signal.throwIfAborted();
@@ -123,12 +130,35 @@ function createOperationLakehouse(
         query.queryId = result.queryId;
         queryIds.push(result.queryId);
       }
+      if (result.cachedAt !== undefined) {
+        const cachedAt = Date.parse(result.cachedAt);
+        if (Number.isFinite(cachedAt))
+          oldestCachedAt = Math.min(oldestCachedAt ?? cachedAt, cachedAt);
+      }
 
       return result;
     },
   };
 
-  return { lakehouse, queries, queryIds };
+  return {
+    lakehouse,
+    queries,
+    queryIds,
+    get oldestCachedAt() {
+      return oldestCachedAt;
+    },
+  };
+}
+
+/** When a relative date window ends, in milliseconds: the reference its bounds resolved from. */
+function dateReference(operation: Operation, input: unknown) {
+  for (const [name, filter] of Object.entries(operation.filters ?? {})) {
+    if (filter.kind !== 'dateTimeRange') continue;
+    const reference = (input as Record<string, { reference?: string }>)[name]
+      ?.reference;
+    if (reference !== undefined) return Date.parse(reference);
+  }
+  return undefined;
 }
 
 /** Settle cancellation even when operation code or its lakehouse ignores the signal. */

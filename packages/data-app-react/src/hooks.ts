@@ -623,6 +623,7 @@ export function createDataHooks<Operations extends DataOperations>(
       cancel: dataView.cancel,
       refreshing: dataView.refreshing,
       queries: dataView.queries,
+      queriedAt: dataView.snapshot && dataView.response?.queriedAt,
       emptyFallback: definition.emptyFallback,
       timeZone: reportingTimeZone(definition),
     };

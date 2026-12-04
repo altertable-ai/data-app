@@ -33,6 +33,7 @@ export type HostActionsProps = {
     refreshing: boolean;
     onRefresh: () => void;
     onCancel?: () => void;
+    updatedAt?: number;
   };
   /** Null offers a disabled export while its data is unavailable. */
   csvExport?: CsvExportSource | null;
@@ -62,6 +63,9 @@ export function HostActions({
       refresh: {
         refreshing: refresh.refreshing,
         cancellable: refresh.onCancel !== undefined,
+        ...(refresh.updatedAt !== undefined && {
+          updatedAt: new Date(refresh.updatedAt).toISOString(),
+        }),
       },
     }),
     ...(csvExport !== undefined && {

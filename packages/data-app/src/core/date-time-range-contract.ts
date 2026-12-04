@@ -24,6 +24,9 @@ export type DateTimeRangeInput = {
   comparison: ResolvedDateTimeRange | null;
   /** Original selection, retained so relative bounds can be resolved when a query runs. */
   selection?: DateTimeRangeSelection;
+  /** The instant the browser resolved `range` from; queries resolve `selection` from
+   * it too, so the page's sections share one window. */
+  reference?: string;
 };
 
 export type DateTimeRangePolicyOptions = {
@@ -156,4 +159,27 @@ export function createDateTimeRangePolicy({
       return { range, comparison: previous };
     },
   };
+}
+
+/** Round `now` down to `step` milliseconds of wall-clock time in `timeZone`, so page loads
+ * within one step resolve relative ranges to the same bounds, never before the start of
+ * the current day. Subtracting from the instant keeps the offset across DST changes. */
+export function floorReference(
+  now: Date,
+  step: number,
+  timeZone: string
+): Date {
+  const zoned = fromDate(now, timeZone);
+  const sinceMidnight =
+    ((zoned.hour * 60 + zoned.minute) * 60 + zoned.second) * 1000 +
+    zoned.millisecond;
+  const sinceDayStart =
+    now.getTime() -
+    zoned
+      .set({ hour: 0, minute: 0, second: 0, millisecond: 0 })
+      .toDate()
+      .getTime();
+  return new Date(
+    now.getTime() - Math.min(sinceMidnight % step, sinceDayStart)
+  );
 }

@@ -149,12 +149,15 @@ test('local query adapter posts the ID and parameters to the Bun route', async (
     operations: { products: products({ orgId: 'org-1' }) },
     lakehouse,
   });
-  // The local server has no cache and rejects other fields.
   await client.query('products', {}, { forceRefresh: true });
   expect(requests).toEqual([
     {
       url: '/api/query/products',
-      body: { limit: 20, params: { orgId: 'org-1', limit: 10 } },
+      body: {
+        limit: 20,
+        params: { orgId: 'org-1', limit: 10 },
+        forceRefresh: true,
+      },
     },
   ]);
 });

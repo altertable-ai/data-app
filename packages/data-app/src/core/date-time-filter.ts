@@ -18,6 +18,7 @@ import {
 import type { DateTimeRange } from './date-time-range.ts';
 import { invariant } from './invariant.ts';
 import { isRecord } from './record.ts';
+import { isTimestamp } from './timestamp.ts';
 
 /** A picker suggestion. Text ranges use the same natural-language parser as typed input. */
 export type DateTimeRangePreset = {
@@ -258,8 +259,17 @@ export function dateTimeRangeFilter<
         supplied.selection === undefined
           ? undefined
           : parseSelection(supplied.selection);
+      const { reference } = supplied;
+      invariant(
+        reference === undefined || isTimestamp(reference),
+        'Invalid datetime reference.'
+      );
+      const snapshot = {
+        ...(selection ? { selection } : {}),
+        ...(selection && reference !== undefined ? { reference } : {}),
+      };
       if (supplied.comparison === null || supplied.comparison === undefined)
-        return { range, comparison: null, ...(selection ? { selection } : {}) };
+        return { range, comparison: null, ...snapshot };
       invariant(comparable, `${label} has no comparison.`);
       // The browser shifts by the selected length, which the server does not see:
       // accept an earlier window of equal length within coverage.
@@ -272,7 +282,7 @@ export function dateTimeRangeFilter<
             range.to.getTime() - range.from.getTime(),
         'Comparison must be an earlier range of equal length.'
       );
-      return { range, comparison, ...(selection ? { selection } : {}) };
+      return { range, comparison, ...snapshot };
     },
     previous(selection) {
       return comparable ? policy.comparison(selection.range) : null;
@@ -305,12 +315,13 @@ export function dateTimeRangeFilter<
   };
 }
 
-/** Bind one date selection immediately before dispatching a query. Both periods share one clock. */
+/** Bind one date selection immediately before dispatching a query. Both periods share one
+ * clock: the input's reference when it has one, otherwise the current time. */
 export function queryDateTimeRangeParams<const Prefix extends string>(
   filter: Pick<DateTimeRangeFilter, 'request'>,
   input: DateTimeRangeInput,
   prefix: Prefix,
-  now = new Date()
+  now = input.reference === undefined ? new Date() : new Date(input.reference)
 ) {
   const { range, comparison } = input.selection
     ? filter.request(input.selection, now)

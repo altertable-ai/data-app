@@ -22,6 +22,9 @@ export type QueryResult<Row = unknown[]> = {
   columns: { name: string; type?: string }[];
   rows: Row[];
   queryId?: string;
+  /** When the host computed a result it served from its cache, as an ISO timestamp.
+   * Omit it for a result computed for this request. */
+  cachedAt?: string;
 };
 
 /** One registered statement an operation ran, with its parameter values. */
@@ -98,6 +101,8 @@ export type DataQueryInput<Operations extends OperationContracts> = {
 export type DataQueryBody<Output> = {
   data: Output;
   requestId: string;
+  /** When the data was read from the lakehouse: the oldest cached result's time, or
+   * when the operation finished. */
   queriedAt: string;
   queryIds: string[];
   queries?: DisclosedQuery[];

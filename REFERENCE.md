@@ -445,7 +445,7 @@ DataReading.value: Value [variant 2 of 2]
 DataResponse (type, @altertable/data-app/client): <Output, Input> — Parsed operation data and query evidence.
 DataResponse.data: Output
 DataResponse.requestId: string
-DataResponse.queriedAt: string
+DataResponse.queriedAt: string — When the data was read from the lakehouse: the oldest cached result's time, or when the operation finished.
 DataResponse.queryIds: string[]
 DataResponse.queries?: DisclosedQuery[]
 DataResponse.input: Input — The exact browser input that produced this response.
@@ -1291,20 +1291,23 @@ PresentStory.footer?: ReactNode
 PresentStory.trigger?: boolean — False renders only the presentation, which `?_present=1&_step=` opens.
 PresentStory.…: plus props inherited from React
 PresentStoryProps (type, @altertable/data-app-react/ui): = props listed as PresentStory.*
-queryDateTimeRangeParams (function, @altertable/data-app/contract): <const Prefix extends string>(filter: Pick<DateTimeRangeFilter, 'request'>, input: DateTimeRangeInput, prefix: Prefix, now?: Date): { current: Record<`${Prefix}_from` | `${Prefix}_to`, string>; comparison: Record<`${Prefix}_from` | `${Prefix}_to`, string> | null; combined: Record<`${Prefix}_from` |… — Bind one date selection immediately before dispatching a query. Both periods share one clock.
+queryDateTimeRangeParams (function, @altertable/data-app/contract): <const Prefix extends string>(filter: Pick<DateTimeRangeFilter, 'request'>, input: DateTimeRangeInput, prefix: Prefix, now?: Date): { current: Record<`${Prefix}_from` | `${Prefix}_to`, string>; comparison: Record<`${Prefix}_from` | `${Prefix}_to`, string> | null; combined: Record<`${Prefix}_from` |… — Bind one date selection immediately before dispatching a query. Both periods share one clock: the input's reference when it has one, otherwise the current time.
 queryDateTimeRangeParams.filter.request: (selection: DateTimeRangeSelection, now?: Date | undefined) => DateTimeRangeRequest — Resolve a selection against one reference time.
 queryDateTimeRangeParams.input.range: ResolvedDateTimeRange
 queryDateTimeRangeParams.input.comparison: ResolvedDateTimeRange | null
 queryDateTimeRangeParams.input.selection?: DateTimeRangeSelection — Original selection, retained so relative bounds can be resolved when a query runs.
+queryDateTimeRangeParams.input.reference?: string — The instant the browser resolved `range` from; queries resolve `selection` from it too, so the page's sections share one window.
 queryDateTimeRangeParams.now.…: plus props inherited from built-in
 QueryDefinition (type, @altertable/data-app, @altertable/data-app/config, @altertable/data-app/contract)
 QueryDefinition.statement: string
 QueryDefinition.params: Readonly<Record<string, QueryParameter>> — Required, even when empty: use `{}` when the SQL has no parameters.
 QueryDefinition.projections: Readonly<Record<string, QueryField>>
+QueryDefinition.maxAge?: QueryMaxAge — How old a result may be when the host serves it from its cache, such as `'15m'` for data loaded every 15 minutes. Omit it to use the host's default.
 QueryDefinitions (type, @altertable/data-app, @altertable/data-app/config, @altertable/data-app/contract): <Record<string, QueryDefinition>> = { readonly [x: string]: QueryDefinition; }
 QueryField (type, @altertable/data-app, @altertable/data-app/config, @altertable/data-app/contract)
 QueryField.type: keyof QueryValues
 QueryField.nullable?: boolean
+QueryMaxAge (type, @altertable/data-app, @altertable/data-app/config, @altertable/data-app/contract): = '10h' | '10m' | '11h' | '11m' | '12h' | '12m' | '13h' | '13m' | '14h' | '14m' | '15h' | '15m' | '16h' | '16m' | '17h' | '17m' | '18h' | '18m' | '19h' | '19m' | '1d' | '1h' | '1m' | '20h' | ... 58 more ... | '9m' — 1 to 59 minutes, 1 to 23 hours, or one day, such as `'15m'` or `'6h'`.
 QueryParameter (type, @altertable/data-app, @altertable/data-app/config, @altertable/data-app/contract): Typed scalar, datetime-range, or dimension parameters with optional fallback values. Structured values bind as JSON; statements use DuckDB SQL to read their fields.
 QueryParameter.type: 'dimension' [variant 1 of 10] — A dimension filter's `DimensionSelection`, bound as validated JSON.
 QueryParameter.valueType: 'number' | 'string' [variant 1 of 10]
@@ -1330,6 +1333,7 @@ QueryResult (type, @altertable/data-app/contract): <Row> — Lakehouse results c
 QueryResult.columns: { name: string; type?: string | undefined; }[]
 QueryResult.rows: Row[]
 QueryResult.queryId?: string
+QueryResult.cachedAt?: string — When the host computed a result it served from its cache, as an ISO timestamp. Omit it for a result computed for this request.
 QueryRow (type, @altertable/data-app, @altertable/data-app/config, @altertable/data-app/contract): <Projections> = { -readonly [Name in keyof Projections]: QueryValue<Projections[Name]>; }
 QueryValueType (type, @altertable/data-app, @altertable/data-app/config, @altertable/data-app/contract): = keyof QueryValues — Primitive values after decoding, independent of SQL storage types.
 Radio (component, @altertable/data-app-react/ui): (props: RadioProps)

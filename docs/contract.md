@@ -96,6 +96,27 @@ or fractional counts.
 
 Use `dataApp.queryNames` for context and evidence.
 
+### Declare how fresh results must be
+
+When readers can accept data that is minutes or hours old, set `maxAge` on every
+query to the shortest age they accept, from `'1m'` to `'1d'`: for example `'5m'`
+for operations monitoring, `'1h'` for a table loaded hourly, or `'1d'` for a
+daily batch. The host then serves cached results up to that age, and readers can
+use Refresh for current data. Omit `maxAge` on every query when readers need
+current data on each load.
+
+```ts
+const dataApp = defineDataApp({
+  // ... title, description, and scope
+  queries: {
+    dailyOrders: {
+      // ... statement, params, and projections
+      maxAge: '1h',
+    },
+  },
+});
+```
+
 ### Bind date ranges
 
 Bind a date filter's `range` or `comparison` as two string parameters. Cast

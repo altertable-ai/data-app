@@ -46,7 +46,12 @@ test('comparison selection stays relative in URLs and the server checks the reso
     const { range, comparison } = request;
     expect(
       parse(JSON.parse(JSON.stringify({ period: request }))).period
-    ).toEqual({ range, comparison, selection: request.selection });
+    ).toEqual({
+      range,
+      comparison,
+      selection: request.selection,
+      reference: request.reference,
+    });
     expect(parse({ period: { range, comparison } }).period).toEqual({
       range,
       comparison,

@@ -24,6 +24,7 @@ import { Stack } from './Stack.tsx';
 import { type StoryFinding } from './story.ts';
 import { TextContent } from './TextContent.tsx';
 import { ThemeToggle } from './ThemeToggle.tsx';
+import { UpdatedAt } from './UpdatedAt.tsx';
 import { useAppAppearance } from './useAppAppearance.ts';
 import { useDataAppPresentation } from './useDataAppPresentation.ts';
 import { useDataAppTransport } from './useDataAppTransport.ts';
@@ -52,6 +53,8 @@ type DataAppRequest<Data, Input> = SectionResult<Data, Input> & {
   /** Refresh the page past the host's query cache. */
   refresh: () => unknown;
   queries?: DisclosedQuery[];
+  /** When the oldest shown result was read, in milliseconds since the epoch. */
+  updatedAt?: number;
   cancel?: () => unknown;
   searchControls?: ReactNode;
   filterControls?: ReactNode;
@@ -129,6 +132,7 @@ export function DataAppFrame<Data, Input>(
           (request.view.kind === 'loading' || request.view.kind === 'updating'),
         onRefresh: () => void request.refresh(),
         onCancel: request.cancel ? () => void request.cancel?.() : undefined,
+        updatedAt: request.updatedAt,
       }
     : undefined;
   const storyProps =
@@ -153,6 +157,11 @@ export function DataAppFrame<Data, Input>(
   ) : null;
   const toolbar = hasToolbar ? (
     <AppToolbar
+      updatedAt={
+        request?.updatedAt !== undefined && (
+          <UpdatedAt timestamp={request.updatedAt} />
+        )
+      }
       csvExport={csvExport}
       requestState={request?.view.kind}
       refresh={refresh}

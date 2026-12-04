@@ -5,6 +5,7 @@ export type {
   DataAppOperationRegistry,
   QueryDefinition,
   QueryDefinitions,
+  QueryMaxAge,
   QueryParameterValue,
   QueryParameter,
   QueryValueType,

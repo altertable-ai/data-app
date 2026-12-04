@@ -29,6 +29,7 @@ import {
 export type {
   QueryDefinition,
   QueryDefinitions,
+  QueryMaxAge,
   QueryParameterValue,
   QueryParameter,
   QueryValueType,

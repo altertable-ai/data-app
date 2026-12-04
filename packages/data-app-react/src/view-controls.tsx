@@ -9,6 +9,7 @@ import {
   type DimensionSelection,
 } from '@altertable/data-app/contract';
 import {
+  referenceStep,
   resolveFilterInput,
   type FilterInput,
 } from '@altertable/data-app/internal';
@@ -29,6 +30,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { DataAppContext } from './app-context.ts';
 import {
   startMarkedLoad,
   usePageRefresh,
@@ -58,12 +60,16 @@ import {
 import type { FilterControls } from './view-runtime.tsx';
 
 /** A view's URL-backed filter values, resolved for its operation input. Relative
- * ranges resolve from `refresh` unless something newer changed their reference. */
+ * ranges resolve from `refresh` unless something newer changed their reference.
+ * Otherwise they resolve from the page's time rounded down to the app's shortest
+ * query maxAge, so page loads within that step share the host's cached results. */
 export function useFilterValues<Collection extends FilterCollection>(
   definitions: Collection,
   refresh?: PageRefresh
 ) {
   const filters = useAppFilters(definitions);
+  const queries = useContext(DataAppContext)?.queries;
+  const step = queries ? referenceStep(queries) : 0;
   const [referenceRevision, refreshReference] = useReducer(
     value => value + 1,
     0
@@ -89,11 +95,9 @@ export function useFilterValues<Collection extends FilterCollection>(
     filter => filter.kind === 'dateTimeRange'
   );
   function resolve(refresh?: PageRefresh): FilterInput<Collection> {
-    return resolveFilterInput(
-      definitions,
-      filters.values,
-      refresh && refresh.reference > reference ? refresh.reference : reference
-    );
+    return refresh && refresh.reference > reference
+      ? resolveFilterInput(definitions, filters.values, refresh.reference)
+      : resolveFilterInput(definitions, filters.values, reference, step);
   }
 
   return {

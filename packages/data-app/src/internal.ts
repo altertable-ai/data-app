@@ -27,6 +27,7 @@ export {
 } from './core/dimension.ts';
 export { numberOperatorLabels } from './core/filters.ts';
 export { invariant } from './core/invariant.ts';
+export { maxAgeMilliseconds, referenceStep } from './core/queries.ts';
 export { toDataOperationFailure } from './core/operation.ts';
 export {
   type DataAppPresentation,
