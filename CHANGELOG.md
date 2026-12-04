@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.83.0](https://github.com/altertable-ai/data-app/compare/v0.82.1...v0.83.0) (2026-12-04)
+
+
+### Features
+
+* declare how old cached query results may be ([#197](https://github.com/altertable-ai/data-app/issues/197)) ([762526d](https://github.com/altertable-ai/data-app/commit/762526dd788efced73c5a34c38937b235a8fdabb))
+
 ## [0.82.1](https://github.com/altertable-ai/data-app/compare/v0.82.0...v0.82.1) (2026-12-03)
 
 
