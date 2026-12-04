@@ -74,8 +74,13 @@ export type QueryInputParameters<
           ? QueryValue<Params[Name]>
           : never;
 };
-/** Whole minutes, hours, or days, between `'1m'` and `'1d'`. */
-export type QueryMaxAge = `${number}${'m' | 'h' | 'd'}`;
+type Digit = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
+type PositiveDigit = Exclude<Digit, '0'>;
+/** 1 to 59 minutes, 1 to 23 hours, or one day, such as `'15m'` or `'6h'`. */
+export type QueryMaxAge =
+  | `${PositiveDigit | `${'1' | '2' | '3' | '4' | '5'}${Digit}`}m`
+  | `${PositiveDigit | `1${Digit}` | `2${'0' | '1' | '2' | '3'}`}h`
+  | '1d';
 export type QueryDefinition = {
   statement: string;
   /** Required, even when empty: use `{}` when the SQL has no parameters. */
@@ -250,11 +255,13 @@ export function maxAgeMilliseconds(maxAge: QueryMaxAge): number {
 }
 
 /** How far page loads round relative date ranges down so they share cached results:
- * the shortest maxAge, at most an hour, or 0 when the queries declare none. */
+ * the shortest maxAge, at most an hour, or 0 unless every query declares one. */
 export function referenceStep(queries: QueryDefinitions): number {
-  const maxAges = Object.values(queries).flatMap(({ maxAge }) =>
-    maxAge === undefined ? [] : [maxAgeMilliseconds(maxAge)]
-  );
+  const maxAges: number[] = [];
+  for (const { maxAge } of Object.values(queries)) {
+    if (maxAge === undefined) return 0;
+    maxAges.push(maxAgeMilliseconds(maxAge));
+  }
   return maxAges.length ? Math.min(...maxAges, maxAgeUnits.h) : 0;
 }
 
@@ -277,13 +284,6 @@ function snapshotField<Field extends QueryField>(
 export function snapshotQueries<const Queries extends QueryDefinitions>(
   definitions: Queries
 ): QuerySnapshot<Queries> {
-  const cached = Object.values(definitions).filter(
-    query => query.maxAge !== undefined
-  ).length;
-  invariant(
-    cached === 0 || cached === Object.keys(definitions).length,
-    'Declare maxAge on every query or on none.'
-  );
   return Object.freeze(
     Object.fromEntries(
       Object.entries(definitions).map(([name, query]) => {
@@ -342,12 +342,6 @@ export function snapshotQueries<const Queries extends QueryDefinitions>(
               ];
             })
           )
-        );
-        const maxAge =
-          typeof query.maxAge === 'string' && maxAgeMilliseconds(query.maxAge);
-        invariant(
-          query.maxAge === undefined || (!!maxAge && maxAge <= maxAgeUnits.d),
-          `Invalid maxAge for query ${name}. Use whole minutes, hours, or days between '1m' and '1d', such as '15m'.`
         );
         const projectionEntries = Object.entries(query.projections);
         invariant(

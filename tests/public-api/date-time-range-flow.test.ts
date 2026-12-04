@@ -488,22 +488,6 @@ describe('query maxAge', () => {
     projections: { start: { type: 'string' }, end: { type: 'string' } },
   } as const;
 
-  test.each(['0m', '2d', '25h', '1.5h', '30s', '01h'])(
-    'rejects maxAge %s',
-    maxAge => {
-      expect(() =>
-        defineDataApp({
-          title: 'Invalid',
-          description: 'Invalid maxAge',
-          scope: { organization: 'test', environment: 'test' },
-          queries: {
-            events: { ...boundsQuery, maxAge: maxAge as '1h' },
-          },
-        })
-      ).toThrow('Invalid maxAge for query events.');
-    }
-  );
-
   test('the app keeps declared maxAge values', () => {
     const app = defineDataApp({
       title: 'Cached',
@@ -512,20 +496,6 @@ describe('query maxAge', () => {
       queries: { events: { ...boundsQuery, maxAge: '6h' } },
     });
     expect(app.queries.events.maxAge).toBe('6h');
-  });
-
-  test('every query declares maxAge, or none does', () => {
-    expect(() =>
-      defineDataApp({
-        title: 'Partial',
-        description: 'One cached query',
-        scope: { organization: 'test', environment: 'test' },
-        queries: {
-          events: { ...boundsQuery, maxAge: '1h' },
-          live: boundsQuery,
-        },
-      })
-    ).toThrow('Declare maxAge on every query or on none.');
   });
 });
 

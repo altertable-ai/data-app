@@ -18,6 +18,7 @@ import {
 import type { DateTimeRange } from './date-time-range.ts';
 import { invariant } from './invariant.ts';
 import { isRecord } from './record.ts';
+import { isTimestamp } from './timestamp.ts';
 
 /** A picker suggestion. Text ranges use the same natural-language parser as typed input. */
 export type DateTimeRangePreset = {
@@ -258,17 +259,14 @@ export function dateTimeRangeFilter<
         supplied.selection === undefined
           ? undefined
           : parseSelection(supplied.selection);
+      const { reference } = supplied;
       invariant(
-        supplied.reference === undefined ||
-          (typeof supplied.reference === 'string' &&
-            Number.isFinite(Date.parse(supplied.reference))),
+        reference === undefined || isTimestamp(reference),
         'Invalid datetime reference.'
       );
       const snapshot = {
         ...(selection ? { selection } : {}),
-        ...(selection && supplied.reference !== undefined
-          ? { reference: supplied.reference as string }
-          : {}),
+        ...(selection && reference !== undefined ? { reference } : {}),
       };
       if (supplied.comparison === null || supplied.comparison === undefined)
         return { range, comparison: null, ...snapshot };

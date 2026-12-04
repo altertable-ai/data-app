@@ -13,6 +13,7 @@ import {
   type QueryParameters,
 } from './queries.ts';
 import { isRecord } from './record.ts';
+import { isTimestamp } from './timestamp.ts';
 export {
   type OperationContracts,
   type DataQueryInput,
@@ -352,7 +353,3 @@ export const dataAppRoutes = {
   'data:query': registeredQueryRoute,
   'navigation:update': navigationUpdateRoute,
 };
-
-function isTimestamp(value: unknown): value is string {
-  return typeof value === 'string' && Number.isFinite(Date.parse(value));
-}

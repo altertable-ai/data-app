@@ -1302,12 +1302,12 @@ QueryDefinition (type, @altertable/data-app, @altertable/data-app/config, @alter
 QueryDefinition.statement: string
 QueryDefinition.params: Readonly<Record<string, QueryParameter>> — Required, even when empty: use `{}` when the SQL has no parameters.
 QueryDefinition.projections: Readonly<Record<string, QueryField>>
-QueryDefinition.maxAge?: `${number}d` | `${number}h` | `${number}m` — How old a result may be when the host serves it from its cache, such as `'15m'` for data loaded every 15 minutes. Omit it to use the host's default.
+QueryDefinition.maxAge?: QueryMaxAge — How old a result may be when the host serves it from its cache, such as `'15m'` for data loaded every 15 minutes. Omit it to use the host's default.
 QueryDefinitions (type, @altertable/data-app, @altertable/data-app/config, @altertable/data-app/contract): <Record<string, QueryDefinition>> = { readonly [x: string]: QueryDefinition; }
 QueryField (type, @altertable/data-app, @altertable/data-app/config, @altertable/data-app/contract)
 QueryField.type: keyof QueryValues
 QueryField.nullable?: boolean
-QueryMaxAge (type, @altertable/data-app, @altertable/data-app/config, @altertable/data-app/contract): = `${number}d` | `${number}h` | `${number}m` — Whole minutes, hours, or days, between `'1m'` and `'1d'`.
+QueryMaxAge (type, @altertable/data-app, @altertable/data-app/config, @altertable/data-app/contract): = '10h' | '10m' | '11h' | '11m' | '12h' | '12m' | '13h' | '13m' | '14h' | '14m' | '15h' | '15m' | '16h' | '16m' | '17h' | '17m' | '18h' | '18m' | '19h' | '19m' | '1d' | '1h' | '1m' | '20h' | ... 58 more ... | '9m' — 1 to 59 minutes, 1 to 23 hours, or one day, such as `'15m'` or `'6h'`.
 QueryParameter (type, @altertable/data-app, @altertable/data-app/config, @altertable/data-app/contract): Typed scalar, datetime-range, or dimension parameters with optional fallback values. Structured values bind as JSON; statements use DuckDB SQL to read their fields.
 QueryParameter.type: 'dimension' [variant 1 of 10] — A dimension filter's `DimensionSelection`, bound as validated JSON.
 QueryParameter.valueType: 'number' | 'string' [variant 1 of 10]

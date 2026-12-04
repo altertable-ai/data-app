@@ -11,8 +11,8 @@ type Query = {
 
 /** Answers like a host that caches by parameters: a repeated request returns the
  * stored result and when it was computed, unless the request forces a refresh. */
-async function serveCachedQueries(page: Page) {
-  const clock = { now: new Date('2026-12-02T10:47:00Z') };
+async function serveCachedQueries(page: Page, start = '2026-12-02T10:47:00Z') {
+  const clock = { now: new Date(start) };
   await page.clock.setFixedTime(clock.now);
   const sent: Query[] = [];
   const cache = new Map<string, { orders: number; cachedAt: string }>();
@@ -116,3 +116,45 @@ test('an embedded app offers its data time to the host', async ({ page }) => {
     )
     .toBe('2026-12-02T10:00:00.000Z');
 });
+
+test('a page that also has a query without maxAge reads up to now', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    (window as { freshnessFixture?: object }).freshnessFixture = {
+      liveQuery: true,
+    };
+  });
+  const host = await serveCachedQueries(page);
+  await page.goto('/freshness-app');
+  await expect
+    .poll(() => page.getByRole('group', { name: 'Page actions' }).textContent())
+    .toContain('Updated just now');
+  expect(host.take()).toEqual([
+    '2026-12-01T10:47:00.000 → 2026-12-02T10:47:00.000',
+    '2026-11-30T10:47:00.000 → 2026-12-01T10:47:00.000',
+  ]);
+});
+
+test.for([
+  ['the first 1:17 of a fall-back night', '2026-11-01T05:17:00Z', '5m', 2],
+  ['the repeated 1:17 of a fall-back night', '2026-11-01T06:17:00Z', '5m', 2],
+  ['3:10 after a spring-forward jump', '2026-03-08T07:10:00Z', '1h', 10],
+] as const)(
+  'rounding keeps the clock offset at %s',
+  async ([, time, maxAge, minutes], { page }) => {
+    await page.addInitScript(
+      fixture => {
+        (window as { freshnessFixture?: object }).freshnessFixture = fixture;
+      },
+      { maxAge, timeZone: 'America/New_York' }
+    );
+    await serveCachedQueries(page, time);
+    await page.goto('/freshness-app');
+    await expect
+      .poll(() =>
+        page.getByRole('group', { name: 'Page actions' }).textContent()
+      )
+      .toContain(`Updated ${minutes} minutes ago`);
+  }
+);

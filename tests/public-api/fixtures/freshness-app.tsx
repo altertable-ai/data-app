@@ -1,4 +1,4 @@
-import { defineDataApp } from '@altertable/data-app';
+import { defineDataApp, type QueryMaxAge } from '@altertable/data-app';
 import {
   createDataContext,
   createDataHooks,
@@ -14,6 +14,15 @@ import {
 
 import '@/tests/public-api/fixtures/query-api-lakehouse';
 
+/** Tests set this before the app loads to vary its cache declarations and zone;
+ * `liveQuery` leaves one query without maxAge. */
+const fixture: {
+  maxAge?: QueryMaxAge;
+  timeZone?: string;
+  liveQuery?: boolean;
+} = (window as { freshnessFixture?: object }).freshnessFixture ?? {};
+
+const maxAge = fixture.maxAge ?? '1h';
 const dataApp = defineDataApp({
   title: 'Order volume',
   description: 'Orders placed in the selected period, refreshed hourly.',
@@ -28,7 +37,13 @@ const dataApp = defineDataApp({
         period_to: { type: 'string' },
       },
       projections: { orders: { type: 'number' } },
-      maxAge: '1h',
+      maxAge,
+    },
+    live: {
+      statement: 'SELECT 1 AS live',
+      params: {},
+      projections: { live: { type: 'number' } },
+      ...(!fixture.liveQuery && { maxAge }),
     },
   },
 });
@@ -37,6 +52,7 @@ const period = dateTimeRangeFilter({
   label: 'Period',
   defaultValue: '1d',
   comparison: 'on',
+  ...(fixture.timeZone && { timeZone: fixture.timeZone }),
 });
 const operations = dataApp.defineOperations({
   orders: dataApp.defineOperation({

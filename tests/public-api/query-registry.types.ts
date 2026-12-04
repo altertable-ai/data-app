@@ -281,5 +281,33 @@ defineDataApp({
       // @ts-expect-error maxAge uses minutes, hours, or days.
       maxAge: '30s',
     },
+    zero: {
+      projections: { value: { type: 'number' } },
+      statement: 'SELECT 1 AS value',
+      params: {},
+      // @ts-expect-error maxAge starts at one minute.
+      maxAge: '0m',
+    },
+    sixtyMinutes: {
+      projections: { value: { type: 'number' } },
+      statement: 'SELECT 1 AS value',
+      params: {},
+      // @ts-expect-error 60 minutes is '1h'.
+      maxAge: '60m',
+    },
+    dayInHours: {
+      projections: { value: { type: 'number' } },
+      statement: 'SELECT 1 AS value',
+      params: {},
+      // @ts-expect-error 24 hours is '1d'.
+      maxAge: '24h',
+    },
+    twoDays: {
+      projections: { value: { type: 'number' } },
+      statement: 'SELECT 1 AS value',
+      params: {},
+      // @ts-expect-error maxAge is at most one day.
+      maxAge: '2d',
+    },
   },
 });
