@@ -90,8 +90,10 @@ through types and JSDoc, never generated output.
    - When nothing is wrong or the type is too general to check, add no restriction.
    - Keep `never` to filter types, mark impossible cases, or tell union members
      apart.
-3. Keep an invariant for dynamic values, casts, and untrusted input, even when types
-   also catch the mistake. Run it as early as possible, and name the item and the fix.
+3. When the types hold the contract for app code, add no runtime check. Keep an
+   invariant only where types cannot reach: parsed JSON, bridge or network messages,
+   and other untrusted input. Run it as early as possible, and name the item and the
+   fix.
 
 Add each new message to `tests/public-api/compiler-messages.types.ts`. Its test
 checks the line and text of each error in TypeScript 7.
