@@ -1173,13 +1173,16 @@ test('mapped scope choices keep actions available only for the displayed selecti
   ).toBe(0);
   await page.getByRole('menu').press('Escape');
   await expect.poll(() => page.getByRole('menu').count()).toBe(0);
-  await page.evaluate(() => window.dispatchEvent(new Event('release-sales')));
+  // The held operation listens only once it runs, so release until it shows.
   await expect
-    .poll(() =>
-      page
+    .poll(async () => {
+      await page.evaluate(() =>
+        window.dispatchEvent(new Event('release-sales'))
+      );
+      return page
         .getByRole('status', { name: 'Displayed breakdowns', exact: true })
-        .textContent()
-    )
+        .textContent();
+    })
     .toContain('"window":"previous"');
   await mark.click();
   await expect
