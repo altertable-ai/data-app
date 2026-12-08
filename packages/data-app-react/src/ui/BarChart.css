@@ -56,11 +56,9 @@
   flex-direction: column;
   min-width: 36px;
 }
-.altertable-chart-item-actions
-  > .altertable-tooltip-trigger.altertable-chart-column[data-variant='chart'] {
+.altertable-chart-item-actions > .altertable-chart-column {
+  display: flex;
   flex: 1;
-  width: auto;
-  height: auto;
   min-width: 36px;
   align-items: flex-start;
 }
@@ -121,13 +119,8 @@
   :is(
     .altertable-selectable-bars-item,
     .altertable-chart-item-actions,
-    .altertable-tooltip-trigger.altertable-chart-column
+    .altertable-chart-column
   ) {
-  min-width: 0;
-}
-.altertable-selectable-bars-scroll[data-time-axis='true']
-  .altertable-chart-item-actions
-  > .altertable-tooltip-trigger.altertable-chart-column[data-variant='chart'] {
   min-width: 0;
 }
 .altertable-selectable-bars-scroll[data-time-axis='true']

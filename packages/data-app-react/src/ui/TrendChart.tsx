@@ -8,11 +8,9 @@ import {
   useRef,
   useState,
   type ComponentRef,
-  type Dispatch,
   type ReactNode,
   type RefObject,
   type PointerEvent,
-  type SetStateAction,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
 import {
@@ -34,6 +32,7 @@ import {
   ChartGrid,
 } from './chart-primitives.tsx';
 import {
+  sampleAt,
   sampleElement,
   SampleSpacer,
   useRenderedSamples,
@@ -86,12 +85,10 @@ type TrendChartItemsProps<Row extends CartesianChartItem> = {
   formatValue: (value: number) => string;
   itemActions: CartesianChartProps<Row>['itemActions'];
   actions: ReturnType<typeof useChartActions>['actions'];
-  setActiveIndex: Dispatch<SetStateAction<number | undefined>>;
   onInspectAction: (event: ReactMouseEvent<HTMLDivElement>) => void;
-  'aria-describedby'?: string;
 };
 
-/** Hit targets and tooltips stay mounted while the pointer moves between samples. */
+/** Hit targets stay mounted while the pointer moves between samples. */
 const TrendChartItems = memo(function TrendChartItems<
   Row extends CartesianChartItem,
 >({
@@ -101,16 +98,13 @@ const TrendChartItems = memo(function TrendChartItems<
   formatValue,
   itemActions,
   actions: chartActions,
-  setActiveIndex,
   onInspectAction,
-  'aria-describedby': describedBy,
 }: TrendChartItemsProps<Row>) {
   const menuTriggers = useRef(new Map<string, ComponentRef<'button'>>());
   const { start, end, sampleProps, focusEvents } = useRenderedSamples(range);
   return (
     <div
       className="altertable-trend-points"
-      aria-describedby={describedBy}
       onClickCapture={onInspectAction}
       onContextMenuCapture={onInspectAction}
       {...focusEvents}
@@ -133,23 +127,7 @@ const TrendChartItems = memo(function TrendChartItems<
               className="altertable-chart-item-actions"
               {...sampleProps(index)}
             >
-              <ChartTooltip
-                variant="chart"
-                mouseHover={false}
-                followCursor={false}
-                onOpenChange={open =>
-                  setActiveIndex(current =>
-                    open ? index : current === index ? undefined : current
-                  )
-                }
-                content={
-                  <>
-                    <strong>{item.label}</strong>
-                    <span>{value}</span>
-                  </>
-                }
-                className="altertable-chart-column"
-              >
+              <span className="altertable-chart-column">
                 {action ? (
                   <button
                     data-atbl-focus="ring"
@@ -198,7 +176,7 @@ const TrendChartItems = memo(function TrendChartItems<
                     <span className="altertable-trend-label">{item.label}</span>
                   </button>
                 )}
-              </ChartTooltip>
+              </span>
               {action && (
                 <ExplorationActionControl
                   contextOnly={declaredActions.length === 1}
@@ -284,15 +262,14 @@ export function TrendChart<Row extends CartesianChartItem>({
   const Plot = kind === 'area' ? RechartsAreaChart : RechartsLineChart;
   const chartActions = useChartActions();
   const cursor = useLinkedChartCursor(cursorGroup);
-  const [activeIndex, setActiveIndex] = useState<number>();
-  const [nearestIndex, setNearestIndex] = useState<number>();
-  const [mouseVisible, setMouseVisible] = useState(false);
-  const mouseVisibleRef = useRef(false);
+  const [highlightedIndex, setHighlightedIndex] = useState<number>();
+  // Touch inspects the tapped sample at the tap, without the mouse anchor.
+  const [touchInspection, setTouchInspection] = useState(false);
+  const inspectingRef = useRef(false);
   const nearest = useRef<number | undefined>(undefined);
   const points = useRef(new Map<number, { x: number; y: number }>());
   const plotRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
-  const highlightedIndex = mouseVisible ? nearestIndex : activeIndex;
   const scrollport = useChartScrollToEnd(items);
   // Measured after scrolling to the end, so the first paint shows the latest samples.
   const range = useVisibleSamples(scrollport, items.length);
@@ -415,6 +392,8 @@ export function TrendChart<Row extends CartesianChartItem>({
       ? new DOMPoint(point.x, point.y).matrixTransform(matrix)
       : null;
   }
+  // Runs on every mouse event, before the tooltip inspects the result, so the
+  // linked cursor follows samples that move under a still pointer.
   function inspectNearest(event: PointerEvent<HTMLSpanElement>) {
     if (event.pointerType !== 'mouse') return;
     const matrix = plotRef.current?.querySelector('svg')?.getScreenCTM();
@@ -440,13 +419,27 @@ export function TrendChart<Row extends CartesianChartItem>({
       }
     }
     nearest.current = selected;
-    setNearestIndex(selected);
     cursor.setTime(selected == null ? undefined : items[selected]?.time);
   }
+  const samples = {
+    // The mouse inspects the nearest dot; touch inspects the tapped column.
+    at(event: PointerEvent<HTMLSpanElement>) {
+      const touch = event.pointerType !== 'mouse';
+      setTouchInspection(touch);
+      if (touch) nearest.current = undefined;
+      return touch
+        ? sampleAt(event.target, '.altertable-chart-column')
+        : nearest.current;
+    },
+    element: (index: number) =>
+      sampleElement(plotRef.current, index)?.querySelector(
+        '.altertable-chart-column'
+      ) ?? null,
+  };
   const inspectAction = useCallback(
     (event: ReactMouseEvent<HTMLDivElement>) => {
       if (
-        !mouseVisibleRef.current ||
+        !inspectingRef.current ||
         nearest.current == null ||
         !(event.target instanceof Element)
       )
@@ -518,28 +511,31 @@ export function TrendChart<Row extends CartesianChartItem>({
               </div>
               <ChartTooltip
                 variant="chart"
-                touchInspection={false}
-                boundaryRefs={[canvasRef, scrollport]}
+                followCursor={false}
+                boundaryRefs={
+                  touchInspection ? undefined : [canvasRef, scrollport]
+                }
+                samples={samples}
                 onPointerEnter={inspectNearest}
                 onPointerMove={inspectNearest}
                 onPointerLeave={cursor.reset}
-                onOpenChange={open => {
-                  mouseVisibleRef.current = open;
-                  setMouseVisible(open);
+                onOpenChange={(open, index) => {
+                  inspectingRef.current = open;
+                  setHighlightedIndex(open ? index : undefined);
                 }}
                 anchorRect={() => {
                   const point = screenPoint(nearest.current);
                   return point ? new DOMRect(point.x, point.y, 0, 0) : null;
                 }}
-                content={
-                  nearestIndex == null || !items[nearestIndex] ? null : (
+                content={index =>
+                  items[index] ? (
                     <>
-                      <strong>{items[nearestIndex].label}</strong>
+                      <strong>{items[index].label}</strong>
                       <span>
-                        {formatValue(items[nearestIndex].value)} {unit}
+                        {formatValue(items[index].value)} {unit}
                       </span>
                     </>
-                  )
+                  ) : null
                 }
               >
                 <TrendChartItems
@@ -549,7 +545,6 @@ export function TrendChart<Row extends CartesianChartItem>({
                   formatValue={formatValue}
                   itemActions={itemActions}
                   actions={chartActions.actions}
-                  setActiveIndex={setActiveIndex}
                   onInspectAction={inspectAction}
                 />
               </ChartTooltip>

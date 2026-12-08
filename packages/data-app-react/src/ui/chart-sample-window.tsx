@@ -65,6 +65,11 @@ export function useVisibleSamples(
 
 const SAMPLE_INDEX = 'data-atbl-internal-sample-index';
 
+/** Identifies the element of the sample at `index`. */
+export function sampleProps(index: number) {
+  return { [SAMPLE_INDEX]: index };
+}
+
 /**
  * The samples to render: the visible range, widened to keep a focused sample
  * mounted when the window scrolls away from it. Spread `sampleProps(index)` on
@@ -75,7 +80,7 @@ export function useRenderedSamples(range: SampleRange) {
   return {
     start: Math.min(range.start, focused ?? range.start),
     end: Math.max(range.end, focused == null ? 0 : focused + 1),
-    sampleProps: (index: number) => ({ [SAMPLE_INDEX]: index }),
+    sampleProps,
     focusEvents: {
       onFocusCapture(event: FocusEvent) {
         const index = (event.target as Element)
@@ -94,6 +99,18 @@ export function useRenderedSamples(range: SampleRange) {
 /** The rendered sample at `index`, if any. */
 export function sampleElement(container: Element | null, index: number) {
   return container?.querySelector(`[${SAMPLE_INDEX}="${index}"]`) ?? null;
+}
+
+/** The index of the sample whose `part` (a selector) contains `target`. */
+export function sampleAt(target: EventTarget | null, part: string) {
+  const index =
+    target instanceof Element
+      ? target
+          .closest(part)
+          ?.closest(`[${SAMPLE_INDEX}]`)
+          ?.getAttribute(SAMPLE_INDEX)
+      : null;
+  return index == null ? undefined : Number(index);
 }
 
 /** Holds the width of samples outside the rendered window. */

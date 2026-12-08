@@ -9,6 +9,10 @@
   height: 100%;
   min-width: 0;
 }
+/* A trigger shared by a chart's samples leaves their layout to the chart. */
+.altertable-tooltip-trigger.altertable-chart-samples[data-variant='chart'] {
+  display: contents;
+}
 .altertable-tooltip-content {
   z-index: 1300;
   width: max-content;
