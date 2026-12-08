@@ -20,6 +20,18 @@ Components carry behavior every app inherits ([`own-it-in-the-sdk`](../data-app-
 - Verify loading, empty, updating, and ready behavior through public APIs.
 - Own standard theme, responsive, and containment behavior in SDK tests, plus keyboard and focus behavior for controls. Exercise both themes and narrow and wide widths, including long labels.
 
+## Layout stability
+
+Readers lose their place when content moves under them. Anything that arrives, updates, or opens later must not push what is already on screen.
+
+- Reserve space for content that arrives later. A loading widget composes `ContentSkeleton` in the same layout and at the size of its live content, with static headings outside the skeleton.
+- Keep displayed data in place while it refreshes: `updating` and `stale-error` views show the previous result and mark the widget busy. Never fall back to a skeleton or an empty state on refresh.
+- Render tooltips, popovers, and menus floating over the page through `@floating-ui`, never in the flow.
+- Keep a component's outer size when its own controls change its content, such as toggling legend series. Use `font-variant-numeric: tabular-nums` for numbers that change in place.
+- Reserve room for text that appears after load, such as an update time or a status, or place it where its growth moves nothing else.
+- Long charts keep their full width with spacers for the samples they do not render.
+- Prove it in a browser workflow: `recordLayoutShifts` from `tests/public-api/layout-shift.ts` measures the shift score while data arrives without user input, as `apps-widget-loading.test.ts` does. Keep it below 0.01.
+
 ## CSS
 
 - Keep defaults in `tokens.css` and `appearance.css`, with optional native `var()` fallbacks.
