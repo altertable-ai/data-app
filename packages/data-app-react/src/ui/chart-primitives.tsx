@@ -135,7 +135,9 @@ function InspectedBarVisual(inspected: InspectedBarProps) {
   const activeBar = useContext(ChartActiveSampleContext)?.activeBar;
   const selected = Boolean(
     interaction?.isPointerInspection &&
-    activeBar?.seriesId === inspected.seriesId &&
+    activeBar &&
+    (interaction.sampleInspection ||
+      activeBar.seriesId === inspected.seriesId) &&
     activeBar.index === inspected.originalDataIndex
   );
   // Every bar reads the active sample; only the two whose selection changes redraw.
@@ -444,6 +446,15 @@ export function ChartGrid(props: ComponentProps<typeof CartesianGrid>) {
   );
 }
 
+/** Long readings keep the largest values and summarize the rest. */
+const tooltipRowLimit = 10;
+
+function tooltipReading(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? value
+    : -Infinity;
+}
+
 export function ChartTooltipContent(
   props: ComponentProps<typeof DefaultTooltipContent> & { active?: boolean }
 ) {
@@ -452,12 +463,24 @@ export function ChartTooltipContent(
     return valueFormat ? formatMetric(value, valueFormat) : formatNumber(value);
   }
   if (!props.active || !props.payload?.length) return null;
+  const rows =
+    props.payload.length > tooltipRowLimit
+      ? props.payload
+          .slice()
+          .sort((a, b) => {
+            const difference =
+              tooltipReading(b.value) - tooltipReading(a.value);
+            return Number.isNaN(difference) ? 0 : difference;
+          })
+          .slice(0, tooltipRowLimit - 1)
+      : props.payload;
+  const hiddenRows = props.payload.length - rows.length;
   return (
     <TooltipSurface data-variant="chart" role="tooltip">
       <DefaultTooltipContent
         {...props}
         separator=""
-        payload={props.payload?.map(entry => ({
+        payload={rows.map(entry => ({
           ...entry,
           unit: undefined,
           formatter: (value, name, _item, index, payload) => {
@@ -527,6 +550,11 @@ export function ChartTooltipContent(
           ...props.itemStyle,
         }}
       />
+      {hiddenRows > 0 && (
+        <span className="altertable-chart-tooltip-more">
+          +{hiddenRows} more
+        </span>
+      )}
     </TooltipSurface>
   );
 }
@@ -586,9 +614,25 @@ function barTooltipPosition(
 }
 
 /** Uses the same surface as single-series inspection; Recharts owns interaction. */
+const sampleCursor = {
+  stroke: 'var(--atbl-muted)',
+  strokeOpacity: 0.4,
+  strokeWidth: 1,
+};
+
+/** Time axes read every series at the hovered time; other axes read the nearest series.
+ * `shared` overrides the choice. */
 export function ChartTooltip(props: ComponentProps<typeof Tooltip>) {
   const dateLabel = useDateAxisLabel(props.axisId);
   const interaction = useContext(ChartInteractionContext);
+  const registerSampleInspection = useContext(
+    ChartRegistrationContext
+  )?.registerSampleInspection;
+  const sampleInspection = props.shared ?? dateLabel != null;
+  useLayoutEffect(
+    () => (sampleInspection ? registerSampleInspection?.() : undefined),
+    [sampleInspection, registerSampleInspection]
+  );
   const sample = useContext(ChartActiveSampleContext);
   const legendInteraction = useContext(ChartLegendInteractionContext);
   const plot = usePlotArea();
@@ -601,20 +645,28 @@ export function ChartTooltip(props: ComponentProps<typeof Tooltip>) {
     );
   }, []);
   const { content: authoredContent, ...tooltipProps } = props;
-  const activeBar = interaction?.isPointerInspection
-    ? (sample?.activeBar ?? null)
-    : null;
+  // Sample inspection follows the pointer and reads Recharts' hovered sample.
+  const activeBar =
+    interaction?.isPointerInspection && !sampleInspection
+      ? (sample?.activeBar ?? null)
+      : null;
   const position =
     activeBar && plot && tooltipSize.width && tooltipSize.height
       ? barTooltipPosition(activeBar, plot, tooltipSize)
-      : interaction?.isPointerInspection && sample?.activePoint
+      : interaction?.isPointerInspection &&
+          !sampleInspection &&
+          sample?.activePoint
         ? { y: sample.activePoint.y }
         : undefined;
   return (
     <Tooltip
       labelFormatter={dateLabel}
       position={position}
-      cursor={false}
+      cursor={
+        sampleInspection && !legendInteraction?.suppressPlotInspection
+          ? sampleCursor
+          : false
+      }
       isAnimationActive={false}
       {...tooltipProps}
       filterNull={activeBar ? false : props.filterNull}
@@ -624,7 +676,7 @@ export function ChartTooltip(props: ComponentProps<typeof Tooltip>) {
         const payload = (
           interaction?.isPointerInspection &&
           interaction.seriesCount !== 1 &&
-          props.shared !== true
+          !sampleInspection
             ? content.payload.filter(
                 entry => entry.graphicalItemId === interaction.activeSeriesId
               )

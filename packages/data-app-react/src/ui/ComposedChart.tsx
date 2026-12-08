@@ -8,6 +8,7 @@ import {
   useState,
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -484,6 +485,7 @@ type ComposedChartPlotProps<Row> = {
   suppressPlotInspection: boolean;
   barAxisByKey: ReadonlyMap<string, string | number>;
   fullAxisSpace: { left: number; right: number } | null;
+  legendExpansion: number;
   trackPlotOffsets: (left: number, right: number) => void;
 };
 
@@ -497,6 +499,7 @@ const ComposedChartPlot = memo(function ComposedChartPlot<Row>({
   suppressPlotInspection,
   barAxisByKey,
   fullAxisSpace,
+  legendExpansion,
   trackPlotOffsets,
 }: ComposedChartPlotProps<Row>) {
   const {
@@ -535,7 +538,9 @@ const ComposedChartPlot = memo(function ComposedChartPlot<Row>({
             {...rechartsProps}
             data={data}
             width={width}
-            height={height}
+            height={
+              typeof height === 'number' ? height + legendExpansion : height
+            }
             responsive={responsive}
             layout={layout}
             aria-label={ariaLabel}
@@ -666,6 +671,11 @@ function ComposedChartRoot<Row>(props: ComposedChartProps<Row>) {
     // pointer position even if its previous nearest series was unchanged.
     setPointerPosition(latestPointerPosition.current);
   }, [points]);
+  const inspectedPlot = useRef<{
+    svg: SVGSVGElement;
+    left: number;
+    top: number;
+  } | null>(null);
   function trackPointer(event: PointerEvent<HTMLElement>) {
     setMouseHover(event.pointerType === 'mouse');
     const svg = event.currentTarget.querySelector('svg[role="application"]');
@@ -674,9 +684,15 @@ function ComposedChartRoot<Row>(props: ComposedChartProps<Row>) {
       !(event.target instanceof Node) ||
       !svg.contains(event.target)
     ) {
+      // Recharts keeps its last pointer sample while the pointer is over the
+      // legend; a keyboard reading stays until focus leaves the plot.
       resetPointerInspection();
+      if (!svg?.contains(document.activeElement))
+        setSuppressPlotInspection(true);
       return false;
     }
+    const { left, top } = svg.getBoundingClientRect();
+    inspectedPlot.current = { svg, left, top };
     setSuppressPlotInspection(false);
     setIsPointerInspection(true);
     // Direct-hit series do not need pointer coordinates to select a sample.
@@ -720,9 +736,40 @@ function ComposedChartRoot<Row>(props: ComposedChartProps<Row>) {
     setPointerPosition(null);
     setNearestBar(null);
   }
-  const activeBar = barCloserThanPoints(nearestBar, points, pointerPosition)
-    ? nearestBar
-    : null;
+  // Scrolling moves the plot under a still pointer, so the reading would be stale.
+  // The next pointer move over the plot resumes inspection.
+  const dismissOnScroll = useEffectEvent(() => {
+    const plot = inspectedPlot.current;
+    if (!plot) return;
+    const { left, top } = plot.svg.getBoundingClientRect();
+    // A scroll event can arrive after the pointer already read the moved plot.
+    if (left === plot.left && top === plot.top) return;
+    resetPointerInspection();
+    setSuppressPlotInspection(true);
+  });
+  useEffect(() => {
+    if (!isPointerInspection) return;
+    function onScroll() {
+      dismissOnScroll();
+    }
+    window.addEventListener('scroll', onScroll, {
+      capture: true,
+      passive: true,
+    });
+    return () => window.removeEventListener('scroll', onScroll, true);
+  }, [isPointerInspection]);
+
+  const [sampleInspectors, setSampleInspectors] = useState(0);
+  const registerSampleInspection = useCallback(() => {
+    setSampleInspectors(count => count + 1);
+    return () => setSampleInspectors(count => count - 1);
+  }, []);
+  const sampleInspection = sampleInspectors > 0;
+  // Sample inspection highlights the hovered column's bars, wherever the line is.
+  const activeBar =
+    sampleInspection || barCloserThanPoints(nearestBar, points, pointerPosition)
+      ? nearestBar
+      : null;
   const activeSeriesId =
     activeBar?.seriesId ??
     findNearestSeriesId(hoveredSeriesId, points, pointerPosition);
@@ -794,8 +841,15 @@ function ComposedChartRoot<Row>(props: ComposedChartProps<Row>) {
       registerSeries,
       registerCategoryAxis,
       setHoveredSeriesId,
+      registerSampleInspection,
     }),
-    [registerPoint, registerBar, registerSeries, registerCategoryAxis]
+    [
+      registerPoint,
+      registerBar,
+      registerSeries,
+      registerCategoryAxis,
+      registerSampleInspection,
+    ]
   );
   const cursorContext = useMemo(
     () => ({ cursor, mouseHover }),
@@ -805,6 +859,7 @@ function ComposedChartRoot<Row>(props: ComposedChartProps<Row>) {
     setLegendHoveredKey(key);
     if (key) setSuppressPlotInspection(true);
   }, []);
+  const [legendExpansion, setLegendExpansion] = useState(0);
   const legendContext = useMemo(
     () => ({
       hoveredKey: legendHoveredKey,
@@ -814,6 +869,7 @@ function ComposedChartRoot<Row>(props: ComposedChartProps<Row>) {
       toggle: toggleLegendKey,
       reconcile: reconcileLegendKeys,
       registerBarAxis,
+      setLegendExpansion,
     }),
     [
       legendHoveredKey,
@@ -839,8 +895,15 @@ function ComposedChartRoot<Row>(props: ComposedChartProps<Row>) {
       activeSeriesId,
       getCategoryDataKey,
       seriesCount,
+      sampleInspection,
     }),
-    [isPointerInspection, activeSeriesId, getCategoryDataKey, seriesCount]
+    [
+      isPointerInspection,
+      activeSeriesId,
+      getCategoryDataKey,
+      seriesCount,
+      sampleInspection,
+    ]
   );
   const activePoint =
     activeSeriesId == null ? undefined : points.get(activeSeriesId);
@@ -893,6 +956,7 @@ function ComposedChartRoot<Row>(props: ComposedChartProps<Row>) {
                 suppressPlotInspection={suppressPlotInspection}
                 barAxisByKey={barAxisByKey}
                 fullAxisSpace={fullAxisSpace}
+                legendExpansion={legendExpansion}
                 trackPlotOffsets={trackPlotOffsets}
               />
             </section>

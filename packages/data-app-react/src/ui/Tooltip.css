@@ -69,3 +69,8 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.altertable-chart-tooltip-more {
+  display: block;
+  padding-top: 2px;
+  color: var(--atbl-muted);
+}

@@ -899,3 +899,102 @@ for (const name of ['Hover bars', 'Inspection lines', 'Inspection areas']) {
     });
   }
 }
+
+test('time-axis inspection reads every series at the hovered time with a cursor', async ({
+  page,
+}) => {
+  await page.goto('/chart-legends');
+  const chart = page.getByRole('region', {
+    name: 'Query activity over time basic example',
+    exact: true,
+  });
+  const plot = chart.getByRole('application');
+  await plot.scrollIntoViewIfNeeded();
+  const bar = (await chart
+    .locator('.recharts-bar-rectangle path')
+    .nth(10)
+    .boundingBox())!;
+  const grid = (await chart.locator('.recharts-cartesian-grid').boundingBox())!;
+  const tooltip = chart.getByRole('tooltip');
+  const readings: string[] = [];
+  // Low on the bar, then at the top of the plot: the same time either way.
+  for (const y of [bar.y + bar.height - 4, grid.y + 4]) {
+    await page.mouse.move(bar.x + bar.width / 2, y);
+    await expect.poll(() => tooltip.getByRole('listitem').count()).toBe(2);
+    readings.push((await tooltip.textContent())!);
+  }
+  expect(readings[0]).toContain('Queries');
+  expect(readings[0]).toContain('Avg duration (ms)');
+  expect(readings[1]).toBe(readings[0]);
+  await expect
+    .poll(() => chart.locator('.recharts-tooltip-cursor').count())
+    .toBe(1);
+  await page.mouse.move(0, 0);
+  await expect.poll(() => tooltip.count()).toBe(0);
+});
+
+test('long time-axis readings keep the largest values and count the rest', async ({
+  page,
+}) => {
+  await page.goto('/chart-legends');
+  const chart = page.getByRole('region', {
+    name: 'Pool usage across pods basic example',
+    exact: true,
+  });
+  const plot = chart.getByRole('application');
+  await plot.scrollIntoViewIfNeeded();
+  const bounds = (await plot.boundingBox())!;
+  await page.mouse.move(
+    bounds.x + bounds.width / 2,
+    bounds.y + bounds.height / 3
+  );
+  const tooltip = chart.getByRole('tooltip');
+  await expect.poll(() => tooltip.getByRole('listitem').count()).toBe(9);
+  expect(await tooltip.textContent()).toContain('+12 more');
+});
+
+test('expanding a crowded legend keeps the plot height', async ({ page }) => {
+  await page.setViewportSize({ width: 960, height: 900 });
+  await page.goto('/chart-legends');
+  const chart = page.getByRole('region', {
+    name: 'Pool usage across pods basic example',
+    exact: true,
+  });
+  await chart.scrollIntoViewIfNeeded();
+  const grid = chart.locator('.recharts-cartesian-grid');
+  const before = (await grid.boundingBox())!.height;
+  const legend = chart.getByRole('list', { name: 'Chart legend', exact: true });
+  await legend.getByRole('button', { name: /more$/ }).click();
+  await expect.poll(() => legend.getByRole('listitem').count()).toBe(22);
+  await expect
+    .poll(async () => Math.abs((await grid.boundingBox())!.height - before))
+    .toBeLessThan(1);
+  await legend.getByRole('button', { name: 'Show fewer', exact: true }).click();
+  await expect
+    .poll(async () => Math.abs((await grid.boundingBox())!.height - before))
+    .toBeLessThan(1);
+});
+
+test('composed inspection closes on scroll and resumes on the next pointer move', async ({
+  page,
+}) => {
+  await page.goto('/chart-legends');
+  const chart = page.getByRole('region', {
+    name: 'Query activity over time basic example',
+    exact: true,
+  });
+  const plot = chart.getByRole('application');
+  await plot.scrollIntoViewIfNeeded();
+  const bounds = (await plot.boundingBox())!;
+  const point = { x: bounds.x + bounds.width / 2, y: bounds.y + 40 };
+  await page.mouse.move(point.x, point.y);
+  const tooltip = chart.getByRole('tooltip');
+  await expect.poll(() => tooltip.count()).toBe(1);
+  await page.evaluate(() => window.scrollBy(0, 10));
+  await expect.poll(() => tooltip.count()).toBe(0);
+  await expect
+    .poll(() => chart.locator('.recharts-tooltip-cursor').count())
+    .toBe(0);
+  await page.mouse.move(point.x + 2, point.y);
+  await expect.poll(() => tooltip.count()).toBe(1);
+});

@@ -17,6 +17,8 @@ export type ChartLegendInteraction = {
   toggle: (key: string, keys: readonly string[]) => void;
   reconcile: (keys: readonly string[]) => void;
   registerBarAxis: (key: string, axisId: string | number) => () => void;
+  /** Extra height an expanded legend needs, so the plot keeps its own height. */
+  setLegendExpansion: (height: number) => void;
 };
 
 export function reconcileLegendFocus(
