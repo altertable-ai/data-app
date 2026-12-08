@@ -13,7 +13,7 @@ import {
   useId,
   useCallback,
   useState,
-  useContext,
+  use,
   useEffect,
   type ComponentRef,
 } from 'react';
@@ -46,7 +46,7 @@ export function SearchTypeahead({
   const [expanded, setExpanded] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const listId = useId();
-  const portal = useContext(PopoverContainerContext);
+  const portal = use(PopoverContainerContext);
   const open = expanded && !!props.value.trim() && items.length > 0;
   const activeIndex = items.findIndex(item => item.id === activeId);
   const active = open && activeIndex >= 0 ? items[activeIndex] : undefined;
@@ -76,7 +76,7 @@ export function SearchTypeahead({
     ],
   });
   const [anchors] = useState(
-    () => new WeakMap<HTMLInputElement, VirtualElement>()
+    () => new WeakMap<ComponentRef<'input'>, VirtualElement>()
   );
   const anchor = useCallback(
     (element: ComponentRef<'input'> | null) => {

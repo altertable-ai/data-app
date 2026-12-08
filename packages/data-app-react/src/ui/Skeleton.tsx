@@ -1,9 +1,9 @@
-import { type ComponentPropsWithRef } from 'react';
+import { type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
 
 export type SkeletonProps = Omit<
-  ComponentPropsWithRef<'span'>,
+  ComponentProps<'span'>,
   'children' | 'aria-hidden'
 > & {
   /** Align a text-sized placeholder with surrounding prose. */

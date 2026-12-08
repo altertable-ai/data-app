@@ -9,7 +9,7 @@ import {
 import type { WidgetStatus } from '@altertable/data-app-react/ui';
 import { createDataClient } from '@altertable/data-app/client';
 import type { MetricFormat } from '@altertable/data-app/format';
-import { createContext, useContext } from 'react';
+import { createContext, use } from 'react';
 
 const workspaces = [
   'Northstar',
@@ -300,16 +300,16 @@ const stableMetric = caseValuesView.metric(
   },
   values => ({ current: values.stable })
 );
-function StableMetric({
-  result,
-}: {
+type StableMetricProps = {
   result: Parameters<Parameters<typeof caseValuesView.content>[0]>[0];
-}) {
+};
+
+function StableMetric({ result }: StableMetricProps) {
   return (
     <MetricWidget
       metric={stableMetric}
       source={result}
-      status={useContext(CaseStatusContext)}
+      status={use(CaseStatusContext)}
     />
   );
 }
@@ -343,16 +343,16 @@ const emptyDataset = caseRecords('Empty records', 'none');
 const completeDataset = caseRecords('Complete records', 'one');
 const previewDataset = caseRecords('Preview records', 'two');
 const stableDataset = caseRecords('Stable table', 'one');
-function StableTable({
-  result,
-}: {
+type StableTableProps = {
   result: Parameters<Parameters<typeof caseRecordsView.content>[0]>[0];
-}) {
+};
+
+function StableTable({ result }: StableTableProps) {
   return (
     <TableWidget
       dataset={stableDataset}
       source={result}
-      status={useContext(CaseStatusContext)}
+      status={use(CaseStatusContext)}
     />
   );
 }

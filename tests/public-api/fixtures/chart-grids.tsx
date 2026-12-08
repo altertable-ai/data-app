@@ -137,6 +137,7 @@ function Example() {
         <ComposedChart data={items} ariaLabel="Authored grid">
           <ComposedChart.XAxis dataKey="label" />
           <ComposedChart.YAxis />
+          {/* oxlint-disable-next-line react/jsx-no-useless-fragment -- Charts find grids nested in fragments. */}
           <>
             <ComposedChart.CartesianGrid strokeDasharray="3 3" />
           </>

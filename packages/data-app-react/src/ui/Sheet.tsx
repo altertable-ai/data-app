@@ -5,9 +5,9 @@ import {
   useId,
   useRef,
   useState,
-  type ComponentPropsWithRef,
   type ReactNode,
   type RefObject,
+  type ComponentProps,
 } from 'react';
 
 import { Button } from './Button.tsx';
@@ -17,7 +17,7 @@ import { AppIcon } from './icons.ts';
 import { PopoverContainerContext } from './PopoverSurface.tsx';
 
 export type SheetDialogProps = Omit<
-  ComponentPropsWithRef<'dialog'>,
+  ComponentProps<'dialog'>,
   'children' | 'open' | 'title' | 'aria-labelledby'
 >;
 
@@ -65,7 +65,7 @@ export function Sheet({
   const titleId = useId();
   const descriptionId = useId();
   const [portalContainer, setPortalContainer] =
-    useState<HTMLDialogElement | null>(null);
+    useState<ComponentRef<'dialog'> | null>(null);
   const dialogRef = useMergeRefs([dialog, ref, setPortalContainer]);
 
   useEffect(() => {
@@ -144,7 +144,7 @@ export function Sheet({
           onOpenChange(false);
       }}
     >
-      <PopoverContainerContext.Provider value={portalContainer ?? undefined}>
+      <PopoverContainerContext value={portalContainer ?? undefined}>
         <div className="altertable-sheet-shell">
           <header className="altertable-sheet-header">
             <div>
@@ -171,7 +171,7 @@ export function Sheet({
             <footer className="altertable-sheet-footer">{footer}</footer>
           )}
         </div>
-      </PopoverContainerContext.Provider>
+      </PopoverContainerContext>
     </dialog>
   );
   /* oxlint-enable jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */

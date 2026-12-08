@@ -219,11 +219,11 @@ const groupCountSearchAttributes = [
   { name: 'name', getter: (row: (typeof rows)[number]) => String(row.count) },
 ] as const;
 
-function GroupsTable({
-  result,
-}: {
+type GroupsTableProps = {
   result: Parameters<Parameters<typeof groupsView.content>[0]>[0];
-}) {
+};
+
+function GroupsTable({ result }: GroupsTableProps) {
   const [search, setSearch] = useState(params.get('initial-search') ?? '');
   const [searchCounts, setSearchCounts] = useState(false);
   return (

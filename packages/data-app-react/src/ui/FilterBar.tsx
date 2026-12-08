@@ -1,8 +1,8 @@
-import { type ComponentPropsWithRef } from 'react';
+import { type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
 
-export type FilterBarProps = ComponentPropsWithRef<'div'>;
+export type FilterBarProps = ComponentProps<'div'>;
 export function FilterBar({
   className,
   role = 'group',

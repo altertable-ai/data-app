@@ -101,7 +101,9 @@ const breakdownView = breakdownHooks.defineView({
   emptyFallback: { title: 'No breakdown' },
 });
 
-function RegionResult({ title, region }: { title: string; region: string }) {
+type RegionResultProps = { title: string; region: string };
+
+function RegionResult({ title, region }: RegionResultProps) {
   return (
     <output aria-label={`${title} result`}>
       {title} for {region || 'all regions'}

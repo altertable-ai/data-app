@@ -5,9 +5,9 @@ import {
   useEffect,
   useState,
   type ComponentRef,
-  type ComponentPropsWithoutRef,
   type Ref,
   type RefObject,
+  type ComponentProps,
 } from 'react';
 
 import { attachDataAppBridge, type DataAppBridgeOptions } from '../bridge.ts';
@@ -37,7 +37,8 @@ export type DataAppBridgeProps = Pick<
         title: string;
         startupTimeoutMs?: number;
         iframeProps?: Omit<
-          ComponentPropsWithoutRef<'iframe'>,
+          ComponentProps<'iframe'>,
+          | 'ref'
           | 'src'
           | 'srcDoc'
           | 'sandbox'

@@ -5,12 +5,12 @@ import {
 } from '@altertable/data-app-react';
 import { Tooltip, TooltipProvider } from '@altertable/data-app-react/ui';
 import { applyAppearance } from '@altertable/data-app/appearance';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { createRoot } from 'react-dom/client';
 
 function App() {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const portal = useRef<HTMLDivElement>(null);
+  const dialog = useRef<ComponentRef<'dialog'>>(null);
+  const portal = useRef<ComponentRef<'div'>>(null);
   const [content, setContent] = useState(true);
   const [mounted, setMounted] = useState(true);
   const [pressed, setPressed] = useState(0);

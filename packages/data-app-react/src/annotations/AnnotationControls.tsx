@@ -350,7 +350,6 @@ export function AnnotationControls({
     });
   }
   const openFromHost = useEffectEvent(openAnnotation);
-  const selectFromLayer = useEffectEvent(openEditor);
   const escapeFromKeyboard = useEffectEvent(() => {
     if (editor) dispatch({ type: 'editorEscaped', hasUnsavedChanges });
     else closeAnnotationMode();
@@ -455,7 +454,7 @@ export function AnnotationControls({
               editing={Boolean(editor)}
               onHover={target => dispatch({ type: 'targetHovered', target })}
               onSelect={(target, cursor, region) =>
-                selectFromLayer({ target, cursor, region })
+                openEditor({ target, cursor, region })
               }
             />
           )}

@@ -4,8 +4,8 @@ import {
   useImperativeHandle,
   useRef,
   type ComponentRef,
-  type ComponentPropsWithRef,
   type ReactNode,
+  type ComponentProps,
 } from 'react';
 
 import { Button } from './Button.tsx';
@@ -27,12 +27,9 @@ export type SearchFieldProps = {
   status?: ReactNode;
   busy?: boolean;
   resetValue?: string;
-  inputProps?: Omit<
-    ComponentPropsWithRef<'input'>,
-    'type' | 'value' | 'children'
-  >;
+  inputProps?: Omit<ComponentProps<'input'>, 'type' | 'value' | 'children'>;
   children?: ReactNode;
-} & Omit<ComponentPropsWithRef<'form'>, 'onChange' | 'onSubmit' | 'children'>;
+} & Omit<ComponentProps<'form'>, 'onChange' | 'onSubmit' | 'children'>;
 
 /**
  * The caller owns filtering, URL state, and whether search runs while typing or on submit.

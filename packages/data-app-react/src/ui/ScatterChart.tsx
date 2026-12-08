@@ -1,5 +1,5 @@
 import { numberFormat } from '@altertable/data-app/internal';
-import { useRef } from 'react';
+import { useRef, type ComponentRef } from 'react';
 
 import { validateScatterChartItems } from './chart-data.ts';
 import type { ScatterChartItem, HorizontalGridProps } from './chart-data.ts';
@@ -64,7 +64,7 @@ export function ScatterChart({
   validateScatterChartItems(items);
   const xScale = scale(items.map(item => item.x));
   const yScale = scale(items.map(item => item.y));
-  const plotRef = useRef<HTMLDivElement>(null);
+  const plotRef = useRef<ComponentRef<'div'>>(null);
   return (
     <section className="altertable-scatter-chart" aria-label={ariaLabel}>
       {items.length === 0 && <span>No data</span>}

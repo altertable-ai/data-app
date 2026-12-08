@@ -1,10 +1,10 @@
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { type ReactNode, type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
 
 export type ControlBarProps = {
   children: ReactNode;
-} & Omit<ComponentPropsWithRef<'div'>, 'children'>;
+} & Omit<ComponentProps<'div'>, 'children'>;
 
 /** User-controlled inputs below the page header. */
 export function ControlBar({

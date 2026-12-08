@@ -9,7 +9,7 @@ import {
 import {
   createContext,
   useCallback,
-  useContext,
+  use,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -70,7 +70,9 @@ const PageRefreshContext = createContext<{
   start: () => void;
 }>({ start() {} });
 
-export function PageRefreshProvider({ children }: { children: ReactNode }) {
+type PageRefreshProviderProps = { children: ReactNode };
+
+export function PageRefreshProvider({ children }: PageRefreshProviderProps) {
   const [current, setCurrent] = useState<PageRefresh>();
   const start = useCallback(() => setCurrent(new PageRefresh()), []);
   return (
@@ -82,7 +84,7 @@ export function PageRefreshProvider({ children }: { children: ReactNode }) {
 
 /** The latest explicit refresh, and the action that starts a new one. */
 export function usePageRefresh() {
-  return useContext(PageRefreshContext);
+  return use(PageRefreshContext);
 }
 
 /** Start a marked load, replacing a running request that may use the host's cache.

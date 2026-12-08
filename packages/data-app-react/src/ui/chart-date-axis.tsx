@@ -2,7 +2,7 @@ import { formatNumber } from '@altertable/data-app/format';
 import {
   createContext,
   useCallback,
-  useContext,
+  use,
   useEffect,
   useMemo,
   useLayoutEffect,
@@ -41,13 +41,12 @@ type ChartDateAxesApi = {
 };
 const ChartDateAxesContext = createContext<ChartDateAxesApi | null>(null);
 
-export function ChartDateAxes({
-  data,
-  children,
-}: {
+type ChartDateAxesProps = {
   data: readonly unknown[];
   children: ReactNode;
-}) {
+};
+
+export function ChartDateAxes({ data, children }: ChartDateAxesProps) {
   const [formatters, setFormatters] = useState<
     ReadonlyMap<string | number, LabelFormatter>
   >(() => new Map());
@@ -86,11 +85,11 @@ export function ChartDateAxes({
   );
 }
 export function useDateAxisBar(id: string | number = 0) {
-  const registerBar = useContext(ChartDateAxesContext)?.registerBar;
+  const registerBar = use(ChartDateAxesContext)?.registerBar;
   useLayoutEffect(() => registerBar?.(id), [registerBar, id]);
 }
 export function useDateAxisLabel(id: string | number = 0) {
-  return useContext(ChartDateAxesContext)?.formatters.get(id);
+  return use(ChartDateAxesContext)?.formatters.get(id);
 }
 const xAxisDefaults = {
   interval: 'preserveStartEnd' as const,
@@ -102,14 +101,13 @@ const xAxisDefaults = {
   tick: { fontSize: 'var(--atbl-type-meta-size)' },
 };
 
-function LinkedTimeCursor({
-  times,
-  axisId,
-}: {
+type LinkedTimeCursorProps = {
   times: readonly number[];
   axisId: string | number;
-}) {
-  const context = useContext(ChartCursorChartContext);
+};
+
+function LinkedTimeCursor({ times, axisId }: LinkedTimeCursorProps) {
+  const context = use(ChartCursorChartContext);
   const label = useActiveTooltipLabel();
   const active = useIsTooltipActive();
   const scale = useXAxisScale(axisId);
@@ -164,7 +162,7 @@ function LinkedTimeCursor({
 export function ChartXAxis<Row = unknown, Value = string | number | Date>(
   props: ComponentProps<typeof XAxis<Row, Value>>
 ) {
-  const context = useContext(ChartDateAxesContext);
+  const context = use(ChartDateAxesContext);
   const plot = usePlotArea();
   const data = context?.data;
   const { dataKey, ...axisProps } = props;
@@ -201,7 +199,7 @@ export function ChartXAxis<Row = unknown, Value = string | number | Date>(
       : null;
   const register = context?.register;
   const id = props.xAxisId ?? 0;
-  const registerCategoryAxis = useContext(
+  const registerCategoryAxis = use(
     ChartRegistrationContext
   )?.registerCategoryAxis;
   useLayoutEffect(() => {

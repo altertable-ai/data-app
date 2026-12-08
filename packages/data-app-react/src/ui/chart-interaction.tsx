@@ -1,10 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useId,
-  useEffect,
-  type ReactNode,
-} from 'react';
+import { createContext, use, useId, useEffect, type ReactNode } from 'react';
 
 /** Coordinates in the chart SVG, shared by pointer tracking and active samples. */
 export type ChartPoint = { x: number; y: number };
@@ -74,8 +68,8 @@ export function isChartSeriesActive(
 
 export function useChartSeries(id?: string) {
   const generatedId = useId();
-  const interaction = useContext(ChartInteractionContext);
-  const registration = useContext(ChartRegistrationContext);
+  const interaction = use(ChartInteractionContext);
+  const registration = use(ChartRegistrationContext);
   const seriesId = id ?? generatedId;
   const registerSeries = registration?.registerSeries;
   useEffect(() => registerSeries?.(seriesId), [registerSeries, seriesId]);
@@ -85,14 +79,13 @@ export function useChartSeries(id?: string) {
   };
 }
 
-export function ChartSeries({
-  id,
-  children,
-}: {
+type ChartSeriesProps = {
   id: string;
   children: ReactNode;
-}) {
-  const registration = useContext(ChartRegistrationContext);
+};
+
+export function ChartSeries({ id, children }: ChartSeriesProps) {
+  const registration = use(ChartRegistrationContext);
   return (
     <g
       onPointerOver={() => registration?.setHoveredSeriesId(id)}

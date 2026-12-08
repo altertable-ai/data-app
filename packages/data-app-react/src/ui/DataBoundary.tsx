@@ -1,5 +1,5 @@
 import { type DataView } from '@altertable/data-app/internal';
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { type ReactNode, type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
 import { AppIcon } from './icons.ts';
@@ -15,7 +15,7 @@ export type DataBoundaryProps<T, Input = unknown> = {
   staleError?: (error: Error) => ReactNode;
   notice?: 'inline' | 'none';
   children: (data: T, displayedInput: Input) => ReactNode;
-} & Omit<ComponentPropsWithRef<'div'>, 'children'>;
+} & Omit<ComponentProps<'div'>, 'children'>;
 
 /** Render one request state at a time. Prior content remains readable during an update.
  * Feedback ownership is supplied by the containing section. */

@@ -170,6 +170,10 @@ export function resolveDateTimeRange(
       case 'RELATIVE_ANCHOR_START_OF_YEAR':
         date = date.set({ month: 1, day: 1 });
         break;
+      case 'RELATIVE_ANCHOR_NOW':
+      case 'RELATIVE_ANCHOR_START_OF_TODAY':
+        // No shift beyond the time reset above.
+        break;
     }
     const durations = {
       SECOND: 'seconds',
