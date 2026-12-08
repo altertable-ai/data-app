@@ -29,5 +29,5 @@ Write for a reviewer who knows the SDK but not this change. Use the sections tha
 - **Design decisions** or **Tradeoff:** what you tried or rejected, and why.
 - **Breaking changes:** each one, and the migration that covers it.
 - **Follow-ups:** work the backend or frontend host needs ([surfaces](../data-app-mode/surfaces.md)).
-- **Screens:** before and after for visible changes, from fixture data.
+- **Preview:** before and after for visible changes, from fixture data ([`pr-media`](../pr-media/SKILL.md)). Follow [`.github/pull_request_template.md`](../../../.github/pull_request_template.md), and tick its box when nothing visible changed.
 - **Notes for review:** `REFERENCE.md` changes that are not API changes, parallel work, and checks that could not run, such as Docker-backed tests.

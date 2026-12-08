@@ -17,7 +17,7 @@
     "dev:file": "bun run scripts/dev-file.ts",
     "dev:dir": "bun run scripts/dev-dir.ts",
     "typecheck": "tsc --noEmit && bun run --filter '@altertable/*' typecheck",
-    "lint": "oxlint --type-aware packages/*/src packages/data-app-examples/templates/starter-data-app packages/data-app-examples/templates/starter-metric-data-app packages/data-app-examples/templates/starter-finding-data-app tests scripts dev rules vitest.config.ts knip.ts",
+    "lint": "oxlint --type-aware packages/*/src packages/data-app-examples/templates/starter-data-app packages/data-app-examples/templates/starter-metric-data-app packages/data-app-examples/templates/starter-finding-data-app tests scripts dev rules .agents/skills vitest.config.ts knip.ts",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "test": "vitest run",

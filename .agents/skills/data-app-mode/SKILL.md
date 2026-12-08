@@ -62,3 +62,4 @@ Choose from the paths, imports, and APIs the diff actually touches. Prefer readi
 | `docs/`, `AGENTS.md`, starter guidance, examples                          | [`authoring-docs`](../authoring-docs/SKILL.md)         |
 | Tests, fixtures, test projects                                            | [`testing`](../testing/SKILL.md)                       |
 | A commit or PR is requested                                               | [`commit`](../commit/SKILL.md)                         |
+| A PR changes what an app renders                                          | [`pr-media`](../pr-media/SKILL.md)                     |
