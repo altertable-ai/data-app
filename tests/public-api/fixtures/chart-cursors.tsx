@@ -115,6 +115,29 @@ function Example() {
       </div>
 
       <BarChart items={items} unit="requests" ariaLabel="Outside group" />
+      {new URLSearchParams(location.search).has('long') && (
+        <div style={{ width: 360 }}>
+          <LineChart
+            ariaLabel="Long line"
+            items={Array.from({ length: 2000 }, (_, index) => ({
+              id: String(index),
+              label: `Minute ${index}`,
+              value: index % 7,
+            }))}
+            unit="requests"
+          />
+          <BarChart
+            ariaLabel="Long bars"
+            items={Array.from({ length: 2000 }, (_, index) => ({
+              id: String(index),
+              label: `Minute ${index}`,
+              time: Date.UTC(2026, 0, 1) + index * 60_000,
+              value: 1 + (index % 7),
+            }))}
+            unit="requests"
+          />
+        </div>
+      )}
       {new URLSearchParams(location.search).has('actions') && (
         <>
           <output aria-label="Selected sample">{selected}</output>

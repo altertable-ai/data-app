@@ -1,6 +1,8 @@
 import type { CalendarDate } from '@internationalized/date';
 import type { RangeValue } from 'react-aria-components';
 
+export type PickerCalendarSelection = RangeValue<CalendarDate> | null;
+
 type PickerState = {
   status: 'closed' | 'presets' | 'editing' | 'calendar';
   draft: string;
@@ -9,7 +11,7 @@ type PickerState = {
   error: string;
   help: boolean;
   helpSide: 'left' | 'right' | 'inline';
-  calendarSelection: RangeValue<CalendarDate> | null;
+  calendarSelection: PickerCalendarSelection;
   complete: boolean;
 };
 export const initialPickerState: PickerState = {
@@ -59,7 +61,9 @@ export function dateTimeRangePickerReducer(
     case 'edit-segment':
       return { ...state, status: 'editing', highlight: -1 };
     case 'highlight-preset':
-      return { ...state, status: 'presets', highlight: action.index };
+      return state.status === 'presets' && state.highlight === action.index
+        ? state
+        : { ...state, status: 'presets', highlight: action.index };
     case 'calendar':
       return {
         ...state,
@@ -72,6 +76,11 @@ export function dateTimeRangePickerReducer(
     case 'error':
       return { ...state, error: action.error, help: true };
     case 'update':
-      return { ...state, ...action.value };
+      // Pointer moves and calendar effects repeat values; keep the state to skip a render.
+      return (Object.keys(action.value) as (keyof typeof action.value)[]).every(
+        key => Object.is(state[key], action.value[key])
+      )
+        ? state
+        : { ...state, ...action.value };
   }
 }

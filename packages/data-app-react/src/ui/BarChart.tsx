@@ -4,11 +4,9 @@ import {
   type MetricFormat,
 } from '@altertable/data-app/format';
 import {
-  createContext,
   Fragment,
   memo,
   useCallback,
-  useContext,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -23,7 +21,6 @@ import {
 import {
   BarChart as RechartsBarChart,
   Cell,
-  Rectangle,
   type BarShapeProps,
   usePlotArea,
 } from 'recharts';
@@ -39,6 +36,12 @@ import {
   ChartXAxis,
   ChartYAxis,
 } from './chart-primitives.tsx';
+import {
+  SampleSpacer,
+  useRenderedSamples,
+  useVisibleSamples,
+  type SampleRange,
+} from './chart-sample-window.tsx';
 import { ChartValueFormat } from './chart-value-format.ts';
 import { chartBarFill } from './chartColor.ts';
 import { ChartTooltip } from './ChartTooltip.tsx';
@@ -153,24 +156,6 @@ function PlotBoundsObserver({
   return null;
 }
 
-const ActiveBarIdContext = createContext<string | undefined>(undefined);
-
-/** Reads the hovered id itself, so moving between bars redraws two bars, not the plot. */
-function HighlightedBar(props: BarShapeProps) {
-  const id = (props as { 'data-atbl-internal-bar-id'?: string })[
-    'data-atbl-internal-bar-id'
-  ];
-  const active = useContext(ActiveBarIdContext) === id;
-  return useMemo(
-    () => <Rectangle {...props} opacity={active ? 0.75 : 1} />,
-    [props, active]
-  );
-}
-
-function renderHighlightedBar(props: BarShapeProps) {
-  return <HighlightedBar {...props} />;
-}
-
 function minimumBarSize(value: number | null | undefined) {
   return (value ?? 0) > 0 ? 7 : 0;
 }
@@ -216,6 +201,10 @@ function LinkedBarBackground({
 
 type BarChartItemsProps<Row extends BarChartItem> = {
   items: readonly Row[];
+  /** Rendered bars; the rest keep their width as spacers. */
+  range: SampleRange;
+  /** The minimum width of one bar's hit target. */
+  minWidth: number;
   unit: string;
   formatValue: (value: number) => string;
   itemActions: CartesianChartProps<Row>['itemActions'];
@@ -226,11 +215,14 @@ type BarChartItemsProps<Row extends BarChartItem> = {
   plotRef: RefObject<HTMLDivElement | null>;
   canvasRef: RefObject<HTMLDivElement | null>;
   scrollport: RefObject<HTMLDivElement | null>;
+  overlayRef: RefObject<HTMLDivElement | null>;
 };
 
 /** Hit targets and tooltips stay mounted while the plot highlights a bar. */
 const BarChartItems = memo(function BarChartItems<Row extends BarChartItem>({
   items,
+  range,
+  minWidth,
   unit,
   formatValue,
   itemActions,
@@ -241,14 +233,14 @@ const BarChartItems = memo(function BarChartItems<Row extends BarChartItem>({
   plotRef,
   canvasRef,
   scrollport,
+  overlayRef,
 }: BarChartItemsProps<Row>) {
   const menuTriggers = useRef(new Map<string, ComponentRef<'button'>>());
-  return items.map((item, index) => {
-    const actions = chartActions(
-      itemActions?.(item) ?? [],
-      item.label,
-      `${formatValue(item.value)} ${unit}`
-    );
+  const { start, end, sampleProps, focusEvents } = useRenderedSamples(range);
+  const bars = items.slice(start, end).map((item, offset) => {
+    const index = start + offset;
+    const value = `${formatValue(item.value)} ${unit}`;
+    const actions = chartActions(itemActions?.(item) ?? [], item.label, value);
     const action = getPrimaryExplorationAction(actions);
     const menuTrigger: RefObject<ComponentRef<'button'> | null> = {
       get current() {
@@ -259,6 +251,7 @@ const BarChartItems = memo(function BarChartItems<Row extends BarChartItem>({
       <Fragment key={item.id}>
         <div
           className="altertable-chart-item-actions"
+          {...sampleProps(index)}
           onPointerMove={event => {
             if (event.pointerType === 'mouse') cursor.setTime(item.time);
           }}
@@ -286,9 +279,7 @@ const BarChartItems = memo(function BarChartItems<Row extends BarChartItem>({
             content={
               <>
                 <strong>{item.label}</strong>
-                <span>
-                  {formatValue(item.value)} {unit}
-                </span>
+                <span>{value}</span>
               </>
             }
             className="altertable-chart-column"
@@ -299,7 +290,7 @@ const BarChartItems = memo(function BarChartItems<Row extends BarChartItem>({
                 data-atbl-control="action"
                 type="button"
                 className="altertable-selectable-bars-item"
-                aria-label={`${item.label}: ${formatValue(item.value)} ${unit}. ${action.label}`}
+                aria-label={`${item.label}: ${value}. ${action.label}`}
                 {...explorationMenuEvents(menuTrigger)}
                 onClick={event => action.onSelect(event.currentTarget)}
               >
@@ -311,7 +302,7 @@ const BarChartItems = memo(function BarChartItems<Row extends BarChartItem>({
                 data-atbl-focus="ring"
                 data-atbl-control="action"
                 className="altertable-selectable-bars-item"
-                aria-label={`${item.label}: ${formatValue(item.value)} ${unit}. Actions`}
+                aria-label={`${item.label}: ${value}. Actions`}
                 {...explorationMenuEvents(menuTrigger)}
                 onClick={event => openExplorationMenu(menuTrigger, event)}
               >
@@ -324,7 +315,7 @@ const BarChartItems = memo(function BarChartItems<Row extends BarChartItem>({
                 type="button"
                 tabIndex={-1}
                 className="altertable-selectable-bars-item"
-                aria-label={`${item.label}: ${formatValue(item.value)} ${unit}`}
+                aria-label={`${item.label}: ${value}`}
               >
                 <span className="altertable-selectable-bars-area" />
               </button>
@@ -367,6 +358,17 @@ const BarChartItems = memo(function BarChartItems<Row extends BarChartItem>({
       </Fragment>
     );
   });
+  return (
+    <div
+      className="altertable-selectable-bars-items"
+      ref={overlayRef}
+      {...focusEvents}
+    >
+      <SampleSpacer count={start} minWidth={minWidth} />
+      {bars}
+      <SampleSpacer count={items.length - end} minWidth={minWidth} />
+    </div>
+  );
 }) as <Row extends BarChartItem>(props: BarChartItemsProps<Row>) => ReactNode;
 
 /** Nonnegative category values. Compose inside VisualizationWidget for a titled panel.
@@ -417,6 +419,7 @@ export function BarChart<Row extends BarChartItem>({
         (index === 0 || item.time > items[index - 1]!.time!)
     );
   const scrollport = useChartScrollToEnd(items, scrollToEnd);
+  const range = useVisibleSamples(scrollport, items.length);
   const compactTimeAxis = hasTimeAxis && !itemActions;
   const minimumSlotWidth = compactTimeAxis ? 3.5 : 120;
   const plotWidth = Math.max(viewportWidth, items.length * minimumSlotWidth);
@@ -469,7 +472,6 @@ export function BarChart<Row extends BarChartItem>({
             dataKey={showYAxis ? 'value' : 'plotValue'}
             minPointSize={minimumBarSize}
             background={linked ? linkedBackground : false}
-            shape={renderHighlightedBar}
           >
             {items.map(item => (
               <Cell
@@ -493,6 +495,16 @@ export function BarChart<Row extends BarChartItem>({
       items,
     ]
   );
+
+  // Hover highlights one bar in place, so moving between bars renders no bars.
+  useLayoutEffect(() => {
+    if (activeId == null) return;
+    const bar = plotRef.current?.querySelector(
+      `[data-atbl-internal-bar-id="${CSS.escape(activeId)}"]`
+    );
+    bar?.setAttribute('opacity', '0.75');
+    return () => bar?.removeAttribute('opacity');
+  }, [activeId, plot]);
 
   useLayoutEffect(() => {
     const element = scrollport.current;
@@ -545,26 +557,24 @@ export function BarChart<Row extends BarChartItem>({
             aria-hidden="true"
             ref={canvasRef}
           >
-            <ActiveBarIdContext value={activeId}>{plot}</ActiveBarIdContext>
+            {plot}
           </div>
-          <div
-            className="altertable-selectable-bars-items"
-            ref={itemOverlayRef}
-          >
-            <BarChartItems
-              items={items}
-              unit={unit}
-              formatValue={formatValue}
-              itemActions={itemActions}
-              actions={chartActions.actions}
-              cursor={cursor}
-              ticks={ticks}
-              setActiveId={setActiveId}
-              plotRef={plotRef}
-              canvasRef={canvasRef}
-              scrollport={scrollport}
-            />
-          </div>
+          <BarChartItems
+            items={items}
+            range={range}
+            minWidth={compactTimeAxis ? 0 : 36}
+            unit={unit}
+            formatValue={formatValue}
+            itemActions={itemActions}
+            actions={chartActions.actions}
+            cursor={cursor}
+            ticks={ticks}
+            setActiveId={setActiveId}
+            plotRef={plotRef}
+            canvasRef={canvasRef}
+            scrollport={scrollport}
+            overlayRef={itemOverlayRef}
+          />
         </div>
       </div>
       {chartActions.feedback}

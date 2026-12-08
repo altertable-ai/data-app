@@ -244,6 +244,65 @@ test('standalone line and area inspect the closest dot in both dimensions', asyn
   }
 });
 
+test('long trends render the samples in view and inspect samples at both ends', async ({
+  page,
+}) => {
+  await page.goto('/chart-cursors?long');
+  const chart = page.getByRole('region', { name: 'Long line', exact: true });
+  const samples = chart.getByRole('button', { name: /^Minute \d+/ });
+  await expect.poll(() => samples.count()).toBeGreaterThan(0);
+  expect(await samples.count()).toBeLessThan(200);
+  const scroll = chart.locator('.altertable-trend-scroll');
+  await scroll.scrollIntoViewIfNeeded();
+  const box = (await scroll.boundingBox())!;
+  // The label row inspects the closest sample horizontally.
+  const y = box.y + 230;
+  const label = page.getByRole('tooltip').locator('strong');
+  await page.mouse.move(box.x + box.width - 4, y);
+  await expect.poll(() => label.textContent()).toBe('Minute 1999');
+  await scroll.evaluate(element => element.scrollTo({ left: 0 }));
+  await expect
+    .poll(() => chart.getByRole('button', { name: /^Minute 0:/ }).count())
+    .toBe(1);
+  await page.mouse.move(box.x + 30, y);
+  await page.mouse.move(box.x + 4, y);
+  await expect.poll(() => label.textContent()).toBe('Minute 0');
+});
+
+test('long bar charts render the bars in view and inspect and highlight bars at both ends', async ({
+  page,
+}) => {
+  await page.goto('/chart-cursors?long');
+  const chart = page.getByRole('region', { name: 'Long bars', exact: true });
+  const bars = chart.getByRole('button', { name: /^Minute \d+/ });
+  await expect.poll(() => bars.count()).toBeGreaterThan(0);
+  expect(await bars.count()).toBeLessThan(500);
+  const scroll = chart.locator('.altertable-selectable-bars-scroll');
+  await scroll.scrollIntoViewIfNeeded();
+  const box = (await scroll.boundingBox())!;
+  const y = box.y + 150;
+  const label = page.getByRole('tooltip').locator('strong');
+  const highlighted = chart.locator(
+    '[data-atbl-internal-bar-id][opacity="0.75"]'
+  );
+  await page.mouse.move(box.x + box.width - 6, y);
+  await expect.poll(() => label.textContent()).toBe('Minute 1999');
+  await expect
+    .poll(() => highlighted.getAttribute('data-atbl-internal-bar-id'))
+    .toBe('1999');
+  await page.mouse.move(box.x + box.width / 2, box.y - 40);
+  await scroll.evaluate(element => element.scrollTo({ left: 0 }));
+  await expect
+    .poll(() => chart.getByRole('button', { name: /^Minute 0:/ }).count())
+    .toBe(1);
+  await page.mouse.move(box.x + 6, y);
+  await expect.poll(() => label.textContent()).toBe('Minute 0');
+  await expect
+    .poll(() => highlighted.getAttribute('data-atbl-internal-bar-id'))
+    .toBe('0');
+  expect(await highlighted.count()).toBe(1);
+});
+
 test('trend actions follow the highlighted dot when it differs from the pointer column', async ({
   page,
 }) => {

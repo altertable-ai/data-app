@@ -1,10 +1,9 @@
 import { formatNumber } from '@altertable/data-app/format';
 import {
-  createContext,
   Fragment,
   memo,
   useCallback,
-  useContext,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -18,8 +17,10 @@ import {
 } from 'react';
 import {
   AreaChart as RechartsAreaChart,
+  Curve,
   LineChart as RechartsLineChart,
   ReferenceLine,
+  type CurveProps,
 } from 'recharts';
 
 import type { CartesianChartItem, CartesianChartProps } from './chart-data.ts';
@@ -32,6 +33,14 @@ import {
   ChartYAxis,
   ChartGrid,
 } from './chart-primitives.tsx';
+import {
+  sampleElement,
+  SampleSpacer,
+  useRenderedSamples,
+  useVisibleSamples,
+  VIRTUALIZE_AFTER_SAMPLES,
+  type SampleRange,
+} from './chart-sample-window.tsx';
 import { ChartTooltip } from './ChartTooltip.tsx';
 import {
   ExplorationActionControl,
@@ -47,26 +56,6 @@ import {
   useLinkedCursorValue,
 } from './use-chart-cursor-group.tsx';
 import { useChartScrollToEnd } from './use-chart-scroll-to-end.ts';
-
-const HighlightedSampleContext = createContext<number | undefined>(undefined);
-
-/** Reads the highlighted index itself, so moving between samples skips the plot. */
-function TrendSample({
-  index,
-  cx,
-  cy,
-}: {
-  index: number | undefined;
-  cx: number | undefined;
-  cy: number | undefined;
-}) {
-  const highlighted = useContext(HighlightedSampleContext) === index;
-  return (
-    <g data-atbl-internal-sample={index} transform={`translate(${cx}, ${cy})`}>
-      {highlighted && <ChartDot cx={0} cy={0} active />}
-    </g>
-  );
-}
 
 function LinkedTrendCursor({
   cursor,
@@ -91,6 +80,8 @@ function LinkedTrendCursor({
 
 type TrendChartItemsProps<Row extends CartesianChartItem> = {
   items: readonly Row[];
+  /** Rendered samples; the rest keep their width as spacers. */
+  range: SampleRange;
   unit: string;
   formatValue: (value: number) => string;
   itemActions: CartesianChartProps<Row>['itemActions'];
@@ -105,6 +96,7 @@ const TrendChartItems = memo(function TrendChartItems<
   Row extends CartesianChartItem,
 >({
   items,
+  range,
   unit,
   formatValue,
   itemActions,
@@ -114,20 +106,21 @@ const TrendChartItems = memo(function TrendChartItems<
   'aria-describedby': describedBy,
 }: TrendChartItemsProps<Row>) {
   const menuTriggers = useRef(new Map<string, ComponentRef<'button'>>());
+  const { start, end, sampleProps, focusEvents } = useRenderedSamples(range);
   return (
     <div
       className="altertable-trend-points"
       aria-describedby={describedBy}
       onClickCapture={onInspectAction}
       onContextMenuCapture={onInspectAction}
+      {...focusEvents}
     >
-      {items.map((item, index) => {
+      <SampleSpacer count={start} minWidth={SAMPLE_MIN_WIDTH} />
+      {items.slice(start, end).map((item, offset) => {
+        const index = start + offset;
+        const value = `${formatValue(item.value)} ${unit}`;
         const declaredActions = itemActions?.(item) ?? [];
-        const actions = chartActions(
-          declaredActions,
-          item.label,
-          `${formatValue(item.value)} ${unit}`
-        );
+        const actions = chartActions(declaredActions, item.label, value);
         const action = getPrimaryExplorationAction(actions);
         const menuTrigger: RefObject<ComponentRef<'button'> | null> = {
           get current() {
@@ -136,7 +129,10 @@ const TrendChartItems = memo(function TrendChartItems<
         };
         return (
           <Fragment key={item.id}>
-            <div className="altertable-chart-item-actions">
+            <div
+              className="altertable-chart-item-actions"
+              {...sampleProps(index)}
+            >
               <ChartTooltip
                 variant="chart"
                 mouseHover={false}
@@ -149,9 +145,7 @@ const TrendChartItems = memo(function TrendChartItems<
                 content={
                   <>
                     <strong>{item.label}</strong>
-                    <span>
-                      {formatValue(item.value)} {unit}
-                    </span>
+                    <span>{value}</span>
                   </>
                 }
                 className="altertable-chart-column"
@@ -162,7 +156,7 @@ const TrendChartItems = memo(function TrendChartItems<
                     data-atbl-control="action"
                     type="button"
                     className="altertable-trend-point"
-                    aria-label={`${item.label}: ${formatValue(item.value)} ${unit}. ${action.label}`}
+                    aria-label={`${item.label}: ${value}. ${action.label}`}
                     {...explorationMenuEvents(menuTrigger)}
                     onClick={event => action.onSelect(event.currentTarget)}
                   >
@@ -178,7 +172,7 @@ const TrendChartItems = memo(function TrendChartItems<
                         else menuTriggers.current.delete(item.id);
                       }}
                       className="altertable-trend-point"
-                      aria-label={`${item.label}: ${formatValue(item.value)} ${unit}. Actions`}
+                      aria-label={`${item.label}: ${value}. Actions`}
                     >
                       <span className="altertable-trend-hit" />
                       <span className="altertable-trend-label">
@@ -198,7 +192,7 @@ const TrendChartItems = memo(function TrendChartItems<
                     type="button"
                     tabIndex={-1}
                     className="altertable-trend-point"
-                    aria-label={`${item.label}: ${formatValue(item.value)} ${unit}`}
+                    aria-label={`${item.label}: ${value}`}
                   >
                     <span className="altertable-trend-hit" />
                     <span className="altertable-trend-label">{item.label}</span>
@@ -222,11 +216,58 @@ const TrendChartItems = memo(function TrendChartItems<
           </Fragment>
         );
       })}
+      <SampleSpacer count={items.length - end} minWidth={SAMPLE_MIN_WIDTH} />
     </div>
   );
 }) as <Row extends CartesianChartItem>(
   props: TrendChartItemsProps<Row>
 ) => ReactNode;
+
+/** Matches the sample controls' CSS minimum width. */
+const SAMPLE_MIN_WIDTH = 36;
+
+type SamplePoints = RefObject<Map<number, { x: number; y: number }>>;
+
+/** One dot for the highlighted sample, placed from the positions the plot recorded. */
+function TrendHighlight({
+  index,
+  points,
+  items,
+}: {
+  index: number | undefined;
+  points: SamplePoints;
+  /** New items move the plotted positions. */
+  items: readonly unknown[];
+}) {
+  const dot = useRef<SVGGElement>(null);
+  useLayoutEffect(() => {
+    const group = dot.current;
+    const layer = group?.ownerSVGElement;
+    const plot = layer?.parentElement?.querySelector('svg.recharts-surface');
+    const sample = index == null ? undefined : points.current.get(index);
+    // Positions are in the plot's coordinates; map them through the screen,
+    // since the two layers may differ by a subpixel offset.
+    const toLayer = layer?.getScreenCTM()?.inverse();
+    const toScreen = plot instanceof SVGSVGElement && plot.getScreenCTM();
+    const point =
+      sample &&
+      toLayer &&
+      toScreen &&
+      new DOMPoint(sample.x, sample.y)
+        .matrixTransform(toScreen)
+        .matrixTransform(toLayer);
+    if (point)
+      group!.setAttribute('transform', `translate(${point.x}, ${point.y})`);
+    group?.toggleAttribute('data-visible', !!point);
+  }, [index, points, items]);
+  return (
+    <svg className="altertable-trend-highlight">
+      <g ref={dot}>
+        <ChartDot cx={0} cy={0} active />
+      </g>
+    </svg>
+  );
+}
 
 /** Ordered, equally spaced samples; negative values share an explicit zero baseline. */
 export function TrendChart<Row extends CartesianChartItem>({
@@ -253,6 +294,8 @@ export function TrendChart<Row extends CartesianChartItem>({
   const canvasRef = useRef<HTMLDivElement>(null);
   const highlightedIndex = mouseVisible ? nearestIndex : activeIndex;
   const scrollport = useChartScrollToEnd(items);
+  // Measured after scrolling to the end, so the first paint shows the latest samples.
+  const range = useVisibleSamples(scrollport, items.length);
   const { data, low, high } = useMemo(() => {
     const magnitude = items.reduce(
       (max, item) => Math.max(max, Math.abs(item.value)),
@@ -273,11 +316,42 @@ export function TrendChart<Row extends CartesianChartItem>({
       ),
     };
   }, [items]);
+  // Samples record their position; one dot shows the highlighted sample, so
+  // moving between samples renders neither the plot nor every sample. Long
+  // series read positions from the line itself instead of one dot per sample.
+  const markSamples = items.length <= VIRTUALIZE_AFTER_SAMPLES;
   const renderSample = useCallback(
     ({ cx, cy, index }: { cx?: number; cy?: number; index?: number }) => {
       if (index != null && cx != null && cy != null)
         points.current.set(index, { x: cx, y: cy });
-      return <TrendSample index={index} cx={cx} cy={cy} />;
+      return (
+        <g
+          key={index}
+          data-atbl-internal-sample={index}
+          transform={`translate(${cx}, ${cy})`}
+        />
+      );
+    },
+    []
+  );
+  const renderLine = useCallback(
+    ({
+      animationElapsedTime: _elapsed,
+      isAnimating: _animating,
+      isEntrance: _entrance,
+      visibleLength: _visible,
+      ...curve
+    }: CurveProps & {
+      animationElapsedTime?: number;
+      isAnimating?: boolean;
+      isEntrance?: boolean;
+      visibleLength?: number | null;
+    }) => {
+      curve.points?.forEach((point, index) => {
+        if (point.x != null && point.y != null)
+          points.current.set(index, { x: point.x, y: point.y });
+      });
+      return <Curve {...curve} />;
     },
     []
   );
@@ -306,11 +380,32 @@ export function TrendChart<Row extends CartesianChartItem>({
             activeDot={false}
           />
         )}
-        <ChartLine dataKey="plotValue" dot={renderSample} activeDot={false} />
+        {markSamples ? (
+          <ChartLine dataKey="plotValue" dot={renderSample} activeDot={false} />
+        ) : (
+          <ChartLine
+            dataKey="plotValue"
+            shape={renderLine}
+            dot={false}
+            activeDot={false}
+          />
+        )}
         <LinkedTrendCursor cursor={cursor} items={items} />
       </Plot>
     ),
-    [Plot, data, low, high, horizontalGrid, kind, renderSample, cursor, items]
+    [
+      Plot,
+      data,
+      low,
+      high,
+      horizontalGrid,
+      kind,
+      markSamples,
+      renderSample,
+      renderLine,
+      cursor,
+      items,
+    ]
   );
   function screenPoint(index: number | undefined) {
     if (index == null) return null;
@@ -330,7 +425,7 @@ export function TrendChart<Row extends CartesianChartItem>({
     const overLabels =
       event.clientY >=
       (plotRef.current?.getBoundingClientRect().top ?? 0) + 220;
-    for (let index = 0; index < items.length; index++) {
+    for (let index = range.start; index < range.end; index++) {
       const sample = points.current.get(index);
       if (!sample) continue;
       const point = new DOMPoint(sample.x, sample.y).matrixTransform(matrix);
@@ -369,9 +464,10 @@ export function TrendChart<Row extends CartesianChartItem>({
       )
         return;
       const target = event.target.closest('.altertable-trend-point');
-      const selected = plotRef.current?.querySelectorAll<HTMLButtonElement>(
-        '.altertable-trend-point'
-      )[nearest.current];
+      const selected = sampleElement(
+        plotRef.current,
+        nearest.current
+      )?.querySelector<HTMLButtonElement>('.altertable-trend-point');
       if (!target || !selected || target === selected) return;
       event.preventDefault();
       event.stopPropagation();
@@ -413,9 +509,12 @@ export function TrendChart<Row extends CartesianChartItem>({
                 aria-hidden="true"
                 ref={canvasRef}
               >
-                <HighlightedSampleContext value={highlightedIndex}>
-                  {plot}
-                </HighlightedSampleContext>
+                {plot}
+                <TrendHighlight
+                  index={highlightedIndex}
+                  points={points}
+                  items={items}
+                />
               </div>
               <ChartTooltip
                 variant="chart"
@@ -445,6 +544,7 @@ export function TrendChart<Row extends CartesianChartItem>({
               >
                 <TrendChartItems
                   items={items}
+                  range={range}
                   unit={unit}
                   formatValue={formatValue}
                   itemActions={itemActions}

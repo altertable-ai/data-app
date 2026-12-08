@@ -22,6 +22,7 @@ export {
   type DateFormatOptions,
   type DateTimeFormatOptions,
 } from './date-format.ts';
+import { dateTimeFormat, numberFormat } from './intl-cache.ts';
 
 /**
  * Date and number formatting with explicit units and missing-value behavior.
@@ -39,7 +40,7 @@ export function formatDateRange(
   if (!first || !last || start > end) return options.missing ?? '—';
   if (options.locale && options.locale !== 'en-US') {
     try {
-      return new Intl.DateTimeFormat(options.locale, {
+      return dateTimeFormat(options.locale, {
         dateStyle: 'medium',
         timeZone: 'UTC',
       }).formatRange(first, last);
@@ -49,7 +50,7 @@ export function formatDateRange(
   }
 
   function format(date: Date, options: Intl.DateTimeFormatOptions) {
-    return new Intl.DateTimeFormat('en-US', {
+    return dateTimeFormat('en-US', {
       ...options,
       timeZone: 'UTC',
     }).format(date);
@@ -97,7 +98,7 @@ export function formatNumber(
 
   return value === null || value === undefined || !Number.isFinite(value)
     ? missing
-    : new Intl.NumberFormat(locale, numberOptions).format(
+    : numberFormat(locale, numberOptions).format(
         Object.is(value, -0) ? 0 : value
       );
 }

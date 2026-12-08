@@ -17,9 +17,11 @@ import {
 } from '@altertable/data-app/format';
 import { parseDate, today } from '@internationalized/date';
 import {
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useReducer,
@@ -39,6 +41,7 @@ import { dateTimeRangeLabel } from './date-time-range-label.ts';
 import {
   dateTimeRangePickerReducer,
   initialPickerState,
+  type PickerCalendarSelection,
 } from './date-time-range-picker-state.ts';
 import { DateTimeRangeCalendar } from './DateTimeRangeCalendar.tsx';
 import { AppIcon } from './icons.ts';
@@ -178,6 +181,20 @@ function summaryLabel(value: DateTimeRange | null, options: DateFormatOptions) {
   return formatDateTimeRange(value);
 }
 
+function rangeError(
+  range: DateTimeRange,
+  maxRangeDays?: number,
+  policy?: DateTimeRangePolicy
+) {
+  try {
+    parseDateTimeRange(range, { maxRangeDays });
+    policy?.resolve(range);
+    return '';
+  } catch (error) {
+    return error instanceof Error ? error.message : 'Invalid date range.';
+  }
+}
+
 function initialCalendarSelection(
   value: DateTimeRange | null,
   policy?: DateTimeRangePolicy
@@ -260,6 +277,23 @@ export function DateTimeRangePicker({
         }
       : null;
   const calendarBounds = status === 'calendar' ? policy?.bounds() : undefined;
+  // Stable calendar props let the memoized grid skip picker-only renders.
+  const maxDay = calendarBounds?.maxDate ?? today('UTC').toString();
+  const minDay = calendarBounds?.minDate;
+  const calendarMaxDay = useMemo(() => parseDate(maxDay), [maxDay]);
+  const calendarMinDay = useMemo(
+    () => (minDay ? parseDate(minDay) : undefined),
+    [minDay]
+  );
+  const changeCalendarSelection = useCallback(
+    (calendarSelection: PickerCalendarSelection) =>
+      dispatch({ type: 'update', value: { calendarSelection } }),
+    []
+  );
+  const changeCalendarComplete = useCallback(
+    (complete: boolean) => dispatch({ type: 'update', value: { complete } }),
+    []
+  );
   const [selectionRevision, setSelectionRevision] = useState(0);
   useLayoutEffect(() => {
     if (selectionRevision) {
@@ -300,44 +334,57 @@ export function DateTimeRangePicker({
   }, [open, status]);
 
   useEffect(() => () => clearTimeout(helpTimer.current), []);
-  function rangeError(range: DateTimeRange) {
-    try {
-      parseDateTimeRange(range, { maxRangeDays });
-      policy?.resolve(range);
-      return '';
-    } catch (error) {
-      return error instanceof Error ? error.message : 'Invalid date range.';
-    }
-  }
 
-  const presets: (DateTimeRangePreset & {
-    range: DateTimeRange;
-    live: boolean;
-  })[] = [
-    ...(liveOption
-      ? [
-          {
-            shortcut: 'Live',
-            label: 'Live',
-            range: liveOption.dateTimeRange,
-            live: true,
-          },
-        ]
-      : []),
-    ...(
-      configuredPresets ??
-      presetInputs.map(([shortcut, label]) => ({
-        shortcut,
-        label,
-        range: shortcut,
-      }))
-    ).flatMap(preset => {
-      if (typeof preset.range !== 'string')
-        return [{ ...preset, range: preset.range, live: false }];
-      const result = parseDateTimeRangeInput(preset.range);
-      return result.ok ? [{ ...preset, range: result.range, live: false }] : [];
-    }),
-  ].filter(preset => !rangeError(preset.range));
+  // Parsing and validating suggestions is stable across highlight, typing, and calendar renders.
+  const presets = useMemo<
+    (DateTimeRangePreset & { range: DateTimeRange; live: boolean })[]
+  >(
+    () =>
+      [
+        ...(liveOption
+          ? [
+              {
+                shortcut: 'Live',
+                label: 'Live',
+                range: liveOption.dateTimeRange,
+                live: true,
+              },
+            ]
+          : []),
+        ...(
+          configuredPresets ??
+          presetInputs.map(([shortcut, label]) => ({
+            shortcut,
+            label,
+            range: shortcut,
+          }))
+        ).flatMap(preset => {
+          if (typeof preset.range !== 'string')
+            return [{ ...preset, range: preset.range, live: false }];
+          const result = parseDateTimeRangeInput(preset.range);
+          return result.ok
+            ? [{ ...preset, range: result.range, live: false }]
+            : [];
+        }),
+      ].filter(preset => !rangeError(preset.range, maxRangeDays, policy)),
+    [liveOption, configuredPresets, maxRangeDays, policy]
+  );
+  const syntaxExamples = useMemo(
+    () =>
+      Object.entries(examples).map(
+        ([group, items]) =>
+          [
+            group,
+            items.filter(example => {
+              const parsed = parseDateTimeRangeInput(example);
+              return (
+                parsed.ok && !rangeError(parsed.range, maxRangeDays, policy)
+              );
+            }),
+          ] as const
+      ),
+    [maxRangeDays, policy]
+  );
   const calendarIndex = presets.length;
   const moreIndex = calendarIndex + 1;
   const comparisonIndex = moreIndex + 1;
@@ -378,7 +425,7 @@ export function DateTimeRangePicker({
     if (focus) input.current?.focus();
   }
   function commit(range: DateTimeRange, isLive = false) {
-    const issue = rangeError(range);
+    const issue = rangeError(range, maxRangeDays, policy);
     if (issue) {
       dispatch({ type: 'error', error: issue });
       return;
@@ -672,26 +719,14 @@ export function DateTimeRangePicker({
             >
               <DateTimeRangeCalendar
                 value={calendarSelection}
-                currentDay={
-                  calendarBounds
-                    ? parseDate(calendarBounds.maxDate)
-                    : today('UTC')
-                }
-                minDay={
-                  calendarBounds?.minDate
-                    ? parseDate(calendarBounds.minDate)
-                    : undefined
-                }
+                currentDay={calendarMaxDay}
+                minDay={calendarMinDay}
                 maxRangeDays={Math.min(
                   maxRangeDays ?? Infinity,
                   calendarBounds?.maxRangeDays ?? Infinity
                 )}
-                onChange={calendarSelection =>
-                  dispatch({ type: 'update', value: { calendarSelection } })
-                }
-                onCompleteChange={complete =>
-                  dispatch({ type: 'update', value: { complete } })
-                }
+                onChange={changeCalendarSelection}
+                onCompleteChange={changeCalendarComplete}
               />
               <footer className="altertable-datetime-actions">
                 <Button onClick={back}>
@@ -700,7 +735,9 @@ export function DateTimeRangePicker({
                 <Button
                   variant="primary"
                   disabled={
-                    !complete || !calendarRange || !!rangeError(calendarRange)
+                    !complete ||
+                    !calendarRange ||
+                    !!rangeError(calendarRange, maxRangeDays, policy)
                   }
                   onClick={() => {
                     if (calendarRange) commit(calendarRange);
@@ -816,28 +853,23 @@ export function DateTimeRangePicker({
                   }}
                 >
                   <strong>Date range syntax</strong>
-                  {Object.entries(examples).map(([group, items]) => (
+                  {syntaxExamples.map(([group, items]) => (
                     <section key={group}>
                       <h4>{group}</h4>
                       <div>
-                        {items
-                          .filter(example => {
-                            const parsed = parseDateTimeRangeInput(example);
-                            return parsed.ok && !rangeError(parsed.range);
-                          })
-                          .map(example => (
-                            <button
-                              data-atbl-internal-surface="control"
-                              data-atbl-focus="inset"
-                              data-atbl-control="action"
-                              type="button"
-                              key={example}
-                              onMouseDown={event => event.preventDefault()}
-                              onClick={() => submit(example)}
-                            >
-                              {example}
-                            </button>
-                          ))}
+                        {items.map(example => (
+                          <button
+                            data-atbl-internal-surface="control"
+                            data-atbl-focus="inset"
+                            data-atbl-control="action"
+                            type="button"
+                            key={example}
+                            onMouseDown={event => event.preventDefault()}
+                            onClick={() => submit(example)}
+                          >
+                            {example}
+                          </button>
+                        ))}
                       </div>
                     </section>
                   ))}

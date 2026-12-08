@@ -126,11 +126,17 @@ test('presentation groups disclose secondary restrictions and preserve them acro
       .count()
   ).toBe(1);
   await choose(page, display, 'Sort by', 'Customer name');
-  expect(
-    await page
-      .getByRole('button', { name: 'Display options, 2 changed', exact: true })
-      .count()
-  ).toBe(1);
+  // Filter-derived summaries render with the app's transition.
+  await expect
+    .poll(() =>
+      page
+        .getByRole('button', {
+          name: 'Display options, 2 changed',
+          exact: true,
+        })
+        .count()
+    )
+    .toBe(1);
   await display.getByRole('button', { name: 'Customer name Sort by' }).click();
   const selectionButton = await display
     .getByRole('button', { name: 'Customer name Sort by' })

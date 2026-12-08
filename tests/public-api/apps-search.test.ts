@@ -18,7 +18,9 @@ test('typeahead uses displayed records and supports manual keyboard selection', 
   await input.fill('a');
   await expect.poll(() => options.count()).toBe(5);
   expect(await options.first().innerText()).toContain('Foundry Team');
-  expect(await page.getByRole('table').getByRole('row').count()).toBe(8);
+  await expect
+    .poll(() => page.getByRole('table').getByRole('row').count())
+    .toBe(8);
   await input.press('ArrowDown');
   expect(await options.first().getAttribute('aria-selected')).toBe('true');
   expect(await input.getAttribute('aria-activedescendant')).toBe(
@@ -69,6 +71,9 @@ test('refresh retains suggestions with the displayed result and replaces both to
   const input = page.getByRole('combobox');
   await input.fill('a');
   await expect.poll(() => page.getByRole('option').count()).toBe(5);
+  await expect
+    .poll(() => page.getByRole('table').getByRole('row').count())
+    .toBe(8);
   await expect.poll(() => input.getAttribute('aria-busy')).toBeNull();
   await input.press('ArrowDown');
   await input.fill('Beacon');

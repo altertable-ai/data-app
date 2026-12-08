@@ -1,4 +1,5 @@
 import { formatNumber } from '@altertable/data-app/format';
+import { numberFormat } from '@altertable/data-app/internal';
 import { useRef, useState, type ComponentRef, type RefObject } from 'react';
 
 import type { ChartItem, ValueChartProps } from './chart-data.ts';
@@ -69,7 +70,7 @@ export function PieChart<Row extends PieChartItem>({
     });
   }
   function percent(share: number) {
-    return new Intl.NumberFormat('en-US', {
+    return numberFormat('en-US', {
       style: 'percent',
       maximumFractionDigits: 1,
     }).format(share);
