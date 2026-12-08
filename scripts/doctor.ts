@@ -8,7 +8,12 @@ const json = flags.has('--json');
 
 const reports = await runDoctor(
   checks,
-  { root: process.cwd(), bunVersion: Bun.version, env: process.env },
+  {
+    root: process.cwd(),
+    bunVersion: Bun.version,
+    platform: process.platform,
+    env: process.env,
+  },
   {
     repair,
     ...(!json && {

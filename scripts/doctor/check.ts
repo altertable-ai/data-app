@@ -1,6 +1,7 @@
 export type DoctorContext = Readonly<{
   root: string;
   bunVersion: string;
+  platform: NodeJS.Platform;
   /** Environment for commands that checks run, such as `node` and `docker`. */
   env: Readonly<Record<string, string | undefined>>;
 }>;

@@ -50,14 +50,18 @@ function readManifest(path: string) {
   return JSON.parse(readFileSync(path, 'utf8')) as Manifest;
 }
 
-function commandOutput({ root, env }: DoctorContext, command: string[]) {
+function runCommand({ root, env }: DoctorContext, command: string[]) {
   const [executable = '', ...args] = command;
-  const result = spawnSync(executable, args, {
+  return spawnSync(executable, args, {
     cwd: root,
     env,
     encoding: 'utf8',
     timeout: 15_000,
   });
+}
+
+function commandOutput(context: DoctorContext, command: string[]) {
+  const result = runCommand(context, command);
   return result.status === 0 ? result.stdout.trim() : undefined;
 }
 
@@ -196,14 +200,25 @@ const testBrowserCheck: Check = {
   },
 };
 
+const DOCKER_NEEDED_BY = 'SQL-backed browser tests and the gallery need it';
+
 export const dockerCheck: Check = {
   name: 'Docker',
   run(context) {
-    if (commandOutput(context, ['docker', 'info']) !== undefined)
-      return pass('Docker is running');
+    const result = runCommand(context, ['docker', 'info']);
+    if (result.status === 0) return pass('Docker is running');
+    if (result.error)
+      return warn(
+        `Docker is not installed; ${DOCKER_NEEDED_BY}`,
+        instruction('install Docker')
+      );
     return warn(
-      'Docker is not running; SQL-backed browser tests and the gallery need it',
-      instruction('start Docker')
+      `Docker is installed but its daemon is not running; ${DOCKER_NEEDED_BY}`,
+      instruction(
+        context.platform === 'linux'
+          ? 'start the daemon: `sudo systemctl start docker`, or run `dockerd &` as root where there is no service manager'
+          : 'open Docker Desktop'
+      )
     );
   },
 };

@@ -78,10 +78,15 @@ function command(root: string, name: string, script: string) {
   chmodSync(join(root, 'bin', name), 0o755);
 }
 
-function context(root: string, bunVersion = '1.4.4') {
+function context(
+  root: string,
+  bunVersion = '1.4.4',
+  platform: NodeJS.Platform = 'linux'
+) {
   return {
     root,
     bunVersion,
+    platform,
     env: { PATH: `${join(root, 'bin')}:/usr/bin:/bin` },
   };
 }
@@ -158,7 +163,27 @@ test('missing tools warn with the manual step that fixes them', async () => {
   ).toEqual([
     "! Bun: Bun 1.3.0 runs this checkout; .bun-version pins 1.4.4\n    fix: bash -c 'curl -fsSL https://bun.sh/install | bash -s bun-v1.4.4'",
     '! Node.js: Node.js 22.0.0 is on PATH; .node-version pins 24.18.0\n    fix: install Node.js 24.18.0',
-    '! Docker: Docker is not running; SQL-backed browser tests and the gallery need it\n    fix: start Docker',
+    '! Docker: Docker is installed but its daemon is not running; SQL-backed browser tests and the gallery need it\n    fix: start the daemon: `sudo systemctl start docker`, or run `dockerd &` as root where there is no service manager',
+  ]);
+});
+
+test('the Docker fix depends on what is missing and where', async () => {
+  const root = readyCheckout();
+  command(root, 'docker', 'exit 1');
+  const stopped = await runDoctor(
+    [dockerCheck],
+    context(root, '1.4.4', 'darwin')
+  );
+  expect(stopped.map(formatReport)).toEqual([
+    '! Docker: Docker is installed but its daemon is not running; SQL-backed browser tests and the gallery need it\n    fix: open Docker Desktop',
+  ]);
+
+  const missing = await runDoctor([dockerCheck], {
+    ...context(root),
+    env: { PATH: join(root, 'empty') },
+  });
+  expect(missing.map(formatReport)).toEqual([
+    '! Docker: Docker is not installed; SQL-backed browser tests and the gallery need it\n    fix: install Docker',
   ]);
 });
 
