@@ -22,9 +22,11 @@ import type { AppFilter } from '@altertable/data-app/internal';
 import { type DimensionSelectionFilter } from '@altertable/data-app/internal';
 import { hashKey, useQueries, useQueryClient } from '@tanstack/react-query';
 import {
+  startTransition,
   useContext,
   useEffectEvent,
   useLayoutEffect,
+  useOptimistic,
   useReducer,
   useState,
   type ReactNode,
@@ -41,7 +43,7 @@ import {
   balanceSearchSuggestions,
 } from './search-suggestions.ts';
 import {
-  useAppFilters,
+  useAppFiltersInTransition,
   type FilterValues,
   type FilterCollection,
 } from './ui/app-filters.ts';
@@ -62,12 +64,14 @@ import type { FilterControls } from './view-runtime.tsx';
 /** A view's URL-backed filter values, resolved for its operation input. Relative
  * ranges resolve from `refresh` unless something newer changed their reference.
  * Otherwise they resolve from the page's time rounded down to the app's shortest
- * query maxAge, so page loads within that step share the host's cached results. */
+ * query maxAge, so page loads within that step share the host's cached results.
+ * A filter change renders as a transition, so a heavy app cannot block input;
+ * controls show their own committed value at once through `OptimisticValue`. */
 export function useFilterValues<Collection extends FilterCollection>(
   definitions: Collection,
   refresh?: PageRefresh
 ) {
-  const filters = useAppFilters(definitions);
+  const filters = useAppFiltersInTransition(definitions);
   const queries = useContext(DataAppContext)?.queries;
   const step = queries ? referenceStep(queries) : 0;
   const [referenceRevision, refreshReference] = useReducer(
@@ -312,17 +316,25 @@ export function useFilterControls<Collection extends FilterCollection>(
           : 'inline';
     if (definition.kind === 'search') {
       if (widgetControl) continue;
+      const primary = searchControls.length === 0;
       searchControls.push(
-        <ViewSearchField
+        <OptimisticValue
           key={name}
-          label={definition.label ?? name}
-          primary={searchControls.length === 0}
           value={value as string}
-          resetValue={definition.defaultValue}
           onChange={next =>
             filters.set(name, next as FilterValues<Collection>[typeof name])
           }
-        />
+        >
+          {(value, onChange) => (
+            <ViewSearchField
+              label={definition.label ?? name}
+              primary={primary}
+              value={value}
+              resetValue={definition.defaultValue}
+              onChange={onChange}
+            />
+          )}
+        </OptimisticValue>
       );
       continue;
     }
@@ -339,10 +351,26 @@ export function useFilterControls<Collection extends FilterCollection>(
       labelPlacement: ControlLabelPlacement,
       onClear?: () => void
     ) {
-      function setControlValue(next: FilterValues<Collection>[typeof name]) {
-        filters.set(name, next);
-        if (onClear && filter.same(next, baseline)) onClear();
-      }
+      return (
+        <OptimisticValue
+          key={name}
+          value={value}
+          onChange={next => {
+            filters.set(name, next);
+            if (onClear && filter.same(next, baseline)) onClear();
+          }}
+        >
+          {(value, setControlValue) =>
+            renderValueControl(labelPlacement, value, setControlValue)
+          }
+        </OptimisticValue>
+      );
+    }
+    function renderValueControl(
+      labelPlacement: ControlLabelPlacement,
+      value: FilterValues<Collection>[typeof name],
+      setControlValue: (next: FilterValues<Collection>[typeof name]) => void
+    ) {
       let control: ReactNode = null;
       if (definition.kind === 'dateTimeRange') {
         const selection = value as DateTimeRangeSelection;
@@ -527,6 +555,26 @@ export function useFilterControls<Collection extends FilterCollection>(
         />
       ) : null,
   };
+}
+
+/** Filter values render as a transition; the control shows its committed value
+ * at once, and only this boundary renders urgently. */
+function OptimisticValue<Value>({
+  value,
+  onChange,
+  children,
+}: {
+  value: Value;
+  onChange: (value: Value) => void;
+  children: (value: Value, onChange: (value: Value) => void) => ReactNode;
+}) {
+  const [shown, show] = useOptimistic(value);
+  return children(shown, next =>
+    startTransition(() => {
+      show(next);
+      onChange(next);
+    })
+  );
 }
 
 function ViewSearchField({

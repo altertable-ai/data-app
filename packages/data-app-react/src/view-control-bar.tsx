@@ -1,7 +1,9 @@
 import {
   Children,
+  startTransition,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentRef,
@@ -87,16 +89,27 @@ export function ViewControlBar({
     trigger?.focus({ preventScroll: true });
   }
 
+  // Filter changes render as a transition. A focus request joins that transition,
+  // so focus moves only after the removed controls are gone.
+  const [focusRequest, setFocusRequest] = useState(0);
+  useLayoutEffect(() => {
+    if (focusRequest) focusFiltersButton();
+  }, [focusRequest]);
+  function focusAfterChange(change?: () => void) {
+    startTransition(() => {
+      change?.();
+      setFocusRequest(request => request + 1);
+    });
+  }
+
   function clearFilters() {
-    onClear?.();
     sheetTriggerRef.current = null;
     setFiltersOpen(false);
-    if (!filtersOpen) requestAnimationFrame(focusFiltersButton);
+    focusAfterChange(onClear);
   }
 
   function removeFilter(filter: ActiveFilterControl) {
-    filter.onRemove();
-    requestAnimationFrame(focusFiltersButton);
+    focusAfterChange(filter.onRemove);
   }
 
   return (
@@ -143,7 +156,7 @@ export function ViewControlBar({
                 <ActiveFilterEditor
                   key={filter.id}
                   filter={filter}
-                  onClear={focusFiltersButton}
+                  onClear={() => focusAfterChange()}
                 />
               ))}
             </fieldset>
@@ -246,7 +259,7 @@ function ActiveFilterEditor({
   filter: ActiveFilterControl;
   onClear: () => void;
 }) {
-  return filter.renderToolbarControl?.(() => requestAnimationFrame(onClear));
+  return filter.renderToolbarControl?.(onClear);
 }
 
 function ActiveFilterChip({

@@ -7,7 +7,13 @@ import {
   type FilterCollection,
 } from '@altertable/data-app/internal';
 import { today } from '@internationalized/date';
-import { useEffect, useReducer, useSyncExternalStore } from 'react';
+import {
+  startTransition,
+  useEffect,
+  useReducer,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
 import { searchParams, subscribeSearch, writeSearch } from './search.ts';
 export {
@@ -27,12 +33,34 @@ function serverSearch() {
 export function useAppFilters<const Collection extends FilterCollection>(
   definitions: Collection
 ) {
-  defineAppFilters(definitions);
-  const search = useSyncExternalStore(
-    subscribeSearch,
-    currentSearch,
-    serverSearch
+  return useFiltersFromSearch(
+    definitions,
+    useSyncExternalStore(subscribeSearch, currentSearch, serverSearch)
   );
+}
+
+/** App filters whose URL changes render as a transition, so a heavy app cannot
+ * block input. Controls must show their own committed value meanwhile. */
+export function useAppFiltersInTransition<
+  const Collection extends FilterCollection,
+>(definitions: Collection) {
+  const [search, setSearch] = useState(currentSearch);
+  useEffect(() => {
+    function sync() {
+      startTransition(() => setSearch(currentSearch()));
+    }
+    // The URL may have changed between this render and the subscription.
+    sync();
+    return subscribeSearch(sync);
+  }, []);
+  return useFiltersFromSearch(definitions, search);
+}
+
+function useFiltersFromSearch<const Collection extends FilterCollection>(
+  definitions: Collection,
+  search: string
+) {
+  defineAppFilters(definitions);
   const zones = Object.values(definitions).flatMap(item =>
     item.kind === 'dateTimeRange' ? [item.policy.timeZone] : []
   );
@@ -68,7 +96,9 @@ export function useAppFilters<const Collection extends FilterCollection>(
   }
 
   useEffect(() => {
+    // A transition may render an older URL; only canonicalize the current one.
     if (
+      search === currentSearch() &&
       Object.entries(canonical).some(
         ([key, value]) => params.get(key) !== value
       )
