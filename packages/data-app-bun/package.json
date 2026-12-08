@@ -65,7 +65,7 @@
     "@altertable/data-app": "0.83.0",
     "@altertable/data-app-manifest": "0.83.0",
     "@altertable/lakehouse": "0.4.1",
-    "get-tsconfig": "4.14.3"
+    "get-tsconfig": "4.14.6"
   },
   "devDependencies": {
     "@altertable/data-app-embed": "0.83.0",
