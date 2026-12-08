@@ -18,4 +18,5 @@ bun run test <file>    # Focused tests; build first, because tests consume built
 bun run check          # Final verification for package changes
 bun run lint:skills    # Check skill links, line budgets, and (lint: ...) tags
 bun run dev:gallery    # Preview starters and fixtures on port 27418; needs Docker
+bun run perf           # Measure the heavy-charts workload; --output and --baseline compare builds
 ```
