@@ -76,16 +76,16 @@
   opacity: 0.65;
   border: 1px solid var(--atbl-surface);
 }
-.altertable-scatter-tooltip[data-open] {
+.altertable-scatter-sample[data-open] {
   z-index: 1;
 }
-.altertable-scatter-tooltip[data-open] .altertable-scatter-point > span {
+.altertable-scatter-sample[data-open] .altertable-scatter-point > span {
   width: 12px;
   height: 12px;
   opacity: 1;
 }
 .altertable-scatter-plot:has([data-open])
-  .altertable-scatter-tooltip:not([data-open])
+  .altertable-scatter-sample:not([data-open])
   .altertable-scatter-point
   > span {
   opacity: var(--atbl-internal-chart-muted-opacity);
@@ -94,8 +94,10 @@
   outline: none;
 }
 
-.altertable-tooltip-trigger.altertable-scatter-tooltip[data-variant='chart'] {
+.altertable-scatter-sample {
   position: absolute;
+  display: flex;
+  align-items: flex-end;
   transform: translate(-50%, 50%);
   width: 24px;
   height: 24px;

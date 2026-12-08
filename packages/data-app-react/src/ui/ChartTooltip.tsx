@@ -11,11 +11,16 @@ import {
   Children,
   cloneElement,
   isValidElement,
+  useCallback,
   useEffect,
   useEffectEvent,
   useId,
+  useLayoutEffect,
+  useMemo,
   useRef,
   useState,
+  type ReactNode,
+  type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react';
 
@@ -31,6 +36,20 @@ function chartPointerMoved(document: Document, x: number, y: number) {
   return !previous || previous.x !== x || previous.y !== y;
 }
 
+/** Samples that share one tooltip, so a chart mounts one tooltip however many samples it has. */
+export type ChartTooltipSamples = {
+  /**
+   * The sample a pointer event inspects, or undefined where it inspects none.
+   * Called after the trigger's own pointer handler for the same event.
+   */
+  at(event: ReactPointerEvent<HTMLSpanElement>): number | undefined;
+  /**
+   * The element that wraps a sample's control. While the sample is inspected
+   * it is marked `data-open` and its first child is described by the tooltip.
+   */
+  element(sample: number): Element | null;
+};
+
 export function ChartTooltip({
   content,
   children,
@@ -41,8 +60,7 @@ export function ChartTooltip({
   followCursor = true,
   anchorRect,
   boundaryRefs,
-  mouseHover = true,
-  touchInspection = true,
+  samples,
   portalRoot,
   className,
   ref,
@@ -51,30 +69,57 @@ export function ChartTooltip({
   onPointerLeave,
   onPointerDown,
   ...props
-}: TooltipProps & {
+}: Omit<TooltipProps, 'content' | 'onOpenChange'> & {
+  /** With `samples`, renders the inspected sample. */
+  content: ReactNode | ((sample: number) => ReactNode);
+  onOpenChange?: (open: boolean, sample: number) => void;
   /** Internal geometry anchor for charts whose hit area extends beyond the mark. */
-  anchorRect?: (trigger: Element | null) => DOMRect | null;
+  anchorRect?: (sample: number) => DOMRect | null;
   boundaryRefs?: readonly RefObject<Element | null>[];
-  mouseHover?: boolean;
-  touchInspection?: boolean;
+  /** Inspect several samples from one trigger. Without it, the trigger is sample 0. */
+  samples?: ChartTooltipSamples;
 }) {
   const tooltipId = useId();
-  const describedBy = tooltipId;
   const [open, setOpen] = useState(false);
-  const visible = open && content != null;
-  const notifyOpenChange = useEffectEvent((value: boolean) =>
-    onOpenChange?.(value)
+  const [sample, setSample] = useState(0);
+  // Read when floating-ui measures the anchor, after the event that set it.
+  const inspected = useRef(0);
+  const pointer = useRef({ x: 0, y: 0 });
+  const inspectedRect = useRef<DOMRect | null>(null);
+  const latestAnchorRect = useRef(anchorRect);
+  const latestSamples = useRef(samples);
+  useLayoutEffect(() => {
+    latestAnchorRect.current = anchorRect;
+    latestSamples.current = samples;
+  });
+  const body =
+    typeof content === 'function' ? open && content(sample) : content;
+  const visible = open && body != null && body !== false;
+  const notifyOpenChange = useEffectEvent((value: boolean, current: number) =>
+    onOpenChange?.(value, current)
   );
   useEffect(() => {
-    notifyOpenChange(visible);
-  }, [visible]);
+    notifyOpenChange(visible, sample);
+  }, [visible, sample]);
+  // New data can leave no sample to inspect: close rather than reopen later.
+  if (samples && open && !visible) setOpen(false);
   const [dialogRoot, setDialogRoot] = useState<HTMLDialogElement | null>(null);
   const suppressed = useRef(false);
-  const lastAnchor = useRef<DOMRect | null>(null);
   const side = placement ?? 'top';
 
   function close() {
     setOpen(false);
+  }
+
+  /** Inspects `next`, positioned from the pointer unless the chart anchors it. */
+  function inspectAt(
+    next: number,
+    event: { clientX: number; clientY: number }
+  ) {
+    inspected.current = next;
+    setSample(next);
+    pointer.current = { x: event.clientX, y: event.clientY };
+    if (visible) update();
   }
 
   const closeFromEffect = useEffectEvent(close);
@@ -94,15 +139,42 @@ export function ChartTooltip({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [visible]);
 
-  useEffect(() => {
-    if (!visible) return;
-    function onScroll() {
-      suppressed.current = false;
-      closeFromEffect();
-    }
-    window.addEventListener('scroll', onScroll, true);
-    return () => window.removeEventListener('scroll', onScroll, true);
-  }, [visible]);
+  // Shared samples are marked in place, so inspecting one renders no sample.
+  // Checked after every render: new data can move another sample into place.
+  const marked = useRef<{
+    element: Element;
+    control: Element | null;
+    describedBy: string | null;
+  }>(null);
+  function unmark() {
+    const current = marked.current;
+    if (!current) return;
+    marked.current = null;
+    current.element.removeAttribute('data-open');
+    if (current.describedBy)
+      current.control?.setAttribute('aria-describedby', current.describedBy);
+    else current.control?.removeAttribute('aria-describedby');
+  }
+  const unmarkFromEffect = useEffectEvent(unmark);
+  useLayoutEffect(() => {
+    const element = (visible && samples?.element(sample)) || null;
+    const control = element?.firstElementChild ?? null;
+    if (
+      marked.current?.element === element &&
+      marked.current?.control === control
+    )
+      return;
+    unmark();
+    if (!element) return;
+    const describedBy = control?.getAttribute('aria-describedby') ?? null;
+    marked.current = { element, control, describedBy };
+    element.setAttribute('data-open', 'true');
+    control?.setAttribute(
+      'aria-describedby',
+      describedBy ? `${describedBy} ${tooltipId}` : tooltipId
+    );
+  });
+  useLayoutEffect(() => () => unmarkFromEffect(), []);
 
   const boundaries = boundaryRefs?.flatMap(ref =>
     ref.current ? [ref.current] : []
@@ -127,6 +199,64 @@ export function ChartTooltip({
     ],
   });
 
+  // One reference for the trigger's lifetime: moving between samples only
+  // repositions, instead of restarting autoUpdate's ancestor observers.
+  // A shared trigger may have no box, so autoUpdate watches the sample that
+  // opened the tooltip for layout shifts; its samples move together.
+  const positionReference = useMemo(
+    () => ({
+      get contextElement() {
+        const sample = latestSamples.current?.element(inspected.current);
+        return sample ?? refs.domReference.current ?? undefined;
+      },
+      getBoundingClientRect() {
+        const anchor = latestAnchorRect.current?.(inspected.current);
+        if (anchor) return anchor;
+        const { x, y } = pointer.current;
+        return new DOMRect(x, y, 0, 0);
+      },
+    }),
+    [refs]
+  );
+  const attachTrigger = useCallback(
+    (element: HTMLSpanElement | null) => {
+      setDialogRoot(element?.closest('dialog') ?? null);
+      refs.setPositionReference(element ? positionReference : null);
+    },
+    [refs, positionReference]
+  );
+
+  // A scroll event is dispatched after the scroll, possibly after the pointer
+  // moved onto a sample the scroll had brought into place. Such a scroll
+  // leaves the sample where it was inspected; any other scroll closes.
+  // Measured on commit, when the browser lays out the tooltip anyway.
+  const measureInspection = useEffectEvent(() => {
+    inspectedRect.current =
+      samples?.element(inspected.current)?.getBoundingClientRect() ?? null;
+  });
+  useLayoutEffect(() => {
+    if (visible) measureInspection();
+  }, [visible, sample]);
+  const scrollPreceded = useEffectEvent((target: EventTarget | null) => {
+    const element = samples?.element(inspected.current);
+    const inspectedAt = inspectedRect.current;
+    if (!element || !inspectedAt || !(target instanceof Node)) return false;
+    if (!target.contains(element)) return false;
+    const rect = element.getBoundingClientRect();
+    return rect.x === inspectedAt.x && rect.y === inspectedAt.y;
+  });
+
+  useEffect(() => {
+    if (!visible) return;
+    function onScroll(event: Event) {
+      if (scrollPreceded(event.target)) return;
+      suppressed.current = false;
+      closeFromEffect();
+    }
+    window.addEventListener('scroll', onScroll, true);
+    return () => window.removeEventListener('scroll', onScroll, true);
+  }, [visible]);
+
   const closeOnOutsidePointer = useEffectEvent((event: PointerEvent) => {
     const node = event.target as Node;
     if (
@@ -137,45 +267,24 @@ export function ChartTooltip({
     close();
   });
 
-  function positionAtPointer(event: { clientX: number; clientY: number }) {
-    const anchor = anchorRect?.(refs.domReference.current);
-    if (anchor) {
-      const previous = lastAnchor.current;
-      if (
-        previous &&
-        previous.x === anchor.x &&
-        previous.y === anchor.y &&
-        previous.width === anchor.width &&
-        previous.height === anchor.height
-      )
-        return;
-      // An anchored chart may move inspection to another sample without
-      // leaving its shared hit area. Escape only suppresses the old sample.
-      if (previous) suppressed.current = false;
-      lastAnchor.current = anchor;
+  function inspectPointer(event: ReactPointerEvent<HTMLSpanElement>) {
+    const next = samples ? samples.at(event) : 0;
+    if (next === undefined) {
+      suppressed.current = false;
+      close();
+      return;
     }
-    const { clientX: x, clientY: y } = event;
-    refs.setPositionReference({
-      contextElement: refs.domReference.current ?? undefined,
-      getBoundingClientRect() {
-        const anchor = anchorRect?.(refs.domReference.current);
-        if (anchor) return anchor;
-        return {
-          x,
-          y,
-          top: y,
-          left: x,
-          right: x,
-          bottom: y,
-          width: 0,
-          height: 0,
-          toJSON() {
-            return {};
-          },
-        };
-      },
-    });
-    update();
+    const changed = next !== inspected.current;
+    // Escape suppresses only the sample it dismissed.
+    if (changed) suppressed.current = false;
+    // A fixed tooltip stays at its entry position while it inspects one
+    // sample, but real mouse movement can resume inspection after dismissal.
+    if (changed || !visible) inspectAt(next, event);
+    else if (followCursor) {
+      pointer.current = { x: event.clientX, y: event.clientY };
+      update();
+    }
+    if (!suppressed.current) setOpen(true);
   }
 
   useEffect(() => {
@@ -191,12 +300,7 @@ export function ChartTooltip({
       document.removeEventListener('pointerdown', onDocPointerDown, true);
   }, [visible]);
 
-  const triggerRef = useMergeRefs([
-    refs.setReference,
-    ref,
-    (element: HTMLSpanElement | null) =>
-      setDialogRoot(element?.closest('dialog') ?? null),
-  ]);
+  const triggerRef = useMergeRefs([refs.setReference, ref, attachTrigger]);
   const floatingRef = useMergeRefs([refs.setFloating]);
 
   return (
@@ -211,7 +315,6 @@ export function ChartTooltip({
           onPointerEnter?.(event);
           if (
             event.defaultPrevented ||
-            !mouseHover ||
             event.pointerType !== 'mouse' ||
             suppressed.current
           )
@@ -222,32 +325,20 @@ export function ChartTooltip({
               event.clientX,
               event.clientY
             )
-          ) {
-            positionAtPointer(event);
-            setOpen(true);
-          }
+          )
+            inspectPointer(event);
         }}
         onPointerMove={event => {
           onPointerMove?.(event);
+          if (event.defaultPrevented || event.pointerType !== 'mouse') return;
           if (
-            event.defaultPrevented ||
-            !mouseHover ||
-            event.pointerType !== 'mouse'
-          )
-            return;
-          if (
-            !chartPointerMoved(
+            chartPointerMoved(
               event.currentTarget.ownerDocument,
               event.clientX,
               event.clientY
             )
           )
-            return;
-          // A fixed tooltip stays put while open, but real mouse movement
-          // must be able to resume inspection after scroll dismissal.
-          if (!followCursor && visible) return;
-          positionAtPointer(event);
-          if (!suppressed.current) setOpen(true);
+            inspectPointer(event);
         }}
         onPointerLeave={event => {
           onPointerLeave?.(event);
@@ -256,26 +347,32 @@ export function ChartTooltip({
         }}
         onPointerDown={event => {
           onPointerDown?.(event);
-          if (event.defaultPrevented) return;
-          if (event.pointerType !== 'mouse' && touchInspection) {
-            positionAtPointer(event);
-            setOpen(wasOpen => !wasOpen);
+          if (event.defaultPrevented || event.pointerType === 'mouse') return;
+          // A tap toggles the sample it inspects and switches between samples.
+          const next = samples ? samples.at(event) : 0;
+          if (next === undefined || (visible && next === inspected.current)) {
+            close();
+            return;
           }
+          inspectAt(next, event);
+          setOpen(true);
         }}
       >
-        {Children.map(children, child =>
-          isValidElement<{ 'aria-describedby'?: string }>(child)
-            ? cloneElement(child, {
-                'aria-describedby':
-                  [
-                    child.props['aria-describedby'],
-                    visible ? describedBy : undefined,
-                  ]
-                    .filter(Boolean)
-                    .join(' ') || undefined,
-              })
-            : child
-        )}
+        {samples
+          ? children
+          : Children.map(children, child =>
+              isValidElement<{ 'aria-describedby'?: string }>(child)
+                ? cloneElement(child, {
+                    'aria-describedby':
+                      [
+                        child.props['aria-describedby'],
+                        visible ? tooltipId : undefined,
+                      ]
+                        .filter(Boolean)
+                        .join(' ') || undefined,
+                  })
+                : child
+            )}
       </span>
       {visible && (
         <FloatingPortal root={portalRoot ?? dialogRoot ?? undefined}>
@@ -284,9 +381,9 @@ export function ChartTooltip({
             data-variant={variant}
             style={floatingStyles}
             role="tooltip"
-            id={describedBy}
+            id={tooltipId}
           >
-            {content}
+            {body}
           </TooltipSurface>
         </FloatingPortal>
       )}

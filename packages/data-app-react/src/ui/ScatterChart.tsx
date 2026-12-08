@@ -1,8 +1,14 @@
 import { numberFormat } from '@altertable/data-app/internal';
+import { useRef } from 'react';
 
 import { validateScatterChartItems } from './chart-data.ts';
 import type { ScatterChartItem, HorizontalGridProps } from './chart-data.ts';
-import { Tooltip } from './Tooltip.tsx';
+import {
+  sampleAt,
+  sampleElement,
+  sampleProps,
+} from './chart-sample-window.tsx';
+import { ChartTooltip } from './ChartTooltip.tsx';
 export type { ScatterChartItem } from './chart-data.ts';
 export type ScatterChartProps = HorizontalGridProps & {
   items: readonly ScatterChartItem[];
@@ -58,6 +64,7 @@ export function ScatterChart({
   validateScatterChartItems(items);
   const xScale = scale(items.map(item => item.x));
   const yScale = scale(items.map(item => item.y));
+  const plotRef = useRef<HTMLDivElement>(null);
   return (
     <section className="altertable-scatter-chart" aria-label={ariaLabel}>
       {items.length === 0 && <span>No data</span>}
@@ -68,7 +75,7 @@ export function ScatterChart({
             {yUnit && ` (${yUnit})`}
           </p>
           <div className="altertable-scatter-axes">
-            <div className="altertable-scatter-plot">
+            <div className="altertable-scatter-plot" ref={plotRef}>
               {yScale.ticks.map((value, index) => (
                 <div
                   key={index}
@@ -94,11 +101,17 @@ export function ScatterChart({
                   {formatX(value)}
                 </span>
               ))}
-              {items.map(item => (
-                <Tooltip
-                  key={item.id}
-                  variant="chart"
-                  content={
+              <ChartTooltip
+                variant="chart"
+                className="altertable-chart-samples"
+                samples={{
+                  at: event =>
+                    sampleAt(event.target, '.altertable-scatter-sample'),
+                  element: index => sampleElement(plotRef.current, index),
+                }}
+                content={index => {
+                  const item = items[index];
+                  return item ? (
                     <>
                       <strong>{item.label}</strong>
                       <span>
@@ -108,25 +121,32 @@ export function ScatterChart({
                         {yLabel}: {formatY(item.y)} {yUnit}
                       </span>
                     </>
-                  }
-                  className="altertable-scatter-tooltip"
-                  style={{
-                    left: `${xScale.position(item.x)}%`,
-                    bottom: `${yScale.position(item.y)}%`,
-                  }}
-                >
-                  <button
-                    data-atbl-focus="ring"
-                    data-atbl-control="default"
-                    type="button"
-                    tabIndex={-1}
-                    className="altertable-scatter-point"
-                    aria-label={`${item.label}: ${xLabel} ${formatX(item.x)} ${xUnit}, ${yLabel} ${formatY(item.y)} ${yUnit}`}
+                  ) : null;
+                }}
+              >
+                {items.map((item, index) => (
+                  <span
+                    key={item.id}
+                    {...sampleProps(index)}
+                    className="altertable-scatter-sample"
+                    style={{
+                      left: `${xScale.position(item.x)}%`,
+                      bottom: `${yScale.position(item.y)}%`,
+                    }}
                   >
-                    <span />
-                  </button>
-                </Tooltip>
-              ))}
+                    <button
+                      data-atbl-focus="ring"
+                      data-atbl-control="default"
+                      type="button"
+                      tabIndex={-1}
+                      className="altertable-scatter-point"
+                      aria-label={`${item.label}: ${xLabel} ${formatX(item.x)} ${xUnit}, ${yLabel} ${formatY(item.y)} ${yUnit}`}
+                    >
+                      <span />
+                    </button>
+                  </span>
+                ))}
+              </ChartTooltip>
             </div>
           </div>
           <p className="altertable-scatter-axis-title altertable-scatter-x-title">

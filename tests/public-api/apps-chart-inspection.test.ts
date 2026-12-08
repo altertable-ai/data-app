@@ -1084,3 +1084,91 @@ test('chart tooltips draw above the card and scroll area that contain the chart'
     await tooltip.evaluate(element => element.closest(':popover-open') != null)
   ).toBe(true);
 });
+
+test('scatter inspection follows the hovered or tapped point and describes it', async ({
+  page,
+  mobilePage,
+}) => {
+  for (const [current, touch] of [
+    [page, false],
+    [mobilePage, true],
+  ] as const) {
+    await current.goto('/chart-grids');
+    const chart = current.getByRole('region', {
+      name: 'Grid scatter',
+      exact: true,
+    });
+    const tooltip = current.getByRole('tooltip');
+    function point(index: number) {
+      return chart.getByRole('button', {
+        name: `Sample ${index}: Traffic ${index * 50} requests, Latency ${index * 50} ms`,
+        exact: true,
+      });
+    }
+    for (const index of [1, 2]) {
+      if (touch) await point(index).tap();
+      else await point(index).hover();
+      await expect
+        .poll(() => tooltip.textContent())
+        .toBe(
+          `Sample ${index}Traffic: ${index * 50} requestsLatency: ${index * 50} ms`
+        );
+      expect(await tooltip.count()).toBe(1);
+      expect(await point(index).getAttribute('aria-describedby')).toBe(
+        await tooltip.getAttribute('id')
+      );
+    }
+    expect(await point(1).getAttribute('aria-describedby')).toBeNull();
+    if (touch) await point(2).tap();
+    else await current.keyboard.press('Escape');
+    await expect.poll(() => tooltip.count()).toBe(0);
+    expect(await point(2).getAttribute('aria-describedby')).toBeNull();
+  }
+});
+
+test('bar inspection describes only the inspected bar', async ({ page }) => {
+  await page.goto('/chart-legends');
+  const chart = page.getByRole('region', {
+    name: 'Standalone bar basic example',
+    exact: true,
+  });
+  const tooltip = page.getByRole('tooltip');
+  const wed = chart.getByRole('button', { name: 'Wed: 8.0 ms', exact: true });
+  const thu = chart.getByRole('button', { name: 'Thu: 3.0 ms', exact: true });
+  await wed.hover();
+  await expect.poll(() => tooltip.textContent()).toContain('Wed');
+  expect(await wed.getAttribute('aria-describedby')).toBe(
+    await tooltip.getAttribute('id')
+  );
+  await thu.hover();
+  await expect.poll(() => tooltip.textContent()).toContain('Thu');
+  expect(await thu.getAttribute('aria-describedby')).toBe(
+    await tooltip.getAttribute('id')
+  );
+  expect(await wed.getAttribute('aria-describedby')).toBeNull();
+  await page.keyboard.press('Escape');
+  await expect.poll(() => tooltip.count()).toBe(0);
+  expect(await thu.getAttribute('aria-describedby')).toBeNull();
+});
+
+test('a bar tooltip follows its bar when the layout above the chart shifts', async ({
+  page,
+}) => {
+  await page.goto('/chart-legends');
+  const chart = page.getByRole('region', {
+    name: 'Standalone bar basic example',
+    exact: true,
+  });
+  const tooltip = page.getByRole('tooltip');
+  await chart.getByRole('button', { name: 'Wed: 8.0 ms', exact: true }).hover();
+  await expect.poll(() => tooltip.textContent()).toContain('Wed');
+  const before = (await tooltip.boundingBox())!;
+  await chart.evaluate(element => {
+    const spacer = document.createElement('div');
+    spacer.style.height = '40px';
+    element.before(spacer);
+  });
+  await expect
+    .poll(async () => (await tooltip.boundingBox())!.y - before.y)
+    .toBeCloseTo(40, 0);
+});
