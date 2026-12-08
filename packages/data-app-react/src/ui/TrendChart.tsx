@@ -241,13 +241,24 @@ function TrendHighlight({
 }) {
   const dot = useRef<SVGGElement>(null);
   useLayoutEffect(() => {
-    const point = index == null ? undefined : points.current.get(index);
+    const group = dot.current;
+    const layer = group?.ownerSVGElement;
+    const plot = layer?.parentElement?.querySelector('svg.recharts-surface');
+    const sample = index == null ? undefined : points.current.get(index);
+    // Positions are in the plot's coordinates; map them through the screen,
+    // since the two layers may differ by a subpixel offset.
+    const toLayer = layer?.getScreenCTM()?.inverse();
+    const toScreen = plot instanceof SVGSVGElement && plot.getScreenCTM();
+    const point =
+      sample &&
+      toLayer &&
+      toScreen &&
+      new DOMPoint(sample.x, sample.y)
+        .matrixTransform(toScreen)
+        .matrixTransform(toLayer);
     if (point)
-      dot.current?.setAttribute(
-        'transform',
-        `translate(${point.x}, ${point.y})`
-      );
-    dot.current?.toggleAttribute('data-visible', !!point);
+      group!.setAttribute('transform', `translate(${point.x}, ${point.y})`);
+    group?.toggleAttribute('data-visible', !!point);
   }, [index, points, items]);
   return (
     <svg className="altertable-trend-highlight">
