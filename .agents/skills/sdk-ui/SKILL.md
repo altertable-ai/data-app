@@ -15,7 +15,8 @@ Components carry behavior every app inherits ([`own-it-in-the-sdk`](../data-app-
 - Follow the React Compiler and hooks rules; components and hooks stay pure during render (lint: `react/purity`, `react/refs`, `react-hooks/rules-of-hooks`).
 - Bind page-level keyboard shortcuts with `useShortcut` from `ui/shortcuts.ts`.
 - Browser packages log only warnings and errors, for authors to act on (lint: `no-console`), and create IDs with `randomUuid()` (lint: `data-app/no-crypto-random-uuid`).
-- Compose existing primitives. Let components own loading, keyboard behavior, focus recovery, sizing, and responsive layout.
+- Compose existing primitives, and accept children over props that describe content ([`compose-dont-configure`](../data-app-mode/principles/compose-dont-configure.md)). Let components own loading, keyboard behavior, focus recovery, sizing, and responsive layout.
+- Bound per-sample work by what is visible, and keep props to memoized children stable ([`fast-by-default`](../data-app-mode/principles/fast-by-default.md)).
 - Verify loading, empty, updating, and ready behavior through public APIs.
 - Own standard theme, responsive, and containment behavior in SDK tests, plus keyboard and focus behavior for controls. Exercise both themes and narrow and wide widths, including long labels.
 

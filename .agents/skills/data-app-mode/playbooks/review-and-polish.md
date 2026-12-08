@@ -10,6 +10,8 @@ Review the diff against its actual base, not an assumed `main`. Review finds pro
    - [`model-the-state`](../principles/model-the-state.md): boolean clusters, optional fields that travel together, missing union cases.
    - [`derive-dont-store`](../principles/derive-dont-store.md): props an author must supply that the SDK could infer.
    - [`earn-the-abstraction`](../principles/earn-the-abstraction.md): new exports, mode flags, unused options, leftover old paths.
+   - [`compose-dont-configure`](../principles/compose-dont-configure.md): props that describe content, names that differ for one concept, types an author must restate.
+   - [`fast-by-default`](../principles/fast-by-default.md): lookups inside loops, work per sample or per render, unstable props to memoized children, new dependencies.
    - [`own-it-in-the-sdk`](../principles/own-it-in-the-sdk.md): behavior left to apps or guides that a component or default should own.
    - [`test-the-contract`](../principles/test-the-contract.md): tests on internals, private imports, fabricated state.
    - [`clear-intent`](../principles/clear-intent.md): mechanism names, narrating comments, sideways data flow.
