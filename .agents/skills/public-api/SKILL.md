@@ -5,7 +5,7 @@ description: Change what app authors and hosts consume from the data-app SDK: ex
 
 # Public API
 
-Every export is a promise to every app. Keep the public API focused on concrete app needs ([`earn-the-abstraction`](../data-app-mode/principles/earn-the-abstraction.md)).
+Every export is a promise to every app. Keep the public API focused on concrete app needs ([`earn-the-abstraction`](../data-app-mode/principles/earn-the-abstraction.md)), and made of small pieces that compose ([`compose-dont-configure`](../data-app-mode/principles/compose-dont-configure.md)).
 
 ## Declare and document exports
 

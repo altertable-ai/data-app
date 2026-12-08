@@ -27,16 +27,18 @@ Match the user's intent, not keywords. Follow-ups such as "continue" or "do it" 
 
 Read a principle's file before you apply it. Read every principle whose trigger matches the change.
 
-| Principle                                                                  | Apply when                                                           |
-| -------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| [`clear-intent`](principles/clear-intent.md)                               | Naming anything or shaping a data flow                               |
-| [`model-the-state`](principles/model-the-state.md)                         | Adding state, props, or a type with more than one mode               |
-| [`derive-dont-store`](principles/derive-dont-store.md)                     | A value could be computed from data or declarations you already have |
-| [`earn-the-abstraction`](principles/earn-the-abstraction.md)               | Adding an export, wrapper, hook, helper, option, or layer            |
-| [`own-it-in-the-sdk`](principles/own-it-in-the-sdk.md)                     | Apps, starters, or guides would otherwise handle a behavior          |
-| [`test-the-contract`](principles/test-the-contract.md)                     | Adding or changing a test                                            |
-| [`prove-it-works`](principles/prove-it-works.md)                           | Claiming that anything works                                         |
-| [`encode-lessons-in-structure`](principles/encode-lessons-in-structure.md) | A mistake repeats, or a rule exists only as prose                    |
+| Principle                                                                  | Apply when                                                                        |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| [`clear-intent`](principles/clear-intent.md)                               | Naming anything or shaping a data flow                                            |
+| [`model-the-state`](principles/model-the-state.md)                         | Adding state, props, or a type with more than one mode                            |
+| [`derive-dont-store`](principles/derive-dont-store.md)                     | A value could be computed from data or declarations you already have              |
+| [`earn-the-abstraction`](principles/earn-the-abstraction.md)               | Adding an export, wrapper, hook, helper, option, or layer                         |
+| [`compose-dont-configure`](principles/compose-dont-configure.md)           | Designing a public component, prop, hook, or declaration                          |
+| [`fast-by-default`](principles/fast-by-default.md)                         | Code runs per row, sample, render, or pointer event, or adds weight to the bundle |
+| [`own-it-in-the-sdk`](principles/own-it-in-the-sdk.md)                     | Apps, starters, or guides would otherwise handle a behavior                       |
+| [`test-the-contract`](principles/test-the-contract.md)                     | Adding or changing a test                                                         |
+| [`prove-it-works`](principles/prove-it-works.md)                           | Claiming that anything works                                                      |
+| [`encode-lessons-in-structure`](principles/encode-lessons-in-structure.md) | A mistake repeats, or a rule exists only as prose                                 |
 
 Your final report and PR description name each principle that changed a decision, and the decision it changed. Cite only principles you read in this session.
 
