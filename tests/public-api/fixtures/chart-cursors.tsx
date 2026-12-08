@@ -126,6 +126,16 @@ function Example() {
             }))}
             unit="requests"
           />
+          <BarChart
+            ariaLabel="Long bars"
+            items={Array.from({ length: 2000 }, (_, index) => ({
+              id: String(index),
+              label: `Minute ${index}`,
+              time: Date.UTC(2026, 0, 1) + index * 60_000,
+              value: 1 + (index % 7),
+            }))}
+            unit="requests"
+          />
         </div>
       )}
       {new URLSearchParams(location.search).has('actions') && (

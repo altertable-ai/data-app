@@ -33,6 +33,14 @@ import {
   ChartYAxis,
   ChartGrid,
 } from './chart-primitives.tsx';
+import {
+  sampleElement,
+  SampleSpacer,
+  useRenderedSamples,
+  useVisibleSamples,
+  VIRTUALIZE_AFTER_SAMPLES,
+  type SampleRange,
+} from './chart-sample-window.tsx';
 import { ChartTooltip } from './ChartTooltip.tsx';
 import {
   ExplorationActionControl,
@@ -48,58 +56,6 @@ import {
   useLinkedCursorValue,
 } from './use-chart-cursor-group.tsx';
 import { useChartScrollToEnd } from './use-chart-scroll-to-end.ts';
-
-/** Long series render sample controls only near the visible scroll window. */
-const VIRTUALIZE_AFTER_SAMPLES = 200;
-
-type SampleRange = { start: number; end: number };
-
-/** The samples within one viewport of the visible scroll window, measured before paint. */
-function useVisibleSamples(
-  scrollport: RefObject<ComponentRef<'div'> | null>,
-  count: number
-): SampleRange {
-  const enabled = count > VIRTUALIZE_AFTER_SAMPLES;
-  // Long series render no samples until measured, which happens before paint.
-  const [range, setRange] = useState<SampleRange>({ start: count, end: count });
-  useLayoutEffect(() => {
-    const element = scrollport.current;
-    const plot = element?.firstElementChild;
-    if (!enabled || !element || !plot) return;
-    let frame = 0;
-    function measure() {
-      frame = 0;
-      const sample = plot!.getBoundingClientRect().width / count;
-      if (!sample) return;
-      const overscan = Math.ceil(element!.clientWidth / sample);
-      const first = Math.floor(element!.scrollLeft / sample) - overscan;
-      const last =
-        Math.ceil((element!.scrollLeft + element!.clientWidth) / sample) +
-        overscan;
-      const next = { start: Math.max(0, first), end: Math.min(count, last) };
-      setRange(current =>
-        current.start === next.start && current.end === next.end
-          ? current
-          : next
-      );
-    }
-    function schedule() {
-      frame ||= requestAnimationFrame(measure);
-    }
-    measure();
-    element.addEventListener('scroll', schedule, { passive: true });
-    const observer = new ResizeObserver(schedule);
-    observer.observe(element);
-    return () => {
-      cancelAnimationFrame(frame);
-      element.removeEventListener('scroll', schedule);
-      observer.disconnect();
-    };
-  }, [scrollport, count, enabled]);
-  return enabled
-    ? { start: Math.min(range.start, count), end: Math.min(range.end, count) }
-    : { start: 0, end: count };
-}
 
 function LinkedTrendCursor({
   cursor,
@@ -150,28 +106,16 @@ const TrendChartItems = memo(function TrendChartItems<
   'aria-describedby': describedBy,
 }: TrendChartItemsProps<Row>) {
   const menuTriggers = useRef(new Map<string, ComponentRef<'button'>>());
-  // Keep a focused sample mounted when the window scrolls away from it.
-  const [focused, setFocused] = useState<number>();
-  const start = Math.min(range.start, focused ?? range.start);
-  const end = Math.max(range.end, focused == null ? 0 : focused + 1);
+  const { start, end, sampleProps, focusEvents } = useRenderedSamples(range);
   return (
     <div
       className="altertable-trend-points"
       aria-describedby={describedBy}
       onClickCapture={onInspectAction}
       onContextMenuCapture={onInspectAction}
-      onFocusCapture={event => {
-        const index = event.target
-          .closest('[data-atbl-internal-sample-index]')
-          ?.getAttribute('data-atbl-internal-sample-index');
-        setFocused(index == null ? undefined : Number(index));
-      }}
-      onBlurCapture={event => {
-        if (!event.currentTarget.contains(event.relatedTarget))
-          setFocused(undefined);
-      }}
+      {...focusEvents}
     >
-      {start > 0 && <SampleSpacer count={start} />}
+      <SampleSpacer count={start} minWidth={SAMPLE_MIN_WIDTH} />
       {items.slice(start, end).map((item, offset) => {
         const index = start + offset;
         const value = `${formatValue(item.value)} ${unit}`;
@@ -187,7 +131,7 @@ const TrendChartItems = memo(function TrendChartItems<
           <Fragment key={item.id}>
             <div
               className="altertable-chart-item-actions"
-              data-atbl-internal-sample-index={index}
+              {...sampleProps(index)}
             >
               <ChartTooltip
                 variant="chart"
@@ -272,12 +216,15 @@ const TrendChartItems = memo(function TrendChartItems<
           </Fragment>
         );
       })}
-      {end < items.length && <SampleSpacer count={items.length - end} />}
+      <SampleSpacer count={items.length - end} minWidth={SAMPLE_MIN_WIDTH} />
     </div>
   );
 }) as <Row extends CartesianChartItem>(
   props: TrendChartItemsProps<Row>
 ) => ReactNode;
+
+/** Matches the sample controls' CSS minimum width. */
+const SAMPLE_MIN_WIDTH = 36;
 
 type SamplePoints = RefObject<Map<number, { x: number; y: number }>>;
 
@@ -308,16 +255,6 @@ function TrendHighlight({
         <ChartDot cx={0} cy={0} active />
       </g>
     </svg>
-  );
-}
-
-/** Holds the width of samples outside the rendered window. */
-function SampleSpacer({ count }: { count: number }) {
-  return (
-    <div
-      aria-hidden="true"
-      style={{ flex: `${count} ${count} 0%`, minWidth: count * 36 }}
-    />
   );
 }
 
@@ -516,9 +453,10 @@ export function TrendChart<Row extends CartesianChartItem>({
       )
         return;
       const target = event.target.closest('.altertable-trend-point');
-      const selected = plotRef.current?.querySelector<HTMLButtonElement>(
-        `[data-atbl-internal-sample-index="${nearest.current}"] .altertable-trend-point`
-      );
+      const selected = sampleElement(
+        plotRef.current,
+        nearest.current
+      )?.querySelector<HTMLButtonElement>('.altertable-trend-point');
       if (!target || !selected || target === selected) return;
       event.preventDefault();
       event.stopPropagation();
