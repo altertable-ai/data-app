@@ -1,4 +1,5 @@
 import { formatDateTime, parseDateTime } from '@altertable/data-app/format';
+import { numberFormat } from '@altertable/data-app/internal';
 import { type ComponentPropsWithRef, type ReactNode } from 'react';
 
 import { useDateFormatting } from '../date-formatting.ts';
@@ -57,7 +58,7 @@ export function DataTable({
 /** Accepts a fraction of the stated whole, using `formatPercent` semantics. */
 export function DataTableShare({ value }: { value: number }) {
   const ratio = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
-  const label = new Intl.NumberFormat('en-US', {
+  const label = numberFormat('en-US', {
     style: 'percent',
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,

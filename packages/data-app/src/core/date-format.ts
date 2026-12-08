@@ -1,3 +1,5 @@
+import { dateTimeFormat } from './intl-cache.ts';
+
 /** Formatting for calendar dates and instants without implicit time-zone parsing. */
 
 export type DateFormatOptions = {
@@ -39,7 +41,7 @@ function formatter(
   options: Intl.DateTimeFormatOptions
 ): Intl.DateTimeFormat | null {
   try {
-    return new Intl.DateTimeFormat(locale, options);
+    return dateTimeFormat(locale, options);
   } catch {
     return null;
   }

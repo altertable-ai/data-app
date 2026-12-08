@@ -3,6 +3,7 @@ import {
   formatDateTime,
   parseDateTime,
 } from '@altertable/data-app/format';
+import { dateTimeFormat } from '@altertable/data-app/internal';
 
 import { utcTicks } from './time-interval.ts';
 
@@ -70,7 +71,7 @@ export function timeModel(
         : '';
     if (dateOnly) return formatDate(new Date(time).toISOString().slice(0, 10));
     if (milliseconds) {
-      return new Intl.DateTimeFormat('en-US', {
+      return dateTimeFormat('en-US', {
         timeZone: 'UTC',
         year: 'numeric',
         month: 'short',
@@ -97,7 +98,7 @@ export function timeModel(
 }
 
 function datePart(value: number, options: Intl.DateTimeFormatOptions) {
-  return new Intl.DateTimeFormat('en-US', {
+  return dateTimeFormat('en-US', {
     ...options,
     timeZone: 'UTC',
   }).format(value);

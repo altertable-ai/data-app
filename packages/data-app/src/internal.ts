@@ -3,6 +3,7 @@
 export type LiteralUnion<T extends string> = T | (string & {});
 
 export { chartPaletteSize } from './core/appearance.ts';
+export { dateTimeFormat, numberFormat } from './core/intl-cache.ts';
 export { downloadBlob } from './client/download.ts';
 export { localFrameBridge } from './client/iframe.ts';
 export { createBridgeEndpoint } from './core/bridge-endpoint.ts';

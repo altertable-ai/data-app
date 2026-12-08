@@ -1,3 +1,5 @@
+import { numberFormat } from '@altertable/data-app/internal';
+
 import { validateScatterChartItems } from './chart-data.ts';
 import type { ScatterChartItem, HorizontalGridProps } from './chart-data.ts';
 import { Tooltip } from './Tooltip.tsx';
@@ -14,9 +16,7 @@ export type ScatterChartProps = HorizontalGridProps & {
 };
 
 function formatNumber(value: number) {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(
-    value
-  );
+  return numberFormat(undefined, { maximumFractionDigits: 1 }).format(value);
 }
 
 function scale(values: readonly number[]) {
