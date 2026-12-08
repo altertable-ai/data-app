@@ -33,3 +33,16 @@
 .altertable-composed-chart svg [tabindex='-1']:focus {
   outline: none;
 }
+
+/* Brush track and labels follow the chart tokens; Recharts draws the track first. */
+.altertable-composed-chart .recharts-brush > rect:first-child {
+  stroke: var(--atbl-border);
+  rx: 4px;
+}
+.altertable-composed-chart .recharts-brush-slide {
+  fill-opacity: 0.14;
+}
+.altertable-composed-chart .recharts-brush-texts text {
+  fill: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
+}

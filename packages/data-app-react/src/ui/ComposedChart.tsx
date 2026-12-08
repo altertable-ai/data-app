@@ -25,7 +25,6 @@ import {
   ReferenceLine,
   ReferenceArea,
   ReferenceDot,
-  Brush,
   Cell,
   Line as NativeLine,
   Bar as NativeBar,
@@ -68,6 +67,7 @@ import {
   ChartYAxis as YAxis,
   ChartGrid as CartesianGrid,
   ChartTooltip as Tooltip,
+  ChartBrush,
 } from './chart-primitives.tsx';
 import { ChartValueFormat } from './chart-value-format.ts';
 import { classNames } from './classNames.ts';
@@ -983,7 +983,7 @@ export const ComposedChart = Object.assign(ComposedChartRoot, {
   ReferenceLine,
   ReferenceArea,
   ReferenceDot,
-  Brush,
+  Brush: ChartBrush,
   Cell,
   Label,
   LabelList,

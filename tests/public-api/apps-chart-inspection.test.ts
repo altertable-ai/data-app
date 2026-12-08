@@ -998,3 +998,30 @@ test('composed inspection closes on scroll and resumes on the next pointer move'
   await page.mouse.move(point.x + 2, point.y);
   await expect.poll(() => tooltip.count()).toBe(1);
 });
+
+test('chart tooltips draw above the card and scroll area that contain the chart', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 420, height: 900 });
+  await page.goto('/chart-legends');
+  const chart = page.getByRole('region', {
+    name: 'Funnel — many populations basic example',
+    exact: true,
+  });
+  await chart.scrollIntoViewIfNeeded();
+  const scroll = (await chart
+    .locator('.altertable-funnel-scroll')
+    .boundingBox())!;
+  // The last visible population sits against the scroll area's right edge.
+  await page.mouse.move(scroll.x + scroll.width - 40, scroll.y + 120);
+  const tooltip = chart.getByRole('tooltip');
+  await expect.poll(() => tooltip.isVisible()).toBe(true);
+  const box = (await tooltip.boundingBox())!;
+  // The tooltip extends past its scroll area yet stays inside the viewport.
+  expect(box.x + box.width).toBeGreaterThan(scroll.x + scroll.width);
+  expect(box.x + box.width).toBeLessThanOrEqual(420);
+  // Drawn in the top layer, so no card or scroll area clips it.
+  expect(
+    await tooltip.evaluate(element => element.closest(':popover-open') != null)
+  ).toBe(true);
+});

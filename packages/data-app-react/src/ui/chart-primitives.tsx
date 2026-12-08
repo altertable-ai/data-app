@@ -19,6 +19,7 @@ import {
   Dot,
   type DotProps,
   Bar,
+  Brush,
   Rectangle,
   Line,
   Scatter,
@@ -446,6 +447,57 @@ export function ChartGrid(props: ComponentProps<typeof CartesianGrid>) {
   );
 }
 
+function ChartBrushTraveller({
+  x = 0,
+  y = 0,
+  width = 0,
+  height = 0,
+}: {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+}) {
+  const centerX = x + width / 2;
+  const grip = Math.min(4, height / 4);
+  return (
+    <g>
+      <rect
+        x={x + 0.5}
+        y={y + 0.5}
+        width={Math.max(0, width - 1)}
+        height={Math.max(0, height - 1)}
+        rx={Math.min(3, width / 2)}
+        fill="var(--atbl-surface)"
+        stroke="var(--atbl-muted)"
+        strokeOpacity={0.6}
+      />
+      <line
+        x1={centerX}
+        x2={centerX}
+        y1={y + height / 2 - grip}
+        y2={y + height / 2 + grip}
+        stroke="var(--atbl-muted)"
+        strokeLinecap="round"
+      />
+    </g>
+  );
+}
+
+/** Range selector themed with the chart tokens; native Brush props override. */
+export function ChartBrush(props: ComponentProps<typeof Brush>) {
+  return (
+    <Brush
+      height={24}
+      travellerWidth={8}
+      fill="var(--atbl-surface)"
+      stroke="var(--atbl-chart-1)"
+      traveller={<ChartBrushTraveller />}
+      {...props}
+    />
+  );
+}
+
 /** Long readings keep the largest values and summarize the rest. */
 const tooltipRowLimit = 10;
 
@@ -559,6 +611,13 @@ export function ChartTooltipContent(
   );
 }
 
+const supportsTopLayer =
+  typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype;
+const tooltipViewportGutter = 8;
+
+/** Recharts places tooltips inside the chart, where cards and scroll areas clip
+ * them. A same-size placeholder keeps Recharts' placement, while the visible
+ * tooltip is drawn in the top layer at that spot, kept inside the viewport. */
 function MeasuredTooltipContent({
   children,
   onMeasure,
@@ -566,13 +625,41 @@ function MeasuredTooltipContent({
   children: ReactNode;
   onMeasure: (width: number, height: number) => void;
 }) {
-  const ref = useRef<HTMLSpanElement>(null);
+  const anchor = useRef<HTMLSpanElement>(null);
+  const layer = useRef<HTMLSpanElement>(null);
+  const [size, setSize] = useState<{ width: number; height: number }>();
+  // Every render can carry a new Recharts translate, so follow the placeholder.
   useLayoutEffect(() => {
-    const element = ref.current;
+    const placeholder = anchor.current;
+    const element = layer.current;
+    if (!supportsTopLayer || !placeholder || !element) return;
+    if (!element.matches(':popover-open')) element.showPopover();
+    const rect = placeholder.getBoundingClientRect();
+    const { clientWidth, clientHeight } = document.documentElement;
+    const left = Math.min(
+      rect.left,
+      clientWidth - element.offsetWidth - tooltipViewportGutter
+    );
+    const top = Math.min(
+      rect.top,
+      clientHeight - element.offsetHeight - tooltipViewportGutter
+    );
+    element.style.left = `${Math.max(tooltipViewportGutter, left)}px`;
+    element.style.top = `${Math.max(tooltipViewportGutter, top)}px`;
+  });
+  useLayoutEffect(() => {
+    const element = layer.current;
     if (!element) return;
     const target = element;
     function measure() {
-      onMeasure(target.offsetWidth, target.offsetHeight);
+      const width = target.offsetWidth;
+      const height = target.offsetHeight;
+      setSize(current =>
+        current?.width === width && current.height === height
+          ? current
+          : { width, height }
+      );
+      onMeasure(width, height);
     }
     measure();
     if (typeof ResizeObserver === 'undefined') return;
@@ -580,9 +667,24 @@ function MeasuredTooltipContent({
     observer.observe(element);
     return () => observer.disconnect();
   }, [onMeasure]);
+  if (!supportsTopLayer)
+    return (
+      <span ref={layer} style={{ display: 'block' }}>
+        {children}
+      </span>
+    );
   return (
-    <span ref={ref} style={{ display: 'block' }}>
-      {children}
+    <span
+      ref={anchor}
+      style={{ display: 'block', width: size?.width, height: size?.height }}
+    >
+      <span
+        ref={layer}
+        popover="manual"
+        className="altertable-chart-tooltip-layer"
+      >
+        {children}
+      </span>
     </span>
   );
 }
