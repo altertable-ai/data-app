@@ -128,7 +128,8 @@
     {
       "files": ["packages/*/src/**", "packages/data-app-examples/templates/**"],
       "rules": {
-        "react-hooks/rules-of-hooks": "error"
+        "react-hooks/rules-of-hooks": "error",
+        "data-app/no-uncached-intl-formatter": "error"
       }
     },
     {

@@ -1,4 +1,5 @@
 import { formatDateTime, parseDateTime } from '@altertable/data-app/format';
+import { relativeTimeFormat } from '@altertable/data-app/internal';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { useDateFormatting } from '../date-formatting.ts';
@@ -24,10 +25,7 @@ function relativeDate(date: Date, now: number, locale: string): string {
           ? [Math.round(seconds / 3600), 'hour']
           : [Math.round(seconds / 86_400), 'day'];
 
-  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(
-    value,
-    unit
-  );
+  return relativeTimeFormat(locale, { numeric: 'auto' }).format(value, unit);
 }
 
 /** Exact-time disclosure uses the same reporting zone and locale as other date displays. */

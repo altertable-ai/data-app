@@ -1,4 +1,5 @@
 import { parseDateTime } from '@altertable/data-app/format';
+import { relativeTimeFormat } from '@altertable/data-app/internal';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { useDateFormatting } from '../date-formatting.ts';
@@ -32,7 +33,7 @@ export function UpdatedAt({
   }, []);
 
   const elapsedMinutes = Math.floor(Math.max(0, now - timestamp) / 60_000);
-  const relative = new Intl.RelativeTimeFormat(defaults.locale, {
+  const relative = relativeTimeFormat(defaults.locale, {
     numeric: 'auto',
   });
   let age = 'just now';
