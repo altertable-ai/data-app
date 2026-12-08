@@ -1,0 +1,36 @@
+name: PR Agent
+
+# Reviews pull requests against the contributor skills in .pr_agent.toml.
+# Runs once the repository has an ANTHROPIC_API_KEY secret and a
+# PR_AGENT_MODEL variable naming the model to review with.
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  pr_agent:
+    name: Review pull request
+    if: >-
+      vars.PR_AGENT_MODEL != '' &&
+      github.event.sender.type != 'Bot' &&
+      !github.event.pull_request.draft
+    # Job-level, so runs skipped by the `if` above don't cancel a review in progress.
+    concurrency:
+      group: pr-agent-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Review with PR-Agent
+        # pragent/pr-agent:0.50.0-github_action
+        uses: docker://pragent/pr-agent@sha256:548e894a88071180832b2f4233f734d0acd0db1a879e2fcbaa70bac8b8372ebe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          anthropic.KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          config.model: ${{ vars.PR_AGENT_MODEL }}
