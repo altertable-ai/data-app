@@ -19,6 +19,7 @@ import {
   Dot,
   type DotProps,
   Bar,
+  Brush,
   Rectangle,
   Line,
   Scatter,
@@ -135,7 +136,9 @@ function InspectedBarVisual(inspected: InspectedBarProps) {
   const activeBar = useContext(ChartActiveSampleContext)?.activeBar;
   const selected = Boolean(
     interaction?.isPointerInspection &&
-    activeBar?.seriesId === inspected.seriesId &&
+    activeBar &&
+    (interaction.sampleInspection ||
+      activeBar.seriesId === inspected.seriesId) &&
     activeBar.index === inspected.originalDataIndex
   );
   // Every bar reads the active sample; only the two whose selection changes redraw.
@@ -457,6 +460,66 @@ export function ChartGrid(props: ComponentProps<typeof CartesianGrid>) {
   );
 }
 
+function ChartBrushTraveller({
+  x = 0,
+  y = 0,
+  width = 0,
+  height = 0,
+}: {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+}) {
+  const centerX = x + width / 2;
+  const grip = Math.min(4, height / 4);
+  return (
+    <g>
+      <rect
+        x={x + 0.5}
+        y={y + 0.5}
+        width={Math.max(0, width - 1)}
+        height={Math.max(0, height - 1)}
+        rx={Math.min(3, width / 2)}
+        fill="var(--atbl-surface)"
+        stroke="var(--atbl-muted)"
+        strokeOpacity={0.6}
+      />
+      <line
+        x1={centerX}
+        x2={centerX}
+        y1={y + height / 2 - grip}
+        y2={y + height / 2 + grip}
+        stroke="var(--atbl-muted)"
+        strokeLinecap="round"
+      />
+    </g>
+  );
+}
+
+/** Range selector themed with the chart tokens; native Brush props override. */
+export function ChartBrush(props: ComponentProps<typeof Brush>) {
+  return (
+    <Brush
+      height={24}
+      travellerWidth={8}
+      fill="var(--atbl-surface)"
+      stroke="var(--atbl-chart-1)"
+      traveller={<ChartBrushTraveller />}
+      {...props}
+    />
+  );
+}
+
+/** Long readings keep the largest values and summarize the rest. */
+const tooltipRowLimit = 10;
+
+function tooltipReading(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? value
+    : -Infinity;
+}
+
 export function ChartTooltipContent(
   props: ComponentProps<typeof DefaultTooltipContent> & { active?: boolean }
 ) {
@@ -465,12 +528,24 @@ export function ChartTooltipContent(
     return valueFormat ? formatMetric(value, valueFormat) : formatNumber(value);
   }
   if (!props.active || !props.payload?.length) return null;
+  const rows =
+    props.payload.length > tooltipRowLimit
+      ? props.payload
+          .slice()
+          .sort((a, b) => {
+            const difference =
+              tooltipReading(b.value) - tooltipReading(a.value);
+            return Number.isNaN(difference) ? 0 : difference;
+          })
+          .slice(0, tooltipRowLimit - 1)
+      : props.payload;
+  const hiddenRows = props.payload.length - rows.length;
   return (
     <TooltipSurface data-variant="chart" role="tooltip">
       <DefaultTooltipContent
         {...props}
         separator=""
-        payload={props.payload?.map(entry => ({
+        payload={rows.map(entry => ({
           ...entry,
           unit: undefined,
           formatter: (value, name, _item, index, payload) => {
@@ -540,10 +615,22 @@ export function ChartTooltipContent(
           ...props.itemStyle,
         }}
       />
+      {hiddenRows > 0 && (
+        <span className="altertable-chart-tooltip-more">
+          +{hiddenRows} more
+        </span>
+      )}
     </TooltipSurface>
   );
 }
 
+const supportsTopLayer =
+  typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype;
+const tooltipViewportGutter = 8;
+
+/** Recharts places tooltips inside the chart, where cards and scroll areas clip
+ * them. A same-size placeholder keeps Recharts' placement, while the visible
+ * tooltip is drawn in the top layer at that spot, kept inside the viewport. */
 function MeasuredTooltipContent({
   children,
   onMeasure,
@@ -551,13 +638,41 @@ function MeasuredTooltipContent({
   children: ReactNode;
   onMeasure: (width: number, height: number) => void;
 }) {
-  const ref = useRef<HTMLSpanElement>(null);
+  const anchor = useRef<HTMLSpanElement>(null);
+  const layer = useRef<HTMLSpanElement>(null);
+  const [size, setSize] = useState<{ width: number; height: number }>();
+  // Every render can carry a new Recharts translate, so follow the placeholder.
   useLayoutEffect(() => {
-    const element = ref.current;
+    const placeholder = anchor.current;
+    const element = layer.current;
+    if (!supportsTopLayer || !placeholder || !element) return;
+    if (!element.matches(':popover-open')) element.showPopover();
+    const rect = placeholder.getBoundingClientRect();
+    const { clientWidth, clientHeight } = document.documentElement;
+    const left = Math.min(
+      rect.left,
+      clientWidth - element.offsetWidth - tooltipViewportGutter
+    );
+    const top = Math.min(
+      rect.top,
+      clientHeight - element.offsetHeight - tooltipViewportGutter
+    );
+    element.style.left = `${Math.max(tooltipViewportGutter, left)}px`;
+    element.style.top = `${Math.max(tooltipViewportGutter, top)}px`;
+  });
+  useLayoutEffect(() => {
+    const element = layer.current;
     if (!element) return;
     const target = element;
     function measure() {
-      onMeasure(target.offsetWidth, target.offsetHeight);
+      const width = target.offsetWidth;
+      const height = target.offsetHeight;
+      setSize(current =>
+        current?.width === width && current.height === height
+          ? current
+          : { width, height }
+      );
+      onMeasure(width, height);
     }
     measure();
     if (typeof ResizeObserver === 'undefined') return;
@@ -565,9 +680,24 @@ function MeasuredTooltipContent({
     observer.observe(element);
     return () => observer.disconnect();
   }, [onMeasure]);
+  if (!supportsTopLayer)
+    return (
+      <span ref={layer} style={{ display: 'block' }}>
+        {children}
+      </span>
+    );
   return (
-    <span ref={ref} style={{ display: 'block' }}>
-      {children}
+    <span
+      ref={anchor}
+      style={{ display: 'block', width: size?.width, height: size?.height }}
+    >
+      <span
+        ref={layer}
+        popover="manual"
+        className="altertable-chart-tooltip-layer"
+      >
+        {children}
+      </span>
     </span>
   );
 }
@@ -599,9 +729,25 @@ function barTooltipPosition(
 }
 
 /** Uses the same surface as single-series inspection; Recharts owns interaction. */
+const sampleCursor = {
+  stroke: 'var(--atbl-muted)',
+  strokeOpacity: 0.4,
+  strokeWidth: 1,
+};
+
+/** Time axes read every series at the hovered time; other axes read the nearest series.
+ * `shared` overrides the choice. */
 export function ChartTooltip(props: ComponentProps<typeof Tooltip>) {
   const dateLabel = useDateAxisLabel(props.axisId);
   const interaction = useContext(ChartInteractionContext);
+  const registerSampleInspection = useContext(
+    ChartRegistrationContext
+  )?.registerSampleInspection;
+  const sampleInspection = props.shared ?? dateLabel != null;
+  useLayoutEffect(
+    () => (sampleInspection ? registerSampleInspection?.() : undefined),
+    [sampleInspection, registerSampleInspection]
+  );
   const sample = useContext(ChartActiveSampleContext);
   const legendInteraction = useContext(ChartLegendInteractionContext);
   const plot = usePlotArea();
@@ -614,20 +760,28 @@ export function ChartTooltip(props: ComponentProps<typeof Tooltip>) {
     );
   }, []);
   const { content: authoredContent, ...tooltipProps } = props;
-  const activeBar = interaction?.isPointerInspection
-    ? (sample?.activeBar ?? null)
-    : null;
+  // Sample inspection follows the pointer and reads Recharts' hovered sample.
+  const activeBar =
+    interaction?.isPointerInspection && !sampleInspection
+      ? (sample?.activeBar ?? null)
+      : null;
   const position =
     activeBar && plot && tooltipSize.width && tooltipSize.height
       ? barTooltipPosition(activeBar, plot, tooltipSize)
-      : interaction?.isPointerInspection && sample?.activePoint
+      : interaction?.isPointerInspection &&
+          !sampleInspection &&
+          sample?.activePoint
         ? { y: sample.activePoint.y }
         : undefined;
   return (
     <Tooltip
       labelFormatter={dateLabel}
       position={position}
-      cursor={false}
+      cursor={
+        sampleInspection && !legendInteraction?.suppressPlotInspection
+          ? sampleCursor
+          : false
+      }
       isAnimationActive={false}
       {...tooltipProps}
       filterNull={activeBar ? false : props.filterNull}
@@ -637,7 +791,7 @@ export function ChartTooltip(props: ComponentProps<typeof Tooltip>) {
         const payload = (
           interaction?.isPointerInspection &&
           interaction.seriesCount !== 1 &&
-          props.shared !== true
+          !sampleInspection
             ? content.payload.filter(
                 entry => entry.graphicalItemId === interaction.activeSeriesId
               )

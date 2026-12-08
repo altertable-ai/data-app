@@ -1,14 +1,17 @@
 import {
   type ComponentRef,
   Children,
+  useContext,
   useId,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentPropsWithRef,
   type ReactNode,
 } from 'react';
 
+import { ChartLegendInteractionContext } from './chart-legend-interaction.tsx';
 import { chartBarFill } from './chartColor.ts';
 import { classNames } from './classNames.ts';
 
@@ -54,6 +57,30 @@ function ChartLegendRoot({
     measure();
     return () => observer.disconnect();
   }, [layout]);
+  // Inside a chart, an expanded legend asks the chart to grow by its extra
+  // rows instead of taking that height from the plot.
+  const setLegendExpansion = useContext(
+    ChartLegendInteractionContext
+  )?.setLegendExpansion;
+  const collapsedHeight = useRef(0);
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container || !setLegendExpansion || layout === 'vertical') return;
+    const target = container;
+    const report = setLegendExpansion;
+    function measure() {
+      const height = target.offsetHeight;
+      if (!expanded) collapsedHeight.current = height;
+      report(expanded ? Math.max(0, height - collapsedHeight.current) : 0);
+    }
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(target);
+    return () => {
+      observer.disconnect();
+      report(0);
+    };
+  }, [expanded, layout, setLegendExpansion]);
   const items = Children.toArray(children);
   const rowCapacity =
     layout === 'vertical' ? 6 : columns * (layout === 'single-row' ? 1 : 2);
@@ -78,6 +105,7 @@ function ChartLegendRoot({
         aria-label={ariaLabel}
         data-layout={layout}
         data-align={align}
+        data-expanded={expanded || undefined}
         className={classNames('altertable-chart-legend', className)}
       >
         {expanded ? items : items.slice(0, visibleCount)}

@@ -69,3 +69,20 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.altertable-chart-tooltip-more {
+  display: block;
+  padding-top: 2px;
+  color: var(--atbl-muted);
+}
+/* Chart tooltips draw in the top layer so cards and scroll areas never clip them. */
+.altertable-chart-tooltip-layer {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  color: inherit;
+  pointer-events: none;
+}

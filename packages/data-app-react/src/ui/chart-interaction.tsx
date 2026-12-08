@@ -28,6 +28,8 @@ type ChartInteractionApi = {
   seriesCount: number;
   getCategoryDataKey: (axisId: string | number) => ChartDataKey | undefined;
   activeSeriesId: string | null;
+  /** Pointer inspection reads every series at the hovered sample, as on time axes. */
+  sampleInspection: boolean;
 };
 
 /** Changes on every inspected sample; read only by tooltips and inspected marks. */
@@ -47,6 +49,8 @@ type ChartRegistrationApi = {
     dataKey: ChartDataKey
   ) => () => void;
   setHoveredSeriesId: (id: string | null) => void;
+  /** A tooltip that reads whole samples switches the chart to sample inspection. */
+  registerSampleInspection: () => () => void;
 };
 
 export const ChartInteractionContext =
@@ -63,6 +67,7 @@ export function isChartSeriesActive(
   return (
     !interaction?.isPointerInspection ||
     interaction.seriesCount === 1 ||
+    interaction.sampleInspection ||
     interaction.activeSeriesId === seriesId
   );
 }

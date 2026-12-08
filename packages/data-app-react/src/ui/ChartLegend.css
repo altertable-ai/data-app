@@ -95,6 +95,22 @@
   min-width: 0;
   color: var(--atbl-muted);
 }
+/* Long expanded legends scroll after eight rows; the collapse control stays in view. */
+.altertable-chart-legend[data-expanded] {
+  max-height: calc(8lh + 7 * var(--atbl-space-sm));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Keep focus rings inside the scrollport. */
+  margin: -2px;
+  padding: 2px;
+}
+.altertable-chart-legend[data-expanded] .altertable-chart-legend-overflow {
+  grid-column: 1 / -1;
+  position: sticky;
+  bottom: -2px;
+  padding-block: 2px;
+  background: var(--atbl-surface);
+}
 @container atbl-chart-legend (min-width: 240px) {
   .altertable-chart-legend:is(
     [data-layout='horizontal'],

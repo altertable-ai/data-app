@@ -76,6 +76,26 @@ const serviceResponseTimes = dailyResponseTime.map((day, dayIndex) => ({
   ),
 }));
 
+// Time-axis fixtures mirror operational dashboards: a bar and line sharing
+// timestamps, and many pods in one plot.
+const queryStart = Date.UTC(2026, 11, 8, 6);
+const queryActivity = Array.from({ length: 24 }, (_, index) => ({
+  time: queryStart + index * 15 * 60_000,
+  queries: 12_000 + ((index * 7919) % 9) * 1_500,
+  duration: 3 + ((index * 31) % 5),
+}));
+const podSeries = Array.from({ length: 21 }, (_, index) => ({
+  key: `pod${index}`,
+  name: `app-5f6bcbf694-pod${String(index).padStart(2, '0')}`,
+  color: chartPaletteColor(index),
+}));
+const podUsage = Array.from({ length: 12 }, (_, sample) => ({
+  time: queryStart + sample * 30 * 60_000,
+  ...Object.fromEntries(
+    podSeries.map((series, index) => [series.key, (index * 3 + sample) % 17])
+  ),
+}));
+
 function Example({
   name,
   description,
@@ -1315,6 +1335,47 @@ createRoot(document.getElementById('root')!).render(
         description="Horizontal bars use a wrapped category Y axis."
       >
         <WrappedVerticalAxisInspection />
+      </Example>
+      <Example
+        name="Query activity over time"
+        description="Bars and a line on separate axes share each timestamp."
+      >
+        <ComposedChart
+          data={queryActivity}
+          ariaLabel="Query activity over time"
+        >
+          <ComposedChart.XAxis dataKey="time" scale="utc" />
+          <ComposedChart.YAxis yAxisId="count" />
+          <ComposedChart.YAxis yAxisId="ms" orientation="right" unit="ms" />
+          <ComposedChart.Tooltip />
+          <ComposedChart.Legend />
+          <ComposedChart.Bar dataKey="queries" name="Queries" yAxisId="count" />
+          <ComposedChart.Line
+            dataKey="duration"
+            name="Avg duration (ms)"
+            yAxisId="ms"
+            stroke="var(--atbl-chart-2)"
+          />
+        </ComposedChart>
+      </Example>
+      <Example
+        name="Pool usage across pods"
+        description="Twenty-one pods expand the legend and summarize the tooltip."
+      >
+        <ComposedChart data={podUsage} ariaLabel="Pool usage across pods">
+          <ComposedChart.XAxis dataKey="time" scale="utc" />
+          <ComposedChart.YAxis />
+          <ComposedChart.Tooltip />
+          <ComposedChart.Legend />
+          {podSeries.map(series => (
+            <ComposedChart.Line
+              key={series.key}
+              dataKey={series.key}
+              name={series.name}
+              stroke={series.color}
+            />
+          ))}
+        </ComposedChart>
       </Example>
     </Grid>
   </Stack>

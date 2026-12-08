@@ -268,8 +268,9 @@ omit it when no legend is needed. For any chart, compose `<ChartLegend>` with
 `<ChartLegend.Item>`, `<ChartLegend.Marker>`, and `<ChartLegend.Label>` using the
 same names and colors as the plot. `<PieChart>` includes a legend by default; `showLegend={false}` omits it.
 
-Legends describe series; authored toggles or a composed legend's `onClick`
-leave series visibility to the app.
+`<ComposedChart.Legend />` already emphasizes the hovered series and focuses the
+clicked ones, so do not add show/hide toggles. A legend `onClick` replaces that
+behavior and leaves series visibility to the app.
 
 ## Filter controls
 
