@@ -421,6 +421,10 @@ export function ChartYAxis<Row = unknown, Value = number>(
   );
 }
 
+function noGridLines(): number[] {
+  return [];
+}
+
 export function ChartGrid(props: ComponentProps<typeof CartesianGrid>) {
   const vertical = useCartesianChartLayout() === 'vertical';
   const showZero = vertical
@@ -428,7 +432,16 @@ export function ChartGrid(props: ComponentProps<typeof CartesianGrid>) {
     : props.horizontal === undefined || props.horizontal === true;
   return (
     <>
-      <CartesianGrid stroke="var(--atbl-border)" vertical={false} {...props} />
+      <CartesianGrid
+        stroke="var(--atbl-border)"
+        vertical={false}
+        // Recharts measures every category label to place lines it does not draw.
+        {...(!props.vertical && { verticalCoordinatesGenerator: noGridLines })}
+        {...(props.horizontal === false && {
+          horizontalCoordinatesGenerator: noGridLines,
+        })}
+        {...props}
+      />
       {showZero && (
         <ReferenceLine
           {...(vertical ? { x: 0 } : { y: 0 })}

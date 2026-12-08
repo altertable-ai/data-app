@@ -244,6 +244,31 @@ test('standalone line and area inspect the closest dot in both dimensions', asyn
   }
 });
 
+test('long trends render the samples in view and inspect samples at both ends', async ({
+  page,
+}) => {
+  await page.goto('/chart-cursors?long');
+  const chart = page.getByRole('region', { name: 'Long line', exact: true });
+  const samples = chart.getByRole('button', { name: /^Minute \d+/ });
+  await expect.poll(() => samples.count()).toBeGreaterThan(0);
+  expect(await samples.count()).toBeLessThan(200);
+  const scroll = chart.locator('.altertable-trend-scroll');
+  await scroll.scrollIntoViewIfNeeded();
+  const box = (await scroll.boundingBox())!;
+  // The label row inspects the closest sample horizontally.
+  const y = box.y + 230;
+  const label = page.getByRole('tooltip').locator('strong');
+  await page.mouse.move(box.x + box.width - 4, y);
+  await expect.poll(() => label.textContent()).toBe('Minute 1999');
+  await scroll.evaluate(element => element.scrollTo({ left: 0 }));
+  await expect
+    .poll(() => chart.getByRole('button', { name: /^Minute 0:/ }).count())
+    .toBe(1);
+  await page.mouse.move(box.x + 30, y);
+  await page.mouse.move(box.x + 4, y);
+  await expect.poll(() => label.textContent()).toBe('Minute 0');
+});
+
 test('trend actions follow the highlighted dot when it differs from the pointer column', async ({
   page,
 }) => {
