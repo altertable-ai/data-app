@@ -34,4 +34,5 @@ Follow [`test-the-contract`](../data-app-mode/principles/test-the-contract.md). 
 - One file: `bun run test tests/public-api/apps-export.test.ts`.
 - One workflow: `bun run test -t "workflow name"`.
 - One project: `bun run test --project public-api`.
+- Changed test files, five times each, as CI's flaky job does: `bun run test:flaky`. A test that fails on some runs is flaky; fix its cause, usually acting or asserting before the UI settles, instead of retrying it.
 - The SQL-backed browser tests need Docker; they start an isolated Altertable mock from the image the gallery uses. `bun run doctor` reports whether Docker and the test browser are ready.
