@@ -4,7 +4,7 @@ Review the diff against its actual base, not an assumed `main`. Review finds pro
 
 1. Resolve the base and read the complete diff, including `REFERENCE.md`: it is the public API diff.
 2. Load the domain skills for the changed files (router step 4).
-3. Check correctness first: broken behavior, missing states, unhandled errors, and race conditions.
+3. Check correctness first: broken behavior, missing states, unhandled errors, race conditions, and content that shifts the page when it loads or updates.
 4. Check the contract across [`surfaces`](../surfaces.md): a breaking change without a migration, a manifest or bridge change without a host or backend follow-up, local Bun behavior that differs from hosted apps, and compiler messages without a test case.
 5. Check the design against each principle and name the principle for every finding:
    - [`model-the-state`](../principles/model-the-state.md): boolean clusters, optional fields that travel together, missing union cases.

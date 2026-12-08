@@ -2,6 +2,7 @@ import type { Locator } from 'playwright';
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
+import { recordLayoutShifts } from '@/tests/public-api/layout-shift';
 
 /** Opacity on display:contents has no visual effect; measure the painted ancestor chain. */
 function displayedOpacity(locator: Locator) {
@@ -234,6 +235,41 @@ for (const width of [375, 1280]) {
       ).toBe(true);
     });
   }
+}
+
+for (const width of [375, 1280]) {
+  test(`widgets keep the page still when their data arrives at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const layoutShifts = await recordLayoutShifts(page);
+    await page.goto('/loading?widgets&summary');
+    const widgets = [
+      'Primary results',
+      'Primary metric',
+      'Secondary results',
+      'Secondary table',
+      'Secondary chart',
+    ].map(name => page.getByRole('region', { name, exact: true }));
+    for (const widget of widgets)
+      await expect.poll(() => widget.getAttribute('aria-busy')).toBe('true');
+
+    // A script click is not user input, so shifts it causes count, as they
+    // would when a real response arrives.
+    for (const name of ['Resolve primary', 'Resolve secondary'])
+      await page
+        .getByRole('button', { name, exact: true })
+        .evaluate((button: HTMLButtonElement) => button.click());
+    for (const widget of widgets)
+      await expect.poll(() => widget.getAttribute('aria-busy')).toBe(null);
+    await page.evaluate(
+      () => new Promise(resolve => requestAnimationFrame(resolve))
+    );
+
+    // Today only the header toolbar moves, when its update time appears.
+    const { score, moved } = await layoutShifts.read();
+    expect(score, `layout shifted: ${moved.join(', ')}`).toBeLessThan(0.01);
+  });
 }
 
 test('a retry clears stale failure feedback and marks only its own view busy', async ({
