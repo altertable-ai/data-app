@@ -44,15 +44,13 @@ const view: DataView<number, string> =
               message: 'Showing previous results.',
             }
           : { kind: 'ready', data: 1, input: 'current' };
-function LayoutMetric({
-  title,
-  value,
-  loading,
-}: {
+type LayoutMetricProps = {
   title: string;
   value: number;
   loading: boolean;
-}) {
+};
+
+function LayoutMetric({ title, value, loading }: LayoutMetricProps) {
   return (
     <DataWidget
       title={title}
@@ -65,7 +63,9 @@ function LayoutMetric({
     </DataWidget>
   );
 }
-function Cards({ loading = false }: { loading?: boolean }) {
+type CardsProps = { loading?: boolean };
+
+function Cards({ loading = false }: CardsProps) {
   return (
     <Grid
       columns={params.has('span') ? 2 : 3}

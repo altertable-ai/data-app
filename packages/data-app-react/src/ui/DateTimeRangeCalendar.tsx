@@ -2,12 +2,13 @@ import { fixedUnitMilliseconds } from '@altertable/data-app/internal';
 import { type CalendarDate } from '@internationalized/date';
 import {
   memo,
-  useContext,
+  use,
   useEffect,
   useEffectEvent,
   useMemo,
   useRef,
   useState,
+  type ComponentRef,
 } from 'react';
 import {
   RangeCalendar,
@@ -25,6 +26,15 @@ import { Button } from './Button.tsx';
 import { AppIcon } from './icons.ts';
 import { Select } from './Select.tsx';
 
+type DateTimeRangeCalendarProps = {
+  value: RangeValue<CalendarDate> | null;
+  maxRangeDays?: number;
+  currentDay: CalendarDate;
+  minDay?: CalendarDate;
+  onCompleteChange: (complete: boolean) => void;
+  onChange: (value: RangeValue<CalendarDate> | null) => void;
+};
+
 /** Memoized so picker-only state, such as range completeness, skips the day grid. */
 export const DateTimeRangeCalendar = memo(function DateTimeRangeCalendar({
   value,
@@ -33,16 +43,9 @@ export const DateTimeRangeCalendar = memo(function DateTimeRangeCalendar({
   minDay,
   onChange,
   onCompleteChange,
-}: {
-  value: RangeValue<CalendarDate> | null;
-  maxRangeDays?: number;
-  currentDay: CalendarDate;
-  minDay?: CalendarDate;
-  onCompleteChange: (complete: boolean) => void;
-  onChange: (value: RangeValue<CalendarDate> | null) => void;
-}) {
+}: DateTimeRangeCalendarProps) {
   const [focused, setFocused] = useState(value?.start ?? currentDay);
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<ComponentRef<'div'>>(null);
   useEffect(() => {
     // Opening the calendar is an explicit action; focus its selected day, not its header.
     ref.current
@@ -96,18 +99,20 @@ export const DateTimeRangeCalendar = memo(function DateTimeRangeCalendar({
   );
 });
 
+type CalendarHeaderProps = {
+  month: number;
+  year: number;
+  currentDay: CalendarDate;
+  onFocusChange: (update: (focused: CalendarDate) => CalendarDate) => void;
+};
+
 /** Month and year pickers rebuild their option collections only when the visible month changes. */
 const CalendarHeader = memo(function CalendarHeader({
   month,
   year,
   currentDay,
   onFocusChange,
-}: {
-  month: number;
-  year: number;
-  currentDay: CalendarDate;
-  onFocusChange: (update: (focused: CalendarDate) => CalendarDate) => void;
-}) {
+}: CalendarHeaderProps) {
   const { locale } = useDateFormatting();
   const monthOptions = useMemo(() => {
     const format = new Intl.DateTimeFormat(locale, {
@@ -170,12 +175,12 @@ const CalendarHeader = memo(function CalendarHeader({
   );
 });
 
-function CalendarCompleteness({
-  onChange,
-}: {
+type CalendarCompletenessProps = {
   onChange: (complete: boolean) => void;
-}) {
-  const state = useContext(RangeCalendarStateContext);
+};
+
+function CalendarCompleteness({ onChange }: CalendarCompletenessProps) {
+  const state = use(RangeCalendarStateContext);
   const complete = !!state?.value && !state.anchorDate;
   const notifyChange = useEffectEvent(onChange);
   useEffect(() => {

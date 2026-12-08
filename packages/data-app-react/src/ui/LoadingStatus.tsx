@@ -1,7 +1,9 @@
 import { ShimmerText } from './ShimmerText.tsx';
 import { useDelayedLoading } from './useDelayedLoading.ts';
 
-export function LoadingStatus({ label }: { label: string }) {
+type LoadingStatusProps = { label: string };
+
+export function LoadingStatus({ label }: LoadingStatusProps) {
   const showLabel = useDelayedLoading(true);
   return (
     <output

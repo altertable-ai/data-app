@@ -9,7 +9,6 @@ import {
 import {
   Component,
   useCallback,
-  type ComponentPropsWithRef,
   Suspense,
   useId,
   useLayoutEffect,
@@ -19,6 +18,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
   type RefObject,
+  type ComponentProps,
 } from 'react';
 
 import { useDataApp } from '../app-context.ts';
@@ -59,7 +59,7 @@ function currentSearch() {
 function FocusedWidgetSurface({
   capture,
   ...props
-}: ComponentPropsWithRef<'main'> & { capture: WidgetCaptureRenderState }) {
+}: ComponentProps<'main'> & { capture: WidgetCaptureRenderState }) {
   const transport = useDataAppTransport();
   const subscribe = useCallback(
     (listener: () => void) => transport?.subscribe(listener) ?? (() => {}),
@@ -113,7 +113,9 @@ export function useFocusedTarget(
     : { kind: 'invalid', reason: `No widget is registered as “${id}”.` };
 }
 
-export function FocusedWidget({ target }: { target: FocusedTarget }) {
+type FocusedWidgetProps = { target: FocusedTarget };
+
+export function FocusedWidget({ target }: FocusedWidgetProps) {
   const identity = useId();
   const app = useDataApp();
   const transport = useDataAppTransport();
@@ -202,7 +204,9 @@ class FocusedRenderBoundary extends Component<
   }
 }
 
-function FocusedWidgetResult({ widget }: { widget: WidgetTarget }) {
+type FocusedWidgetResultProps = { widget: WidgetTarget };
+
+function FocusedWidgetResult({ widget }: FocusedWidgetResultProps) {
   const section = sectionContent(widget.content);
   const result = useDeclaredResult(section.view);
   const view = result.view;
@@ -274,25 +278,27 @@ function FocusedWidgetResult({ widget }: { widget: WidgetTarget }) {
   );
 }
 
-function WidgetLoading({ reset }: { reset: (state: undefined) => void }) {
+type WidgetLoadingProps = { reset: (state: undefined) => void };
+
+function WidgetLoading({ reset }: WidgetLoadingProps) {
   useLayoutEffect(() => reset(undefined), [reset]);
   return <LoadingStatus label="Loading widget" />;
 }
 
-function WidgetContent({ render }: { render: () => ReactNode }) {
+type WidgetContentProps = { render: () => ReactNode };
+
+function WidgetContent({ render }: WidgetContentProps) {
   return render();
 }
 
-/** Settles a drawing once custom rendering, fonts, and the next frame are done. */
-function DrawingObserver({
-  element,
-  drawing,
-  settle,
-}: {
+type DrawingObserverProps = {
   element: RefObject<HTMLElement | null>;
   drawing: Drawing;
   settle: (outcome: DrawingOutcome) => void;
-}) {
+};
+
+/** Settles a drawing once custom rendering, fonts, and the next frame are done. */
+function DrawingObserver({ element, drawing, settle }: DrawingObserverProps) {
   useLayoutEffect(() => {
     const abort = new AbortController();
     const { signal } = abort;

@@ -82,6 +82,9 @@ export function annotationControlsReducer(
       };
     case 'saveFinished':
       return { ...state, saving: false };
+    default:
+      // Editor actions apply only while an editor is open.
+      break;
   }
   const editor = state.editor;
   if (!editor) return state;

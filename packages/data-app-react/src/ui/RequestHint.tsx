@@ -20,14 +20,16 @@ export const WidgetStatusContext = createContext<
   | undefined
 >(undefined);
 
+type RequestHintProps = {
+  status?: WidgetStatus;
+  retryLabel?: string;
+};
+
 /** Fixed-height feedback keeps data in place; the retry belongs beside its failure message. */
 export function RequestHint({
   status,
   retryLabel = 'Retry',
-}: {
-  status?: WidgetStatus;
-  retryLabel?: string;
-}) {
+}: RequestHintProps) {
   const active = status && status.kind !== 'idle';
   const message = active
     ? (status.message ??
@@ -68,8 +70,10 @@ export function RequestHint({
   );
 }
 
+type WidgetStatusControlProps = { status?: WidgetStatus };
+
 /** Supplied status reserves a fixed footprint across request states; omission leaves space for the title. */
-export function WidgetStatusControl({ status }: { status?: WidgetStatus }) {
+export function WidgetStatusControl({ status }: WidgetStatusControlProps) {
   if (!status) return null;
   const kind = status.kind;
   const message =

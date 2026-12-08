@@ -4,6 +4,7 @@ import {
   injectDataAppStyles,
 } from '@altertable/data-app-react';
 import { DataWidget } from '@altertable/data-app-react/ui';
+import type { ComponentRef } from 'react';
 import { createRoot } from 'react-dom/client';
 function Report() {
   return (
@@ -39,7 +40,7 @@ function Report() {
   );
 }
 createRoot(document.getElementById('root')!).render(<Report />);
-let installed: HTMLStyleElement | undefined;
+let installed: ComponentRef<'style'> | undefined;
 document.getElementById('inject')!.addEventListener('click', () => {
   const style = injectDataAppStyles({ nonce: 'report-styles' });
   document.getElementById('identity')!.textContent =

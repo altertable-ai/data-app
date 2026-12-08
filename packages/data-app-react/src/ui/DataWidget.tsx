@@ -10,10 +10,11 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  useContext,
-  type ComponentPropsWithRef,
+  use,
   type ElementType,
   type ReactNode,
+  type ComponentProps,
+  type ComponentRef,
 } from 'react';
 
 import { getAnnotationProps } from '../annotations/getAnnotationProps.ts';
@@ -52,7 +53,7 @@ type DataWidgetBaseProps = {
   status?: WidgetStatus;
   footer?: ReactNode;
   bodyPadding?: 'inset' | 'flush';
-} & Omit<ComponentPropsWithRef<'section'>, 'about' | 'title' | 'children'>;
+} & Omit<ComponentProps<'section'>, 'about' | 'title' | 'children'>;
 
 /** Owns loading, empty content, actions, and inspection. Page and sheet mount the same
  * body and footer; hold interactive child state above the widget to share it across mounts.
@@ -118,15 +119,15 @@ function DataWidgetContent({
   emptyFallback?: EmptyContent;
   children: ReactNode;
 }) {
-  const framed = useContext(WidgetFrameContext);
+  const framed = use(WidgetFrameContext);
   const titleId = useId();
-  const sectionStatus = useContext(WidgetStatusContext);
+  const sectionStatus = use(WidgetStatusContext);
   const status =
     suppliedStatus ??
     (sectionStatus && {
       kind: sectionStatus.showUpdating ? 'updating' : 'idle',
     });
-  const inspectionVisual = useContext(InspectionVisual);
+  const inspectionVisual = use(InspectionVisual);
   const Heading = `h${headingLevel}` as ElementType;
   const loading = props['aria-busy'] === true || props['aria-busy'] === 'true';
   const updating =
@@ -226,6 +227,14 @@ function DataWidgetContent({
   );
 }
 
+type WidgetContentProps = {
+  bodyPadding: 'inset' | 'flush';
+  footer?: ReactNode;
+  updating: boolean;
+  loadingLabel?: string;
+  children: ReactNode;
+};
+
 /** The page and inspection sheet render the same body and footer, with the same spacing. */
 function WidgetContent({
   bodyPadding,
@@ -233,13 +242,7 @@ function WidgetContent({
   updating,
   loadingLabel,
   children,
-}: {
-  bodyPadding: 'inset' | 'flush';
-  footer?: ReactNode;
-  updating: boolean;
-  loadingLabel?: string;
-  children: ReactNode;
-}) {
+}: WidgetContentProps) {
   return (
     <>
       <div
@@ -258,7 +261,9 @@ function WidgetContent({
   );
 }
 
-function WidgetRender({ render }: { render: () => ReactNode }) {
+type WidgetRenderProps = { render: () => ReactNode };
+
+function WidgetRender({ render }: WidgetRenderProps) {
   return render();
 }
 
@@ -385,20 +390,22 @@ class RenderBoundary extends Component<
   }
 }
 
+type WidgetBoundaryProps = {
+  name: string;
+  children: ReactNode;
+  mode?: 'widget' | 'body';
+  shell?: DataWidgetBaseProps;
+};
+
 function WidgetBoundary({
   name,
   children,
   mode = 'widget',
   shell,
-}: {
-  name: string;
-  children: ReactNode;
-  mode?: 'widget' | 'body';
-  shell?: DataWidgetBaseProps;
-}) {
-  const framed = useContext(WidgetFrameContext);
+}: WidgetBoundaryProps) {
+  const framed = use(WidgetFrameContext);
   const identity = useId();
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<ComponentRef<'div'>>(null);
   const dimensions = useRef({ height: 0, width: 0 });
   useLayoutEffect(() => {
     const element = ref.current;

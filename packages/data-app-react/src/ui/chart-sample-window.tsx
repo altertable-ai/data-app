@@ -113,15 +113,14 @@ export function sampleAt(target: EventTarget | null, part: string) {
   return index == null ? undefined : Number(index);
 }
 
-/** Holds the width of samples outside the rendered window. */
-export function SampleSpacer({
-  count,
-  minWidth,
-}: {
+type SampleSpacerProps = {
   count: number;
   /** The minimum width of one sample. */
   minWidth: number;
-}) {
+};
+
+/** Holds the width of samples outside the rendered window. */
+export function SampleSpacer({ count, minWidth }: SampleSpacerProps) {
   return count > 0 ? (
     <div
       aria-hidden="true"

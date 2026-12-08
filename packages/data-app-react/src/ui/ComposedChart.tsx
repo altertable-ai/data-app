@@ -17,6 +17,7 @@ import {
   type ComponentProps,
   type ReactNode,
   type ReactElement,
+  type ComponentRef,
 } from 'react';
 import {
   ComposedChart as RechartsComposedChart,
@@ -459,11 +460,11 @@ function inspectAxisLayout(
   return layout;
 }
 
-function PlotOffsets({
-  onChange,
-}: {
+type PlotOffsetsProps = {
   onChange: (left: number, right: number) => void;
-}) {
+};
+
+function PlotOffsets({ onChange }: PlotOffsetsProps) {
   const offset = useOffset();
   const margin = useMargin();
   const left = offset?.left;
@@ -672,7 +673,7 @@ function ComposedChartRoot<Row>(props: ComposedChartProps<Row>) {
     setPointerPosition(latestPointerPosition.current);
   }, [points]);
   const inspectedPlot = useRef<{
-    svg: SVGSVGElement;
+    svg: ComponentRef<'svg'>;
     left: number;
     top: number;
   } | null>(null);

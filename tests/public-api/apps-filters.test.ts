@@ -1,4 +1,5 @@
 import type { Page, Locator } from 'playwright';
+import type { ComponentRef } from 'react';
 import { expect } from 'vitest';
 
 import { isChromium, test } from '@/tests/public-api/browser';
@@ -722,7 +723,7 @@ test('automatic search shortcuts select queries, preserve typing and restore foc
   ).toBe(true);
   expect(
     await search.evaluate(element => {
-      const input = element as HTMLInputElement;
+      const input = element as ComponentRef<'input'>;
       return [input.selectionStart, input.selectionEnd];
     })
   ).toEqual([0, 6]);

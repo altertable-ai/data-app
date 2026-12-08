@@ -5,13 +5,13 @@ import {
   useEffect,
   useEffectEvent,
   useRef,
-  useContext,
+  use,
   useId,
   useSyncExternalStore,
-  type ComponentPropsWithRef,
   type ComponentRef,
   type ReactNode,
   type RefObject,
+  type ComponentProps,
 } from 'react';
 
 import { DateFormattingContext } from '../date-formatting.ts';
@@ -96,7 +96,7 @@ export type AboutDataProps = AboutSubject & {
   /** Initial inspect tab. While open, the URL's `tab` parameter tracks selection. */
   tab?: AboutTab;
   trigger?: boolean;
-} & Omit<ComponentPropsWithRef<'button'>, 'children' | 'title'>;
+} & Omit<ComponentProps<'button'>, 'children' | 'title'>;
 
 function namedGlossaryEntries(
   dataContext: DataContext | undefined,
@@ -140,7 +140,9 @@ function subjectId({ id, title }: AboutSubject): string {
   return typeof title === 'string' ? slug(title) : 'data';
 }
 
-function GlossaryDetail({ entry }: { entry: GlossaryEntry }) {
+type GlossaryDetailProps = { entry: GlossaryEntry };
+
+function GlossaryDetail({ entry }: GlossaryDetailProps) {
   return (
     <article className="altertable-about-glossary-entry">
       <h3>{entry.term}</h3>
@@ -279,8 +281,8 @@ export function InspectionSheet({
 }
 
 export function AboutData(props: AboutDataProps) {
-  const owner = useContext(InspectionOwner);
-  const visual = useContext(InspectionVisual);
+  const owner = use(InspectionOwner);
+  const visual = use(InspectionVisual);
   if (visual)
     return (
       <span className={props.className}>{props.children ?? props.title}</span>
@@ -302,9 +304,9 @@ function InspectionTrigger({
   ref,
   ...props
 }: AboutDataProps) {
-  const owner = useContext(InspectionOwner)!;
+  const owner = use(InspectionOwner)!;
   const defaults = useInspectionDefaults();
-  const dateFormatting = useContext(DateFormattingContext);
+  const dateFormatting = use(DateFormattingContext);
   const triggerRef = useRef<ComponentRef<'button'>>(null);
   const mergedTrigger = useMergeRefs([triggerRef, ref]);
   const key = useId();

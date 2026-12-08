@@ -24,8 +24,10 @@ const styles = `
 @media (max-width: 600px) { .atbl-repair-banner { grid-template-columns: 18px minmax(0, 1fr); grid-template-areas: "icon status" ". actions"; } }
 `;
 
+type RepairBannerProps = { session: DataAppRepairSession };
+
 /** The preview cannot invoke an agent, so it offers the observed diagnostics to copy. */
-export function RepairBanner({ session }: { session: DataAppRepairSession }) {
+export function RepairBanner({ session }: RepairBannerProps) {
   const { report } = useSyncExternalStore(
     listener => session.subscribe(listener),
     session.snapshot,

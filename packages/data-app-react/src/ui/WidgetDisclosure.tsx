@@ -1,4 +1,4 @@
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { type ReactNode, type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
 import { AppIcon } from './icons.ts';
@@ -6,7 +6,7 @@ import { AppIcon } from './icons.ts';
 export type WidgetDisclosureProps = {
   label: ReactNode;
   children: ReactNode;
-} & Omit<ComponentPropsWithRef<'details'>, 'children'>;
+} & Omit<ComponentProps<'details'>, 'children'>;
 
 export function WidgetDisclosure({
   label,

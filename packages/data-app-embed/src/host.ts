@@ -148,6 +148,9 @@ export function attachDataAppConnection({
           });
         break;
       }
+      default:
+        // Other events carry no request timing.
+        break;
     }
     onDiagnostic(event);
   }

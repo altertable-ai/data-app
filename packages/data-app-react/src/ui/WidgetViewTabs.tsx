@@ -1,4 +1,4 @@
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { type ReactNode, type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
 import { EmptyState } from './EmptyState.tsx';
@@ -26,7 +26,7 @@ export type WidgetViewTabsProps<
   views: Views;
   selectedKey: NoInfer<Views[number]['id']>;
   onSelectionChange: (key: Views[number]['id']) => void;
-} & Omit<ComponentPropsWithRef<'div'>, 'children'>;
+} & Omit<ComponentProps<'div'>, 'children'>;
 
 export function WidgetViewTabs<const Views extends readonly WidgetView[]>({
   label,

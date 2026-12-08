@@ -4,8 +4,9 @@ import {
   useCallback,
   useEffect,
   useState,
-  type ComponentPropsWithRef,
   type RefAttributes,
+  type ComponentRef,
+  type ComponentProps,
 } from 'react';
 import {
   Tabs as AriaTabs,
@@ -27,7 +28,7 @@ export function TabList<T>({
   className,
   ref,
   ...props
-}: TabListProps<T> & RefAttributes<HTMLDivElement>) {
+}: TabListProps<T> & RefAttributes<ComponentRef<'div'>>) {
   const scroll = useScrollFade('horizontal');
   const mergedRef = useMergeRefs([scroll.ref, ref]);
 
@@ -50,7 +51,7 @@ export function TabList<T>({
   );
 }
 
-export function Tab(props: ComponentPropsWithRef<typeof AriaTab>) {
+export function Tab(props: ComponentProps<typeof AriaTab>) {
   return (
     <AriaTab
       data-atbl-internal-surface="tab"
@@ -63,7 +64,7 @@ export function Tab(props: ComponentPropsWithRef<typeof AriaTab>) {
 
 /** Internal: a compact track of segments for switching views of one subject. */
 export function SegmentedTabList<T>(
-  props: Omit<TabListProps<T>, 'className'> & RefAttributes<HTMLDivElement>
+  props: Omit<TabListProps<T>, 'className'> & RefAttributes<ComponentRef<'div'>>
 ) {
   return (
     <TabList
@@ -74,18 +75,15 @@ export function SegmentedTabList<T>(
 }
 
 /** Internal: a segment sits flush inside its clipped track, so its ring is inset. */
-export function SegmentedTab(props: ComponentPropsWithRef<typeof AriaTab>) {
+export function SegmentedTab(props: ComponentProps<typeof AriaTab>) {
   return <Tab data-atbl-focus="inset" {...props} />;
 }
 
-export function TabPanel(props: ComponentPropsWithRef<typeof AriaTabPanel>) {
+export function TabPanel(props: ComponentProps<typeof AriaTabPanel>) {
   return <AriaTabPanel data-atbl-focus="ring" {...props} />;
 }
 
-export function Tabs({
-  className,
-  ...props
-}: ComponentPropsWithRef<typeof AriaTabs>) {
+export function Tabs({ className, ...props }: ComponentProps<typeof AriaTabs>) {
   return (
     <AriaTabs
       {...props}

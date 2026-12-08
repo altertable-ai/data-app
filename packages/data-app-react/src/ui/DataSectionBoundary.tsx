@@ -1,6 +1,6 @@
 import { DataAppError } from '@altertable/data-app/client';
 import { type DataView, invariant } from '@altertable/data-app/internal';
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { type ReactNode, type ComponentProps } from 'react';
 
 import { Button } from './Button.tsx';
 import { DataBoundary } from './DataBoundary.tsx';
@@ -80,7 +80,7 @@ export type DataSectionProps<Data, Input = unknown> = {
     }
   | { result: SectionResult<Data, Input>; emptyFallback: EmptyContent }
 ) &
-  Omit<ComponentPropsWithRef<'div'>, 'children'>;
+  Omit<ComponentProps<'div'>, 'children'>;
 
 /** One request boundary for any number of cards. `DataBoundary` exposes the lower-level
  * view-state slots internally. The primary DataApp request uses page-level feedback. */

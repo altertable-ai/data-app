@@ -68,13 +68,12 @@ export function defineDataIdentifiers<
     };
   }
 
-  function DataIdentifier({
-    id,
-    display,
-  }: {
+  type DataIdentifierProps = {
     id: Id;
     display?: 'short' | 'qualified';
-  }) {
+  };
+
+  function DataIdentifier({ id, display }: DataIdentifierProps) {
     const definition = definitions[id];
     invariant(definition, `Unknown data identifier ${id}.`);
     const qualified = qualifiedName(definition);

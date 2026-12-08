@@ -5,7 +5,7 @@ import {
   cloneElement,
   isValidElement,
   useCallback,
-  useContext,
+  use,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -13,6 +13,7 @@ import {
   type ComponentProps,
   type ReactElement,
   type ReactNode,
+  type ComponentRef,
 } from 'react';
 import {
   Area,
@@ -88,8 +89,8 @@ function NearestChartDot({
   cy,
   stroke,
 }: DotProps & { seriesId: string }) {
-  const interaction = useContext(ChartInteractionContext);
-  const registerPoint = useContext(ChartRegistrationContext)?.registerPoint;
+  const interaction = use(ChartInteractionContext);
+  const registerPoint = use(ChartRegistrationContext)?.registerPoint;
   const legend = useChartLegendSeries(seriesId, undefined);
   useLayoutEffect(() => {
     if (legend.hidden || cx == null || cy == null) return;
@@ -132,8 +133,8 @@ function renderBarShape(
 }
 
 function InspectedBarVisual(inspected: InspectedBarProps) {
-  const interaction = useContext(ChartInteractionContext);
-  const activeBar = useContext(ChartActiveSampleContext)?.activeBar;
+  const interaction = use(ChartInteractionContext);
+  const activeBar = use(ChartActiveSampleContext)?.activeBar;
   const selected = Boolean(
     interaction?.isPointerInspection &&
     activeBar &&
@@ -164,7 +165,7 @@ function InspectedBarShape({
   dimmed,
   ...props
 }: InspectedBarProps) {
-  const registerBar = useContext(ChartRegistrationContext)?.registerBar;
+  const registerBar = use(ChartRegistrationContext)?.registerBar;
   const { x, y, width, height, originalDataIndex, value, payload } = props;
   const reading = Array.isArray(value) ? value[1] - value[0] : value;
   useLayoutEffect(() => {
@@ -206,7 +207,7 @@ export function ChartBar<Row = unknown, Value = number | null>(
   useDateAxisBar(props.xAxisId);
   const series = useChartSeries(props.id);
   const legend = useChartLegendSeries(series.id, props.dataKey);
-  const interaction = useContext(ChartLegendInteractionContext);
+  const interaction = use(ChartLegendInteractionContext);
   const layout = useCartesianChartLayout();
   const registerBarAxis = interaction?.registerBarAxis;
   const key = chartLegendSeriesKey(series.id, props.dataKey);
@@ -395,7 +396,7 @@ export function ChartScatter<Row = unknown, Value = number>(
 export function ChartYAxis<Row = unknown, Value = number>(
   props: ComponentProps<typeof YAxis<Row, Value>>
 ) {
-  const registerCategoryAxis = useContext(
+  const registerCategoryAxis = use(
     ChartRegistrationContext
   )?.registerCategoryAxis;
   const id = props.yAxisId ?? 0;
@@ -403,7 +404,7 @@ export function ChartYAxis<Row = unknown, Value = number>(
     if (props.dataKey == null) return;
     return registerCategoryAxis?.('y', id, props.dataKey as ChartDataKey);
   }, [registerCategoryAxis, id, props.dataKey]);
-  const format = useContext(ChartValueFormat);
+  const format = use(ChartValueFormat);
   const ticks = useYAxisTicks(props.yAxisId);
   const formatter = axisValueFormatter(
     (ticks ?? [])
@@ -460,17 +461,19 @@ export function ChartGrid(props: ComponentProps<typeof CartesianGrid>) {
   );
 }
 
+type ChartBrushTravellerProps = {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+};
+
 function ChartBrushTraveller({
   x = 0,
   y = 0,
   width = 0,
   height = 0,
-}: {
-  x?: number;
-  y?: number;
-  width?: number;
-  height?: number;
-}) {
+}: ChartBrushTravellerProps) {
   const centerX = x + width / 2;
   const grip = Math.min(4, height / 4);
   return (
@@ -523,7 +526,7 @@ function tooltipReading(value: unknown) {
 export function ChartTooltipContent(
   props: ComponentProps<typeof DefaultTooltipContent> & { active?: boolean }
 ) {
-  const valueFormat = useContext(ChartValueFormat);
+  const valueFormat = use(ChartValueFormat);
   function formatValue(value: number) {
     return valueFormat ? formatMetric(value, valueFormat) : formatNumber(value);
   }
@@ -628,18 +631,20 @@ const supportsTopLayer =
   typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype;
 const tooltipViewportGutter = 8;
 
+type MeasuredTooltipContentProps = {
+  children: ReactNode;
+  onMeasure: (width: number, height: number) => void;
+};
+
 /** Recharts places tooltips inside the chart, where cards and scroll areas clip
  * them. A same-size placeholder keeps Recharts' placement, while the visible
  * tooltip is drawn in the top layer at that spot, kept inside the viewport. */
 function MeasuredTooltipContent({
   children,
   onMeasure,
-}: {
-  children: ReactNode;
-  onMeasure: (width: number, height: number) => void;
-}) {
-  const anchor = useRef<HTMLSpanElement>(null);
-  const layer = useRef<HTMLSpanElement>(null);
+}: MeasuredTooltipContentProps) {
+  const anchor = useRef<ComponentRef<'span'>>(null);
+  const layer = useRef<ComponentRef<'span'>>(null);
   const [size, setSize] = useState<{ width: number; height: number }>();
   // Every render can carry a new Recharts translate, so follow the placeholder.
   useLayoutEffect(() => {
@@ -739,8 +744,8 @@ const sampleCursor = {
  * `shared` overrides the choice. */
 export function ChartTooltip(props: ComponentProps<typeof Tooltip>) {
   const dateLabel = useDateAxisLabel(props.axisId);
-  const interaction = useContext(ChartInteractionContext);
-  const registerSampleInspection = useContext(
+  const interaction = use(ChartInteractionContext);
+  const registerSampleInspection = use(
     ChartRegistrationContext
   )?.registerSampleInspection;
   const sampleInspection = props.shared ?? dateLabel != null;
@@ -748,8 +753,8 @@ export function ChartTooltip(props: ComponentProps<typeof Tooltip>) {
     () => (sampleInspection ? registerSampleInspection?.() : undefined),
     [sampleInspection, registerSampleInspection]
   );
-  const sample = useContext(ChartActiveSampleContext);
-  const legendInteraction = useContext(ChartLegendInteractionContext);
+  const sample = use(ChartActiveSampleContext);
+  const legendInteraction = use(ChartLegendInteractionContext);
   const plot = usePlotArea();
   const [tooltipSize, setTooltipSize] = useState({ width: 0, height: 0 });
   const measureTooltip = useCallback((width: number, height: number) => {

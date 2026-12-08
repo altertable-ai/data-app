@@ -1,5 +1,5 @@
 import { KEY_SEPARATOR } from '@altertable/data-app/internal';
-import { createContext, useContext, useState } from 'react';
+import { createContext, use, useState } from 'react';
 
 export function chartLegendSeriesKey(id: unknown, dataKey: unknown) {
   if (typeof id === 'string' || typeof id === 'number')
@@ -49,7 +49,7 @@ export const ChartLegendInteractionContext =
   createContext<ChartLegendInteraction | null>(null);
 
 export function useChartLegendSeries(id: unknown, dataKey: unknown) {
-  const interaction = useContext(ChartLegendInteractionContext);
+  const interaction = use(ChartLegendInteractionContext);
   const key = chartLegendSeriesKey(id, dataKey);
   return {
     inspectingLegend: !!interaction?.suppressPlotInspection,
