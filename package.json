@@ -8,6 +8,8 @@
   ],
   "type": "module",
   "scripts": {
+    "setup": "bun run scripts/doctor.ts --fix",
+    "doctor": "bun run scripts/doctor.ts",
     "build": "bun run scripts/build.ts && bun run scripts/build-reference.ts",
     "dev": "bun run scripts/dev.ts",
     "dev:gallery": "bun run scripts/dev-gallery.ts",
