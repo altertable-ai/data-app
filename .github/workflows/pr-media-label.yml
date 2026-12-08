@@ -1,0 +1,69 @@
+name: PR media label
+
+# Labels PRs that change SDK components or styles without attached media as
+# needs-screenshots, and removes the label once media is added or the
+# description ticks "No visible UI change". Never fails.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: pr-media-label-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    name: Label PRs that need screenshots
+    if: github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - name: Add or remove the needs-screenshots label
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const label = 'needs-screenshots';
+            const pr = context.payload.pull_request;
+            const body = pr.body ?? '';
+            const { owner, repo } = context.repo;
+
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner,
+              repo,
+              pull_number: pr.number,
+              per_page: 100,
+            });
+            const changesUi = files.some(
+              file =>
+                file.status !== 'removed' &&
+                /^packages\/data-app-react\/src\/.+\.(tsx|css)$/.test(file.filename)
+            );
+            const hasMedia = /user-attachments\//.test(body);
+            const noVisibleChange = /^\s*-\s*\[x\]\s*No visible UI change/im.test(
+              body
+            );
+            const needsMedia = changesUi && !hasMedia && !noVisibleChange;
+            const hasLabel = pr.labels.some(({ name }) => name === label);
+
+            if (needsMedia && !hasLabel) {
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number: pr.number,
+                labels: [label],
+              });
+            } else if (!needsMedia && hasLabel) {
+              await github.rest.issues.removeLabel({
+                owner,
+                repo,
+                issue_number: pr.number,
+                name: label,
+              });
+            }
