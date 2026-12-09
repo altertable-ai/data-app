@@ -1,7 +1,9 @@
 # App diagnostics and repair
 
 Live capture reports observed query, operation, and widget failures together.
-Repair actions send the complete observed report. Unvisited views and interactions
+Reports also list warnings for content that rendered without some of its data,
+such as skipped chart items. Warnings never start a repair; repair actions send
+the complete observed report, warnings included. Unvisited views and interactions
 remain unverified. Reports include unfinished checks and omitted failure counts.
 
 ## Host integration
