@@ -12,6 +12,7 @@ import {
   displayChoice,
   multiChoiceFilter,
 } from '@altertable/data-app/contract';
+import type { ReactElement } from 'react';
 
 // @ts-expect-error Declare at least one option.
 choiceFilter({ key: 'region', options: [], defaultValue: 'all' });
@@ -114,6 +115,15 @@ orderView.metric(metric, rows => ({ current: rows.length, previous: 1 }));
 Button({ size: 'icon', children: null });
 
 // A text trigger is its own name, so a separate label would replace what users see.
+declare const maybeText: string | ReactElement;
+HelpPopover({
+  trigger: maybeText,
+  // @ts-expect-error Omit triggerLabel: a text trigger is named by its text.
+  triggerLabel: 'More',
+  label: 'Details',
+  children: null,
+});
+
 HelpPopover({
   trigger: 'Details',
   // @ts-expect-error Omit triggerLabel: a text trigger is named by its text.

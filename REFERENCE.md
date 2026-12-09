@@ -975,7 +975,7 @@ GridItemProps (type, @altertable/data-app-react): = props listed as GridItem.*
 GridProps (type, @altertable/data-app-react): = props listed as Grid.*
 HelpPopover (component, @altertable/data-app-react/ui): <Trigger extends ReactNode>(props: HelpPopoverProps<Trigger>) — A supplemental explanation that opens on click, Enter, or a deliberate mouse hover. Tabbing past the trigger does not open it, and a click keeps a hover-opened panel in place.
 HelpPopover.trigger: Trigger
-HelpPopover.triggerLabel?: (Trigger extends string ? { readonly 'Omit triggerLabel: a text trigger is named by its text.': never; } : string) — Names a trigger without visible text, such as an icon. A text trigger is named by its text, so speech users can say what they see (WCAG 2.5.3).
+HelpPopover.triggerLabel?: ([Extract<Trigger, string | number>] extends [never] ? string : { readonly 'Omit triggerLabel: a text trigger is named by its text.': never; }) — Names a trigger without visible text, such as an icon. A text trigger is named by its text, so speech users can say what they see (WCAG 2.5.3).
 HelpPopover.label: string
 HelpPopover.children: ReactNode
 HelpPopover.placement?: Placement

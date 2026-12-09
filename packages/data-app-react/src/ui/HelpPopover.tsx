@@ -40,13 +40,14 @@ export type HelpPopoverProps<Trigger extends ReactNode = ReactNode> = {
   trigger: Trigger;
   /**
    * Names a trigger without visible text, such as an icon. A text trigger is named by its
-   * text, so speech users can say what they see (WCAG 2.5.3).
+   * text, so speech users can say what they see (WCAG 2.5.3). A trigger that may be text,
+   * such as one typed `ReactNode`, counts as text; type icons as elements.
    */
-  triggerLabel?: Trigger extends string
-    ? {
+  triggerLabel?: [Extract<Trigger, string | number>] extends [never]
+    ? string
+    : {
         readonly 'Omit triggerLabel: a text trigger is named by its text.': never;
-      }
-    : string;
+      };
   label: string;
   children: ReactNode;
   placement?: Placement;
