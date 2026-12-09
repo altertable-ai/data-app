@@ -12,5 +12,5 @@ Apps render whatever data authors query. Optimize for heavy results on slow devi
    - repeated scans: validating, searching, or converting every row again on each page or render.
 4. Fix one cost at a time with [`fast-by-default`](../principles/fast-by-default.md): first change the data structure or when the work happens, then trim the loop. Keep author APIs unchanged unless the cost comes from the API itself.
 5. Keep behavior: run the public API workflows for every component you touched, and check loading, refresh, hover, and keyboard behavior in the gallery.
-6. Measure again with `bun run perf --baseline before.json`, which prints the before and after table for the PR. Alternate builds when results drift, and report medians ([`prove-it-works`](../principles/prove-it-works.md)). Remove each optimization on its own and measure again; drop the ones that do not help.
-7. Verify through [`project-standards`](../../project-standards/SKILL.md), and name what still costs the most.
+6. Measure again with `bun run perf --baseline before.json`, which prints the before and after table for the PR. Alternate builds when results drift, and report medians. Remove each optimization on its own and measure again; drop the ones that do not help.
+7. Finish with [`verify`](../../verify/SKILL.md), and name what still costs the most.

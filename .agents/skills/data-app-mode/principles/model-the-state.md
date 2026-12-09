@@ -6,7 +6,7 @@ Make invalid states impossible to write, and make each change of state an explic
 - Use one `variant` or `mode` prop instead of mutually exclusive boolean props.
 - Name transitions after what happened (`refresh`, `cancel`, `retry`) and handle each in one place.
 - Switch exhaustively over a union without a `default` branch, so a new case fails lint. Add `default` only for a deliberately partial switch, and say what it skips (lint: `typescript/switch-exhaustiveness-check`).
-- Parse untrusted input (bridge messages, network responses, parsed JSON, URLs) into these types at the boundary. Inside, trust the type.
+- Parse untrusted input (bridge messages, network responses, parsed JSON, URLs) into these types at the boundary. Inside, trust the type, and handle a missing index under `noUncheckedIndexedAccess` instead of asserting `!`.
 
 ```ts
 // Allows { isLoading: true, error, rows } at once

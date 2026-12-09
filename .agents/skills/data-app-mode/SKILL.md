@@ -37,7 +37,6 @@ Read a principle's file before you apply it. Read every principle whose trigger 
 | [`fast-by-default`](principles/fast-by-default.md)                         | Code runs per row, sample, render, or pointer event, or adds weight to the bundle |
 | [`own-it-in-the-sdk`](principles/own-it-in-the-sdk.md)                     | Apps, starters, or guides would otherwise handle a behavior                       |
 | [`test-the-contract`](principles/test-the-contract.md)                     | Adding or changing a test                                                         |
-| [`prove-it-works`](principles/prove-it-works.md)                           | Claiming that anything works                                                      |
 | [`encode-lessons-in-structure`](principles/encode-lessons-in-structure.md) | A mistake repeats, or a rule exists only as prose                                 |
 
 Your final report and PR description name each principle that changed a decision, and the decision it changed. Cite only principles you read in this session.
@@ -48,7 +47,7 @@ Your final report and PR description name each principle that changed a decision
 - A change to the manifest, the host bridge, or local serving lists the [surfaces](surfaces.md) it reaches, including follow-ups for the backend and frontend host.
 - A change that breaks existing apps or hosts ships its migration in the same PR ([`public-api`](../public-api/SKILL.md)).
 - A design question that a quick prototype can answer gets the prototype, not a debate.
-- Any change ends with [`project-standards`](../project-standards/SKILL.md) verification.
+- Any change ends with [`verify`](../verify/SKILL.md), which also decides what proves it works.
 
 ## 4. Add domain skills
 
