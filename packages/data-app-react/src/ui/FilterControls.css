@@ -19,6 +19,9 @@
   font-weight: var(--atbl-type-label-weight);
 }
 .altertable-number-field [data-atbl-internal-surface='field'] {
+  /* Center the input's line box; as inline content it sits on a baseline with room below. */
+  display: flex;
+  align-items: center;
   min-height: var(--atbl-control-height);
   padding: var(--atbl-control-padding-block) var(--atbl-control-padding-inline);
   border: 1px solid var(--atbl-border);
