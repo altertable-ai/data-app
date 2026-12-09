@@ -117,8 +117,12 @@
   .altertable-button:not([data-variant='inline']) {
     min-height: max(44px, var(--atbl-control-height));
   }
-  /* Taller buttons widen too, keeping the desktop proportions. */
-  .altertable-button:not([data-variant='inline'], [data-size^='icon']) {
+  /* Taller buttons widen too, keeping the desktop proportions. Each rule matches
+     the specificity of the padding it replaces, so component overrides still win. */
+  .altertable-button:where(:not([data-variant='inline'], [data-size^='icon'])) {
+    padding-inline: max(0.875rem, var(--atbl-control-padding-inline));
+  }
+  .altertable-button[data-size='compact']:where(:not([data-variant='inline'])) {
     padding-inline: max(0.875rem, var(--atbl-control-padding-inline));
   }
   .altertable-button:is([data-size='icon'], [data-size='icon-compact']) {
