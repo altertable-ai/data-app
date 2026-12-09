@@ -159,6 +159,36 @@ test('invalid props fall back to safe defaults and report warnings without reque
     .toBe('1');
 });
 
+test('uncaught app errors reach the host logger, or the iframe console without one', async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on('console', message => {
+    if (message.type() === 'error') consoleErrors.push(message.text());
+  });
+  await page.goto('/diagnostics?scenario=app-crash&host-logger');
+  await page
+    .frameLocator('iframe')
+    .getByRole('button', { name: 'Crash app' })
+    .click();
+  await expect
+    .poll(() => page.getByLabel('Host logs').textContent())
+    .toContain('App root crashed');
+  expect(
+    consoleErrors.filter(text => text.includes('App root crashed'))
+  ).toEqual([]);
+
+  await page.goto('/diagnostics?scenario=app-crash');
+  await page
+    .frameLocator('iframe')
+    .getByRole('button', { name: 'Crash app' })
+    .click();
+  await expect
+    .poll(() => consoleErrors.some(text => text.includes('App root crashed')))
+    .toBe(true);
+  expect(await page.getByLabel('Host logs').textContent()).toBe('');
+});
+
 test('overflow failures remain visible and repairable after earlier widgets are removed', async ({
   page,
 }) => {

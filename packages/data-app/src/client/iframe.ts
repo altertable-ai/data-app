@@ -6,6 +6,7 @@ import {
   REQUEST_TIMEOUT_MS,
 } from '../core/bridge.ts';
 import { type HostedLakehouse } from '../core/contract.ts';
+import { type DataAppLogger } from '../core/logger.ts';
 import {
   registeredQueryRoute,
   MessageRoutingError,
@@ -93,13 +94,16 @@ export function createIframeTransport({
   let actions: DataAppActions = {};
   let actionsIdentity = '{}';
   const actionListeners = new Set<(action: DataAppAction) => void>();
-  const logger = createBridgeLogger(
-    () =>
+  function logsToHost() {
+    return (
       !disposed &&
       !!sessionId &&
       isRecord(hostState) &&
-      hostState.logging === true,
-    entry => send('runtimeLog', { payload: entry })
+      hostState.logging === true
+    );
+  }
+  const logger = createBridgeLogger(logsToHost, entry =>
+    send('runtimeLog', { payload: entry })
   );
 
   const endpoint = createBridgeEndpoint({
@@ -345,6 +349,8 @@ export function createIframeTransport({
   return {
     diagnostics: appDiagnostics,
     logger,
+    /** Whether the host has a logger; otherwise logs stay in this frame's console. */
+    logsToHost,
     request: requestMessage,
     lakehouse: {
       queryAllById(queryId, { limit, signal, params, forceRefresh }) {
@@ -524,4 +530,19 @@ export function installDataAppTransport(
 /** The bootstrap installs this before executing app code. URL apps can install an explicit connection. */
 export function getDataAppTransport(frame: Window = window) {
   return (frame as FrameWindow)[installedKey];
+}
+
+/** Whether SDK messages reach the host's logger. Transports installed by older SDK
+ * copies cannot say, so their frames keep using the console. */
+export function dataAppLogsToHost() {
+  const transport =
+    typeof window === 'undefined' ? undefined : getDataAppTransport();
+  return !!transport && 'logsToHost' in transport && transport.logsToHost();
+}
+
+/** SDK messages for app authors go to the host's logger when it has one, and to this
+ * frame's console otherwise, such as in a standalone page. */
+export function getDataAppLogger(): DataAppLogger {
+  const transport = dataAppLogsToHost() ? getDataAppTransport() : undefined;
+  return transport?.logger ?? console;
 }

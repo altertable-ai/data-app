@@ -144,6 +144,11 @@ function PropFallbacks() {
     </main>
   );
 }
+function AppCrash() {
+  const [crashed, setCrashed] = useState(false);
+  if (crashed) throw new Error('App root crashed');
+  return <Button onClick={() => setCrashed(true)}>Crash app</Button>;
+}
 function App() {
   const params = new URLSearchParams(getDataAppNavigation()!.snapshot().search);
   const fixedWidth = params.has('fixed-width');
@@ -154,6 +159,7 @@ function App() {
   if (params.get('scenario') === 'overflow') return <OverflowRegressions />;
   if (params.get('scenario') === 'data-warnings') return <DataWarnings />;
   if (params.get('scenario') === 'prop-fallbacks') return <PropFallbacks />;
+  if (params.get('scenario') === 'app-crash') return <AppCrash />;
   return (
     <main style={{ padding: 24 }}>
       <header style={{ marginBottom: 24 }}>

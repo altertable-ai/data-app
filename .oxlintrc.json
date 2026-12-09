@@ -153,13 +153,14 @@
         "packages/data-app-bun/src/preview/*.tsx"
       ],
       "rules": {
-        "no-console": [
-          "error",
-          {
-            "allow": ["warn", "error"]
-          }
-        ],
+        "no-console": "error",
         "data-app/no-crypto-random-uuid": "error"
+      }
+    },
+    {
+      "files": ["packages/data-app/src/client/iframe.ts"],
+      "rules": {
+        "no-console": "off"
       }
     },
     {

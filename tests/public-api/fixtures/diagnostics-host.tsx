@@ -56,6 +56,17 @@ function Host() {
     session.snapshot
   );
   const [count, setCount] = useState(requests.length);
+  const [hostLogs, setHostLogs] = useState<string[]>([]);
+  const logger = params.has('host-logger')
+    ? {
+        log() {},
+        info() {},
+        warn: (...args: unknown[]) =>
+          setHostLogs(logs => [...logs, JSON.stringify(args)]),
+        error: (...args: unknown[]) =>
+          setHostLogs(logs => [...logs, JSON.stringify(args)]),
+      }
+    : undefined;
   const [theme, setTheme] = useState<'dark' | 'light'>(
     params.has('dark') ? 'dark' : 'light'
   );
@@ -106,6 +117,7 @@ function Host() {
       <output aria-label="Observed app errors">
         {diagnostics.report?.failures.length ?? 0}
       </output>
+      <output aria-label="Host logs">{hostLogs.join('\n')}</output>
       <output aria-label="Observed app warnings">
         {diagnostics.report?.warnings.length ?? 0}
       </output>
@@ -138,6 +150,7 @@ function Host() {
           title="Diagnostic app"
           repair={{ session, revision: `${revision}` }}
           onMessage={async () => null}
+          logger={logger}
           presentation={{ surface: 'embedded', theme, sizing: 'content' }}
           iframeProps={{
             style: {

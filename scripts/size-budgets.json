@@ -4,7 +4,7 @@
     "loadedBy": "every hosted app, once per page"
   },
   "packages/data-app-embed/dist/runtime-html.js": {
-    "gzip": 8500,
+    "gzip": 8550,
     "loadedBy": "every bundle-mode frame"
   }
 }

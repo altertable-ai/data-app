@@ -222,8 +222,9 @@ client acknowledged initialization or a bundle script finished evaluation. It
 does not mean asynchronous data queries finished. Script errors report `failed`.
 The source bridge's `startupTimeoutMs` defaults to 30 seconds.
 
-Use `onDiagnostic` or `logger` to inspect delivery and failures. Diagnostics omit
-tokens and payloads. Handlers must authorize every data request; message
+Use `onDiagnostic` or `logger` to inspect delivery and failures. With a
+`logger`, SDK warnings and uncaught app errors go to it instead of the iframe's
+console. Diagnostics omit tokens and payloads. Handlers must authorize every data request; message
 validation and iframe isolation do not grant data access.
 
 ## Message routes

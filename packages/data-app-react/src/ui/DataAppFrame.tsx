@@ -2,6 +2,7 @@ import { type DisclosedQuery } from '@altertable/data-app/contract';
 import {
   displayedSnapshot,
   type DataReading,
+  getDataAppLogger,
 } from '@altertable/data-app/internal';
 import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 
@@ -114,7 +115,7 @@ export function DataAppFrame<Data, Input>(
     // Only Vite-style bundlers define `import.meta.env`.
     const env = (import.meta as { env?: { DEV?: boolean } }).env;
     if (env?.DEV && bodyRef.current?.querySelector('h1'))
-      console.warn(
+      getDataAppLogger().warn(
         'DataApp owns the page title. Use section headings (h2) in its body.'
       );
   });

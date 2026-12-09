@@ -133,3 +133,4 @@ export {
 } from './core/widget-capture.ts';
 
 export { appUrlKeys } from './core/app-url-keys.ts';
+export { dataAppLogsToHost, getDataAppLogger } from './client/iframe.ts';

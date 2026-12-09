@@ -7,7 +7,11 @@ import {
   type DataAppDefinition,
   type QueryDefinitions,
 } from '@altertable/data-app/config';
-import { assertAuthoring } from '@altertable/data-app/internal';
+import {
+  assertAuthoring,
+  dataAppLogsToHost,
+  getDataAppLogger,
+} from '@altertable/data-app/internal';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ComponentType, type ReactNode } from 'react';
 import { I18nProvider } from 'react-aria-components';
@@ -37,8 +41,10 @@ export function mountDataApp<const Queries extends QueryDefinitions>({
   getDataAppNavigation();
   createRoot(target, {
     onUncaughtError(error) {
-      console.error(error);
-      getDataAppTransport()?.fail(error);
+      const transport = getDataAppTransport();
+      // fail() sends the cause to the host's logger when it has one.
+      if (!dataAppLogsToHost()) getDataAppLogger().error(error);
+      transport?.fail(error);
     },
   }).render(
     <DataAppProvider app={app}>
