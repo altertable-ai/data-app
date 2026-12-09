@@ -1,6 +1,9 @@
 import { createDataAppRepairSession } from '@altertable/data-app-embed';
 import { appDiagnostics, createDataClient } from '@altertable/data-app/client';
-import { type DataOperations } from '@altertable/data-app/contract';
+import {
+  DataSourceError,
+  type DataOperations,
+} from '@altertable/data-app/contract';
 import { describe, expect, test } from 'vitest';
 
 function report(name = 'broken') {
@@ -312,5 +315,97 @@ test('live diagnostics tolerate large malformed stacks and retain normal frame l
   } finally {
     appDiagnostics.clear('render', 'Malformed stack');
     appDiagnostics.clear('render', 'Located stack');
+  }
+});
+
+test('operation timeouts report their code and time limit', async () => {
+  const operations = {
+    slow: {
+      input: () => ({}),
+      checks: [{}] as const,
+      queries: { slow: { statement: 'SELECT 1' } },
+      policy: { maxQueryRows: 10, maxDurationMs: 20 },
+      run: ({ lakehouse, signal }) =>
+        lakehouse.queryAllById('slow', { limit: 1, signal }),
+    },
+  } satisfies DataOperations;
+  const client = createDataClient({
+    operations,
+    lakehouse: {
+      queryAllById: (_queryId, { signal }) =>
+        new Promise<never>((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason), {
+            once: true,
+          });
+        }),
+    },
+  });
+  try {
+    await expect(client.query('slow', {})).rejects.toMatchObject({
+      code: 'timeout',
+    });
+    expect(
+      appDiagnostics.snapshot().failures.find(({ name }) => name === 'slow')
+    ).toMatchObject({
+      kind: 'operation',
+      code: 'timeout',
+      message: 'The operation exceeded its 20 ms time limit.',
+    });
+  } finally {
+    appDiagnostics.clear('operation', 'slow');
+  }
+});
+
+test('repair reports keep failure codes', () => {
+  const session = createDataAppRepairSession({
+    state: { automaticRequests: 0, attemptedRevisions: [] },
+    onStateChange() {},
+  });
+  session.connect('one').report({
+    ...report(),
+    failures: [
+      { kind: 'operation', name: 'slow', code: 'timeout', message: 'Slow' },
+    ],
+  });
+  expect(session.snapshot().report!.failures[0]).toMatchObject({
+    code: 'timeout',
+  });
+});
+
+test('a data source error keeps its host-side cause out of reports', async () => {
+  const operations = {
+    unavailable: {
+      input: () => ({}),
+      checks: [{}] as const,
+      queries: { unavailable: { statement: 'SELECT 1' } },
+      policy: { maxQueryRows: 10, maxDurationMs: 1000 },
+      run: ({ lakehouse, signal }) =>
+        lakehouse.queryAllById('unavailable', { limit: 1, signal }),
+    },
+  } satisfies DataOperations;
+  const client = createDataClient({
+    operations,
+    lakehouse: {
+      queryAllById: () =>
+        Promise.reject(
+          new DataSourceError('unavailable', 503, {
+            cause: new Error('PRIVATE_HOST_CAUSE_SENTINEL'),
+          })
+        ),
+    },
+  });
+  try {
+    await expect(client.query('unavailable', {})).rejects.toThrow();
+    const failures = appDiagnostics
+      .snapshot()
+      .failures.filter(({ name }) => name.startsWith('unavailable'));
+    expect(failures.map(({ kind, message }) => ({ kind, message }))).toEqual([
+      { kind: 'query', message: 'Data source unavailable (503).' },
+      { kind: 'operation', message: 'Data source unavailable (503).' },
+    ]);
+    expect(JSON.stringify(failures)).not.toContain('PRIVATE_HOST_CAUSE');
+  } finally {
+    appDiagnostics.clear('query', 'unavailable: unavailable');
+    appDiagnostics.clear('operation', 'unavailable');
   }
 });

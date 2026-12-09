@@ -39,10 +39,8 @@ export async function executeDataOperation(
     throw new OperationInputError();
   }
 
-  const signal = AbortSignal.any([
-    requestSignal,
-    AbortSignal.timeout(operation.policy.maxDurationMs),
-  ]);
+  const timeout = AbortSignal.timeout(operation.policy.maxDurationMs);
+  const signal = AbortSignal.any([requestSignal, timeout]);
   const execution = createOperationLakehouse(
     operation,
     lakehouse,
@@ -77,7 +75,11 @@ export async function executeDataOperation(
     return { body, serializedBody };
   } catch (error) {
     if (signal.aborted && !(error instanceof DataSourceError))
-      throw new OperationTimeoutError();
+      throw new OperationTimeoutError(
+        timeout.aborted
+          ? `The operation exceeded its ${operation.policy.maxDurationMs} ms time limit.`
+          : 'The operation was cancelled.'
+      );
     throw error;
   }
 }
