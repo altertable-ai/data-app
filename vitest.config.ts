@@ -26,6 +26,10 @@ export default defineConfig({
       },
       {
         extends: true,
+        test: { name: 'tooling', include: ['tests/tooling/**/*.test.ts'] },
+      },
+      {
+        extends: true,
         test: {
           name: 'time-interval',
           include: ['tests/vendor/d3-time/**/*.test.{js,ts}'],
