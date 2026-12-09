@@ -108,6 +108,8 @@ export function useFilterValues<Collection extends FilterCollection>(
     ...filters,
     resolve,
     resolved: resolve(refresh),
+    /** How far page loads round relative ranges down; 0 when they read up to now. */
+    referenceStep: step,
     /** Start a new reference time for relative ranges; false when none needs one. */
     refreshTime() {
       if (!hasDateFilter) return false;
