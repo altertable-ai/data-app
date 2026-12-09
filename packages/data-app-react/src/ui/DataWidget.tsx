@@ -408,14 +408,18 @@ function WidgetBoundary({
   const ref = useRef<ComponentRef<'div'>>(null);
   const dimensions = useRef({ height: 0, width: 0 });
   useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element || !framed) return;
-    const frame =
+    const boundary = ref.current;
+    if (!boundary || !framed) return;
+    const frameElement =
       mode === 'body'
-        ? element.parentElement!
-        : (element.querySelector('.altertable-data-widget') ?? element);
+        ? boundary.parentElement
+        : (boundary.querySelector('.altertable-data-widget') ?? boundary);
+    if (!frameElement) return;
+    // Hoisted callbacks below do not see narrowing, so keep the narrowed values.
+    const element = boundary;
+    const frame = frameElement;
     function measure() {
-      if (element!.querySelector('.altertable-widget-error')) return;
+      if (element.querySelector('.altertable-widget-error')) return;
       const bounds = frame.getBoundingClientRect();
       const style = getComputedStyle(frame);
       dimensions.current.height =

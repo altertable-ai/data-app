@@ -174,8 +174,8 @@ function summaryLabel(value: DateTimeRange | null, options: DateFormatOptions) {
     value.from.anchor === 'RELATIVE_ANCHOR_NOW' &&
     value.from.offset.length === 1
   ) {
-    const offset = value.from.offset[0]!;
-    if (offset.amount < 0)
+    const [offset] = value.from.offset;
+    if (offset && offset.amount < 0)
       return `Past ${-offset.amount} ${offset.unit.toLowerCase()}${offset.amount === -1 ? '' : 's'}`;
   }
   if (value.from instanceof Date) {
@@ -448,11 +448,16 @@ export function DateTimeRangePicker({
       return;
     }
     // Explicit bound expressions retain anchors on either side of the range.
-    const bounds = normalized.split(/\s+(?:to|–)\s+/i);
-    if (bounds.length === 2) {
+    const [fromText, toText, ...extraBounds] =
+      normalized.split(/\s+(?:to|–)\s+/i);
+    if (
+      fromText !== undefined &&
+      toText !== undefined &&
+      extraBounds.length === 0
+    ) {
       try {
-        const from = parseDateTimeBound(bounds[0]!);
-        const to = parseDateTimeBound(bounds[1]!);
+        const from = parseDateTimeBound(fromText);
+        const to = parseDateTimeBound(toText);
         commit({ from, to });
         return;
       } catch {

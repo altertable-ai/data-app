@@ -20,8 +20,11 @@ export function chartPaletteColor(index: number): string {
 export function chartColor(id: LiteralUnion<'other'>): string {
   if (id === 'other') return otherChartColor;
   let hash = 2_166_136_261;
-  for (const codePoint of id)
-    hash = Math.imul(hash ^ codePoint.codePointAt(0)!, 16_777_619);
+  for (const character of id) {
+    const codePoint = character.codePointAt(0);
+    invariant(codePoint !== undefined, 'String iteration yields characters.');
+    hash = Math.imul(hash ^ codePoint, 16_777_619);
+  }
   return chartPaletteColor(hash >>> 0);
 }
 

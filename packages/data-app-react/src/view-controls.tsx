@@ -259,9 +259,11 @@ export function useFilterControls<Collection extends FilterCollection>(
   const optionQueries = useQueries({
     queries: optionLoads.map(({ query }) => query),
   });
-  const facetState = new Map(
-    optionLoads.map(({ name }, index) => [name, optionQueries[index]!])
-  );
+  const facetState = new Map<string, (typeof optionQueries)[number]>();
+  for (const [index, { name }] of optionLoads.entries()) {
+    const query = optionQueries[index];
+    if (query) facetState.set(name, query);
+  }
   const lookupQueries = useQueries({
     queries: lookupLoads.map(({ query }) => query),
   });
@@ -270,9 +272,10 @@ export function useFilterControls<Collection extends FilterCollection>(
     filter: DimensionSelectionFilter<DimensionValue>
   ) {
     const facet = facetState.get(name);
-    const selected = lookupLoads.flatMap((item, index) =>
-      item.name === name ? [lookupQueries[index]!] : []
-    );
+    const selected = lookupLoads.flatMap((item, index) => {
+      const lookup = lookupQueries[index];
+      return item.name === name && lookup ? [lookup] : [];
+    });
     const options = [...(facet?.data ?? filter.options)];
     for (const lookup of selected)
       for (const option of lookup.data ?? []) {
@@ -308,9 +311,8 @@ export function useFilterControls<Collection extends FilterCollection>(
   let hasActiveFilters = false;
   const clearedFilters: Partial<FilterValues<Collection>> = {};
   const searchControls: ReactNode[] = [];
-  for (const name of Object.keys(definitions) as (keyof Collection &
-    string)[]) {
-    const definition = definitions[name]!;
+  for (const [key, definition] of Object.entries(definitions)) {
+    const name = key as keyof Collection & string;
     const value = filters.values[name];
     const filter = definition as AppFilter<
       FilterValues<Collection>[typeof name]

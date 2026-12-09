@@ -1,7 +1,7 @@
+import { useMergeRefs } from '@floating-ui/react';
 import {
   useEffect,
   useId,
-  useImperativeHandle,
   useRef,
   type ComponentRef,
   type ReactNode,
@@ -54,7 +54,7 @@ export function SearchField({
   ...props
 }: SearchFieldProps) {
   const inputRef = useRef<ComponentRef<'input'>>(null);
-  useImperativeHandle(inputProps?.ref, () => inputRef.current!);
+  const mergedInputRef = useMergeRefs([inputRef, inputProps?.ref]);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!focusShortcut) return;
@@ -140,7 +140,7 @@ export function SearchField({
         <div className="altertable-search-row">
           <SearchInput
             {...inputProps}
-            ref={inputRef}
+            ref={mergedInputRef}
             aria-keyshortcuts={
               focusShortcut
                 ? 'Meta+k Control+k /'

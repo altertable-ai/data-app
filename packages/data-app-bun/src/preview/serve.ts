@@ -100,9 +100,12 @@ export async function serveAppFile({
       return matchPaths?.(specifier) ?? [];
     }
     function resolvePreviewDependency(specifier: string) {
+      const slash = specifier.indexOf('/');
       const name = specifier.startsWith('@')
         ? specifier.split('/').slice(0, 2).join('/')
-        : specifier.split('/')[0]!;
+        : slash === -1
+          ? specifier
+          : specifier.slice(0, slash);
       let directory = dirname(appFile);
       while (true) {
         if (existsSync(join(directory, 'node_modules', name, 'package.json')))
@@ -330,11 +333,14 @@ export async function serveAppFile({
             return Response.json({ reason: 'query_rejected' }, { status: 413 });
           return Response.json({ reason: 'query_rejected' }, { status: 400 });
         }
-        if (!Object.hasOwn(lastSuccessfulQueries, query.queryId))
+        const definition = Object.hasOwn(lastSuccessfulQueries, query.queryId)
+          ? lastSuccessfulQueries[query.queryId]
+          : undefined;
+        if (!definition)
           return Response.json({ reason: 'query_rejected' }, { status: 404 });
         return queryResponse(
           lakehouse,
-          lastSuccessfulQueries[query.queryId]!,
+          definition,
           query,
           request.signal,
           cache

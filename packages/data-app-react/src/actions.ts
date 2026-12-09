@@ -124,9 +124,9 @@ export function resolveActions<Row, Input>(
         if (action.when && !action.when(row)) return [];
         if (
           action.kind === 'filter' &&
-          (!targetAvailable(action.target, input, viewOwner!) ||
+          (!targetAvailable(action.target, input, viewOwner) ||
             (action.breakdown &&
-              !targetAvailable(action.breakdown.target, input, viewOwner!)))
+              !targetAvailable(action.breakdown.target, input, viewOwner)))
         )
           return [];
         return [
@@ -152,9 +152,9 @@ export function resolveActions<Row, Input>(
                 return;
               }
               if (
-                targetAvailable(action.target, input, viewOwner!) &&
+                targetAvailable(action.target, input, viewOwner) &&
                 (!action.breakdown ||
-                  targetAvailable(action.breakdown.target, input, viewOwner!))
+                  targetAvailable(action.breakdown.target, input, viewOwner))
               )
                 applyFilter(
                   action.target,

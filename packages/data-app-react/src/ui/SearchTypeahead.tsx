@@ -90,7 +90,9 @@ export function SearchTypeahead({
           contextElement: element,
           getBoundingClientRect() {
             const rect = element.getBoundingClientRect();
-            const field = getComputedStyle(element.parentElement!);
+            const parent = element.parentElement;
+            if (!parent) return rect;
+            const field = getComputedStyle(parent);
             const padding = parseFloat(field.paddingInlineStart);
             const gap = parseFloat(field.columnGap);
             return new DOMRect(
@@ -177,7 +179,7 @@ export function SearchTypeahead({
                   : nextIndex < -1
                     ? items.length - 1
                     : nextIndex;
-              setActiveId(next < 0 ? null : items[next]!.id);
+              setActiveId(items[next]?.id ?? null);
             } else if (event.key === 'Enter') {
               if (active) {
                 event.preventDefault();

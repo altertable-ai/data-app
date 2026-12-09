@@ -34,7 +34,8 @@ function installed(): Diagnostics | undefined {
 }
 export const appDiagnostics: Diagnostics = {
   snapshot(): AppDiagnosticReport {
-    if (installed()) return installed()!.snapshot();
+    const host = installed();
+    if (host) return host.snapshot();
     const observed: AppFailure[] = [];
     for (const failure of failures.values()) {
       observed.push(failure);
@@ -47,7 +48,8 @@ export const appDiagnostics: Diagnostics = {
     };
   },
   subscribe(listener: () => void) {
-    if (installed()) return installed()!.subscribe(listener);
+    const host = installed();
+    if (host) return host.subscribe(listener);
     listeners.add(listener);
     return () => {
       listeners.delete(listener);
@@ -59,7 +61,8 @@ export const appDiagnostics: Diagnostics = {
     error: unknown,
     identity?: string
   ) {
-    if (installed()) return installed()!.record(kind, name, error, identity);
+    const host = installed();
+    if (host) return host.record(kind, name, error, identity);
     const failure = appFailure(kind, name, error);
     if (identity) failure.id = identity;
     const key = `${kind}:${identity ?? name}`;
@@ -68,11 +71,13 @@ export const appDiagnostics: Diagnostics = {
     publish();
   },
   clear(kind: AppFailure['kind'], name: string, identity?: string) {
-    if (installed()) return installed()!.clear(kind, name, identity);
+    const host = installed();
+    if (host) return host.clear(kind, name, identity);
     if (failures.delete(`${kind}:${identity ?? name}`)) publish();
   },
   begin() {
-    if (installed()) return installed()!.begin();
+    const host = installed();
+    if (host) return host.begin();
     pending++;
     publish();
     return () => {

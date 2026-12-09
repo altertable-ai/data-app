@@ -182,15 +182,15 @@ export function findManifestDeclarationNode(
     ts.forEachChild(node, visit);
   }
   visit(file);
-  if (calls.length !== 1) {
+  const [call, extraCall] = calls;
+  if (!call || extraCall) {
     report(
       'declaration',
       'Declare exactly one module-level call to the named defineDataApp import from @altertable/data-app.',
-      calls[1] ?? calls[0] ?? file
+      extraCall ?? file
     );
     return { node: null, diagnostics };
   }
-  const call = calls[0]!;
   let expression: ts.Expression = call;
   while (isExpressionWrapper(expression.parent)) expression = expression.parent;
   const parent = expression.parent;

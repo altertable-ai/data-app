@@ -1,3 +1,4 @@
+import { invariant } from '@altertable/data-app/internal';
 import {
   useImperativeHandle,
   useRef,
@@ -143,16 +144,17 @@ function SourceBridge(props: SourceBridgeProps) {
   useEffect(() => {
     if (!iframe) return;
 
+    let bridgeSource: DataAppSource;
+    if (type === 'url') {
+      invariant(url !== undefined, 'A URL source needs a URL.');
+      bridgeSource = { type, url };
+    } else {
+      invariant(javascript !== undefined, 'A bundle source needs JavaScript.');
+      bridgeSource = { type, bootstrapUrl: url, javascript };
+    }
     const bridge = attachDataAppBridge({
       iframe,
-      source:
-        type === 'url'
-          ? { type, url: url! }
-          : {
-              type,
-              bootstrapUrl: url,
-              javascript: javascript!,
-            },
+      source: bridgeSource,
       startupTimeoutMs,
       ...getHostOptions(handlers),
     });

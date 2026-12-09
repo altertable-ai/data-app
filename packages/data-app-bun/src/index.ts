@@ -69,7 +69,10 @@ async function handleLocalQuery(
   } catch {
     return Response.json({ reason: 'query_rejected' }, { status: 404 });
   }
-  if (!Object.hasOwn(queries, queryId))
+  const definition = Object.hasOwn(queries, queryId)
+    ? queries[queryId]
+    : undefined;
+  if (!definition)
     return Response.json({ reason: 'query_rejected' }, { status: 404 });
   if (request.method !== 'POST')
     return Response.json({ reason: 'query_rejected' }, { status: 405 });
@@ -107,13 +110,7 @@ async function handleLocalQuery(
       { status: error instanceof RequestBodyTooLargeError ? 413 : 400 }
     );
   }
-  return queryResponse(
-    lakehouse,
-    queries[queryId]!,
-    input,
-    request.signal,
-    cache
-  );
+  return queryResponse(lakehouse, definition, input, request.signal, cache);
 }
 
 /** Throw an actionable startup error when the selected lakehouse credentials are missing. */
