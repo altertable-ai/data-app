@@ -368,7 +368,6 @@ export function createDataHooks<Operations extends DataOperations>(
     if (
       query.isSuccess &&
       !query.isPlaceholderData &&
-      query.data &&
       (last?.clientScope !== clientScope ||
         last.name !== name ||
         last.response !== query.data)

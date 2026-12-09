@@ -73,12 +73,12 @@ export function findManifestDeclarationNode(
     diagnostics.push(diagnosticAt(file, code, message, node));
   }
   for (const diagnostic of program.getSyntacticDiagnostics(file)) {
-    const start = diagnostic.start ?? 0;
+    const { start, length } = diagnostic;
     diagnostics.push({
       code: 'syntax',
       message: ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'),
       start: position(file, start),
-      end: position(file, start + (diagnostic.length ?? 0)),
+      end: position(file, start + length),
     });
   }
   if (diagnostics.length) return { node: null, diagnostics };

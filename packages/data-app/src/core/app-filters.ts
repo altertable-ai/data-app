@@ -85,7 +85,8 @@ export function defineAppFilters<const Collection extends FilterCollection>(
 ): Collection {
   const owners = new Map<string, string>();
   for (const [name, filter] of Object.entries(filters)) {
-    const presentation = filter.presentation;
+    // Declarations from plain JavaScript can carry any presentation.
+    const presentation: unknown = filter.presentation;
     invariant(
       presentation === undefined ||
         (isRecord(presentation) &&

@@ -164,7 +164,7 @@ export function ChartTooltip({
     const control = element?.firstElementChild ?? null;
     if (
       marked.current?.element === element &&
-      marked.current?.control === control
+      marked.current.control === control
     )
       return;
     unmark();
