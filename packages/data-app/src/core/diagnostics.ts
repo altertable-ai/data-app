@@ -1,3 +1,5 @@
+import { DataSourceError } from './contract.ts';
+
 /** Failures observed during the checks and interactions actually exercised. */
 export type AppFailure = {
   /** Mounted widget identity when multiple widgets share a label. */
@@ -76,10 +78,26 @@ export function appFailure(
 }
 
 function errorCode(error: Error) {
+  if (error instanceof DataSourceError) return `source_${error.reason}`;
   const code: unknown = (error as { code?: unknown }).code;
   return typeof code === 'string' && code
     ? diagnosticText(code, 60)
     : undefined;
+}
+
+const transientCodes = new Set([
+  'timeout',
+  'source_rate_limited',
+  'source_unavailable',
+  'bridge_busy',
+  'bridge_closed',
+  'bridge_reset',
+  'bridge_unavailable',
+]);
+
+/** A failure that retrying may settle without changing the app. */
+export function isTransientFailure(failure: AppFailure) {
+  return failure.code !== undefined && transientCodes.has(failure.code);
 }
 
 const MAX_STACK_LENGTH = 16_384;
