@@ -106,6 +106,15 @@ test('skipped data renders the remaining items and reports warnings without requ
     exact: true,
   });
   await expect.poll(() => widget.getByText('1 item not shown').count()).toBe(1);
+  // The note stays visible without hovering the widget.
+  await page.mouse.move(0, 0);
+  await expect
+    .poll(() =>
+      widget
+        .getByText('1 item not shown')
+        .evaluate(note => getComputedStyle(note.parentElement!).opacity)
+    )
+    .toBe('1');
   expect(await frame.getByText(/not shown/).count()).toBe(1);
   expect(await frame.getByText('This widget couldn’t render').count()).toBe(0);
   expect(await page.getByLabel('Observed app errors').textContent()).toBe('0');
