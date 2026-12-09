@@ -23,7 +23,10 @@ function clippedFocusRing(page: Page) {
       node && !hidden;
       node = node.parentElement
     )
-      hidden = node.getBoundingClientRect().width <= 1;
+      // Wrappers with `display: contents` have no box of their own.
+      hidden =
+        getComputedStyle(node).display !== 'contents' &&
+        node.getBoundingClientRect().width <= 1;
     const control =
       hasRing(focused) && !hidden
         ? focused
@@ -102,6 +105,28 @@ function clippedFocusRing(page: Page) {
   });
 }
 
+/** Tabs through a page and collects every clipped ring along the way. */
+async function tabThrough(page: Page) {
+  const clipped: ClippedRing[] = [];
+  // Track elements, not markup: sibling controls can share their opening HTML.
+  const seen = await page.evaluateHandle(() => new WeakSet<Element>());
+  let visited = 0;
+  for (let step = 0; step < 30; step++) {
+    await page.keyboard.press('Tab');
+    const repeated = await seen.evaluate(set => {
+      const focused = document.activeElement;
+      if (!focused || set.has(focused)) return true;
+      set.add(focused);
+      return false;
+    });
+    if (repeated) break;
+    visited++;
+    const ring = await clippedFocusRing(page);
+    if (ring) clipped.push(ring);
+  }
+  return { clipped, visited };
+}
+
 test('keyboard focus rings stay whole inside scrolling and rounded containers', async ({
   page,
 }) => {
@@ -109,20 +134,14 @@ test('keyboard focus rings stay whole inside scrolling and rounded containers', 
   await expect
     .poll(() => page.getByRole('tab', { name: 'Summary' }).count())
     .toBe(1);
+  const focusRings = await tabThrough(page);
+  expect(focusRings.visited).toBeGreaterThan(6);
+  expect(focusRings.clipped).toEqual([]);
 
-  const clipped: ClippedRing[] = [];
-  const visited = new Set<string>();
-  for (let step = 0; step < 30; step++) {
-    await page.keyboard.press('Tab');
-    const key = await page.evaluate(
-      () => document.activeElement?.outerHTML.slice(0, 200) ?? ''
-    );
-    if (visited.has(key)) break;
-    visited.add(key);
-    const ring = await clippedFocusRing(page);
-    if (ring) clipped.push(ring);
-  }
-
-  expect(visited.size).toBeGreaterThan(6);
-  expect(clipped).toEqual([]);
+  // Outer table headers reach past the table's edges.
+  await page.goto('/data-table');
+  await expect.poll(() => page.getByRole('row').count()).toBe(13);
+  const table = await tabThrough(page);
+  expect(table.visited).toBeGreaterThan(5);
+  expect(table.clipped).toEqual([]);
 });

@@ -41,7 +41,13 @@ export type { VisualizationWidgetProps } from '../widgets.tsx';
 export type { VisualizationWidgetView } from '../widgets.tsx';
 export { TableWidget } from '../widgets.tsx';
 export type { TableWidgetProps } from '../widgets.tsx';
-export type { TableWidgetSearch } from '../ui/TableWidget.tsx';
+export type {
+  TableWidgetSearch,
+  TableSort,
+  TableSortDirection,
+  TableFilters,
+  TableColumnFilter,
+} from '../ui/TableWidget.tsx';
 export { chartColor, chartPaletteColor } from '../ui/chartColor.ts';
 export { Breakdown } from '../ui/Breakdown.tsx';
 export type { BreakdownItem, BreakdownProps } from '../ui/Breakdown.tsx';
