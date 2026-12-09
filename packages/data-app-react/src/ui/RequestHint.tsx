@@ -77,7 +77,7 @@ export function WidgetStatusControl({ status }: WidgetStatusControlProps) {
   if (!status) return null;
   const kind = status.kind;
   const message =
-    status?.kind === 'error'
+    status.kind === 'error'
       ? (status.message ?? 'Couldn’t refresh')
       : 'Refreshing';
 
@@ -89,7 +89,7 @@ export function WidgetStatusControl({ status }: WidgetStatusControlProps) {
       aria-atomic="true"
     >
       {kind === 'updating' && <ShimmerText>Refreshing</ShimmerText>}
-      {status?.kind === 'error' && (
+      {status.kind === 'error' && (
         <>
           <span className="altertable-widget-status-announcement">
             {message}

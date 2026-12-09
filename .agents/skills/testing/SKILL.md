@@ -5,7 +5,7 @@ description: Write and run data-app SDK tests. Use for public API workflows, bro
 
 # Testing
 
-Follow [`test-the-contract`](../data-app-mode/principles/test-the-contract.md). Build with `bun run build` before running tests, because tests consume the built packages.
+Follow [`test-the-contract`](../data-app-mode/principles/test-the-contract.md).
 
 ## Pick the project
 

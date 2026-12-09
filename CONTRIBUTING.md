@@ -3,13 +3,20 @@
 Use the versions in `.bun-version` and `.node-version`.
 
 ```sh
-bun run setup
-bash scripts/install-test-browser.sh
+bun run setup          # First in a fresh clone or worktree: install and build stale packages
+bun run doctor         # Check the checkout without changing it (--json for structured output)
+bun run build          # Build every package and regenerate REFERENCE.md
+bun run test <file>    # Focused tests; build first, because tests consume built packages
+bun run check          # Final verification for package changes
+bun run lint:skills    # Check skill links, line budgets, and (lint: ...) tags
+bun run dev:gallery    # Preview starters and fixtures on port 27418; needs Docker
+bun run perf           # Measure the heavy-charts workload; --output and --baseline compare builds
+bash scripts/install-test-browser.sh  # Once, for browser tests
 ```
 
 Run `setup` again in every new worktree. It installs dependencies and builds
 stale packages, and prints, but does not run, fixes that change anything outside
-the checkout. `bun run doctor` checks the checkout without changing it.
+the checkout.
 
 Docker must be running for the SQL-backed business-evidence browser tests. They
 start an isolated Altertable mock using the same pinned image as the gallery.
@@ -25,12 +32,12 @@ for the files you touch.
 1. **Locate the owner.** Use the code map below.
 2. **Change source and consumers.** Preserve package boundaries and update
    affected callers, starters, and guides when public behavior changes.
-3. **Verify.** Build with `bun run build` before consumer tests, run the focused
-   test, then run `bun run check`. The
-   [`project-standards`](https://github.com/altertable-ai/data-app/blob/main/.agents/skills/project-standards/SKILL.md)
-   skill lists the checks for each kind of change.
-4. **Commit the change.** Use Conventional Commits. Describe behavior and
-   verification in PRs and flag breaking changes.
+3. **Verify** with the
+   [`verify`](https://github.com/altertable-ai/data-app/blob/main/.agents/skills/verify/SKILL.md)
+   skill.
+4. **Commit** with the
+   [`commit`](https://github.com/altertable-ai/data-app/blob/main/.agents/skills/commit/SKILL.md)
+   skill.
 
 ## Find the code
 

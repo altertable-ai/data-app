@@ -178,7 +178,7 @@ type MetricValuesWithoutPrevious = {
 };
 
 type DisplayChoiceName<Filters extends FilterCollection> = {
-  [Name in keyof Filters]: Filters[Name] extends ChoiceFilter<any>
+  [Name in keyof Filters]: Filters[Name] extends ChoiceFilter<infer _Value>
     ? Extract<Filters[Name]['presentation'], { group: 'display' }> extends never
       ? never
       : Name
@@ -388,7 +388,6 @@ export function createDataHooks<Operations extends DataOperations>(
     if (
       query.isSuccess &&
       !query.isPlaceholderData &&
-      query.data &&
       (last?.clientScope !== clientScope ||
         last.name !== name ||
         last.response !== query.data)
@@ -493,7 +492,7 @@ export function createDataHooks<Operations extends DataOperations>(
             definition.dataContext.metric(metric),
             select,
             resolved.dateFilter
-              ? (input: Input) => readViewPeriod(resolved, input)!
+              ? (input: Input) => readViewPeriod(resolved, input)
               : undefined,
             view
           );

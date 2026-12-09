@@ -66,7 +66,9 @@ export function defineOperationFilters<Filters extends FilterCollection>(
 
 /** The name of the operation's date filter, which sets its reporting period. */
 export function dateFilterName(filters: FilterCollection): string | undefined {
-  return Object.keys(filters).find(name => isDateFilter(filters[name]!));
+  for (const [name, filter] of Object.entries(filters))
+    if (isDateFilter(filter)) return name;
+  return undefined;
 }
 
 /** Resolve URL selections to the request the browser sends. Relative date ranges

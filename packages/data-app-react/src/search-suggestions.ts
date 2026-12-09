@@ -19,13 +19,14 @@ export function balanceSearchSuggestions(
     if (title.ranges.length) return 2;
     return matchSearchText(item.description ?? '', query).ranges.length ? 1 : 0;
   }
-  const counts = groups.map(() => 0);
+  const slots = groups.map(items => ({ items, count: 0 }));
   let remaining = 5;
   while (remaining > 0) {
     let added = false;
-    for (let index = 0; index < groups.length && remaining > 0; index++) {
-      if (counts[index]! < groups[index]!.length) {
-        counts[index]!++;
+    for (const slot of slots) {
+      if (remaining <= 0) break;
+      if (slot.count < slot.items.length) {
+        slot.count++;
         remaining--;
         added = true;
       }
@@ -33,14 +34,14 @@ export function balanceSearchSuggestions(
     if (!added) break;
   }
   if (!query.trim())
-    return groups.flatMap((items, index) => items.slice(0, counts[index]));
-  return groups
-    .flatMap((items, index) =>
-      counts[index]
+    return slots.flatMap(({ items, count }) => items.slice(0, count));
+  return slots
+    .flatMap(({ items, count }) =>
+      count
         ? items
             .map(item => ({ item, score: score(item) }))
             .sort((left, right) => right.score - left.score)
-            .slice(0, counts[index])
+            .slice(0, count)
         : []
     )
     .sort((left, right) => right.score - left.score)

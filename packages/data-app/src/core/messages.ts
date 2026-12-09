@@ -251,22 +251,20 @@ export function defineDataOperationRoute<
 
 export const navigationUpdateRoute = /* @__PURE__ */ defineMessageRoute({
   input(value: unknown): NavigationUpdate {
-    if (!value || typeof value !== 'object')
-      throw new Error('Invalid navigation.');
-    const input = value as NavigationUpdate;
+    if (!isRecord(value)) throw new Error('Invalid navigation.');
+    const { mode, title } = value;
     if (
-      !validLocation(input) ||
-      (input.mode !== 'push' && input.mode !== 'replace') ||
-      (input.title !== undefined &&
-        (typeof input.title !== 'string' || input.title.length > 512))
+      !validLocation(value) ||
+      (mode !== 'push' && mode !== 'replace') ||
+      (title !== undefined && (typeof title !== 'string' || title.length > 512))
     )
       throw new Error('Invalid navigation.');
 
     return {
-      search: input.search,
-      hash: input.hash,
-      mode: input.mode,
-      ...(input.title === undefined ? {} : { title: input.title }),
+      search: value.search,
+      hash: value.hash,
+      mode,
+      ...(title === undefined ? {} : { title }),
     };
   },
   output(value: unknown): null {
@@ -319,32 +317,29 @@ export const registeredQueryRoute = /* @__PURE__ */ defineMessageRoute({
     };
   },
   output(value: unknown, input: RegisteredQueryInput): QueryResult {
-    if (!value || typeof value !== 'object')
-      throw new Error('Invalid query result.');
-    const result = value as QueryResult;
+    if (!isRecord(value)) throw new Error('Invalid query result.');
+    const { columns, rows, queryId, cachedAt } = value;
     if (
-      !Array.isArray(result.columns) ||
-      !result.columns.every(
+      !Array.isArray(columns) ||
+      !columns.every(
         column =>
-          column &&
+          isRecord(column) &&
           typeof column.name === 'string' &&
           (column.type === undefined || typeof column.type === 'string')
       ) ||
-      !Array.isArray(result.rows) ||
-      result.rows.length > input.limit ||
-      !result.rows.every(
-        row => Array.isArray(row) && row.length === result.columns.length
-      ) ||
-      (result.queryId !== undefined && typeof result.queryId !== 'string') ||
-      (result.cachedAt !== undefined && !isTimestamp(result.cachedAt))
+      !Array.isArray(rows) ||
+      rows.length > input.limit ||
+      !rows.every(row => Array.isArray(row) && row.length === columns.length) ||
+      (queryId !== undefined && typeof queryId !== 'string') ||
+      (cachedAt !== undefined && !isTimestamp(cachedAt))
     )
       throw new Error('Invalid query result.');
 
     return {
-      columns: result.columns,
-      rows: result.rows,
-      ...(result.queryId === undefined ? {} : { queryId: result.queryId }),
-      ...(result.cachedAt === undefined ? {} : { cachedAt: result.cachedAt }),
+      columns,
+      rows,
+      ...(queryId === undefined ? {} : { queryId }),
+      ...(cachedAt === undefined ? {} : { cachedAt }),
     };
   },
 });

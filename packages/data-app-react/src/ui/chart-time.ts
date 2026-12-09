@@ -51,11 +51,11 @@ export function timeModel(
   const end = times.at(-1);
   if (start == null || end == null) return null;
   let minimumInterval = Infinity;
-  for (let index = 1; index < times.length; index++) {
-    minimumInterval = Math.min(
-      minimumInterval,
-      times[index]! - times[index - 1]!
-    );
+  let previous: number | undefined;
+  for (const time of times) {
+    if (previous !== undefined)
+      minimumInterval = Math.min(minimumInterval, time - previous);
+    previous = time;
   }
   if (times.length === 1) minimumInterval = day;
   const dateOnly = values.every(isCalendarDate);
@@ -126,28 +126,31 @@ export function timeTicks(model: ChartTimeModel, width: number) {
           new Date(end),
           Math.min(count, (end - start) / model.minimumInterval)
         ).map(Number);
+  const [firstTick, secondTick] = ticks;
   const step =
-    ticks.length > 1
-      ? ticks[1]! - ticks[0]!
+    firstTick !== undefined && secondTick !== undefined
+      ? secondTick - firstTick
       : Math.max(end - start, model.minimumInterval);
   // Calendar intervals are a hint. Keep the actual extent visible, then thin by pixel distance.
   const candidates = [...new Set([start, ...ticks, end])].sort((a, b) => a - b);
   ticks = [start];
+  let lastTick = start;
   const gap = step < 1_000 ? 110 : 80;
   for (const value of candidates.slice(1)) {
-    if (((value - ticks.at(-1)!) / (end - start)) * width >= gap)
+    if (((value - lastTick) / (end - start)) * width >= gap) {
       ticks.push(value);
+      lastTick = value;
+    }
   }
-  if (end !== start && ticks.at(-1) !== end) {
-    if (
-      ticks.length > 1 &&
-      ((end - ticks.at(-1)!) / (end - start)) * width < gap
-    )
+  if (end !== start && lastTick !== end) {
+    if (ticks.length > 1 && ((end - lastTick) / (end - start)) * width < gap)
       ticks.pop();
     ticks.push(end);
   }
   function label(value: number, index: number) {
-    const previous = index > 0 ? new Date(ticks[index - 1]!) : undefined;
+    const previousTick = index > 0 ? ticks[index - 1] : undefined;
+    const previous =
+      previousTick === undefined ? undefined : new Date(previousTick);
     const date = new Date(value);
     const yearChanged =
       !previous || previous.getUTCFullYear() !== date.getUTCFullYear();

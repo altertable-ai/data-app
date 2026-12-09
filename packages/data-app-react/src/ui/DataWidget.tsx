@@ -408,14 +408,18 @@ function WidgetBoundary({
   const ref = useRef<ComponentRef<'div'>>(null);
   const dimensions = useRef({ height: 0, width: 0 });
   useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element || !framed) return;
-    const frame =
+    const boundary = ref.current;
+    if (!boundary || !framed) return;
+    const frameElement =
       mode === 'body'
-        ? element.parentElement!
-        : (element.querySelector('.altertable-data-widget') ?? element);
+        ? boundary.parentElement
+        : (boundary.querySelector('.altertable-data-widget') ?? boundary);
+    if (!frameElement) return;
+    // Hoisted callbacks below do not see narrowing, so keep the narrowed values.
+    const element = boundary;
+    const frame = frameElement;
     function measure() {
-      if (element!.querySelector('.altertable-widget-error')) return;
+      if (element.querySelector('.altertable-widget-error')) return;
       const bounds = frame.getBoundingClientRect();
       const style = getComputedStyle(frame);
       dimensions.current.height =
@@ -448,11 +452,31 @@ function WidgetBoundary({
   );
 }
 
+/** The props the boundary reads to label its shell; each widget has a subset. */
+type BoundaryShellProps = Partial<
+  Pick<
+    DataWidgetBaseProps,
+    | 'title'
+    | 'headingLevel'
+    | 'description'
+    | 'footer'
+    | 'action'
+    | 'className'
+    | 'style'
+  >
+> & {
+  label?: string;
+  metric?: { definition?: { label?: string }; label?: string };
+  dataset?: { name?: string };
+};
+
 /** Keep generic widget props intact while isolating selectors and render callbacks. */
-export function withWidgetBoundary<Widget extends (props: any) => ReactNode>(
+export function withWidgetBoundary<Widget extends (props: never) => ReactNode>(
   Widget: Widget
 ): Widget {
-  return ((props: Parameters<Widget>[0]) => {
+  // The wrapper forwards the widget's own props; it reads only the shell's.
+  const Inner = Widget as unknown as (props: BoundaryShellProps) => ReactNode;
+  return ((props: BoundaryShellProps) => {
     const label =
       props.label ??
       props.metric?.definition?.label ??
@@ -474,8 +498,8 @@ export function withWidgetBoundary<Widget extends (props: any) => ReactNode>(
         }}
         name={typeof title === 'string' ? title : label}
       >
-        <Widget {...props} />
+        <Inner {...props} />
       </WidgetBoundary>
     );
-  }) as Widget;
+  }) as unknown as Widget;
 }

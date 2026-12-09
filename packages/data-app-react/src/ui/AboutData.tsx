@@ -12,6 +12,7 @@ import {
   type ReactNode,
   type RefObject,
   type ComponentProps,
+  type ContextType,
 } from 'react';
 
 import { DateFormattingContext } from '../date-formatting.ts';
@@ -288,10 +289,15 @@ export function AboutData(props: AboutDataProps) {
       <span className={props.className}>{props.children ?? props.title}</span>
     );
   invariant(owner, 'Inspection requires DataApp or DataAppProvider.');
-  return <InspectionTrigger {...props} />;
+  return <InspectionTrigger {...props} owner={owner} />;
 }
 
+type InspectionTriggerProps = AboutDataProps & {
+  owner: NonNullable<ContextType<typeof InspectionOwner>>;
+};
+
 function InspectionTrigger({
+  owner,
   variant = 'ghost',
   iconOnly = false,
   shortcut = true,
@@ -303,8 +309,7 @@ function InspectionTrigger({
   onClick,
   ref,
   ...props
-}: AboutDataProps) {
-  const owner = use(InspectionOwner)!;
+}: InspectionTriggerProps) {
   const defaults = useInspectionDefaults();
   const dateFormatting = use(DateFormattingContext);
   const triggerRef = useRef<ComponentRef<'button'>>(null);

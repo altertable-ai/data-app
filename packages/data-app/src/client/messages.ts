@@ -21,12 +21,12 @@ export function createMessageClient<const Routes extends MessageRoutes>(
       { signal }: { signal?: AbortSignal } = {}
     ): Promise<MessageOutput<Routes[Name], Input>> {
       signal?.throwIfAborted();
-      if (!Object.hasOwn(routes, route))
+      const contract = Object.hasOwn(routes, route) ? routes[route] : undefined;
+      if (!contract)
         throw new MessageRoutingError(
           'unknown_route',
           'Unknown message route.'
         );
-      const contract = routes[route]!;
       let input: unknown;
       try {
         input = contract.input(payload);

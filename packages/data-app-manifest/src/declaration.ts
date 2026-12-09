@@ -73,12 +73,12 @@ export function findManifestDeclarationNode(
     diagnostics.push(diagnosticAt(file, code, message, node));
   }
   for (const diagnostic of program.getSyntacticDiagnostics(file)) {
-    const start = diagnostic.start ?? 0;
+    const { start, length } = diagnostic;
     diagnostics.push({
       code: 'syntax',
       message: ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'),
       start: position(file, start),
-      end: position(file, start + (diagnostic.length ?? 0)),
+      end: position(file, start + length),
     });
   }
   if (diagnostics.length) return { node: null, diagnostics };
@@ -182,15 +182,15 @@ export function findManifestDeclarationNode(
     ts.forEachChild(node, visit);
   }
   visit(file);
-  if (calls.length !== 1) {
+  const [call, extraCall] = calls;
+  if (!call || extraCall) {
     report(
       'declaration',
       'Declare exactly one module-level call to the named defineDataApp import from @altertable/data-app.',
-      calls[1] ?? calls[0] ?? file
+      extraCall ?? file
     );
     return { node: null, diagnostics };
   }
-  const call = calls[0]!;
   let expression: ts.Expression = call;
   while (isExpressionWrapper(expression.parent)) expression = expression.parent;
   const parent = expression.parent;

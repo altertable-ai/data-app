@@ -59,8 +59,8 @@ export class DetailView<Data, Input, Own = Input> {
   /** The destination input: each filter it reads as displayed (or as currently
    * selected when the source does not read it), then the interaction's own fields
    * and narrowed filters. */
-  static inputFrom(
-    target: DetailView<any, any, any>,
+  static inputFrom<Data, Input, Own>(
+    target: DetailView<Data, Input, Own>,
     own: object,
     displayedInput: unknown
   ): unknown {
@@ -92,7 +92,7 @@ export class DetailView<Data, Input, Own = Input> {
     return content;
   }
 
-  static content<Data, Input>(target: DetailView<Data, Input, any>) {
+  static content<Data, Input>(target: DetailView<Data, Input, unknown>) {
     invariant(
       target.#content,
       'A detail destination needs content before it can be opened.'
@@ -103,7 +103,7 @@ export class DetailView<Data, Input, Own = Input> {
 
 /** Validate destination input before it enters either navigation or a lazy records query. */
 export function parseDetailInput<Data, Input>(
-  target: DetailView<Data, Input, any>,
+  target: DetailView<Data, Input, unknown>,
   value: unknown
 ): Input {
   const input = target.definition.parseInput(value);
@@ -142,10 +142,19 @@ export function parseDetailInput<Data, Input>(
 /** A destination’s rendered body. Pass these to DataApp.details. */
 export class DetailContent<Data, Input> {
   constructor(
-    readonly target: DetailView<Data, Input, any>,
+    readonly target: DetailView<Data, Input, AnyDetailType>,
     readonly render: (state: DataContentState<Data, Input>) => ReactNode
   ) {}
 }
+
+/** Stands for any destination's data or input. A detail view returns and receives
+ * both, so it is invariant in them: only `any` lets a constraint admit every one. */
+// oxlint-disable-next-line typescript/no-explicit-any -- invariant destination types; see above.
+export type AnyDetailType = any;
+/** Any destination's content, whatever its data and input. */
+export type AnyDetailContent = DetailContent<AnyDetailType, AnyDetailType>;
+/** Any detail destination, whatever its data and input. */
+export type AnyDetailView = DetailView<AnyDetailType, AnyDetailType, unknown>;
 
 type DetailEntry = {
   content: DetailContent<unknown, unknown>;
@@ -220,7 +229,7 @@ function writeRoute(
 
 export type DetailNavigation = {
   open<Data, Input>(
-    target: DetailView<Data, Input, any>,
+    target: DetailView<Data, Input, unknown>,
     input: Input,
     trigger?: HTMLElement | SVGElement | null
   ): void;
@@ -328,7 +337,7 @@ function DetailSheet({ entry, returnFocus, onClose }: DetailSheetProps) {
 }
 
 type DetailRoutesProps = {
-  details: readonly DetailContent<any, any>[];
+  details: readonly AnyDetailContent[];
   children: ReactNode;
 };
 
@@ -352,7 +361,7 @@ export function DetailRoutes({ details, children }: DetailRoutesProps) {
     () => ({
       open(target, input, trigger) {
         const content = targets.get(
-          target as DetailView<unknown, unknown, any>
+          target as DetailView<unknown, unknown, unknown>
         );
         invariant(
           content,
@@ -415,8 +424,8 @@ export function DetailRoutes({ details, children }: DetailRoutesProps) {
 }
 
 type DetailRecordsProps = {
-  content: DetailContent<any, any>;
-  input: any;
+  content: AnyDetailContent;
+  input: AnyDetailType;
   navigation?: DetailNavigation;
 };
 

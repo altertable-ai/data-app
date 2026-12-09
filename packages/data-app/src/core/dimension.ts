@@ -108,7 +108,8 @@ export function createDimensionFilter<const T extends DimensionValue>(
   dynamic = false
 ): DimensionSelectionFilter<T> {
   const { key, label, selectionMode, valueType } = config;
-  const options = config.options ?? [];
+  // Declarations from plain JavaScript can omit options.
+  const options = (config.options as typeof config.options | undefined) ?? [];
   const optionKeys = options.map(option =>
     dimensionMemberKey({ kind: 'value', value: option.value })
   );
@@ -142,32 +143,36 @@ export function createDimensionFilter<const T extends DimensionValue>(
   const defaultValue: DimensionSelection<T> =
     config.defaultValue ?? allSelection;
 
-  function validMember(member: DimensionMember<T>): boolean {
-    if (!member || typeof member !== 'object') return false;
+  // Selections arrive from URLs, hosts, and untyped callers; check their shape.
+  function validMember(member: unknown): member is DimensionMember<T> {
+    if (!isRecord(member)) return false;
     if (member.kind === 'missing') return allowMissing;
-    if (member.kind !== 'value' || typeof member.value !== valueType)
-      return false;
-    if (!dynamic) return allowed.has(dimensionMemberKey(member));
+    const { value } = member;
+    if (member.kind !== 'value' || typeof value !== valueType) return false;
+    if (!dynamic)
+      return allowed.has(
+        dimensionMemberKey({ kind: 'value', value: value as T })
+      );
 
-    return typeof member.value === 'number'
-      ? Number.isFinite(member.value)
-      : member.value.length <= 100;
+    return typeof value === 'number'
+      ? Number.isFinite(value)
+      : typeof value === 'string' && value.length <= 100;
   }
 
-  function valid(value: DimensionSelection<T>): boolean {
-    if (!value || typeof value !== 'object') return false;
+  function valid(value: unknown): value is DimensionSelection<T> {
+    if (!isRecord(value)) return false;
     if (value.kind === 'all') return true;
+    const { members } = value;
     if (
       (value.kind !== 'include' &&
         !(config.allowExclusion && value.kind === 'exclude')) ||
-      !Array.isArray(value.members) ||
-      !value.members.length ||
-      value.members.length > maxSelected
+      !Array.isArray(members) ||
+      !members.length ||
+      members.length > maxSelected
     )
       return false;
-    if (!value.members.every(validMember)) return false;
-    const ids = value.members.map(dimensionMemberKey);
-
+    if (!members.every(validMember)) return false;
+    const ids = members.map(dimensionMemberKey);
     return new Set(ids).size === ids.length;
   }
 

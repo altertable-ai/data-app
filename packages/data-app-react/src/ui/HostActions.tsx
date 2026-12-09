@@ -1,7 +1,6 @@
 import {
   type DataAppAction,
   type DataAppActions,
-  type IframeTransport,
 } from '@altertable/data-app/client';
 import { type DisclosedQuery } from '@altertable/data-app/contract';
 import { appUrlKeys } from '@altertable/data-app/internal';
@@ -22,13 +21,14 @@ import {
   type PresentStoryProps,
 } from './PresentStory.tsx';
 import { searchParams, subscribeSearch, writeSearch } from './search.ts';
+import { type InstalledTransport } from './useDataAppTransport.ts';
 
 function isPresenting() {
   return searchParams().get(appUrlKeys.present) === '1';
 }
 
 export type HostActionsProps = {
-  transport: IframeTransport;
+  transport: InstalledTransport;
   refresh?: {
     refreshing: boolean;
     onRefresh: () => void;

@@ -39,9 +39,8 @@ function mergeRanges(ranges: SearchRange[]): SearchRange[] {
 function fold(text: string) {
   let value = '';
   const offsets: SearchRange[] = [];
-  for (let start = 0; start < text.length;) {
-    const point = text.codePointAt(start)!;
-    const original = String.fromCodePoint(point);
+  let start = 0;
+  for (const original of text) {
     const end = start + original.length;
     const normalized = original
       .normalize('NFD')

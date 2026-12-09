@@ -3,6 +3,7 @@ import {
   type DataAppAnnotationPresentation,
 } from './annotations.ts';
 import { type Theme } from './appearance.ts';
+import { isRecord } from './record.ts';
 
 /** Presentation owned by the parent shell, delivered only over a trusted bridge. */
 export type DataAppPresentation = {
@@ -17,8 +18,8 @@ export type DataAppPresentation = {
 export function isDataAppPresentation(
   value: unknown
 ): value is DataAppPresentation {
-  if (!value || typeof value !== 'object') return false;
-  const presentation = value as DataAppPresentation;
+  if (!isRecord(value)) return false;
+  const presentation = value;
 
   return (
     (presentation.surface === 'embedded' ||

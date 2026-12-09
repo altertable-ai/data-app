@@ -33,7 +33,6 @@ const units: Record<RelativeUnit, string> = {
   MONTH: 'mo',
   YEAR: 'y',
 };
-
 /** Validate and restore UTC-rebased dates from JSON, without resolving relative bounds. */
 export function parseDateTimeRange(
   value: unknown,
@@ -219,12 +218,11 @@ export function formatDateTimeRange(value: DateTimeRange): string {
     from &&
     !(from instanceof Date) &&
     from.anchor === 'RELATIVE_ANCHOR_NOW' &&
-    from.offset.length === 1 &&
-    from.offset[0]!.amount < 0 &&
     !range.to
   ) {
-    const offset = from.offset[0]!;
-    return `Last ${Math.abs(offset.amount)}${units[offset.unit]}`;
+    const [offset] = from.offset;
+    if (from.offset.length === 1 && offset && offset.amount < 0)
+      return `Last ${Math.abs(offset.amount)}${units[offset.unit]}`;
   }
   return `${formatDateTimeBound(from, 'Any time')} → ${formatDateTimeBound(range.to)}`;
 }
@@ -241,15 +239,19 @@ export function parseDateTimeBound(
     if (!/^(?:[+−-]\s*\d+\s*(?:mo|[smhdwy])\s*)*$/.test(suffix)) continue;
     const offset = Array.from(
       suffix.matchAll(/([+−-])\s*(\d+)\s*(mo|[smhdwy])/g),
-      match => ({
-        amount: Number(match[2]) * (match[1] === '+' ? 1 : -1),
-        unit: Object.entries(units).find(
-          ([, abbreviation]) => abbreviation === match[3]
-        )![0] as RelativeUnit,
-      })
+      ([, sign, amount, abbreviation]) => {
+        const unit = Object.entries(units).find(
+          ([, candidate]) => candidate === abbreviation
+        );
+        invariant(unit, 'Unknown relative offset unit.');
+        return {
+          amount: Number(amount) * (sign === '+' ? 1 : -1),
+          unit: unit[0] as RelativeUnit,
+        };
+      }
     );
     // Validate the bound without comparing it to an implicit "now" end.
-    return parseDateTimeRange({ to: { anchor, offset } }).to!;
+    return parseDateTimeRange({ to: { anchor, offset } }).to ?? null;
   }
   // datetime-local controls encode fields without performing a local-time conversion.
   if (

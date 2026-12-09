@@ -9,11 +9,9 @@ An explicitly named personal or custom Git skill owns the general sequence. Appl
 
 ## Commit
 
-1. Inspect status and the unstaged diff.
-2. Before staging, run the final check from [`project-standards`](../project-standards/SKILL.md) for the change.
-3. Stage only intended files by explicit path. Stage regenerated `REFERENCE.md` with the change that caused it; `check:reference` compares the staged file.
-4. Inspect `git diff --cached` before committing.
-5. Use Conventional Commits for commits and PR titles; the [semantic pull request workflow](../../../.github/workflows/semantic-pull-request.yml) checks titles. Release Please reads them on `main`:
+1. Before staging, run the final check from [`verify`](../verify/SKILL.md) for the change.
+2. Stage only intended files by explicit path. Stage regenerated `REFERENCE.md` with the change that caused it; `check:reference` compares the staged file.
+3. Use Conventional Commits for commits and PR titles; the [semantic pull request workflow](../../../.github/workflows/semantic-pull-request.yml) checks titles. Release Please reads them on `main`:
    - `feat` and `fix` release the SDK and appear in its changelog. Use them only for changes app authors or hosts notice. `perf` and `revert` also appear.
    - Use `docs`, `test`, `refactor`, `build`, `ci`, or `chore` for changes that ship nothing to apps.
    - Mark a breaking change with `!`, and include its migration ([`public-api`](../public-api/SKILL.md#breaking-changes)).

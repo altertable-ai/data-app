@@ -13,7 +13,7 @@ import {
   type ExportDataset,
 } from '../bindings.ts';
 import { DateFormattingContext } from '../date-formatting.ts';
-import { DetailRoutes, type DetailContent } from '../details.tsx';
+import { DetailRoutes, type AnyDetailContent } from '../details.tsx';
 import type { Finding } from '../finding.ts';
 import { useForegroundLoads, usePageRefresh } from '../page-refresh.tsx';
 import { SearchSuggestionsContext } from '../search-suggestions.ts';
@@ -40,7 +40,7 @@ import { assertFindingIds } from './story.ts';
 export type DataAppView<Data, Input> = DeclaredView<Data, Input> & {
   scope(snapshot: DisplayedSnapshot<Data, Input>): string;
 };
-type AnyView = DataAppView<any, any>;
+type AnyView = DataAppView<unknown, unknown>;
 /** Read a view's data and input through its `scope()` signature. */
 type ExportOf<View> = View extends {
   scope(snapshot: DisplayedSnapshot<infer Data, infer Input>): string;
@@ -62,13 +62,17 @@ type DataAppScreenProps = DataAppBaseProps & {
   details?: never;
 };
 
-type AnyExportDataset = ExportDataset<any, any>;
+/** Bindings take their view's data and input, so `never` admits every one. */
+type AnyExportDataset = ExportDataset<never, never>;
 type ExportDatasets = readonly [AnyExportDataset, ...AnyExportDataset[]];
 /** A dataset of `view` or of a summary view. */
 type AppDataset<Data, Input, SummaryViews extends readonly AnyView[]> =
   | ExportDataset<Data, Input>
   | ExportOf<SummaryViews[number]>;
-type AnyFinding = Finding<any, any>;
+type AnyFinding = Finding<never, never>;
+/** A snapshot whose owner each binding checks at runtime (`assertSource`). Erased to
+ * `never` so it reaches the binding's own data and input. */
+type OwnedSnapshot = DisplayedSnapshot<never, never>;
 /** A finding of `view` or of a summary view. */
 type AppFinding<Data, Input, SummaryViews extends readonly AnyView[]> =
   | Finding<Data, Input>
@@ -120,7 +124,7 @@ export type DataAppProps<
     datasets?: Datasets &
       OwnedItems<'datasets', Datasets, AppDataset<Data, Input, SummaryViews>>;
     /** Detail destinations available to dataset actions and metric record inspection. */
-    details?: readonly DetailContent<any, any>[];
+    details?: readonly AnyDetailContent[];
   };
 
 /**
@@ -175,7 +179,7 @@ function ViewDataApp<Data, Input, SummaryViews extends readonly AnyView[]>(
       {controls => (
         <SummaryResults views={summaryViews} results={[]}>
           {summaries => (
-            <PrimaryDataApp
+            <PrimaryDataApp<Data, Input, SummaryViews>
               {...appProps}
               clientFilters={clientFilters}
               controls={controls}
@@ -253,7 +257,7 @@ function PrimaryDataApp<
   const { start: refresh } = usePageRefresh();
   const foreground = useForegroundLoads();
   // Views in one app have different data shapes; each binding checks its own owner.
-  const results = new Map<object, ViewResult<any, any>>([
+  const results = new Map<object, ViewResult<unknown, unknown>>([
     [view, primary],
     ...summaries.map(({ view, result }) => [view, result] as const),
   ]);
@@ -273,31 +277,35 @@ function PrimaryDataApp<
     );
     return owner;
   }
-  const datasetOwners = (datasets ?? []).map(dataset =>
-    ownerOf(dataset, 'A toolbar dataset')
-  );
+  const datasetEntries = (datasets ?? []).map(dataset => ({
+    item: dataset,
+    owner: ownerOf(dataset, 'A toolbar dataset'),
+  }));
   if (story) assertFindingIds(story);
   /** Read the owners' displayed snapshots, marked for their bindings, once each has loaded. */
-  function readDisplayed<Value>(
-    sourceOwners: readonly object[],
-    read: (sources: DisplayedSnapshot<any, any>[]) => Value
+  function displayedSource(owner: object) {
+    const snapshot = results.get(owner)?.snapshot as OwnedSnapshot | undefined;
+    return snapshot && ownedSource(owner, snapshot);
+  }
+  function readDisplayed<Item, Value>(
+    entries: readonly { item: Item; owner: object }[],
+    read: (sources: { item: Item; source: OwnedSnapshot }[]) => Value
   ): DataReading<Value> {
-    const snapshots = sourceOwners.map(owner => results.get(owner)?.snapshot);
-    if (!snapshots.every(isDefined)) return { loading: true };
-    return {
-      loading: false,
-      value: read(
-        snapshots.map((snapshot, index) =>
-          ownedSource(sourceOwners[index]!, snapshot)
-        )
-      ),
-    };
+    const sources: { item: Item; source: OwnedSnapshot }[] = [];
+    for (const { item, owner } of entries) {
+      const source = displayedSource(owner);
+      if (!source) return { loading: true };
+      sources.push({ item, source });
+    }
+    return { loading: false, value: read(sources) };
   }
   /** The owner's displayed snapshot, or its loading state, marked for its bindings. */
   function sourceOf(owner: object) {
     return ownedSource(
       owner,
-      results.get(owner)?.snapshot ?? { loading: true as const }
+      (results.get(owner)?.snapshot as OwnedSnapshot | undefined) ?? {
+        loading: true as const,
+      }
     );
   }
   // Inspection and retry cover every view that the story and export read. Refresh
@@ -323,30 +331,34 @@ function PrimaryDataApp<
   const storyReading =
     story &&
     readDisplayed(
-      story.map(finding => ownerOf(finding, 'A story finding')),
-      snapshots =>
-        story
-          .map((finding, index) => finding.present(snapshots[index]!))
+      story.map(finding => ({
+        item: finding,
+        owner: ownerOf(finding, 'A story finding'),
+      })),
+      sources =>
+        sources
+          .map(({ item: finding, source }) => finding.present(source))
           .filter(finding => finding !== null)
     );
+  const viewSource = displayedSource(view);
   const csvExport =
     datasets &&
-    readDisplayed([view, ...datasetOwners], ([snapshot, ...snapshots]) =>
-      exportDatasets({
-        tables: datasets.map((dataset, index) => ({
-          dataset,
-          snapshot: snapshots[index]!,
-        })),
-        scope: view.scope(snapshot!),
-        appTitle: app.title,
-      })
-    );
+    (viewSource
+      ? readDisplayed(datasetEntries, sources =>
+          exportDatasets({
+            tables: sources.map(({ item: dataset, source }) => ({
+              dataset,
+              snapshot: source,
+            })),
+            scope: view.scope(viewSource),
+            appTitle: app.title,
+          })
+        )
+      : { loading: true as const });
   const suggestionGroups =
     showSearchSuggestions && frame.showSearch !== false && result.searchControls
-      ? (datasets ?? []).flatMap((dataset, index) => {
-          const reading = dataset.readSearchSuggestions(
-            sourceOf(datasetOwners[index]!)
-          );
+      ? datasetEntries.flatMap(({ item: dataset, owner }, index) => {
+          const reading = dataset.readSearchSuggestions(sourceOf(owner));
           if (!reading) return [];
           return [
             reading.loading
@@ -395,10 +407,6 @@ function PrimaryDataApp<
       </SearchSuggestionsContext>
     </DateFormattingContext>
   );
-}
-
-function isDefined<Value>(value: Value | undefined): value is Value {
-  return value !== undefined;
 }
 
 /** The oldest shown result's time, so the page never looks fresher than its data,

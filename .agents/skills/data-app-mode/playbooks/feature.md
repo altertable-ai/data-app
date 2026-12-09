@@ -11,5 +11,5 @@ Most SDK features start from an app that could not express something, or that wo
 7. Run `bun run build`, then read the `REFERENCE.md` diff as the public API diff. Remove every export and option nothing requires ([`earn-the-abstraction`](../principles/earn-the-abstraction.md)).
 8. Update guides and starters only where an author must decide or change something ([`authoring-docs`](../../authoring-docs/SKILL.md)).
 9. If existing apps or hosts break, add the migration ([`public-api`](../../public-api/SKILL.md#breaking-changes)).
-10. Verify through [`project-standards`](../../project-standards/SKILL.md). Capture before and after screenshots for visible changes.
+10. Finish with [`verify`](../../verify/SKILL.md), with before and after media for visible changes ([`pr-media`](../../pr-media/SKILL.md)).
 11. Describe the PR as [`commit`](../../commit/SKILL.md) shows, including follow-ups for the backend and frontend host.

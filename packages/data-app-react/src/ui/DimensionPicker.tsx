@@ -80,13 +80,14 @@ export function DimensionPicker<T extends DimensionValue>({
     };
   }
 
+  const [firstMember] = members;
   const picker =
     filter.selectionMode === 'single' ? (
       <ChoicePicker
         selectionMode="single"
         label={filter.label}
         labelPlacement={labelPlacement}
-        value={members.length ? dimensionMemberKey(members[0]!) : allKey}
+        value={firstMember ? dimensionMemberKey(firstMember) : allKey}
         onChange={(id: string) => {
           if (id === allKey) return onChange({ kind: 'all' });
           const member = byKey.get(id);
