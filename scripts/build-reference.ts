@@ -2,7 +2,11 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { TokenFlags, type Node } from 'typescript/unstable/ast';
+import {
+  TokenFlags,
+  type Node,
+  type TypeReferenceNode,
+} from 'typescript/unstable/ast';
 import {
   createIdentifier,
   createImportTypeNode,
@@ -14,9 +18,13 @@ import {
   isImportDeclaration,
   isNamedImports,
   isParameterDeclaration,
+  isPropertyDeclaration,
+  isPropertySignatureDeclaration,
   isStringLiteral,
+  isTemplateLiteralTypeNode,
   isTypeQueryNode,
   isTypeParameterDeclaration,
+  isTypeReferenceNode,
 } from 'typescript/unstable/ast/is';
 import { visitEachChild } from 'typescript/unstable/ast/visitor';
 import {
@@ -138,7 +146,11 @@ class Reference {
 
   private readonly checker: Checker;
 
-  constructor(private readonly project: Project) {
+  constructor(
+    private readonly project: Project,
+    /** Public export names by symbol id, which props may print instead of expanding. */
+    private readonly exported: ReadonlyMap<number, string>
+  ) {
     this.checker = project.checker;
   }
 
@@ -163,7 +175,84 @@ class Reference {
       undefined,
       typeFlags | flags
     );
-    return clip(text.replace(/\s+/g, ' ').trim(), maxTypeLength);
+    const flat = text.replace(/\s+/g, ' ').trim();
+    return flags & NodeBuilderFlags.NoTruncation
+      ? flat
+      : clip(flat, maxTypeLength);
+  }
+
+  /**
+   * A prop declared as a public alias, such as `icon: AppIconName`, keeps that
+   * name, unless instantiation or intersection changed the type it resolves to.
+   */
+  private async publicAlias(property: Symbol, resolved: Type) {
+    const defined =
+      (await this.checker.getNonNullableType(resolved)) ?? resolved;
+    // Intersected props, such as `AppIconProps.name`, also carry dependency declarations.
+    for (const declaration of property.declarations) {
+      const node = await declaration.resolve(this.project);
+      const type =
+        node &&
+        (isPropertySignatureDeclaration(node) || isPropertyDeclaration(node))
+          ? node.type
+          : undefined;
+      if (!type || !isTypeReferenceNode(type) || type.typeArguments?.length)
+        continue;
+      const symbol = await this.referenced(type);
+      const name = symbol && this.exported.get(symbol.id);
+      if (!symbol || !name) continue;
+      const declared = await this.checker.getDeclaredTypeOfSymbol(symbol);
+      if (declared.id === defined.id) return name;
+    }
+    return undefined;
+  }
+
+  private async referenced(node: TypeReferenceNode) {
+    const symbol = await this.checker.getSymbolAtLocation(node.typeName);
+    return symbol && symbol.flags & SymbolFlags.Alias
+      ? this.checker.getAliasedSymbol(symbol)
+      : symbol;
+  }
+
+  /** Whether a declaration, or a type alias it references, uses a template literal. */
+  private async usesTemplateLiteral(
+    symbol: Symbol,
+    seen = new Set<number>()
+  ): Promise<boolean> {
+    if (seen.has(symbol.id)) return false;
+    seen.add(symbol.id);
+    const pending: Node[] = [];
+    for (const declaration of symbol.declarations) {
+      const node = await declaration.resolve(this.project);
+      if (node) pending.push(node);
+    }
+    for (let node = pending.pop(); node; node = pending.pop()) {
+      if (isTemplateLiteralTypeNode(node)) return true;
+      if (isTypeReferenceNode(node)) {
+        const target = await this.referenced(node);
+        if (target && (await this.usesTemplateLiteral(target, seen)))
+          return true;
+      }
+      node.forEachChild(child => {
+        pending.push(child);
+      });
+    }
+    return false;
+  }
+
+  /**
+   * Lists every value of a closed literal union, such as icon names. Unions
+   * generated from template literals, such as `QueryMaxAge`, keep a sample:
+   * their documentation states the pattern.
+   */
+  private async listsEveryValue(symbol: Symbol, type: Type) {
+    if (!type.isUnionType()) return false;
+    const members = await type.getTypes();
+    if (
+      !members.every(member => member.flags & TypeFlags.StringOrNumberLiteral)
+    )
+      return false;
+    return !(await this.usesTemplateLiteral(symbol));
   }
 
   private async typeOf(symbol: Symbol, context: string) {
@@ -233,7 +322,8 @@ class Reference {
           });
         continue;
       }
-      let text = await this.text(type);
+      let text =
+        (await this.publicAlias(property, type)) ?? (await this.text(type));
       if (optional) text = text.replace(/ \| undefined$/, '');
       properties.push({ name: property.name, optional, type: text, doc });
     }
@@ -580,15 +670,15 @@ class Reference {
           ...(await this.propertyLines(name, shapes)),
         ],
       };
+    const flags =
+      NodeBuilderFlags.InTypeAlias |
+      ((await this.listsEveryValue(symbol, type))
+        ? NodeBuilderFlags.NoTruncation
+        : 0);
     return {
       ...exported,
       kind,
-      lines: [
-        joinDoc(
-          `${generic} = ${await this.text(type, NodeBuilderFlags.InTypeAlias)}`,
-          doc
-        ),
-      ],
+      lines: [joinDoc(`${generic} = ${await this.text(type, flags)}`, doc)],
     };
   }
 }
@@ -709,7 +799,10 @@ async function generate() {
     const project = snapshot.getProjects()[0];
     if (!project) throw new Error('TypeScript did not load the declarations.');
     const exports = await collect(project);
-    const reference = new Reference(project);
+    const reference = new Reference(
+      project,
+      new Map(exports.map(({ symbol, name }) => [symbol.id, name]))
+    );
     const entries: Entry[] = [];
     // Values first so props types can point at the component that lists them.
     for (const exported of exports)
@@ -761,6 +854,8 @@ rg '(^|\\.)defineView\\b' REFERENCE.md
 Each export and field has its own line. \`?\` marks optional fields;
 \`[variant 2 of 3]\` identifies union-specific fields.
 \`= props listed as Name.*\` points to a component's prop definitions.
+A field typed with an exported name, such as \`AppIconName\`, has its
+values on that name's line.
 Methods are listed under the function that returns them, such as
 \`createDataHooks().defineView().dataset\`.
 `;

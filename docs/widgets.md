@@ -10,7 +10,7 @@ Manage requests in [views](views.md).
 | ------------------------------------------------ | ----------------------- |
 | Metric with formatting, comparison, and evidence | `<MetricWidget>`        |
 | Custom chart or alternate chart views            | `<VisualizationWidget>` |
-| Defined columns, local search, and pagination    | `<TableWidget>`         |
+| Records to sort, filter, search, and page        | `<TableWidget>`         |
 | Narrative panel                                  | `<TextWidget>`          |
 | Borderless explanatory prose                     | `<TextContent>`         |
 | One data-dependent phrase within static prose    | `<DataValue>`           |
@@ -51,8 +51,10 @@ values available in a table when they matter.
 The sample-count example below uses the views from [views](views.md).
 Use `<BarChart>` from `@altertable/data-app-react/ui`.
 Bind reusable selections to the view whose operation returns them. Declare evidence references directly;
-the view validates them against its own context. A dataset's columns supply both formatted
-table cells and raw CSV values. Widgets derive their readings, evidence, and empty fallback from the binding.
+the view validates them against its own context. A dataset's columns supply formatted
+table cells and the raw values that CSV export, sorting, and column filters use.
+Order rows in the operation; pass `defaultSort` to `<TableWidget>` only when the table
+should open in another order. Widgets derive their readings, evidence, and empty fallback from the binding.
 Declare at least one dataset column. Metric selectors may return `previous`
 only when the view's operation reads a `dateTimeRangeFilter()` with
 `comparison`.

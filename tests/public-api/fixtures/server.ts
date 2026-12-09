@@ -24,6 +24,7 @@ import controls from '@/tests/public-api/fixtures/controls.html';
 import { dataApp as costDashboardApp } from '@/tests/public-api/fixtures/cost-dashboard';
 import { dataApp as localCostDashboardApp } from '@/tests/public-api/fixtures/cost-dashboard-local/app';
 import localCostDashboard from '@/tests/public-api/fixtures/cost-dashboard-local/src/index.html';
+import dataTable from '@/tests/public-api/fixtures/data-table.html';
 import dateAxes from '@/tests/public-api/fixtures/date-axes.html';
 import datePresentation from '@/tests/public-api/fixtures/date-presentation.html';
 import datetimeComparison from '@/tests/public-api/fixtures/datetime-comparison.html';
@@ -115,6 +116,7 @@ const server = Bun.serve({
     '/filter-presentation': filterPresentation,
     '/search-catalog': searchCatalog,
     '/static': staticApp,
+    '/data-table': dataTable,
     '/layout': layout,
     '/lazy-sections': lazySections,
     '/focused-widget': focusedWidget,

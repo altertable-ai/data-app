@@ -30,16 +30,19 @@ import { AppIcon } from './icons.ts';
 import { Select } from './Select.tsx';
 
 type DateTimeRangeCalendarProps = {
+  'aria-label'?: string;
   value: RangeValue<CalendarDate> | null;
   maxRangeDays?: number;
   currentDay: CalendarDate;
   minDay?: CalendarDate;
-  onCompleteChange: (complete: boolean) => void;
+  /** Reports whether a start and an end are both chosen. */
+  onCompleteChange?: (complete: boolean) => void;
   onChange: (value: RangeValue<CalendarDate> | null) => void;
 };
 
 /** Memoized so picker-only state, such as range completeness, skips the day grid. */
 export const DateTimeRangeCalendar = memo(function DateTimeRangeCalendar({
+  'aria-label': ariaLabel = 'Select date range',
   value,
   maxRangeDays,
   currentDay,
@@ -60,7 +63,7 @@ export const DateTimeRangeCalendar = memo(function DateTimeRangeCalendar({
   return (
     <RangeCalendar
       ref={ref}
-      aria-label="Select date range"
+      aria-label={ariaLabel}
       className="altertable-datetime-calendar"
       value={value}
       focusedValue={focused}
@@ -77,7 +80,7 @@ export const DateTimeRangeCalendar = memo(function DateTimeRangeCalendar({
       }
       onChange={onChange}
     >
-      <CalendarCompleteness onChange={onCompleteChange} />
+      {onCompleteChange && <CalendarCompleteness onChange={onCompleteChange} />}
       <CalendarHeader
         month={focused.month}
         year={focused.year}

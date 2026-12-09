@@ -90,6 +90,13 @@
   border-radius: var(--atbl-radius-control);
   outline: none;
 }
+/* Checkboxes carry multiple selection, so selected rows keep the plain surface
+   and a run of them never shows bands with gaps between. */
+.altertable-choice-picker-popover
+  .react-aria-ListBox[aria-multiselectable='true']
+  .react-aria-ListBoxItem {
+  --atbl-control-selected-surface: transparent;
+}
 .altertable-choice-picker-popover .react-aria-ListBoxItem small {
   display: block;
   color: var(--atbl-muted);
@@ -119,11 +126,15 @@
   color: var(--atbl-muted);
 }
 .altertable-choice-picker-actions {
-  margin: 0 8px;
-  padding: 4px 0;
-  border-top: 1px solid var(--atbl-border);
   display: flex;
+  padding: var(--atbl-dropdown-padding);
+  border-top: 1px solid var(--atbl-border);
+}
+/* The footer action reads as one more row: full width, text aligned with the options. */
+.altertable-choice-picker-actions > .altertable-button {
+  flex: 1;
   justify-content: flex-start;
+  padding-inline: var(--atbl-dropdown-item-padding-inline);
 }
 
 .altertable-choice-picker-dialog > .altertable-request-hint {

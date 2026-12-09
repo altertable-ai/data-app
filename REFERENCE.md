@@ -10,6 +10,8 @@ rg '(^|\.)defineView\b' REFERENCE.md
 Each export and field has its own line. `?` marks optional fields;
 `[variant 2 of 3]` identifies union-specific fields.
 `= props listed as Name.*` points to a component's prop definitions.
+A field typed with an exported name, such as `AppIconName`, has its
+values on that name's line.
 Methods are listed under the function that returns them, such as
 `createDataHooks().defineView().dataset`.
 
@@ -102,10 +104,10 @@ AppFilter.write: (value: Value) => Record<string, string | null>
 AppFilter.valid: (value: unknown) => value is Value — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 AppFilter.same: (left: Value, right: Value) => boolean
 AppIcon (function, @altertable/data-app-react/ui): (options: AppIconProps): FunctionComponentElement<Omit<LucideProps, 'ref'> & RefAttributes<SVGSVGElement>> — Defaults to the shared control icon size so icons follow density tokens.
-AppIcon.options.name: 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | ... 22 more ... | 'wrap'
+AppIcon.options.name: AppIconName
 AppIcon.options.size?: string | number
 AppIcon.options.…: plus props inherited from lucide-react, React
-AppIconName (type, @altertable/data-app-react/ui): = 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | ... 22 more ... | 'wrap'
+AppIconName (type, @altertable/data-app-react/ui): = 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | 'export' | 'filters' | 'info' | 'inspect' | 'lightTheme' | 'live' | 'loading' | 'moreActions' | 'next' | 'nextMonth' | 'openDetails' | 'present' | 'previous' | 'previousMonth' | 'refresh' | 'reset' | 'search' | 'sortAscending' | 'sortDescending' | 'sql' | 'stop' | 'trendDown' | 'trendFlat' | 'trendUp' | 'wrap'
 AppIconProps (type, @altertable/data-app-react/ui): = props listed as AppIcon.options.*
 AreaChart (component, @altertable/data-app-react/ui): <Row extends AreaChartItem>(props: AreaChartProps<Row>) — Ordered finite samples filled to a zero baseline, including negative values. Samples are equally spaced; supply missing periods explicitly.
 AreaChart.items: readonly Row[] — Ordered samples. Items with blank or repeated IDs or values the chart cannot draw are skipped and reported as diagnostic warnings.
@@ -413,7 +415,7 @@ DataAppStyleHooks.data-atbl-control?: 'action' | 'default' | 'help' | 'text'
 DataAppStylesOptions (type, @altertable/data-app-react)
 DataAppStylesOptions.document?: Document — Defaults to the current browser document.
 DataAppStylesOptions.nonce?: string — Nonce permitted by the document's style-src CSP.
-DataAppStyleToken (type, @altertable/data-app-react, @altertable/data-app-react/ui): = '--atbl-accent' | '--atbl-annotation-accent' | '--atbl-annotation-accent-hover' | '--atbl-annotation-highlight' | '--atbl-annotation-on-accent' | '--atbl-backdrop' | '--atbl-background' | ... 89 more ... | '--atbl-type-widget-size'
+DataAppStyleToken (type, @altertable/data-app-react, @altertable/data-app-react/ui): = '--atbl-accent' | '--atbl-annotation-accent' | '--atbl-annotation-accent-hover' | '--atbl-annotation-highlight' | '--atbl-annotation-on-accent' | '--atbl-backdrop' | '--atbl-background' | '--atbl-border' | '--atbl-chart-1' | '--atbl-chart-10' | '--atbl-chart-2' | '--atbl-chart-3' | '--atbl-chart-4' | '--atbl-chart-5' | '--atbl-chart-6' | '--atbl-chart-7' | '--atbl-chart-8' | '--atbl-chart-9' | '--atbl-chart-fill' | '--atbl-chart-other' | '--atbl-code-keyword' | '--atbl-code-surface' | '--atbl-code-text' | '--atbl-content-width' | '--atbl-control-compact-height' | '--atbl-control-disabled-opacity' | '--atbl-control-gap' | '--atbl-control-height' | '--atbl-control-hover-border' | '--atbl-control-hover-surface' | '--atbl-control-icon-size' | '--atbl-control-open-border' | '--atbl-control-open-surface' | '--atbl-control-padding-block' | '--atbl-control-padding-inline' | '--atbl-control-pressed-surface' | '--atbl-control-selected-surface' | '--atbl-control-selected-text' | '--atbl-control-text-size' | '--atbl-cursor-action' | '--atbl-cursor-busy' | '--atbl-cursor-disabled' | '--atbl-cursor-help' | '--atbl-danger' | '--atbl-danger-subtle' | '--atbl-dropdown-item-gap' | '--atbl-dropdown-item-padding-block' | '--atbl-dropdown-item-padding-inline' | '--atbl-dropdown-padding' | '--atbl-duration-fast' | '--atbl-duration-normal' | '--atbl-duration-slow' | '--atbl-ease-enter' | '--atbl-ease-standard' | '--atbl-focus-color' | '--atbl-focus-outline' | '--atbl-focus-ring-inset' | '--atbl-focus-ring-offset' | '--atbl-font' | '--atbl-font-heading' | '--atbl-layout-gap' | '--atbl-mono-font' | '--atbl-muted' | '--atbl-negative' | '--atbl-on-accent' | '--atbl-positive' | '--atbl-radius-control' | '--atbl-radius-overlay' | '--atbl-radius-surface' | '--atbl-shadow-control' | '--atbl-shadow-overlay' | '--atbl-shadow-surface' | '--atbl-space-lg' | '--atbl-space-md' | '--atbl-space-sm' | '--atbl-space-xl' | '--atbl-space-xs' | '--atbl-subtle' | '--atbl-surface' | '--atbl-surface-padding' | '--atbl-text' | '--atbl-text-measure' | '--atbl-type-body-leading' | '--atbl-type-body-size' | '--atbl-type-emphasis-weight' | '--atbl-type-heading-leading' | '--atbl-type-heading-weight' | '--atbl-type-label-leading' | '--atbl-type-label-size' | '--atbl-type-label-weight' | '--atbl-type-meta-size' | '--atbl-type-meta-weight' | '--atbl-type-metric-leading' | '--atbl-type-metric-size' | '--atbl-type-page-size' | '--atbl-type-section-size' | '--atbl-type-widget-size'
 DataAppView (type, @altertable/data-app-react): <Data, Input> — A declared data or time view that `<DataApp>` can run and describe.
 DataAppView.scope: (snapshot: DisplayedSnapshot<Data, Input>) => string
 DataClient (type, @altertable/data-app/client): <Operations> = props listed as createDataHooks.client.*
@@ -594,7 +596,7 @@ DateTimeRangeFilter.write: (value: DateTimeRangeSelection) => Record<string, str
 DateTimeRangeFilter.valid: (value: unknown) => value is DateTimeRangeSelection — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 DateTimeRangeFilter.same: (left: DateTimeRangeSelection, right: DateTimeRangeSelection) => boolean
 DateTimeRangeFilter.comparable: Comparable — Whether readers can turn on the previous-period comparison.
-DateTimeRangeFilter.policy: { timeZone: string; bounds: (now?: Date | undefined) => { minDate: string | undefined; maxDate: string; maxRangeDays: number | undefined; timeZone: string; }; parse: (value: unknown, now?: Date | undefined) => DateTimeRange; resolve: (value: unknown, now?: Date | undefined) => ResolvedDateTimeRange…
+DateTimeRangeFilter.policy: DateTimeRangePolicy
 DateTimeRangeFilter.maxRangeDays?: number
 DateTimeRangeFilter.presets?: readonly DateTimeRangePreset[]
 DateTimeRangeFilter.request: (selection: DateTimeRangeSelection, now?: Date | undefined) => DateTimeRangeRequest — Resolve a selection against one reference time.
@@ -614,7 +616,7 @@ DateTimeRangePicker.placeholder?: string
 DateTimeRangePicker.label?: string
 DateTimeRangePicker.labelPlacement?: ControlLabelPlacement
 DateTimeRangePicker.maxRangeDays?: number — Client limit for determinate durations; validate timezone-dependent ranges on the backend.
-DateTimeRangePicker.policy?: { timeZone: string; bounds: (now?: Date | undefined) => { minDate: string | undefined; maxDate: string; maxRangeDays: number | undefined; timeZone: string; }; parse: (value: unknown, now?: Date | undefined) => DateTimeRange; resolve: (value: unknown, now?: Date | undefined) => ResolvedDateTimeRange… — Shared reporting policy; generated controls inherit it from their filter.
+DateTimeRangePicker.policy?: DateTimeRangePolicy — Shared reporting policy; generated controls inherit it from their filter.
 DateTimeRangePicker.presets?: readonly DateTimeRangePreset[] — Suggestions in display order. Omit for defaults; [] retains calendar and text entry. Invalid or over-limit suggestions are omitted; typed input is not restricted to the menu.
 DateTimeRangePicker.disabled?: boolean
 DateTimeRangePicker.isDefault?: boolean
@@ -765,7 +767,7 @@ DimensionSelection (type, @altertable/data-app/contract): <T> = props listed as 
 DisclosedQuery (type, @altertable/data-app/contract): One registered statement an operation ran, with its parameter values.
 DisclosedQuery.name: string
 DisclosedQuery.statement: string
-DisclosedQuery.params?: Readonly<Record<string, QueryParameterValue>>
+DisclosedQuery.params?: QueryParameters
 DisclosedQuery.queryId?: string
 displayChoice (function, @altertable/data-app/contract): <const Options extends readonly ChoiceOption[]>(options: ChoiceOptions<Options>): AppFilter<Options[number]['id'], 'choice'> & { options: readonly ChoiceOption[]; } & { presentation: { group: 'display'; }; } — One choice that changes how results are shown, such as a chart breakdown or sort order. Clearing filters keeps it; pass `view.breakdown(name)` to render it beside its chart.
 displayChoice.options.label?: string
@@ -981,7 +983,7 @@ HelpPopover.open?: boolean
 HelpPopover.onOpenChange?: ((open: boolean) => void)
 HelpPopoverProps (type, @altertable/data-app-react/ui): = props listed as HelpPopover.*
 IconButton (component, @altertable/data-app-react): (props: IconButtonProps)
-IconButton.icon: 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | ... 22 more ... | 'wrap'
+IconButton.icon: AppIconName
 IconButton.label: string
 IconButton.variant?: 'elevated' | 'ghost' | 'inline' | 'outline' | 'primary'
 IconButton.shortcut?: Shortcut | { label: string; aria: string; }
@@ -1158,6 +1160,7 @@ NumberRangeField.label: string
 NumberRangeField.value: NumberRange
 NumberRangeField.onChange: (value: NumberRange) => void
 NumberRangeField.onValidityChange?: ((valid: boolean) => void) — Reports whether the current draft interval can be committed.
+NumberRangeField.isInvalid?: boolean — Marks both bounds invalid, such as when the parent requires at least one.
 NumberRangeField.min?: number
 NumberRangeField.max?: number
 NumberRangeField.disabled?: boolean
@@ -1303,11 +1306,11 @@ queryDateTimeRangeParams.now.…: plus props inherited from built-in
 QueryDefinition (type, @altertable/data-app, @altertable/data-app/config, @altertable/data-app/contract)
 QueryDefinition.statement: string
 QueryDefinition.params: Readonly<Record<string, QueryParameter>> — Required, even when empty: use `{}` when the SQL has no parameters.
-QueryDefinition.projections: Readonly<Record<string, QueryField>>
+QueryDefinition.projections: QueryProjections
 QueryDefinition.maxAge?: QueryMaxAge — How old a result may be when the host serves it from its cache, such as `'15m'` for data loaded every 15 minutes. Omit it to use the host's default.
 QueryDefinitions (type, @altertable/data-app, @altertable/data-app/config, @altertable/data-app/contract): <Record<string, QueryDefinition>> = { readonly [x: string]: QueryDefinition; }
 QueryField (type, @altertable/data-app, @altertable/data-app/config, @altertable/data-app/contract)
-QueryField.type: keyof QueryValues
+QueryField.type: QueryValueType
 QueryField.nullable?: boolean
 QueryMaxAge (type, @altertable/data-app, @altertable/data-app/config, @altertable/data-app/contract): = '10h' | '10m' | '11h' | '11m' | '12h' | '12m' | '13h' | '13m' | '14h' | '14m' | '15h' | '15m' | '16h' | '16m' | '17h' | '17m' | '18h' | '18m' | '19h' | '19m' | '1d' | '1h' | '1m' | '20h' | ... 58 more ... | '9m' — 1 to 59 minutes, 1 to 23 hours, or one day, such as `'15m'` or `'6h'`.
 QueryParameter (type, @altertable/data-app, @altertable/data-app/config, @altertable/data-app/contract): Typed scalar, datetime-range, or dimension parameters with optional fallback values. Structured values bind as JSON; statements use DuckDB SQL to read their fields.
@@ -1516,7 +1519,7 @@ SegmentedControlProps (type, @altertable/data-app-react/ui): = props listed as S
 Select (component, @altertable/data-app-react/ui): (props: SelectProps) — Labeled single selection with keyboard navigation and a styled listbox.
 Select.label: string
 Select.labelPlacement?: ControlLabelPlacement
-Select.icon?: 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | ... 23 more ... — Replace the inline text label with a decorative icon; the accessible label remains.
+Select.icon?: AppIconName — Replace the inline text label with a decorative icon; the accessible label remains.
 Select.size?: 'compact' | 'default'
 Select.options: readonly ChoiceOption[]
 Select.value: string
@@ -1567,11 +1570,32 @@ StoryFinding.visualKind?: 'chart' | 'metric'
 StoryFinding.evidence: MetricDefinition | WidgetEvidence
 Tab (component, @altertable/data-app-react/ui): (props: ComponentProps<typeof import('react-aria-components/Tabs').Tab>)
 Tab.…: plus props inherited from @react-types/shared, React, react-aria-components
+TableCellValue (type, @altertable/data-app-react/ui): = string | number | boolean | Date | null | undefined — A column's raw value, used to sort and filter its rows.
+TableColumnFilter (type, @altertable/data-app-react, @altertable/data-app-react/ui): One column's predicate. Text columns match `values`; number columns use an inclusive `range`; datetime columns use inclusive calendar days (YYYY-MM-DD) in the table's reporting time zone.
+TableColumnFilter.kind: 'values' [variant 1 of 3]
+TableColumnFilter.values: readonly string[] [variant 1 of 3]
+TableColumnFilter.kind: 'range' [variant 2 of 3]
+TableColumnFilter.min?: number [variant 2 of 3]
+TableColumnFilter.max?: number [variant 2 of 3]
+TableColumnFilter.kind: 'days' [variant 3 of 3]
+TableColumnFilter.from?: string [variant 3 of 3]
+TableColumnFilter.to?: string [variant 3 of 3]
+TableFilters (type, @altertable/data-app-react, @altertable/data-app-react/ui): <Record<string, TableColumnFilter>> = { readonly [x: string]: TableColumnFilter; } — Active column filters by column ID. Columns without an entry are unrestricted.
 TableIdentifier (type, @altertable/data-app-react)
 TableIdentifier.catalog: string
 TableIdentifier.schema: string
 TableIdentifier.name: string
+TableSort (type, @altertable/data-app-react, @altertable/data-app-react/ui)
+TableSort.column: string — ID of a sortable column: a dataset column key. Other IDs keep the supplied order.
+TableSort.direction: TableSortDirection
+TableSortDirection (type, @altertable/data-app-react, @altertable/data-app-react/ui): = 'ascending' | 'descending'
 TableWidget (component, @altertable/data-app-react): <Row, Data, Input>(props: TableWidgetProps<Row, Data, Input>)
+TableWidget.defaultSort?: TableSort — Initial sort; omit to keep the supplied row order.
+TableWidget.sort?: TableSort | null — Controlled sort; null keeps the supplied row order.
+TableWidget.onSortChange?: ((sort: TableSort | null) => void)
+TableWidget.defaultFilters?: TableFilters
+TableWidget.filters?: TableFilters — Controlled column filters by column ID.
+TableWidget.onFiltersChange?: ((filters: Readonly<Record<string, TableColumnFilter>>) => void)
 TableWidget.headingLevel?: 2 | 3 | 4 | 5 | 6
 TableWidget.annotationId?: string
 TableWidget.showCount?: boolean — Show the matching supplied-row count before pagination or limits. Defaults to true.
@@ -1581,20 +1605,22 @@ TableWidget.description?: ReactNode
 TableWidget.status?: WidgetStatus
 TableWidget.action?: ReactNode
 TableWidget.search?: TableWidgetSearch<Row>
-TableWidget.noMatchesFallback?: EmptyContent — No local search matches or explicitly filtered results. Defaults to “No matching results” with recovery guidance.
+TableWidget.noMatchesFallback?: EmptyContent — No local search or column filter matches, or explicitly filtered results. Defaults to “No matching results” with recovery guidance.
 TableWidget.skeletonRows?: number
-TableWidget.limit: number [variant 1 of 2] — Positive integer preview cap after search; disables pagination. Other values fall back to pages of 10 rows and report an authoring warning.
+TableWidget.limit: number [variant 1 of 2] — Positive integer preview cap after search, filters, and sorting; disables pagination. Other values fall back to pages of 10 rows and report an authoring warning.
 TableWidget.dataset: Dataset<Data, Input, Row>
 TableWidget.source: ViewSource<NoInfer<Data>, NoInfer<Input>>
 TableWidget.title?: ReactNode
 TableWidget.actions?: ExplorationActions<NoInfer<Row>, NoInfer<Input>>
-TableWidget.pagination?: false | { pageSize: number; } [variant 2 of 2] — Local pagination after search: 10 rows by default, false shows all supplied rows. pageSize must be a positive integer; other values fall back to 10 and report an authoring warning.
+TableWidget.pagination?: false | { pageSize: number; } [variant 2 of 2] — Local pagination after search, filters, and sorting: 10 rows by default. false shows all supplied rows in a scrolling table that renders only the rows near the viewport.
 TableWidget.…: plus props inherited from React
 TableWidgetColumn (type, @altertable/data-app-react/ui): <Row>
 TableWidgetColumn.id: string — Stable, nonempty identity; unique within this table.
 TableWidgetColumn.header: ReactNode
+TableWidgetColumn.label?: string — Plain-text column name for sort and filter controls. Defaults to a string header, then the ID.
 TableWidgetColumn.type?: 'datetime' | 'number'
 TableWidgetColumn.cell: (row: Row, hit?: SearchHit<Row> | undefined) => ReactNode — Render this column's value for one row. The table owns its cell element and semantics.
+TableWidgetColumn.value?: ((row: Row) => TableCellValue) — Raw value that makes the column sortable and filterable. Number columns filter by range, datetime columns by calendar day, and other columns by exact value.
 TableWidgetProps (type, @altertable/data-app-react): <Row, Data, Input> = props listed as TableWidget.*
 TableWidgetSearch (type, @altertable/data-app-react): <Row>
 TableWidgetSearch.label: string

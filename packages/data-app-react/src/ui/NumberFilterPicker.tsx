@@ -124,6 +124,8 @@ function NumberFilterEditor({
           };
   const valid =
     filter.valid(selection) && (condition !== 'range' || rangeValid);
+  // A reversed range explains itself; only report what is still missing.
+  const missingValue = submitted && !valid && rangeValid;
   return (
     <form
       className="altertable-number-filter-editor"
@@ -150,6 +152,7 @@ function NumberFilterEditor({
           value={range}
           onChange={setRange}
           onValidityChange={setRangeValid}
+          isInvalid={missingValue}
           min={filter.min}
           max={filter.max}
         />
@@ -160,15 +163,14 @@ function NumberFilterEditor({
           onChange={setComparisonValue}
           minValue={filter.min}
           maxValue={filter.max}
+          isInvalid={missingValue}
         />
       ) : null}
-      {submitted && (
+      {missingValue && (
         <p role="alert" className="altertable-number-filter-feedback">
-          {!valid
-            ? condition === 'range'
-              ? 'Enter at least one bound.'
-              : 'Enter a value.'
-            : null}
+          {condition === 'range'
+            ? 'Enter at least one bound.'
+            : 'Enter a value.'}
         </p>
       )}
       <div className="altertable-number-filter-actions">

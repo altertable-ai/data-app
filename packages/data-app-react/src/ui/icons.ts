@@ -1,7 +1,9 @@
 import {
+  ArrowDown,
   ArrowDownRight,
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   ArrowUpRight,
   BookOpenText,
   Check,
@@ -70,6 +72,8 @@ const brandedIcons = {
   stop: Square,
   reset: X,
   search: Search,
+  sortAscending: ArrowUp,
+  sortDescending: ArrowDown,
   copy: Copy,
   sql: FileCode2,
   wrap: TextWrap,
