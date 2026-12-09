@@ -6,7 +6,7 @@ This repository is the Altertable data-app SDK. [`AGENTS.md`](AGENTS.md) and `do
 
 Skills live in `.agents/skills/`. Read each `SKILL.md` with file tools and follow it; do not invoke them through the `Skill` tool.
 
-Start with [`data-app-mode`](.agents/skills/data-app-mode/SKILL.md) to pick the playbook, principles, and domain skills, and finish with [`project-standards`](.agents/skills/project-standards/SKILL.md) for verification.
+Start with [`data-app-mode`](.agents/skills/data-app-mode/SKILL.md) to pick the playbook, principles, and domain skills, and finish with [`verify`](.agents/skills/verify/SKILL.md).
 
 ## Commands
 

@@ -27,7 +27,7 @@ for the files you touch.
    affected callers, starters, and guides when public behavior changes.
 3. **Verify.** Build with `bun run build` before consumer tests, run the focused
    test, then run `bun run check`. The
-   [`project-standards`](https://github.com/altertable-ai/data-app/blob/main/.agents/skills/project-standards/SKILL.md)
+   [`verify`](https://github.com/altertable-ai/data-app/blob/main/.agents/skills/verify/SKILL.md)
    skill lists the checks for each kind of change.
 4. **Commit the change.** Use Conventional Commits. Describe behavior and
    verification in PRs and flag breaking changes.
