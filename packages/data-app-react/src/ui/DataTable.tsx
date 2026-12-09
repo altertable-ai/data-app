@@ -30,20 +30,7 @@ export function DataTable({
 }: DataTableProps) {
   return (
     <>
-      {searchable &&
-        (searchable.itemCount > 5 ||
-          searchable.value !== (searchable.resetValue ?? '')) && (
-          <SearchField
-            label={searchable.label}
-            placeholder={searchable.placeholder}
-            value={searchable.value}
-            onChange={searchable.onChange}
-            resetValue={searchable.resetValue}
-            inputProps={searchable.inputProps}
-            size="compact"
-            className="altertable-data-table-search"
-          />
-        )}
+      {searchable && <DataTableSearchField searchable={searchable} />}
       <div className="altertable-data-table-scroll">
         <table
           {...props}
@@ -52,6 +39,30 @@ export function DataTable({
         />
       </div>
     </>
+  );
+}
+
+type DataTableSearchFieldProps = { searchable: DataTableSearch };
+/** Search appears once there are enough records to need it, and stays while it filters. */
+export function DataTableSearchField({
+  searchable,
+}: DataTableSearchFieldProps) {
+  if (
+    searchable.itemCount <= 5 &&
+    searchable.value === (searchable.resetValue ?? '')
+  )
+    return null;
+  return (
+    <SearchField
+      label={searchable.label}
+      placeholder={searchable.placeholder}
+      value={searchable.value}
+      onChange={searchable.onChange}
+      resetValue={searchable.resetValue}
+      inputProps={searchable.inputProps}
+      size="compact"
+      className="altertable-data-table-search"
+    />
   );
 }
 

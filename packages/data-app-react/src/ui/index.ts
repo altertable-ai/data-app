@@ -104,7 +104,14 @@ export type { ChartCursorGroup } from './use-chart-cursor-group.tsx';
 export type { BarChartProps, BarChartItem } from './BarChart.tsx';
 
 export type { CsvExport, CsvTable } from './csv-export.ts';
-export type { TableWidgetColumn } from './TableWidget.tsx';
+export type {
+  TableWidgetColumn,
+  TableCellValue,
+  TableSort,
+  TableSortDirection,
+  TableFilters,
+  TableColumnFilter,
+} from './TableWidget.tsx';
 
 export type { DataReading, MetricReading } from '@altertable/data-app/internal';
 

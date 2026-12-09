@@ -248,6 +248,7 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
     const columns = fields.map(column => ({
       id: column.id,
       header: column.label,
+      value: column.value,
       type:
         column.format && typeof column.format !== 'function'
           ? column.format.kind === 'date' || column.format.kind === 'dateTime'

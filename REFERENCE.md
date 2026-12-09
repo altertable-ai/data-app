@@ -102,10 +102,10 @@ AppFilter.write: (value: Value) => Record<string, string | null>
 AppFilter.valid: (value: Value) => boolean
 AppFilter.same: (left: Value, right: Value) => boolean
 AppIcon (function, @altertable/data-app-react/ui): (options: AppIconProps): FunctionComponentElement<Omit<LucideProps, 'ref'> & RefAttributes<SVGSVGElement>> — Defaults to the shared control icon size so icons follow density tokens.
-AppIcon.options.name: 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | ... 22 more ... | 'wrap'
+AppIcon.options.name: 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | ... 24 more ... | 'wrap'
 AppIcon.options.size?: string | number
 AppIcon.options.…: plus props inherited from lucide-react, React
-AppIconName (type, @altertable/data-app-react/ui): = 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | ... 22 more ... | 'wrap'
+AppIconName (type, @altertable/data-app-react/ui): = 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | ... 24 more ... | 'wrap'
 AppIconProps (type, @altertable/data-app-react/ui): = props listed as AppIcon.options.*
 AreaChart (component, @altertable/data-app-react/ui): <Row extends AreaChartItem>(props: AreaChartProps<Row>) — Ordered finite samples filled to a zero baseline, including negative values. Samples are equally spaced; supply missing periods explicitly.
 AreaChart.items: readonly Row[] — Ordered samples; the chart validates IDs and values when rendering.
@@ -981,7 +981,7 @@ HelpPopover.open?: boolean
 HelpPopover.onOpenChange?: ((open: boolean) => void)
 HelpPopoverProps (type, @altertable/data-app-react/ui): = props listed as HelpPopover.*
 IconButton (component, @altertable/data-app-react): (props: IconButtonProps)
-IconButton.icon: 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | ... 22 more ... | 'wrap'
+IconButton.icon: 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | ... 24 more ... | 'wrap'
 IconButton.label: string
 IconButton.variant?: 'elevated' | 'ghost' | 'inline' | 'outline' | 'primary'
 IconButton.shortcut?: Shortcut | { label: string; aria: string; }
@@ -1517,7 +1517,7 @@ SegmentedControlProps (type, @altertable/data-app-react/ui): = props listed as S
 Select (component, @altertable/data-app-react/ui): (props: SelectProps) — Labeled single selection with keyboard navigation and a styled listbox.
 Select.label: string
 Select.labelPlacement?: ControlLabelPlacement
-Select.icon?: 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | ... 23 more ... — Replace the inline text label with a decorative icon; the accessible label remains.
+Select.icon?: 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | ... 25 more ... — Replace the inline text label with a decorative icon; the accessible label remains.
 Select.size?: 'compact' | 'default'
 Select.options: readonly ChoiceOption[]
 Select.value: string
@@ -1568,11 +1568,32 @@ StoryFinding.visualKind?: 'chart' | 'metric'
 StoryFinding.evidence: MetricDefinition | WidgetEvidence
 Tab (component, @altertable/data-app-react/ui): (props: ComponentProps<typeof import('react-aria-components/Tabs').Tab>)
 Tab.…: plus props inherited from @react-types/shared, React, react-aria-components
+TableCellValue (type, @altertable/data-app-react/ui): = string | number | boolean | Date | null | undefined — A column's raw value, used to sort and filter its rows.
+TableColumnFilter (type, @altertable/data-app-react, @altertable/data-app-react/ui): One column's predicate. Text columns match `values`; number columns use an inclusive `range`; datetime columns use inclusive calendar days (YYYY-MM-DD) in the table's reporting time zone.
+TableColumnFilter.kind: 'values' [variant 1 of 3]
+TableColumnFilter.values: readonly string[] [variant 1 of 3]
+TableColumnFilter.kind: 'range' [variant 2 of 3]
+TableColumnFilter.min?: number [variant 2 of 3]
+TableColumnFilter.max?: number [variant 2 of 3]
+TableColumnFilter.kind: 'days' [variant 3 of 3]
+TableColumnFilter.from?: string [variant 3 of 3]
+TableColumnFilter.to?: string [variant 3 of 3]
+TableFilters (type, @altertable/data-app-react, @altertable/data-app-react/ui): <Record<string, TableColumnFilter>> = { readonly [x: string]: TableColumnFilter; } — Active column filters by column ID. Columns without an entry are unrestricted.
 TableIdentifier (type, @altertable/data-app-react)
 TableIdentifier.catalog: string
 TableIdentifier.schema: string
 TableIdentifier.name: string
+TableSort (type, @altertable/data-app-react, @altertable/data-app-react/ui)
+TableSort.column: string — ID of a sortable column: a dataset column key. Other IDs keep the supplied order.
+TableSort.direction: TableSortDirection
+TableSortDirection (type, @altertable/data-app-react, @altertable/data-app-react/ui): = 'ascending' | 'descending'
 TableWidget (component, @altertable/data-app-react): <Row, Data, Input>(props: TableWidgetProps<Row, Data, Input>)
+TableWidget.defaultSort?: TableSort — Initial sort; omit to keep the supplied row order.
+TableWidget.sort?: TableSort | null — Controlled sort; null keeps the supplied row order.
+TableWidget.onSortChange?: ((sort: TableSort | null) => void)
+TableWidget.defaultFilters?: Readonly<Record<string, TableColumnFilter>>
+TableWidget.filters?: Readonly<Record<string, TableColumnFilter>> — Controlled column filters by column ID.
+TableWidget.onFiltersChange?: ((filters: Readonly<Record<string, TableColumnFilter>>) => void)
 TableWidget.headingLevel?: 2 | 3 | 4 | 5 | 6
 TableWidget.annotationId?: string
 TableWidget.showCount?: boolean — Show the matching supplied-row count before pagination or limits. Defaults to true.
@@ -1582,20 +1603,22 @@ TableWidget.description?: ReactNode
 TableWidget.status?: WidgetStatus
 TableWidget.action?: ReactNode
 TableWidget.search?: TableWidgetSearch<Row>
-TableWidget.noMatchesFallback?: EmptyContent — No local search matches or explicitly filtered results. Defaults to “No matching results” with recovery guidance.
+TableWidget.noMatchesFallback?: EmptyContent — No local search or column filter matches, or explicitly filtered results. Defaults to “No matching results” with recovery guidance.
 TableWidget.skeletonRows?: number
-TableWidget.limit: number [variant 1 of 2] — Positive integer preview cap after search; disables pagination.
+TableWidget.limit: number [variant 1 of 2] — Positive integer preview cap after search, filters, and sorting; disables pagination.
 TableWidget.dataset: Dataset<Data, Input, Row>
 TableWidget.source: ViewSource<NoInfer<Data>, NoInfer<Input>>
 TableWidget.title?: ReactNode
 TableWidget.actions?: ExplorationActions<NoInfer<Row>, NoInfer<Input>>
-TableWidget.pagination?: false | { pageSize: number; } [variant 2 of 2] — Local pagination after search: 10 rows by default, false shows all supplied rows. pageSize must be a positive integer. Counts refer only to supplied rows.
+TableWidget.pagination?: false | { pageSize: number; } [variant 2 of 2] — Local pagination after search, filters, and sorting: 10 rows by default. false shows all supplied rows in a scrolling table that renders only the rows near the viewport.
 TableWidget.…: plus props inherited from React
 TableWidgetColumn (type, @altertable/data-app-react/ui): <Row>
 TableWidgetColumn.id: string — Stable, nonempty identity; unique within this table.
 TableWidgetColumn.header: ReactNode
+TableWidgetColumn.label?: string — Plain-text column name for sort and filter controls. Defaults to a string header, then the ID.
 TableWidgetColumn.type?: 'datetime' | 'number'
 TableWidgetColumn.cell: (row: Row, hit?: SearchHit<Row> | undefined) => ReactNode — Render this column's value for one row. The table owns its cell element and semantics.
+TableWidgetColumn.value?: ((row: Row) => TableCellValue) — Raw value that makes the column sortable and filterable. Number columns filter by range, datetime columns by calendar day, and other columns by exact value.
 TableWidgetProps (type, @altertable/data-app-react): <Row, Data, Input> = props listed as TableWidget.*
 TableWidgetSearch (type, @altertable/data-app-react): <Row>
 TableWidgetSearch.label: string
