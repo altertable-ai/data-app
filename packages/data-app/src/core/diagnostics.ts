@@ -1,7 +1,8 @@
 import { DataSourceError } from './contract.ts';
 import { isRecord } from './record.ts';
 
-/** Failures observed during the checks and interactions actually exercised. */
+/** Failures observed during the checks and interactions actually exercised.
+ * `render` failures are broken code contracts; `query` and `operation` failures are runtime errors. */
 export type AppFailure = {
   /** Mounted widget identity when multiple widgets share a label. */
   id?: string;
@@ -13,12 +14,24 @@ export type AppFailure = {
   /** Sanitized filename and one-based line/column. Source contents are never included. */
   source?: { file: string; line: number; column: number };
 };
+/** Content that rendered with a fallback. `data`: some query data was skipped, such as
+ * non-finite chart values. `authoring`: a prop broke a contract its type cannot express,
+ * such as a zero page size, and a safe default replaced it. Warnings never request repair. */
+export type AppWarning = {
+  /** Mounted widget identity when multiple widgets share a label. */
+  id?: string;
+  kind: 'data' | 'authoring';
+  name: string;
+  message: string;
+};
 export type AppDiagnosticReport = {
   /** Current observed failures, limited to 30 entries. */
   failures: AppFailure[];
+  /** Current observed warnings, limited to 30 entries. */
+  warnings: AppWarning[];
   /** Observed checks that have not finished. */
   pending: number;
-  /** Failures omitted from this report's bounded failure list. */
+  /** Failures and warnings omitted from this report's bounded lists. */
   truncated: number;
 };
 
@@ -49,6 +62,29 @@ function diagnosticText(value: string, limit = 800) {
     .replace(/\b[\w.-]+\s*=\s*[^\s,;]+/g, '[parameter]')
     .replace(/(['"`])[^\n]*?\1/g, '[value]');
   return text.length > limit ? `${text.slice(0, limit)}… [truncated]` : text;
+}
+
+const warningKinds = new Set<unknown>([
+  'data',
+  'authoring',
+] satisfies AppWarning['kind'][]);
+
+export function isAppWarning(
+  entry: AppFailure | AppWarning
+): entry is AppWarning {
+  return warningKinds.has(entry.kind);
+}
+
+export function appWarning(
+  kind: AppWarning['kind'],
+  name: string,
+  message: string
+): AppWarning {
+  return {
+    kind,
+    name: diagnosticText(name, 120),
+    message: diagnosticText(message),
+  };
 }
 
 /** The SDK's public errors carry a code and wrap the failure they report: they show
@@ -90,19 +126,24 @@ function codeProperty(error: Error) {
     : undefined;
 }
 
-const transientCodes = new Set([
-  'timeout',
-  'source_rate_limited',
-  'source_unavailable',
-  'bridge_busy',
-  'bridge_closed',
-  'bridge_reset',
-  'bridge_unavailable',
-]);
+/** What settles a failure: repairing the app, retrying, or asking the app owner. */
+type FailureAction = 'repair' | 'retry' | 'ask-owner';
 
-/** A failure that retrying may settle without changing the app. */
-export function isTransientFailure(failure: AppFailure) {
-  return failure.code !== undefined && transientCodes.has(failure.code);
+const actions: Readonly<Record<string, FailureAction>> = {
+  timeout: 'retry',
+  source_rate_limited: 'retry',
+  source_unavailable: 'retry',
+  bridge_busy: 'retry',
+  bridge_closed: 'retry',
+  bridge_reset: 'retry',
+  bridge_unavailable: 'retry',
+  // Connections and data access belong to the app owner, not the app's code.
+  source_unauthorized: 'ask-owner',
+  source_forbidden: 'ask-owner',
+};
+
+export function failureAction(failure: AppFailure): FailureAction {
+  return (failure.code && actions[failure.code]) || 'repair';
 }
 
 const MAX_STACK_LENGTH = 16_384;
@@ -170,10 +211,13 @@ function parseSource(value: unknown): AppFailure['source'] {
 /** Validate and project iframe reports. Unknown fields (including query inputs) never cross this boundary. */
 export function parseAppDiagnosticReport(value: unknown): AppDiagnosticReport {
   if (!isRecord(value)) throw new Error('Invalid diagnostic report');
-  const { failures, pending, truncated } = value;
+  // Reports from SDK versions without warnings omit the list.
+  const { failures, warnings = [], pending, truncated } = value;
   if (
     !Array.isArray(failures) ||
     failures.length > 30 ||
+    !Array.isArray(warnings) ||
+    warnings.length > 30 ||
     typeof pending !== 'number' ||
     !Number.isSafeInteger(pending) ||
     pending < 0 ||
@@ -202,6 +246,23 @@ export function parseAppDiagnosticReport(value: unknown): AppDiagnosticReport {
           : {}),
         message: diagnosticText(failure.message),
         ...(failure.source ? { source: parseSource(failure.source) } : {}),
+      };
+    }),
+    warnings: warnings.map(warning => {
+      if (
+        !isRecord(warning) ||
+        (warning.kind !== 'data' && warning.kind !== 'authoring') ||
+        typeof warning.name !== 'string' ||
+        typeof warning.message !== 'string'
+      )
+        throw new Error('Invalid diagnostic warning');
+      return {
+        kind: warning.kind,
+        ...(typeof warning.id === 'string'
+          ? { id: diagnosticText(warning.id, 120) }
+          : {}),
+        name: diagnosticText(warning.name, 120),
+        message: diagnosticText(warning.message),
       };
     }),
     pending,

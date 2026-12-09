@@ -1,4 +1,4 @@
-import { invariant } from '@altertable/data-app/internal';
+import { assertAuthoring } from '@altertable/data-app/internal';
 import { type ReactNode } from 'react';
 
 import { type DataContext } from './data-context.ts';
@@ -20,7 +20,7 @@ export type StoryFinding = {
 export function assertFindingIds(findings: readonly { id: string }[]) {
   const ids = new Set<string>();
   for (const { id } of findings) {
-    invariant(
+    assertAuthoring(
       !!id.trim() && !ids.has(id),
       `Story finding IDs must be nonempty and unique: ${id}.`
     );
@@ -38,7 +38,7 @@ export function storySteps(
     context.queryNames && new Set(Object.values(context.queryNames));
 
   return findings.map(finding => {
-    invariant(
+    assertAuthoring(
       !!finding.headline.trim(),
       `Story finding ${finding.id} needs a headline.`
     );
@@ -46,14 +46,14 @@ export function storySteps(
       'evidence' in finding.evidence
         ? finding.evidence.evidence
         : finding.evidence;
-    invariant(
+    assertAuthoring(
       !!evidence.glossaryIds?.length || !!evidence.queryNames?.length,
       `Story finding ${finding.id} needs source evidence.`
     );
     for (const id of evidence.glossaryIds ?? [])
-      invariant(context.glossary[id], `Unknown glossary entry: ${id}.`);
+      assertAuthoring(context.glossary[id], `Unknown glossary entry: ${id}.`);
     for (const name of evidence.queryNames ?? [])
-      invariant(
+      assertAuthoring(
         !knownQueries || knownQueries.has(name),
         `Unknown query name: ${name}.`
       );

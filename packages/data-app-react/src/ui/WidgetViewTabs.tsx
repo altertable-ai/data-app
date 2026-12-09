@@ -10,7 +10,7 @@ import {
   TabPanels,
   Tabs,
 } from './Tabs.tsx';
-import { validateWidgetViews } from './widget-views.ts';
+import { useSelectedWidgetView } from './widget-views.ts';
 
 export type WidgetView = {
   id: string;
@@ -31,12 +31,12 @@ export type WidgetViewTabsProps<
 export function WidgetViewTabs<const Views extends readonly WidgetView[]>({
   label,
   views,
-  selectedKey,
+  selectedKey: suppliedKey,
   onSelectionChange,
   className,
   ...props
 }: WidgetViewTabsProps<Views>) {
-  validateWidgetViews(views, selectedKey);
+  const selectedKey = useSelectedWidgetView(label, views, suppliedKey);
 
   return (
     <div

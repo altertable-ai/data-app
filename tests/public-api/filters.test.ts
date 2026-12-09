@@ -118,6 +118,14 @@ test('dimension limits remain validated for unchecked single selections and dyna
 });
 test('labeled choices validate defaults and selections and canonicalize URL state', () => {
   expect(() => numberFilter({ key: '', label: 'Amount' })).toThrow();
+  expect(() =>
+    numberFilter({
+      key: 'amount',
+      label: 'Amount',
+      max: 10,
+      defaultValue: { kind: 'comparison', operator: 'gte', value: 50 },
+    })
+  ).toThrow('Invalid default for Amount.');
   expect(() => booleanFilter({ key: '', label: 'Active' })).toThrow();
   const single = choiceFilter({ key: 'choice', options, defaultValue: 'a' });
   expect(single.describe?.('b')).toBe('Beta');

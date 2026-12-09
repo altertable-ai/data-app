@@ -1,4 +1,4 @@
-import { invariant } from '@altertable/data-app/internal';
+import { assertAuthoring } from '@altertable/data-app/internal';
 
 // Ownership follows the source object supplied by content, stories, or exports.
 const owners = new WeakMap<object, object>();
@@ -13,7 +13,7 @@ export function ownedSource<Source extends object>(
 }
 
 export function assertSourceOwner(owner: object, source: object): void {
-  invariant(
+  assertAuthoring(
     owners.get(source) === owner,
     'A binding requires the displayed source from its own view.'
   );

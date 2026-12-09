@@ -8,7 +8,7 @@ import type {
   DisplayedSnapshot,
 } from '@altertable/data-app/internal';
 import type { DataReading, MetricValues } from '@altertable/data-app/internal';
-import { invariant } from '@altertable/data-app/internal';
+import { assertAuthoring } from '@altertable/data-app/internal';
 import { createElement, type ReactNode } from 'react';
 
 import {
@@ -27,6 +27,7 @@ import type {
   CsvTableSource,
 } from './ui/csv-export.ts';
 import type { EvidenceDeclaration } from './ui/data-context.ts';
+import { keepItems, uniqueIds, type KeptItems } from './ui/data-warnings.ts';
 import { DateDisplay } from './ui/DateDisplay.tsx';
 import type { MetricDefinition } from './ui/metric.ts';
 import type { EmptyContent } from './ui/presentation.ts';
@@ -161,7 +162,7 @@ export class RegisteredBinding {
     if (this.#owner) assertSourceOwner(this.#owner, source);
   }
   static evidence(binding: RegisteredBinding, owner: object): WidgetEvidence {
-    invariant(
+    assertAuthoring(
       binding instanceof RegisteredBinding &&
         binding.#owner === owner &&
         binding.#evidence,
@@ -175,7 +176,7 @@ export class ExportDataset<Data, Input> extends RegisteredBinding {
   /** @internal Undefined means this dataset declares no record suggestions. */
   readSearchSuggestions(
     _source: ViewSource<Data, Input>
-  ): DataReading<readonly SearchSuggestion[]> | undefined {
+  ): DataReading<KeptItems<SearchSuggestion>> | undefined {
     return undefined;
   }
   #csv: (snapshot: DisplayedSnapshot<Data, Input>) => CsvTable;
@@ -213,9 +214,9 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
     owner?: object,
     timeZone?: string
   ) {
-    invariant(!!definition.name.trim(), 'A dataset needs a name.');
+    assertAuthoring(!!definition.name.trim(), 'A dataset needs a name.');
     const ids = Object.keys(definition.columns);
-    invariant(
+    assertAuthoring(
       ids.length > 0 && ids.every(id => !!id.trim()),
       'A dataset needs nonempty column IDs.'
     );
@@ -223,7 +224,7 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
     const select =
       definition.select ??
       ((data: Data) => {
-        invariant(
+        assertAuthoring(
           Array.isArray(data),
           `Dataset ${definition.name} needs \`select\` because its operation does not return rows.`
         );
@@ -313,34 +314,37 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
   }
   override readSearchSuggestions(
     source: ViewSource<Data, Input>
-  ): DataReading<readonly SearchSuggestion[]> | undefined {
+  ): DataReading<KeptItems<SearchSuggestion>> | undefined {
     const suggestions = this.#suggestions;
     if (!suggestions) return undefined;
     const { onSelect } = suggestions;
     const reading = this.read(source);
     if (reading.loading) return reading;
-    const items = reading.value.map(row => {
-      const key = this.#table.rowKey(row);
-      invariant(
-        typeof key === 'string'
-          ? !!key
-          : typeof key === 'number' && Number.isFinite(key),
-        'Suggestion row keys must be nonempty strings or finite numbers.'
-      );
-      const title = suggestions.title(row);
-      invariant(!!title.trim(), 'Search suggestions need a nonempty title.');
-      return {
-        id: [typeof key, key].join(KEY_SEPARATOR),
-        title,
-        description: suggestions.description?.(row),
-        onSelect: onSelect ? () => onSelect(row) : undefined,
-      };
+    const rowKey = this.#table.rowKey;
+    function suggestionId(row: Row) {
+      const key = rowKey(row);
+      return [typeof key, key].join(KEY_SEPARATOR);
+    }
+    const unique = uniqueIds();
+    const checked = keepItems('search suggestions', reading.value, row => {
+      const key = rowKey(row);
+      if (typeof key === 'string' ? !key.trim() : !Number.isFinite(key))
+        return 'without a usable row key';
+      if (!suggestions.title(row).trim()) return 'with a blank title';
+      return unique(suggestionId(row));
     });
-    invariant(
-      new Set(items.map(item => item.id)).size === items.length,
-      'Search suggestion row keys must be unique.'
-    );
-    return { loading: false, value: items };
+    return {
+      loading: false,
+      value: {
+        ...checked,
+        items: checked.items.map(row => ({
+          id: suggestionId(row),
+          title: suggestions.title(row),
+          description: suggestions.description?.(row),
+          onSelect: onSelect ? () => onSelect(row) : undefined,
+        })),
+      },
+    };
   }
   read = <Source extends ViewSource<Data, Input>>(source: Source) => {
     this.assertSource(source);
@@ -402,7 +406,7 @@ export class Metric<Data, Input> extends RegisteredBinding {
       Source
     >(source, (data, input) => {
       const values = this.#select(data, input);
-      invariant(
+      assertAuthoring(
         values.previous === undefined || this.#date,
         'Metric comparisons require a view date binding.'
       );
@@ -467,7 +471,7 @@ export class MetricRecords<Data, Input, DetailData, DetailInput> {
     source: ViewSource<Data, Input>,
     navigation?: DetailNavigation
   ) {
-    invariant(
+    assertAuthoring(
       records.#metric === metric,
       'Metric records must belong to the metric rendered by this widget.'
     );
@@ -512,7 +516,7 @@ export function exportDatasets({
   appTitle: string;
 }): CsvExportSource {
   const [first, ...rest] = tables;
-  invariant(first, 'An export needs at least one dataset.');
+  assertAuthoring(first, 'An export needs at least one dataset.');
   const name = rest.length ? appTitle : first.dataset.name;
   const filename =
     `${name}-${scope}`

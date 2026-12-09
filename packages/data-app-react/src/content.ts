@@ -1,5 +1,5 @@
 import {
-  invariant,
+  assertAuthoring,
   isWidgetId,
   type DataReading,
 } from '@altertable/data-app/internal';
@@ -81,10 +81,13 @@ export function registerWidget(
   widgets: Map<string, WidgetTarget>,
   widget: WidgetTarget
 ) {
-  invariant(
+  assertAuthoring(
     isWidgetId(widget.id),
     'Widget IDs must use lowercase letters, digits, and single hyphens.'
   );
-  invariant(!widgets.has(widget.id), `Duplicate widget ID “${widget.id}”.`);
+  assertAuthoring(
+    !widgets.has(widget.id),
+    `Duplicate widget ID “${widget.id}”.`
+  );
   widgets.set(widget.id, widget);
 }

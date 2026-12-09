@@ -5,7 +5,7 @@ import type {
   FilterCollection,
 } from '@altertable/data-app/internal';
 import type { ChoiceFilter } from '@altertable/data-app/internal';
-import { invariant } from '@altertable/data-app/internal';
+import { assertAuthoring, invariant } from '@altertable/data-app/internal';
 
 import { searchParams, writeSearch } from './ui/search.ts';
 
@@ -47,7 +47,7 @@ export function createBreakdownTarget<Value extends string>(
 ): BreakdownTarget<Value> {
   const { key } = definition;
   const filter = key === undefined ? undefined : definition.filters[key];
-  invariant(
+  assertAuthoring(
     key !== undefined &&
       filter?.kind === 'choice' &&
       filter.presentation?.group === 'display',
@@ -61,7 +61,7 @@ export function createBreakdownTarget<Value extends string>(
 }
 function breakdownDefinition(target: BreakdownTarget<string>) {
   const definition = breakdowns.get(target);
-  invariant(definition, 'Invalid breakdown target.');
+  invariant(definition, 'Breakdown targets come from defineBreakdown.');
   return definition;
 }
 function readInput(key: string, input: unknown) {
@@ -91,7 +91,7 @@ export function targetAvailable(
   owner: object | undefined
 ): boolean {
   const definition = targets.get(target);
-  invariant(
+  assertAuthoring(
     definition && definition.owner === owner,
     'Exploration targets must belong to the dataset view.'
   );
@@ -120,26 +120,20 @@ export function applyFilter(
   breakdown?: { target: BreakdownTarget<string>; value: string }
 ) {
   const definition = targets.get(target);
-  invariant(definition, 'Invalid filter target.');
+  invariant(definition, 'Callers check targetAvailable first.');
   const values = appliedValues(definition);
   for (const [key, value] of Object.entries(patch)) {
     const filter = definition.filters[key];
-    invariant(
-      filter &&
-        filter.presentation?.group !== 'display' &&
-        (filter as AppFilter<unknown>).valid(value),
+    assertAuthoring(
+      filter && filter.presentation?.group !== 'display' && filter.valid(value),
       'Filter actions can only update scope filters.'
     );
   }
   if (breakdown) {
     const choice = breakdownDefinition(breakdown.target);
-    invariant(
-      choice.owner === definition.owner,
-      'Breakdown must belong to the filter view.'
-    );
     const filter = choice.filters[choice.key];
-    invariant(
-      filter && (filter as AppFilter<unknown>).valid(breakdown.value),
+    assertAuthoring(
+      filter && filter.valid(breakdown.value),
       'Invalid breakdown.'
     );
     patch = { ...patch, [choice.key]: breakdown.value };
@@ -152,7 +146,7 @@ export function breakdownState(
   input?: unknown
 ) {
   const definition = breakdownDefinition(target);
-  invariant(
+  assertAuthoring(
     definition.owner === owner,
     'Breakdown targets must belong to the dataset view.'
   );
@@ -168,7 +162,6 @@ export function breakdownState(
     value,
     options: filter.options,
     set(id: string) {
-      invariant(filter.valid(id), 'Invalid breakdown.');
       commit(definition, { ...values, [definition.key]: id });
     },
   };

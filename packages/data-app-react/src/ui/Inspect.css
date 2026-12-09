@@ -26,6 +26,8 @@
     .altertable-data-widget-help:has(
       > .altertable-widget-status:not([data-state='idle'])
     ),
+    /* Viewers see skipped data without hovering. */
+    .altertable-data-widget-help:has(> .altertable-data-widget-hidden-note),
     .altertable-data-widget-help:has([data-open='true'])
   ) {
     opacity: 1;

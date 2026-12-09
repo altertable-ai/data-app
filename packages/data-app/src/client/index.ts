@@ -36,6 +36,7 @@ export { createAnnotationClient } from './annotations.ts';
 export { appDiagnostics } from './diagnostics.ts';
 export {
   type AppFailure,
+  type AppWarning,
   type AppDiagnosticReport,
 } from '../core/diagnostics.ts';
 

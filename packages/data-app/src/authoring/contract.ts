@@ -21,7 +21,7 @@ export type {
   DateTimeRangeInput,
   DateTimeRangePolicy,
 } from '../core/date-time-range-contract.ts';
-import { invariant } from '../core/invariant.ts';
+import { assertAuthoring, assertInput } from '../core/invariant.ts';
 import {
   MAX_QUERY_ROWS,
   snapshotQueries,
@@ -59,7 +59,7 @@ export type {
 } from '../core/operation-types.ts';
 
 export function parseTrue(value: unknown): true {
-  invariant(value === true, 'Expected a successful check.');
+  assertInput(value === true, 'Expected a successful check.');
 
   return true;
 }
@@ -74,7 +74,7 @@ export function parseCount(value: unknown): number {
     typeof value === 'number' || typeof value === 'string'
       ? Number(value)
       : NaN;
-  invariant(
+  assertInput(
     Number.isSafeInteger(number) &&
       number >= 0 &&
       (typeof value !== 'string' || !!value.trim()),
@@ -85,7 +85,7 @@ export function parseCount(value: unknown): number {
 }
 
 export function parseLabel(value: unknown, maxLength = 100): string {
-  invariant(
+  assertInput(
     typeof value === 'string' && !!value && value.length <= maxLength,
     'Invalid label in query result.'
   );
@@ -97,7 +97,7 @@ export function defineQueryNames<const Names extends Record<string, string>>(
   names: Names
 ): Names {
   const values = Object.values(names);
-  invariant(
+  assertAuthoring(
     values.every(name => !!name.trim()) &&
       new Set(values).size === values.length,
     'Query names must be nonempty and unique.'
@@ -247,7 +247,7 @@ export function defineOperation(
     ...operation.policy,
     maxDurationMs: operation.policy.maxDurationMs ?? DEFAULT_MAX_DURATION_MS,
   };
-  invariant(
+  assertAuthoring(
     Number.isInteger(policy.maxQueryRows) &&
       policy.maxQueryRows > 0 &&
       policy.maxQueryRows <= MAX_QUERY_ROWS &&
@@ -287,7 +287,7 @@ export function defineOperation(
           const definition = Object.hasOwn(queries, name)
             ? queries[name]
             : undefined;
-          invariant(definition, `Unknown query name: ${name}.`);
+          assertAuthoring(definition, `Unknown query name: ${name}.`);
           const params = resolveQueryParameters(
             definition.params,
             values,
@@ -334,7 +334,7 @@ function operationInputContract(
       checks: [defaults],
     };
   const parseOwn = operation.input;
-  invariant(
+  assertAuthoring(
     Array.isArray(operation.checks) && operation.checks.length > 0,
     'An operation with its own input needs check inputs.'
   );
@@ -343,15 +343,19 @@ function operationInputContract(
     return { input: parseOwn, checks: operation.checks };
   }
   function input(value: unknown) {
-    invariant(isRecord(value), 'Expected operation input.');
+    assertInput(isRecord(value), 'Expected operation input.');
     const own: Record<string, unknown> = {};
     const selected: Record<string, unknown> = {};
     for (const [name, field] of Object.entries(value))
       (Object.hasOwn(filters, name) ? selected : own)[name] = field;
     const parsed = parseOwn(own);
-    invariant(isRecord(parsed), 'Expected parsed input object.');
+    // The app's parser broke its own contract, whatever the request sent.
+    assertAuthoring(
+      isRecord(parsed),
+      'Operation input must parse to an object.'
+    );
     for (const name of Object.keys(parsed))
-      invariant(
+      assertAuthoring(
         !Object.hasOwn(filters, name),
         `Input field ${name} is also a filter; the filter parses it.`
       );

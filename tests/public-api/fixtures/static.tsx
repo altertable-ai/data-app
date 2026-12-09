@@ -86,6 +86,8 @@ const { defineView } = createDataHooks(
           if (params.has('loading-table'))
             return new Promise<typeof rows>(() => {});
           if (params.has('empty-table')) return [];
+          if (params.has('duplicate-row'))
+            return [...rows.slice(0, 2), { ...rows[0]!, name: 'Repeated key' }];
           return params.has('few-rows') ? rows.slice(0, 2) : rows;
         },
       }),

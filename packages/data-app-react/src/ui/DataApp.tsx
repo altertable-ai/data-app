@@ -1,6 +1,6 @@
 import {
   KEY_SEPARATOR,
-  invariant,
+  assertAuthoring,
   type DataReading,
   type DisplayedSnapshot,
 } from '@altertable/data-app/internal';
@@ -28,6 +28,7 @@ import {
   type ViewResult,
   useDeclaredResult,
 } from '../view-runtime.tsx';
+import { useDataWarning } from './data-warnings.ts';
 import {
   DataAppFrame,
   type DataAppBaseProps,
@@ -263,7 +264,7 @@ function PrimaryDataApp<
   ]);
   assertAppFilters(view, clientFilters);
   for (const summary of summaries) {
-    invariant(
+    assertAuthoring(
       summary.result.dataContext === primary.dataContext,
       'Summary views must share the app view’s data context.'
     );
@@ -271,7 +272,7 @@ function PrimaryDataApp<
   }
   function ownerOf(binding: RegisteredBinding, label: string) {
     const owner = RegisteredBinding.owner(binding);
-    invariant(
+    assertAuthoring(
       owner && results.has(owner),
       `${label} must belong to the app view or one of its summary views.`
     );
@@ -360,23 +361,32 @@ function PrimaryDataApp<
       ? datasetEntries.flatMap(({ item: dataset, owner }, index) => {
           const reading = dataset.readSearchSuggestions(sourceOf(owner));
           if (!reading) return [];
+          if (reading.loading) return [{ items: [], warning: undefined }];
           return [
-            reading.loading
-              ? []
-              : reading.value.map(item => ({
-                  ...item,
-                  id: [index, item.id].join(KEY_SEPARATOR),
-                })),
+            {
+              items: reading.value.items.map(item => ({
+                ...item,
+                id: [index, item.id].join(KEY_SEPARATOR),
+              })),
+              warning: reading.value.warning,
+            },
           ];
         })
       : [];
+  useDataWarning(
+    'Search suggestions',
+    suggestionGroups
+      .map(group => group.warning)
+      .filter(Boolean)
+      .join(' ') || undefined
+  );
   return (
     <DateFormattingContext value={{ timeZone: result.timeZone }}>
       <SearchSuggestionsContext
         value={
           suggestionGroups.length
             ? {
-                groups: suggestionGroups,
+                groups: suggestionGroups.map(group => group.items),
                 busy: result.refreshing,
               }
             : null

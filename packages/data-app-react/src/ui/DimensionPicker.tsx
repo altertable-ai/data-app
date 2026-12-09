@@ -8,9 +8,9 @@ import type {
   DimensionSelectionFilter,
 } from '@altertable/data-app/internal';
 import { dimensionMemberKey } from '@altertable/data-app/internal';
-import { invariant } from '@altertable/data-app/internal';
 
 import { ChoicePicker, type ChoiceOption } from './ChoicePicker.tsx';
+import { useShownItems } from './data-warnings.ts';
 import { FilterBar } from './FilterBar.tsx';
 import type { ControlLabelPlacement } from './PickerField.tsx';
 import { Select } from './Select.tsx';
@@ -53,21 +53,27 @@ export function DimensionPicker<T extends DimensionValue>({
         label: String(member.value),
       });
 
-  const byKey = new Map<string, DimensionMember<T>>();
-  const choices: ChoiceOption[] = available.map(option => {
-    const member = { kind: 'value' as const, value: option.value };
-    const id = dimensionMemberKey(member);
-    byKey.set(id, member);
-
-    return {
-      id,
-      label: option.label,
-      description:
-        option.count === undefined
-          ? undefined
-          : `${option.count.toLocaleString()} matches`,
-    };
-  });
+  const options = useShownItems(
+    `${filter.label} filter`,
+    'options',
+    available,
+    (option, unique) =>
+      unique(dimensionMemberKey({ kind: 'value', value: option.value }))
+  );
+  const byKey = new Map<string, DimensionMember<T>>(
+    options.map(option => {
+      const member = { kind: 'value' as const, value: option.value };
+      return [dimensionMemberKey(member), member];
+    })
+  );
+  const choices: ChoiceOption[] = options.map(option => ({
+    id: dimensionMemberKey({ kind: 'value', value: option.value }),
+    label: option.label,
+    description:
+      option.count === undefined
+        ? undefined
+        : `${option.count.toLocaleString()} matches`,
+  }));
   let missingOption: ChoiceOption | undefined;
   if (filter.allowMissing) {
     const member = { kind: 'missing' as const };
@@ -90,9 +96,9 @@ export function DimensionPicker<T extends DimensionValue>({
         value={firstMember ? dimensionMemberKey(firstMember) : allKey}
         onChange={(id: string) => {
           if (id === allKey) return onChange({ kind: 'all' });
+          // Every option, including the current selection, comes from byKey.
           const member = byKey.get(id);
-          invariant(member, `Unknown ${filter.label} option.`);
-          onChange({ kind: mode, members: [member] });
+          if (member) onChange({ kind: mode, members: [member] });
         }}
         options={[{ id: allKey, label: 'All' }, ...choices]}
         missingOption={missingOption}
@@ -110,12 +116,7 @@ export function DimensionPicker<T extends DimensionValue>({
         values={members.map(dimensionMemberKey)}
         onChange={(ids: string[]) => {
           if (!ids.length) return onChange({ kind: 'all' });
-          const selected = ids.map(id => {
-            const member = byKey.get(id);
-            invariant(member, `Unknown ${filter.label} option.`);
-
-            return member;
-          });
+          const selected = ids.flatMap(id => byKey.get(id) ?? []);
           onChange({ kind: mode, members: selected });
         }}
         options={choices}

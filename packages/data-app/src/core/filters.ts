@@ -3,7 +3,7 @@ import {
   type HistoryMode,
   type FilterPresentation,
 } from './app-filters.ts';
-import { invariant } from './invariant.ts';
+import { assertAuthoring, assertInput } from './invariant.ts';
 import { isRecord } from './record.ts';
 
 export type NumberOperator = 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte';
@@ -51,8 +51,8 @@ export function numberFilter({
   min?: number;
   max?: number;
 }): NumberFilter {
-  invariant(!!key.trim(), 'Numeric filter requires a URL key.');
-  invariant(
+  assertAuthoring(!!key.trim(), 'Numeric filter requires a URL key.');
+  assertAuthoring(
     (min === undefined || Number.isFinite(min)) &&
       (max === undefined || Number.isFinite(max)) &&
       (min === undefined || max === undefined || min <= max),
@@ -96,7 +96,7 @@ export function numberFilter({
             value: value.value,
           });
   }
-  invariant(valid(defaultValue), `Invalid default for ${label}.`);
+  assertAuthoring(valid(defaultValue), `Invalid default for ${label}.`);
   return {
     kind: 'numberFilter',
     presentation,
@@ -152,7 +152,7 @@ export function booleanFilter({
   history = 'push',
   presentation,
 }: FilterOptions<BooleanSelection>): BooleanFilter {
-  invariant(!!key.trim(), 'Boolean filter requires a URL key.');
+  assertAuthoring(!!key.trim(), 'Boolean filter requires a URL key.');
   function valid(value: unknown): value is BooleanSelection {
     return (
       isRecord(value) &&
@@ -163,7 +163,7 @@ export function booleanFilter({
   function encode(value: BooleanSelection) {
     return value.kind === 'all' ? 'all' : String(value.value);
   }
-  invariant(valid(defaultValue), `Invalid default for ${label}.`);
+  assertAuthoring(valid(defaultValue), `Invalid default for ${label}.`);
   return {
     kind: 'booleanFilter',
     presentation,
@@ -196,19 +196,13 @@ export function parseNumberSelection(
   value: unknown,
   filter: NumberFilter
 ): NumberSelection {
-  invariant(
-    filter.valid(value as NumberSelection),
-    `Invalid ${filter.label} selection.`
-  );
-  return value as NumberSelection;
+  assertInput(filter.valid(value), `Invalid ${filter.label} selection.`);
+  return value;
 }
 export function parseBooleanSelection(
   value: unknown,
   filter: BooleanFilter
 ): BooleanSelection {
-  invariant(
-    filter.valid(value as BooleanSelection),
-    `Invalid ${filter.label} selection.`
-  );
-  return value as BooleanSelection;
+  assertInput(filter.valid(value), `Invalid ${filter.label} selection.`);
+  return value;
 }

@@ -1,5 +1,8 @@
 import { formatCount, pluralize } from '@altertable/data-app/format';
-import { invariant, type DataReading } from '@altertable/data-app/internal';
+import {
+  assertAuthoring,
+  type DataReading,
+} from '@altertable/data-app/internal';
 import { useMergeRefs } from '@floating-ui/react';
 import {
   useLayoutEffect,
@@ -15,6 +18,7 @@ import {
 import { useDateFormatting } from '../date-formatting.ts';
 import { Button } from './Button.tsx';
 import { classNames } from './classNames.ts';
+import { useAuthoringWarning, useShownItems } from './data-warnings.ts';
 import {
   DataTableEmptyRow,
   DataTableSearchField,
@@ -74,14 +78,17 @@ export type TableWidgetSearch<Row> = Omit<DataTableSearch, 'itemCount'> &
 
 export type TableDisplayMode =
   | {
-      /** Positive integer preview cap after search, filters, and sorting; disables pagination. */
+      /** Positive integer preview cap after search, filters, and sorting; disables
+       * pagination. Other values fall back to pages of 10 rows and report an authoring
+       * warning. */
       limit: number;
       pagination?: never;
     }
   | {
       /** Local pagination after search, filters, and sorting: 10 rows by default. false shows
        * all supplied rows in a scrolling table that renders only the rows near the viewport.
-       * pageSize must be a positive integer. Counts refer only to supplied rows.
+       * pageSize must be a positive integer; other values fall back to 10 and report an
+       * authoring warning. Counts refer only to supplied rows.
        * The widget owns bottom-footer controls and shares the current page with inspection. */
       pagination?: { pageSize: number } | false;
       limit?: never;
@@ -113,7 +120,8 @@ type TableWidgetBaseProps<Row> = {
   onClearFilters?: () => void;
   description?: ReactNode;
   columns: readonly [TableWidgetColumn<Row>, ...TableWidgetColumn<Row>[]];
-  /** Unique, nonempty row identity. Numeric keys must be finite; 1 and "1" collide. */
+  /** Unique, nonempty row identity. Numeric keys must be finite; 1 and "1" collide.
+   * Rows with blank or repeated keys are skipped and reported as diagnostic warnings. */
   rowKey: (row: Row) => string | number;
   status?: WidgetStatus;
   action?: ReactNode;
@@ -147,19 +155,35 @@ const SCROLL_AFTER_ROWS = 25;
 const VIRTUALIZE_AFTER_ROWS = 200;
 const ESTIMATED_ROW_HEIGHT = 37;
 
-export function TableWidget<Row>(props: TableWidgetProps<Row>) {
-  const { pagination, limit, columns } = props;
-  invariant(
-    !pagination ||
-      (Number.isSafeInteger(pagination.pageSize) && pagination.pageSize >= 1),
-    'TableWidget pagination.pageSize must be a positive integer.'
+function isCount(value: number) {
+  return Number.isSafeInteger(value) && value >= 1;
+}
+
+export function TableWidget<Row>(supplied: TableWidgetProps<Row>) {
+  const { pagination, limit, columns, title } = supplied;
+  const pageSizeValid = !pagination || isCount(pagination.pageSize);
+  const limitValid = limit === undefined || isCount(limit);
+  useAuthoringWarning(
+    typeof title === 'string' ? title : 'Table',
+    [
+      !pageSizeValid &&
+        'TableWidget pagination.pageSize must be a positive integer; showing 10 rows per page.',
+      !limitValid &&
+        'TableWidget limit must be a positive integer; showing pages of 10 rows.',
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined
   );
-  invariant(
-    limit === undefined || (Number.isSafeInteger(limit) && limit >= 1),
-    'TableWidget limit must be a positive integer.'
-  );
+  const props =
+    pageSizeValid && limitValid
+      ? supplied
+      : ({
+          ...supplied,
+          pagination: pageSizeValid ? pagination : undefined,
+          limit: undefined,
+        } as TableWidgetProps<Row>);
   const columnIds = columns.map(column => column.id);
-  invariant(
+  assertAuthoring(
     columnIds.length > 0 &&
       columnIds.every(id => !!id.trim()) &&
       new Set(columnIds).size === columnIds.length,
@@ -215,7 +239,7 @@ function TableWidgetContent<Row>({
   onClearFilters,
   description,
   columns,
-  rows,
+  rows: suppliedRows,
   rowKey,
   action,
   evidence,
@@ -238,16 +262,21 @@ function TableWidgetContent<Row>({
   loading?: boolean;
   skeletonRows?: number;
 }) {
-  const rowKeys = useMemo(() => {
-    const keys = rows.map(rowKey);
-    invariant(
-      keys.every(key =>
-        typeof key === 'string' ? !!key.trim() : Number.isFinite(key)
-      ) && new Set(keys.map(String)).size === keys.length,
-      'TableWidget row keys must be nonempty and unique.'
-    );
-    return JSON.stringify(keys);
-  }, [rows, rowKey]);
+  const rows = useShownItems(
+    typeof title === 'string' ? title : 'Table',
+    'rows',
+    suppliedRows,
+    (row, unique) => {
+      const key = rowKey(row);
+      return typeof key === 'number' && !Number.isFinite(key)
+        ? 'with a non-finite key'
+        : unique(String(key));
+    }
+  );
+  const rowKeys = useMemo(
+    () => JSON.stringify(rows.map(row => String(rowKey(row)))),
+    [rows, rowKey]
+  );
   const [sort, setSort] = useControllable<TableSort | null>(
     sortProp,
     defaultSort ?? null,

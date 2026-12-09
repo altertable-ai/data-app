@@ -693,6 +693,18 @@ export function GalleryCases({ category }: GalleryCasesProps) {
             />
           </Case>
         ))}
+        <Case title="Skipped values" widget>
+          <BarChart
+            items={[
+              { id: 'north', label: 'North', value: 12 },
+              { id: 'south', label: 'South', value: Number.NaN },
+              { id: 'east', label: 'East', value: 7 },
+              { id: 'west', label: 'West', value: Number.POSITIVE_INFINITY },
+            ]}
+            unit="events"
+            ariaLabel="Skipped values"
+          />
+        </Case>
         <Case title="Ranking ties, zero and details">
           <Ranking
             items={[

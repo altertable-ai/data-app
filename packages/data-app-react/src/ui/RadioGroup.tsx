@@ -1,7 +1,4 @@
-import {
-  validateChoiceOptions,
-  type ChoiceOption,
-} from '@altertable/data-app/internal';
+import { type ChoiceOption } from '@altertable/data-app/internal';
 import { type ReactNode, type ComponentProps } from 'react';
 import {
   RadioGroup as AriaRadioGroup,
@@ -10,6 +7,7 @@ import {
 } from 'react-aria-components';
 
 import { classNames } from './classNames.ts';
+import { useShownOptions } from './data-warnings.ts';
 
 export type RadioGroupProps = Omit<
   ComponentProps<typeof AriaRadioGroup>,
@@ -56,11 +54,11 @@ export type SegmentedControlProps = Omit<RadioGroupProps, 'children'> & {
 };
 /** A compact radio group; arrow keys follow standard radio selection behavior. */
 export function SegmentedControl({
-  options,
+  options: suppliedOptions,
   className,
   ...props
 }: SegmentedControlProps) {
-  validateChoiceOptions(options);
+  const options = useShownOptions(`${props.label} control`, suppliedOptions);
   return (
     <RadioGroup
       {...props}

@@ -3,7 +3,7 @@ import type {
   DateTimeRange,
   ResolvedDateTimeRange,
 } from './date-time-range.ts';
-import { invariant } from './invariant.ts';
+import { assertAuthoring } from './invariant.ts';
 
 const SQL_PARAMETER_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
@@ -13,7 +13,7 @@ export function resolvedDateTimeRangeParams<const Prefix extends string>(
   range: ResolvedDateTimeRange,
   prefix: Prefix
 ): Record<`${Prefix}_from` | `${Prefix}_to`, string> {
-  invariant(SQL_PARAMETER_NAME.test(prefix), 'Use a SQL parameter name.');
+  assertAuthoring(SQL_PARAMETER_NAME.test(prefix), 'Use a SQL parameter name.');
   return {
     [`${prefix}_from`]: range.from.toISOString().slice(0, -1),
     [`${prefix}_to`]: range.to.toISOString().slice(0, -1),
@@ -27,7 +27,10 @@ export function dateTimeRangeSql(
   range: DateTimeRange,
   parameter = 'period'
 ): { from: string; to: string; params: Record<string, string> } {
-  invariant(SQL_PARAMETER_NAME.test(parameter), 'Use a SQL parameter name.');
+  assertAuthoring(
+    SQL_PARAMETER_NAME.test(parameter),
+    'Use a SQL parameter name.'
+  );
   return {
     from: boundExpression(parameter, 'from'),
     to: boundExpression(parameter, 'to'),

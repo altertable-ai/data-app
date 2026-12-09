@@ -1,11 +1,18 @@
 import { defineDataApp } from '@altertable/data-app';
 import {
   injectDataAppStyles,
+  mountDataApp,
   Grid,
   Button,
   TextContent,
 } from '@altertable/data-app-react';
-import { DataWidget, DataAppProvider } from '@altertable/data-app-react/ui';
+import {
+  BarChart,
+  ChoicePicker,
+  DataWidget,
+  SegmentedControl,
+  Select,
+} from '@altertable/data-app-react/ui';
 import { createDataClient } from '@altertable/data-app/client';
 import {
   getDataAppTransport,
@@ -16,7 +23,6 @@ import {
   type DataOperations,
 } from '@altertable/data-app/contract';
 import { useState } from 'react';
-import { createRoot } from 'react-dom/client';
 
 injectDataAppStyles();
 document.documentElement.setAttribute('data-atbl-appearance', '');
@@ -101,6 +107,74 @@ function OverflowRegressions() {
     </main>
   );
 }
+function DataWarnings() {
+  const [clean, setClean] = useState(false);
+  const [broken, setBroken] = useState(false);
+  const items = [
+    { id: 'north', label: 'North', value: 4 },
+    { id: 'south', label: 'South', value: clean ? 2 : Number.NaN },
+  ];
+  return (
+    <main style={{ padding: 24 }}>
+      <Button onClick={() => setClean(true)}>Load clean data</Button>
+      <Button onClick={() => setBroken(true)}>Break renderer</Button>
+      <DataWidget title="Regional revenue">
+        <BarChart items={items} unit="orders" ariaLabel="Revenue by region" />
+      </DataWidget>
+      <DataWidget title="Other widget">
+        <BadChart broken={broken} />
+      </DataWidget>
+    </main>
+  );
+}
+function PropFallbacks() {
+  const [values, setValues] = useState<readonly string[]>(['north', 'north']);
+  return (
+    <main style={{ padding: 24 }}>
+      <ChoicePicker
+        label="Region"
+        selectionMode="multiple"
+        options={[
+          { id: 'north', label: 'North' },
+          { id: 'south', label: 'South' },
+        ]}
+        values={values}
+        onChange={setValues}
+        maxSelected={0}
+        emptySelectionLabel="All regions"
+      />
+      <Select
+        label="Sort"
+        options={[{ id: 'name', label: 'Name' }]}
+        value="removed-sort"
+        onChange={() => {}}
+      />
+      <ChoicePicker
+        label="Owner"
+        selectionMode="single"
+        options={[{ id: 'none', label: 'Unassigned' }]}
+        missingOption={{ id: 'none', label: 'No owner' }}
+        value="none"
+        onChange={() => {}}
+      />
+      <SegmentedControl
+        label="Grain"
+        options={[
+          { id: 'day', label: 'Day' },
+          { id: 'day', label: 'Daily' },
+          { id: 'week', label: 'Week' },
+        ]}
+        value="day"
+        onChange={() => {}}
+      />
+    </main>
+  );
+}
+function AppCrash() {
+  const [crashed, setCrashed] = useState(false);
+  if (crashed) throw new Error('App root crashed');
+  return <Button onClick={() => setCrashed(true)}>Crash app</Button>;
+}
 function App() {
   const params = new URLSearchParams(getDataAppNavigation()!.snapshot().search);
   const fixedWidth = params.has('fixed-width');
@@ -109,6 +183,9 @@ function App() {
   const [count, setCount] = useState(0);
   if (params.get('scenario') === 'boundaries') return <WidgetRegressions />;
   if (params.get('scenario') === 'overflow') return <OverflowRegressions />;
+  if (params.get('scenario') === 'data-warnings') return <DataWarnings />;
+  if (params.get('scenario') === 'prop-fallbacks') return <PropFallbacks />;
+  if (params.get('scenario') === 'app-crash') return <AppCrash />;
   return (
     <main style={{ padding: 24 }}>
       <header style={{ marginBottom: 24 }}>
@@ -219,8 +296,4 @@ const dataApp = defineDataApp({
   scope: { organization: 'test', environment: 'test' },
   queries: {},
 });
-createRoot(document.getElementById('root')!).render(
-  <DataAppProvider app={dataApp}>
-    <App />
-  </DataAppProvider>
-);
+mountDataApp({ app: dataApp, component: App });

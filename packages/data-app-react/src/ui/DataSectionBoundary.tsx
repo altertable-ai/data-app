@@ -1,5 +1,5 @@
 import { DataAppError } from '@altertable/data-app/client';
-import { type DataView, invariant } from '@altertable/data-app/internal';
+import { type DataView, assertAuthoring } from '@altertable/data-app/internal';
 import { type ReactNode, type ComponentProps } from 'react';
 
 import { Button } from './Button.tsx';
@@ -97,7 +97,7 @@ export function DataSectionBoundary<Data, Input>({
   const fallback =
     emptyFallback ??
     ('emptyFallback' in result ? result.emptyFallback : undefined);
-  invariant(
+  assertAuthoring(
     fallback,
     'A section needs an empty fallback from its result or props.'
   );

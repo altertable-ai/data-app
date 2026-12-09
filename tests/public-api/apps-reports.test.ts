@@ -664,6 +664,24 @@ test('table counts support explicit totals, hiding, previews, and unfiltered emp
   expect(await empty.getByRole('button', { name: /^Clear/ }).count()).toBe(0);
 });
 
+test('tables skip rows with repeated keys and keep the rest', async ({
+  page,
+}) => {
+  await page.goto('/static?duplicate-row');
+  const table = page.getByRole('region', {
+    name: 'Events by group',
+    exact: true,
+  });
+  await expect
+    .poll(() => table.getByText('Measured zero', { exact: true }).count())
+    .toBe(1);
+  expect(await table.getByText('Café <table>', { exact: true }).count()).toBe(
+    1
+  );
+  expect(await table.getByText('Repeated key').count()).toBe(0);
+  expect(await page.getByText('This widget couldn’t render').count()).toBe(0);
+});
+
 test('table loading omits counts and search recovery preserves authored actions and reset values', async ({
   page,
 }) => {

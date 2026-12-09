@@ -1,4 +1,4 @@
-import { invariant } from '@altertable/data-app/internal';
+import { assertAuthoring } from '@altertable/data-app/internal';
 
 export type TableIdentifier = { catalog: string; schema: string; name: string };
 export type ColumnIdentifier<TableId extends string = string> = {
@@ -37,7 +37,10 @@ function qualifiedName(definition: DataIdentifierDefinition): string {
 }
 
 function assertAlias(id: string) {
-  invariant(!!id && !id.includes('.'), `Invalid data identifier alias ${id}.`);
+  assertAuthoring(
+    !!id && !id.includes('.'),
+    `Invalid data identifier alias ${id}.`
+  );
 }
 
 /** Register exact source names once; returned JSX IDs are checked against this registry. */
@@ -59,7 +62,7 @@ export function defineDataIdentifiers<
   for (const [id, column] of Object.entries(columns)) {
     assertAlias(id);
     const table = tables[column.table];
-    invariant(table, `Unknown table ${column.table} for column ${id}.`);
+    assertAuthoring(table, `Unknown table ${column.table} for column ${id}.`);
     definitions[`columns.${column.table}.${id}`] = {
       kind: 'column',
       tableId: `tables.${column.table}`,
@@ -75,7 +78,7 @@ export function defineDataIdentifiers<
 
   function DataIdentifier({ id, display }: DataIdentifierProps) {
     const definition = definitions[id];
-    invariant(definition, `Unknown data identifier ${id}.`);
+    assertAuthoring(definition, `Unknown data identifier ${id}.`);
     const qualified = qualifiedName(definition);
     const shown =
       display ?? (definition.kind === 'table' ? 'qualified' : 'short');
