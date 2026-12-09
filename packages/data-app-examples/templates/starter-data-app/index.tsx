@@ -37,6 +37,8 @@ LIMIT $limit`,
         group_name: { type: 'string' },
         sample_count: { type: 'number' },
       },
+      // How old a cached result may be: match how often the source data loads.
+      maxAge: '1h',
     },
   },
 });

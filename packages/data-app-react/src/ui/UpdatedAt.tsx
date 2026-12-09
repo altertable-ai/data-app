@@ -1,4 +1,8 @@
-import { parseDateTime } from '@altertable/data-app/format';
+import {
+  formatDateTime,
+  formatTime,
+  parseDateTime,
+} from '@altertable/data-app/format';
 import { relativeTimeFormat } from '@altertable/data-app/internal';
 import { useEffect, useState, type ReactNode } from 'react';
 
@@ -66,4 +70,30 @@ export function UpdatedAt({
       )}
     </DateTimeTooltip>
   );
+}
+
+type DataAsOfProps = {
+  timestamp: number;
+  locale?: string;
+  timeZone?: string;
+};
+
+/** The time a rounded relative date range resolved from, shown as a time rather
+ * than an age: it bounds the data, which may have been read since. Earlier days
+ * include their date. */
+export function DataAsOf({ timestamp, locale, timeZone }: DataAsOfProps) {
+  const defaults = useDateFormatting({ locale, timeZone });
+  const [now] = useState(Date.now);
+  const date = new Date(timestamp);
+  const text =
+    calendarDay(date, defaults.timeZone) ===
+    calendarDay(new Date(now), defaults.timeZone)
+      ? formatTime(date, defaults)
+      : formatDateTime(date, defaults);
+
+  return <time dateTime={date.toISOString()}>As of {text}</time>;
+}
+
+function calendarDay(date: Date, timeZone: string) {
+  return date.toLocaleDateString('en-CA', { timeZone });
 }

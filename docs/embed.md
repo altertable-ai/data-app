@@ -356,12 +356,12 @@ refreshButton.onclick = () => host.runAction({ type: 'refresh' });
 `onActionsChange` receives the complete `DataAppActions` on every change. Render
 only the keys present:
 
-| Offered state                                      | Run                               | Notes                                                                                                          |
-| -------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `refresh: { refreshing, cancellable, updatedAt? }` | `refresh`, `cancelRefresh`        | Cancel only while `refreshing` and `cancellable`. Show `updatedAt`, the ISO time of the shown data, beside it. |
-| `exportCsv: { enabled, tables }`                   | `exportCsv` with optional `table` | Omit `table` to export every dataset, as a ZIP when there are several.                                         |
-| `presentStory: { enabled, presenting }`            | `presentStory`, `closeStory`      | Shows the iframe fullscreen while presenting.                                                                  |
-| `aboutData: { enabled }`                           | `aboutData`                       | Opens the data inspector in the frame.                                                                         |
+| Offered state                                                             | Run                               | Notes                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `refresh: { refreshing, cancellable, updatedAt?, updatedAtIsReference? }` | `refresh`, `cancelRefresh`        | Cancel only while `refreshing` and `cancellable`. Show `updatedAt`, the ISO time of the shown data, beside it: as an age, such as “Updated 5 minutes ago”, or with `updatedAtIsReference` as a time, such as “As of 10:00”. |
+| `exportCsv: { enabled, tables }`                                          | `exportCsv` with optional `table` | Omit `table` to export every dataset, as a ZIP when there are several.                                                                                                                                                      |
+| `presentStory: { enabled, presenting }`                                   | `presentStory`, `closeStory`      | Shows the iframe fullscreen while presenting.                                                                                                                                                                               |
+| `aboutData: { enabled }`                                                  | `aboutData`                       | Opens the data inspector in the frame.                                                                                                                                                                                      |
 
 Call `runAction()` from the user's click: the bridge needs that gesture to show
 a story fullscreen. It exits fullscreen when the story closes, and leaving

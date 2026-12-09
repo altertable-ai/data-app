@@ -315,7 +315,7 @@ function PrimaryDataApp<
     ...primary,
     ...controls,
     queries: allResults.flatMap(({ queries }) => queries ?? []),
-    updatedAt: oldestTimestamp(allResults.map(({ queriedAt }) => queriedAt)),
+    ...dataTime(allResults),
     refreshing:
       foreground.refreshing || allResults.some(({ refreshing }) => refreshing),
     viewRefreshing: primary.refreshing,
@@ -409,10 +409,24 @@ function PrimaryDataApp<
   );
 }
 
-/** The oldest of the shown results' read times, so the page never looks fresher than its data. */
-function oldestTimestamp(timestamps: readonly (string | undefined)[]) {
-  const times = timestamps
-    .map(timestamp => (timestamp === undefined ? NaN : Date.parse(timestamp)))
-    .filter(Number.isFinite);
-  return times.length ? Math.min(...times) : undefined;
+/** The oldest shown result's time, so the page never looks fresher than its data,
+ * and whether a rounded date range set it rather than when the data was read. */
+function dataTime(
+  results: readonly Pick<
+    ViewResult<unknown, unknown>,
+    'queriedAt' | 'roundedReference'
+  >[]
+) {
+  let oldest: { updatedAt: number; updatedAtIsReference: boolean } | undefined;
+  for (const { queriedAt, roundedReference } of results) {
+    const time = queriedAt === undefined ? NaN : Date.parse(queriedAt);
+    if (!Number.isFinite(time) || (oldest && oldest.updatedAt <= time))
+      continue;
+    oldest = {
+      updatedAt: time,
+      updatedAtIsReference:
+        roundedReference !== undefined && Date.parse(roundedReference) === time,
+    };
+  }
+  return oldest ?? { updatedAt: undefined, updatedAtIsReference: false };
 }

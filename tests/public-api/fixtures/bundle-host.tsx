@@ -97,7 +97,10 @@ function HostActionBar({ actions, run }: HostActionBarProps) {
         </button>
       )}
       {refresh?.updatedAt && (
-        <output aria-label="Data updated at">{refresh.updatedAt}</output>
+        <output aria-label="Data updated at">
+          {refresh.updatedAtIsReference ? 'As of ' : ''}
+          {refresh.updatedAt}
+        </output>
       )}
       {exportCsv &&
         (exportCsv.tables.length > 1 ? (
