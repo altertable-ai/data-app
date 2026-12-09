@@ -51,7 +51,9 @@ function diagnosticText(value: string, limit = 800) {
   return text.length > limit ? `${text.slice(0, limit)}… [truncated]` : text;
 }
 
-/** A wrapped error reports its cause's detail and location under the wrapper's code. */
+/** The SDK's public errors carry a code and wrap the failure they report: they show
+ * that cause's detail and location under their code. No other cause is unwrapped, so a
+ * `DataSourceError`'s cause stays on the host. */
 export function appFailure(
   kind: AppFailure['kind'],
   name: string,
@@ -63,8 +65,11 @@ export function appFailure(
       name: diagnosticText(name, 120),
       message: 'Unknown failure',
     };
-  const cause = error.cause instanceof Error ? error.cause : undefined;
-  const code = errorCode(error);
+  const ownCode = codeProperty(error);
+  const code =
+    error instanceof DataSourceError ? `source_${error.reason}` : ownCode;
+  const cause =
+    ownCode && error.cause instanceof Error ? error.cause : undefined;
   const source = sourceLocation(cause?.stack) ?? sourceLocation(error.stack);
 
   return {
@@ -78,8 +83,7 @@ export function appFailure(
   };
 }
 
-function errorCode(error: Error) {
-  if (error instanceof DataSourceError) return `source_${error.reason}`;
+function codeProperty(error: Error) {
   const code: unknown = (error as { code?: unknown }).code;
   return typeof code === 'string' && code
     ? diagnosticText(code, 60)

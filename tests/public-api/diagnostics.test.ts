@@ -434,3 +434,41 @@ test('a busy lakehouse reports transient query and operation failures', async ()
     appDiagnostics.clear('operation', 'busy');
   }
 });
+
+test('a data source error keeps its host-side cause out of reports', async () => {
+  const operations = {
+    unavailable: {
+      input: () => ({}),
+      checks: [{}] as const,
+      queries: { unavailable: { statement: 'SELECT 1' } },
+      policy: { maxQueryRows: 10, maxDurationMs: 1000 },
+      run: ({ lakehouse, signal }) =>
+        lakehouse.queryAllById('unavailable', { limit: 1, signal }),
+    },
+  } satisfies DataOperations;
+  const client = createDataClient({
+    operations,
+    lakehouse: {
+      queryAllById: () =>
+        Promise.reject(
+          new DataSourceError('unavailable', 503, {
+            cause: new Error('PRIVATE_HOST_CAUSE_SENTINEL'),
+          })
+        ),
+    },
+  });
+  try {
+    await expect(client.query('unavailable', {})).rejects.toThrow();
+    const failures = appDiagnostics
+      .snapshot()
+      .failures.filter(({ name }) => name.startsWith('unavailable'));
+    expect(failures.map(({ kind, message }) => ({ kind, message }))).toEqual([
+      { kind: 'query', message: 'Data source unavailable (503).' },
+      { kind: 'operation', message: 'Data source unavailable (503).' },
+    ]);
+    expect(JSON.stringify(failures)).not.toContain('PRIVATE_HOST_CAUSE');
+  } finally {
+    appDiagnostics.clear('query', 'unavailable: unavailable');
+    appDiagnostics.clear('operation', 'unavailable');
+  }
+});
