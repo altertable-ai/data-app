@@ -13,6 +13,8 @@ export const dataApp = defineDataApp({
         segment_name: { type: 'string' },
         sample_count: { type: 'number' },
       },
+      // How old a cached result may be: match how often the source data loads.
+      maxAge: '1h',
       statement: `
 SELECT segment_name, sample_count FROM SEMANTIC_VIEW(
   starter_sample_counts DIMENSIONS samples.segment_name METRICS samples.sample_count
@@ -28,6 +30,7 @@ SELECT segment_name, sample_count FROM SEMANTIC_VIEW(
         group_name: { type: 'string' },
         sample_count: { type: 'number' },
       },
+      maxAge: '1h',
       statement: `
 SELECT group_name, sample_count FROM SEMANTIC_VIEW(
   starter_sample_counts DIMENSIONS samples.group_name METRICS samples.sample_count
