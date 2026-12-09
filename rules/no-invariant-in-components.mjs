@@ -28,7 +28,7 @@ function renderPhase(node) {
 
 export const rule = {
   meta: {
-    name: 'data-app/no-invariant-in-render',
+    name: 'data-app/no-invariant-in-components',
     type: 'problem',
     docs: {
       description:
@@ -39,7 +39,7 @@ export const rule = {
     fixable: null,
     schema: [],
     messages: {
-      noInvariantInRender:
+      noInvariantInComponents:
         'invariant() marks an SDK bug and fails the whole app. In a component or hook, fall back with a warning, or use assertAuthoring() so the widget shows its error.',
     },
   },
@@ -55,7 +55,7 @@ export const rule = {
         if (renderPhase(node))
           context.report({
             node: node.callee,
-            messageId: 'noInvariantInRender',
+            messageId: 'noInvariantInComponents',
           });
       },
     };

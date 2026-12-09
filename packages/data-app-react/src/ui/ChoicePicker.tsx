@@ -10,7 +10,7 @@ import {
 } from 'react-aria-components';
 
 import { PressButton as Button } from './Button.tsx';
-import { useAuthoringWarning, useChoiceOptions } from './data-warnings.ts';
+import { useAuthoringWarning, useShownOptions } from './data-warnings.ts';
 import { GradientScroll } from './GradientScroll.tsx';
 import {
   PickerField,
@@ -71,7 +71,7 @@ export function ChoicePicker(props: ChoicePickerProps) {
   const labelPlacement = props.labelPlacement ?? 'inline';
   const multiple = props.selectionMode === 'multiple';
   const { label, missingOption, disabled, loading, error, onRetry } = props;
-  const options = useChoiceOptions(
+  const options = useShownOptions(
     `${label} picker`,
     missingOption ? [...props.options, missingOption] : props.options
   ).filter(option => option !== missingOption);

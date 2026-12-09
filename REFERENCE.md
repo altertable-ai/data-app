@@ -459,7 +459,7 @@ DataSectionProps (type, @altertable/data-app-react): <Data, Input> = props liste
 Dataset (class, @altertable/data-app-react): <Data, Input, Row>
 Dataset.evidence: WidgetEvidence
 Dataset.actions: <const Actions extends Record<string, ActionDeclaration<Row, Input>>>(build: (action: ActionBuilder<Row, Input>) => Actions, options?: { primary?: (keyof Actions & string) | undefined; } | undefined) => ExplorationActions<...>
-Dataset.readSearchSuggestions: (source: ViewSource<Data, Input>) => DataReading<CheckedData<SearchSuggestion>> | undefined
+Dataset.readSearchSuggestions: (source: ViewSource<Data, Input>) => DataReading<KeptItems<SearchSuggestion>> | undefined
 Dataset.read: <Source extends ViewSource<Data, Input>>(source: Source) => SourceReading<Source, readonly Row[]>
 Dataset.assertSource: (source: object) => void
 Dataset.name: string

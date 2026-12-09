@@ -4,7 +4,7 @@ import { type ComponentRef, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from './Button.tsx';
 import type { CountChartProps } from './chart-data.ts';
 import { classNames } from './classNames.ts';
-import { useCheckedData } from './data-warnings.ts';
+import { useShownItems } from './data-warnings.ts';
 import {
   buildJourneyFlow,
   limitJourneyFlow,
@@ -29,7 +29,7 @@ export function JourneyChart({
   className,
   formatValue = formatNumber,
 }: JourneyChartProps) {
-  const paths = useCheckedData(
+  const paths = useShownItems(
     ariaLabel,
     'paths',
     suppliedPaths,

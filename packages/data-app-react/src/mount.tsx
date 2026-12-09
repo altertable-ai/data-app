@@ -9,7 +9,7 @@ import {
 } from '@altertable/data-app/config';
 import {
   assertAuthoring,
-  dataAppLogsToHost,
+  hostHasLogger,
   getDataAppLogger,
 } from '@altertable/data-app/internal';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -43,7 +43,7 @@ export function mountDataApp<const Queries extends QueryDefinitions>({
     onUncaughtError(error) {
       const transport = getDataAppTransport();
       // fail() sends the cause to the host's logger when it has one.
-      if (!dataAppLogsToHost()) getDataAppLogger().error(error);
+      if (!hostHasLogger()) getDataAppLogger().error(error);
       transport?.fail(error);
     },
   }).render(

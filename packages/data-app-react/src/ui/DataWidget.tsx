@@ -24,7 +24,7 @@ import { AboutData } from './AboutData.tsx';
 import { Button } from './Button.tsx';
 import { classNames } from './classNames.ts';
 import { ContentSkeletonBody } from './ContentSkeleton.tsx';
-import { DataWarningsContext, useHiddenItems } from './data-warnings.ts';
+import { HiddenItemsContext, useHiddenItemCount } from './data-warnings.ts';
 import { EmptyState } from './EmptyState.tsx';
 import { AppIcon } from './icons.ts';
 import { InspectionVisual } from './InspectionProvider.tsx';
@@ -135,11 +135,11 @@ function DataWidgetContent({
   const updating =
     !loading &&
     (suppliedStatus?.kind === 'updating' || sectionStatus?.updating === true);
-  const hiddenItems = useHiddenItems();
+  const hiddenItems = useHiddenItemCount();
   const content = emptyFallback ? <EmptyState {...emptyFallback} /> : children;
   if (!framed) return content;
   const visual = (
-    <DataWarningsContext value={hiddenItems.report}>
+    <HiddenItemsContext value={hiddenItems.report}>
       <WidgetContent
         bodyPadding={emptyFallback ? 'flush' : bodyPadding}
         footer={emptyFallback ? undefined : footer}
@@ -153,7 +153,7 @@ function DataWidgetContent({
           {content}
         </WidgetBoundary>
       </WidgetContent>
-    </DataWarningsContext>
+    </HiddenItemsContext>
   );
   const hiddenNote = hiddenItems.hidden > 0 && !loading && (
     <HiddenItemsNote count={hiddenItems.hidden} />

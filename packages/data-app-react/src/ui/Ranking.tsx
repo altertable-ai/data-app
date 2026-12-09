@@ -2,7 +2,7 @@ import { formatCount } from '@altertable/data-app/format';
 import { type ReactNode, type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
-import { useCheckedData } from './data-warnings.ts';
+import { useShownItems } from './data-warnings.ts';
 
 export type RankingItem = {
   id: string;
@@ -23,7 +23,7 @@ export function Ranking({
   className,
   ...props
 }: RankingProps) {
-  const items = useCheckedData(
+  const items = useShownItems(
     props['aria-label'] ?? 'Ranking',
     'items',
     suppliedItems,

@@ -10,7 +10,7 @@ import type {
 import { dimensionMemberKey } from '@altertable/data-app/internal';
 
 import { ChoicePicker, type ChoiceOption } from './ChoicePicker.tsx';
-import { useCheckedData } from './data-warnings.ts';
+import { useShownItems } from './data-warnings.ts';
 import { FilterBar } from './FilterBar.tsx';
 import type { ControlLabelPlacement } from './PickerField.tsx';
 import { Select } from './Select.tsx';
@@ -53,7 +53,7 @@ export function DimensionPicker<T extends DimensionValue>({
         label: String(member.value),
       });
 
-  const options = useCheckedData(
+  const options = useShownItems(
     `${filter.label} filter`,
     'options',
     available,

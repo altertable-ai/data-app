@@ -144,7 +144,7 @@
           }
         ],
         "typescript/no-non-null-assertion": "error",
-        "data-app/no-invariant-in-render": "error"
+        "data-app/no-invariant-in-components": "error"
       }
     },
     {

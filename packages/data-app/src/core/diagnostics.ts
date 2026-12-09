@@ -126,10 +126,10 @@ function codeProperty(error: Error) {
     : undefined;
 }
 
-/** What settles a failure: editing the app, retrying, or the app owner's action. */
-type FailureRemedy = 'edit' | 'retry' | 'owner';
+/** What settles a failure: repairing the app, retrying, or asking the app owner. */
+type FailureAction = 'repair' | 'retry' | 'ask-owner';
 
-const remedies: Readonly<Record<string, FailureRemedy>> = {
+const actions: Readonly<Record<string, FailureAction>> = {
   timeout: 'retry',
   source_rate_limited: 'retry',
   source_unavailable: 'retry',
@@ -138,12 +138,12 @@ const remedies: Readonly<Record<string, FailureRemedy>> = {
   bridge_reset: 'retry',
   bridge_unavailable: 'retry',
   // Connections and data access belong to the app owner, not the app's code.
-  source_unauthorized: 'owner',
-  source_forbidden: 'owner',
+  source_unauthorized: 'ask-owner',
+  source_forbidden: 'ask-owner',
 };
 
-export function failureRemedy(failure: AppFailure): FailureRemedy {
-  return (failure.code && remedies[failure.code]) || 'edit';
+export function failureAction(failure: AppFailure): FailureAction {
+  return (failure.code && actions[failure.code]) || 'repair';
 }
 
 const MAX_STACK_LENGTH = 16_384;

@@ -94,7 +94,7 @@ export function createIframeTransport({
   let actions: DataAppActions = {};
   let actionsIdentity = '{}';
   const actionListeners = new Set<(action: DataAppAction) => void>();
-  function logsToHost() {
+  function hostLogging() {
     return (
       !disposed &&
       !!sessionId &&
@@ -102,7 +102,7 @@ export function createIframeTransport({
       hostState.logging === true
     );
   }
-  const logger = createBridgeLogger(logsToHost, entry =>
+  const logger = createBridgeLogger(hostLogging, entry =>
     send('runtimeLog', { payload: entry })
   );
 
@@ -350,7 +350,7 @@ export function createIframeTransport({
     diagnostics: appDiagnostics,
     logger,
     /** Whether the host has a logger; otherwise logs stay in this frame's console. */
-    logsToHost,
+    hostLogging,
     request: requestMessage,
     lakehouse: {
       queryAllById(queryId, { limit, signal, params, forceRefresh }) {
@@ -534,15 +534,15 @@ export function getDataAppTransport(frame: Window = window) {
 
 /** Whether SDK messages reach the host's logger. Transports installed by older SDK
  * copies cannot say, so their frames keep using the console. */
-export function dataAppLogsToHost() {
+export function hostHasLogger() {
   const transport =
     typeof window === 'undefined' ? undefined : getDataAppTransport();
-  return !!transport && 'logsToHost' in transport && transport.logsToHost();
+  return !!transport && 'hostLogging' in transport && transport.hostLogging();
 }
 
 /** SDK messages for app authors go to the host's logger when it has one, and to this
  * frame's console otherwise, such as in a standalone page. */
 export function getDataAppLogger(): DataAppLogger {
-  const transport = dataAppLogsToHost() ? getDataAppTransport() : undefined;
+  const transport = hostHasLogger() ? getDataAppTransport() : undefined;
   return transport?.logger ?? console;
 }

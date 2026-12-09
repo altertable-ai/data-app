@@ -3,7 +3,7 @@ import { type CSSProperties, type ReactNode, type ComponentProps } from 'react';
 
 import { chartColor } from './chartColor.ts';
 import { classNames } from './classNames.ts';
-import { useCheckedData, useDataWarning } from './data-warnings.ts';
+import { useShownItems, useDataWarning } from './data-warnings.ts';
 
 export type BreakdownItem = { id: string; label: ReactNode; value: number };
 export type BreakdownProps = {
@@ -23,7 +23,7 @@ export function Breakdown({
   ...props
 }: BreakdownProps) {
   const name = props['aria-label'] ?? 'Breakdown';
-  const items = useCheckedData(name, 'items', suppliedItems, item =>
+  const items = useShownItems(name, 'items', suppliedItems, item =>
     Number.isFinite(item.value) && item.value >= 0
       ? undefined
       : 'without a finite, nonnegative value'

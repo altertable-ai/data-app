@@ -9,7 +9,7 @@ import {
 
 import { PressButton } from './Button.tsx';
 import { classNames } from './classNames.ts';
-import { useAuthoringWarning, useChoiceOptions } from './data-warnings.ts';
+import { useAuthoringWarning, useShownOptions } from './data-warnings.ts';
 import type { AppIconName } from './icons.ts';
 import {
   PickerTriggerContent,
@@ -52,7 +52,7 @@ export function Select({
   ...props
 }: SelectProps) {
   const inline = labelPlacement === 'inline';
-  const options = useChoiceOptions(`${label} select`, suppliedOptions);
+  const options = useShownOptions(`${label} select`, suppliedOptions);
   const selected = options.find(option => option.id === value);
   useAuthoringWarning(
     `${label} select`,

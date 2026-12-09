@@ -27,7 +27,7 @@ import type {
   CsvTableSource,
 } from './ui/csv-export.ts';
 import type { EvidenceDeclaration } from './ui/data-context.ts';
-import { checkData, idCheck, type CheckedData } from './ui/data-warnings.ts';
+import { keepItems, uniqueIds, type KeptItems } from './ui/data-warnings.ts';
 import { DateDisplay } from './ui/DateDisplay.tsx';
 import type { MetricDefinition } from './ui/metric.ts';
 import type { EmptyContent } from './ui/presentation.ts';
@@ -176,7 +176,7 @@ export class ExportDataset<Data, Input> extends RegisteredBinding {
   /** @internal Undefined means this dataset declares no record suggestions. */
   readSearchSuggestions(
     _source: ViewSource<Data, Input>
-  ): DataReading<CheckedData<SearchSuggestion>> | undefined {
+  ): DataReading<KeptItems<SearchSuggestion>> | undefined {
     return undefined;
   }
   #csv: (snapshot: DisplayedSnapshot<Data, Input>) => CsvTable;
@@ -313,7 +313,7 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
   }
   override readSearchSuggestions(
     source: ViewSource<Data, Input>
-  ): DataReading<CheckedData<SearchSuggestion>> | undefined {
+  ): DataReading<KeptItems<SearchSuggestion>> | undefined {
     const suggestions = this.#suggestions;
     if (!suggestions) return undefined;
     const { onSelect } = suggestions;
@@ -324,8 +324,8 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
       const key = rowKey(row);
       return [typeof key, key].join(KEY_SEPARATOR);
     }
-    const unique = idCheck();
-    const checked = checkData('search suggestions', reading.value, row => {
+    const unique = uniqueIds();
+    const checked = keepItems('search suggestions', reading.value, row => {
       const key = rowKey(row);
       if (typeof key === 'string' ? !key.trim() : !Number.isFinite(key))
         return 'without a usable row key';

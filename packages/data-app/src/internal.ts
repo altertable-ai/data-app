@@ -96,7 +96,7 @@ export {
   dimensionSource,
   type SourceDimensionFilter,
 } from './core/dimension-source.ts';
-export { failureRemedy, parseAppDiagnosticReport } from './core/diagnostics.ts';
+export { failureAction, parseAppDiagnosticReport } from './core/diagnostics.ts';
 
 export {
   dateTimeRangeFilter,
@@ -134,4 +134,4 @@ export {
 } from './core/widget-capture.ts';
 
 export { appUrlKeys } from './core/app-url-keys.ts';
-export { dataAppLogsToHost, getDataAppLogger } from './client/iframe.ts';
+export { hostHasLogger, getDataAppLogger } from './client/iframe.ts';

@@ -11,9 +11,9 @@ import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
 import { ComposedChart } from './ComposedChart.tsx';
 import {
-  checkData,
-  idCheck,
-  skippedMessage,
+  keepItems,
+  uniqueIds,
+  describeSkipped,
   useDataWarning,
 } from './data-warnings.ts';
 import { TooltipSurface } from './TooltipSurface.tsx';
@@ -110,11 +110,11 @@ function createRetentionModel(
 
 /** Skip cohorts and periods the chart cannot draw. */
 function checkRetentionSeries(series: readonly RetentionChartSeries[]) {
-  const id = idCheck();
+  const id = uniqueIds();
   const labels = new Map<number, string>();
   const points = new Map<string, number>();
   let pointCount = 0;
-  const checked = checkData('series', series, item => {
+  const checked = keepItems('series', series, item => {
     if (!Number.isFinite(item.cohortSize) || item.cohortSize < 0)
       return 'without a finite, nonnegative cohort size';
     return id(item.id);
@@ -122,7 +122,7 @@ function checkRetentionSeries(series: readonly RetentionChartSeries[]) {
   const items = checked.items.map(item => {
     const offsets = new Set<number>();
     pointCount += item.points.length;
-    const kept = checkData('points', item.points, point => {
+    const kept = keepItems('points', item.points, point => {
       if (
         !Number.isSafeInteger(point.offset) ||
         point.offset < 0 ||
@@ -159,7 +159,7 @@ function checkRetentionSeries(series: readonly RetentionChartSeries[]) {
     return { ...item, points: kept.items };
   });
   const warning =
-    [checked.warning, skippedMessage('points', pointCount, points)]
+    [checked.warning, describeSkipped('points', pointCount, points)]
       .filter(Boolean)
       .join(' ') || undefined;
   let hidden = series.length - checked.items.length;

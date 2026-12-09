@@ -1,9 +1,9 @@
-import { rule } from './no-invariant-in-render.mjs';
+import { rule } from './no-invariant-in-components.mjs';
 import { RuleTester } from './rule-tester.mjs';
 
 const ruleTester = new RuleTester();
 
-ruleTester.run('no-invariant-in-render', rule, {
+ruleTester.run('no-invariant-in-components', rule, {
   valid: [
     {
       code: `
@@ -37,7 +37,7 @@ ruleTester.run('no-invariant-in-render', rule, {
           return null;
         }
       `,
-      errors: [{ messageId: 'noInvariantInRender' }],
+      errors: [{ messageId: 'noInvariantInComponents' }],
     },
     {
       code: `
@@ -45,7 +45,7 @@ ruleTester.run('no-invariant-in-render', rule, {
           rows.forEach(row => invariant(row.id, 'Rows need IDs.'));
         };
       `,
-      errors: [{ messageId: 'noInvariantInRender' }],
+      errors: [{ messageId: 'noInvariantInComponents' }],
     },
     {
       code: `
@@ -55,7 +55,7 @@ ruleTester.run('no-invariant-in-render', rule, {
           }
         }
       `,
-      errors: [{ messageId: 'noInvariantInRender' }],
+      errors: [{ messageId: 'noInvariantInComponents' }],
     },
   ],
 });

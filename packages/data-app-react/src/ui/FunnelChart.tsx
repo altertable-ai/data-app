@@ -13,7 +13,7 @@ import { chartItemColor } from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
 import { ComposedChart } from './ComposedChart.tsx';
-import { useCheckedData } from './data-warnings.ts';
+import { useShownItems } from './data-warnings.ts';
 import { useSvgId } from './useSvgId.ts';
 
 /** Ordered step with a unique, nonblank ID. */
@@ -127,7 +127,7 @@ export function FunnelChart({
   horizontalGrid = true,
   interactiveLegend = true,
 }: FunnelChartProps) {
-  const series = useCheckedData(
+  const series = useShownItems(
     ariaLabel,
     'series',
     suppliedSeries,

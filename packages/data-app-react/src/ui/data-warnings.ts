@@ -12,13 +12,13 @@ import {
 type HiddenItems = { name: string; hidden: number };
 
 /** The containing widget collects hidden item counts by mounted source. */
-export const DataWarningsContext = createContext<
+export const HiddenItemsContext = createContext<
   ((identity: string, items: HiddenItems | undefined) => void) | undefined
 >(undefined);
 
 /** Collect hidden item counts for one widget. A source repeated under the same name, as in
  * an inspection view, counts once. */
-export function useHiddenItems() {
+export function useHiddenItemCount() {
   const [sources, setSources] = useState<ReadonlyMap<string, HiddenItems>>(
     () => new Map()
   );
@@ -41,7 +41,7 @@ export function useHiddenItems() {
 }
 
 /** Items kept for display and a summary of the skipped ones, without their values. */
-export type CheckedData<Item> = {
+export type KeptItems<Item> = {
   items: Item[];
   /** Skipped item counts by reason. */
   skipped: ReadonlyMap<string, number>;
@@ -49,11 +49,11 @@ export type CheckedData<Item> = {
 };
 
 /** Keep the items whose check passes; `check` returns why an item is skipped. */
-export function checkData<Item>(
+export function keepItems<Item>(
   noun: string,
   items: readonly Item[],
   check: (item: Item) => string | undefined
-): CheckedData<Item> {
+): KeptItems<Item> {
   const kept: Item[] = [];
   const skipped = new Map<string, number>();
   for (const item of items) {
@@ -64,12 +64,12 @@ export function checkData<Item>(
   return {
     items: kept,
     skipped,
-    warning: skippedMessage(noun, items.length, skipped),
+    warning: describeSkipped(noun, items.length, skipped),
   };
 }
 
 /** Summary for diagnostics, or undefined when nothing was skipped. */
-export function skippedMessage(
+export function describeSkipped(
   noun: string,
   total: number,
   skipped: ReadonlyMap<string, number>
@@ -85,7 +85,7 @@ export function skippedMessage(
 }
 
 /** Track item IDs; a blank or repeated ID returns why the item is skipped. */
-export function idCheck() {
+export function uniqueIds() {
   const ids = new Set<string>();
   return (id: string) => {
     if (!id.trim()) return 'with a blank ID';
@@ -117,7 +117,7 @@ export function useDataWarning(
   hidden?: number
 ) {
   useAppWarning('data', name, warning);
-  const report = use(DataWarningsContext);
+  const report = use(HiddenItemsContext);
   const identity = useId();
   useEffect(() => {
     if (!report || !hidden) return;
@@ -135,7 +135,7 @@ export function useAuthoringWarning(name: string, warning: string | undefined) {
 /** Keep the items a component can draw and report the rest, so viewers see how many were
  * left out. `check` returns why an item is skipped; `unique` rejects blank and repeated IDs.
  * Returns `items` itself when nothing is skipped, so memoized consumers keep their inputs. */
-export function useCheckedData<Item>(
+export function useShownItems<Item>(
   name: string,
   noun: string,
   items: readonly Item[],
@@ -144,19 +144,19 @@ export function useCheckedData<Item>(
     unique: (id: string) => string | undefined
   ) => string | undefined
 ): readonly Item[] {
-  const unique = idCheck();
-  const checked = checkData(noun, items, item => check(item, unique));
+  const unique = uniqueIds();
+  const checked = keepItems(noun, items, item => check(item, unique));
   useDataWarning(name, checked.warning, items.length - checked.items.length);
   return checked.warning ? checked.items : items;
 }
 
 /** Choice options a picker can offer: blank or repeated IDs and blank labels are skipped
  * and reported, instead of failing the control. */
-export function useChoiceOptions(
+export function useShownOptions(
   name: string,
   options: readonly ChoiceOption[]
 ): readonly ChoiceOption[] {
-  return useCheckedData(name, 'options', options, (option, unique) =>
+  return useShownItems(name, 'options', options, (option, unique) =>
     option.label.trim() ? unique(option.id) : 'with a blank label'
   );
 }

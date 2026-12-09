@@ -7,7 +7,7 @@ import {
 } from 'react-aria-components';
 
 import { classNames } from './classNames.ts';
-import { useChoiceOptions } from './data-warnings.ts';
+import { useShownOptions } from './data-warnings.ts';
 
 export type RadioGroupProps = Omit<
   ComponentProps<typeof AriaRadioGroup>,
@@ -58,7 +58,7 @@ export function SegmentedControl({
   className,
   ...props
 }: SegmentedControlProps) {
-  const options = useChoiceOptions(`${props.label} control`, suppliedOptions);
+  const options = useShownOptions(`${props.label} control`, suppliedOptions);
   return (
     <RadioGroup
       {...props}

@@ -15,7 +15,7 @@ import {
 
 import { Button } from './Button.tsx';
 import { classNames } from './classNames.ts';
-import { useAuthoringWarning, useCheckedData } from './data-warnings.ts';
+import { useAuthoringWarning, useShownItems } from './data-warnings.ts';
 import {
   DataTable,
   DataTableEmptyRow,
@@ -176,7 +176,7 @@ function TableWidgetContent<Row>({
   loading?: boolean;
   skeletonRows?: number;
 }) {
-  const rows = useCheckedData(
+  const rows = useShownItems(
     typeof title === 'string' ? title : 'Table',
     'rows',
     suppliedRows,

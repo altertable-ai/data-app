@@ -1,6 +1,6 @@
 import { type AppDiagnosticReport } from '@altertable/data-app/client';
 import {
-  failureRemedy,
+  failureAction,
   parseAppDiagnosticReport,
 } from '@altertable/data-app/internal';
 
@@ -31,7 +31,7 @@ export type DataAppRepairOptions = {
 
 /** Only failures an app edit can settle start a request; people can still request one. */
 function needsEdit(report: AppDiagnosticReport) {
-  return report.failures.some(failure => failureRemedy(failure) === 'edit');
+  return report.failures.some(failure => failureAction(failure) === 'repair');
 }
 
 /** Share one controller across all buttons and retain it while viewers are recreated. */
