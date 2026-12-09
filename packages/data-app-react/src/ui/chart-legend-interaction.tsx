@@ -1,9 +1,14 @@
 import { KEY_SEPARATOR } from '@altertable/data-app/internal';
 import { createContext, use, useState } from 'react';
 
+/** The legend key of a series with an explicit ID. */
+export function chartLegendIdKey(id: string | number): string {
+  return ['series', typeof id, id].join(KEY_SEPARATOR);
+}
+
 export function chartLegendSeriesKey(id: unknown, dataKey: unknown) {
   if (typeof id === 'string' || typeof id === 'number')
-    return ['series', typeof id, id].join(KEY_SEPARATOR);
+    return chartLegendIdKey(id);
   if (typeof dataKey === 'string' || typeof dataKey === 'number')
     return ['data', typeof dataKey, dataKey].join(KEY_SEPARATOR);
   return null;

@@ -80,7 +80,7 @@ function applyManifestChanges(
 
   function rewrite(
     node: ts.Expression,
-    before: DataAppLiteralValue,
+    before: DataAppLiteralValue | undefined,
     after: unknown,
     path: Path
   ): string {
@@ -146,13 +146,14 @@ function applyManifestChanges(
     const closing = text.slice(start, node.getEnd());
 
     // New properties follow the indentation and trailing comma of the last one.
-    const last = members.at(-1)!;
+    const last = members.at(-1);
+    if (!last) return print(after, path);
     const lineEnding = /\r\n|\n/.exec(node.getText(root))?.[0] ?? '\n';
     const newline = last.leading.lastIndexOf('\n');
     const separator =
       newline < 0
         ? ' '
-        : lineEnding + /^[ \t]*/.exec(last.leading.slice(newline + 1))![0];
+        : lineEnding + leadingIndent(last.leading.slice(newline + 1));
     const parts = [
       ...members
         .filter(member => Object.hasOwn(after, member.key))
@@ -164,7 +165,7 @@ function applyManifestChanges(
                 property.getStart(root),
                 property.initializer.getStart(root)
               ) +
-              rewrite(property.initializer, before[key]!, after[key], [
+              rewrite(property.initializer, before[key], after[key], [
                 ...path,
                 key,
               ]) +
@@ -208,9 +209,9 @@ function applyManifestChanges(
 
   function indentAt(position: number): string {
     const { line } = root.getLineAndCharacterOfPosition(position);
-    return /^[ \t]*/.exec(
+    return leadingIndent(
       text.slice(root.getPositionOfLineAndCharacter(line, 0))
-    )![0];
+    );
   }
 
   function print(value: unknown, path: Path, replaced?: ts.Node): string {
@@ -269,7 +270,16 @@ function applyManifestChanges(
   return rewrite(declaration, current, next, []);
 }
 
-function sameLiteral(before: DataAppLiteralValue, after: unknown): boolean {
+/** The spaces and tabs that start `text`. */
+function leadingIndent(text: string): string {
+  const end = text.search(/[^ \t]/);
+  return end === -1 ? text : text.slice(0, end);
+}
+
+function sameLiteral(
+  before: DataAppLiteralValue | undefined,
+  after: unknown
+): boolean {
   if (Array.isArray(before))
     return (
       Array.isArray(after) &&
@@ -284,8 +294,7 @@ function sameLiteral(before: DataAppLiteralValue, after: unknown): boolean {
     return (
       keys.length === Object.keys(after).length &&
       keys.every(
-        key =>
-          Object.hasOwn(after, key) && sameLiteral(before[key]!, after[key])
+        key => Object.hasOwn(after, key) && sameLiteral(before[key], after[key])
       )
     );
   }

@@ -250,7 +250,8 @@ function createChoice<Id extends string>({
     urlKeys: [key],
     defaultValue,
     history,
-    describe: value => options.find(option => option.id === value)!.label,
+    describe: value =>
+      options.find(option => option.id === value)?.label ?? value,
     read(params) {
       const value = params.get(key);
       return value !== null && valid(value) ? value : defaultValue;
@@ -308,7 +309,7 @@ export function multiChoiceFilter<
     history,
     describe: values =>
       values
-        .map(id => options.find(option => option.id === id)!.label)
+        .map(id => options.find(option => option.id === id)?.label ?? id)
         .join(', ') || 'None',
     read(params) {
       const raw = params.get(key);

@@ -184,7 +184,10 @@ function createOperationClient<Operations extends DataOperations>(options: {
     async query(name, input, { signal, forceRefresh } = {}) {
       signal?.throwIfAborted();
       const requestId = randomUuid();
-      if (!Object.hasOwn(operations, name))
+      const operation = Object.hasOwn(operations, name)
+        ? operations[name]
+        : undefined;
+      if (!operation)
         throw new DataAppError(
           'Unknown data operation.',
           'not_found',
@@ -203,7 +206,7 @@ function createOperationClient<Operations extends DataOperations>(options: {
         );
 
       try {
-        const { body } = await executeDataOperation(operations[name]!, input, {
+        const { body } = await executeDataOperation(operation, input, {
           lakehouse: forceRefresh ? withForceRefresh(lakehouse) : lakehouse,
           signal: signal ?? new AbortController().signal,
           requestId,

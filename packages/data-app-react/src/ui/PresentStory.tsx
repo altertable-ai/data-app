@@ -128,11 +128,11 @@ export function PresentStory({
     function syncFromUrl() {
       const params = searchParams();
       const availableSteps = currentSteps();
-      if (params.get(appUrlKeys.present) === '1' && availableSteps.length) {
+      const [firstStep] = availableSteps;
+      if (params.get(appUrlKeys.present) === '1' && firstStep) {
         const requested = params.get(appUrlKeys.step);
         setStepId(
-          availableSteps.find(item => item.id === requested)?.id ??
-            availableSteps[0]!.id
+          availableSteps.find(item => item.id === requested)?.id ?? firstStep.id
         );
         if (!dialog.current?.open) dialog.current?.showModal();
       } else if (dialog.current?.open) {

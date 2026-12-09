@@ -142,7 +142,8 @@
           {
             "allowConstantLoopConditions": "only-allowed-literals"
           }
-        ]
+        ],
+        "typescript/no-non-null-assertion": "error"
       }
     },
     {

@@ -472,7 +472,7 @@ export function createDataHooks<Operations extends DataOperations>(
             definition.dataContext.metric(metric),
             select,
             resolved.dateFilter
-              ? (input: Input) => readViewPeriod(resolved, input)!
+              ? (input: Input) => readViewPeriod(resolved, input)
               : undefined,
             view
           );

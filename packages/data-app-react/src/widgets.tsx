@@ -217,18 +217,22 @@ export type VisualizationWidgetProps<
     actions?: ExplorationActions<NoInfer<Row>, NoInfer<Input>>;
     breakdown?: BreakdownTarget<string>;
   };
-function VisualizationWidgetContent<Row, Data, Input>({
-  dataset,
-  source,
-  title,
-  actions,
-  breakdown,
-  children,
-  views,
-  viewLabel,
-  initialView,
-  ...presentation
-}: VisualizationWidgetProps<Row, Data, Input>) {
+function VisualizationWidgetContent<Row, Data, Input>(
+  props: VisualizationWidgetProps<Row, Data, Input>
+) {
+  const {
+    dataset,
+    source,
+    title,
+    actions,
+    breakdown,
+    // The content props are read from `props`, whose union narrows them together.
+    children: _children,
+    views: _views,
+    viewLabel: _viewLabel,
+    initialView: _initialView,
+    ...presentation
+  } = props;
   const data = datasetTable(dataset, source);
   const navigation = useDetailNavigation();
   const itemActions = resolveActions(
@@ -285,19 +289,19 @@ function VisualizationWidgetContent<Row, Data, Input>({
     emptyFallback: data.emptyFallback,
     isEmpty: (rows: readonly Row[]) => rows.length === 0,
   };
-  return children ? (
+  return props.children ? (
     <DisplayVisual<readonly Row[]> {...common}>
-      {rows => children(rows, resolvedActions)}
+      {rows => props.children(rows, resolvedActions)}
     </DisplayVisual>
   ) : (
     <DisplayVisual<readonly Row[]>
       {...common}
-      views={views!.map(view => ({
+      views={props.views.map(view => ({
         ...view,
         render: rows => view.render(rows, resolvedActions),
       }))}
-      viewLabel={viewLabel!}
-      initialView={initialView}
+      viewLabel={props.viewLabel}
+      initialView={props.initialView}
     />
   );
 }

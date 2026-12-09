@@ -232,7 +232,7 @@ function TrendHighlight({ index, points, items }: TrendHighlightProps) {
         .matrixTransform(toScreen)
         .matrixTransform(toLayer);
     if (point)
-      group!.setAttribute('transform', `translate(${point.x}, ${point.y})`);
+      group?.setAttribute('transform', `translate(${point.x}, ${point.y})`);
     group?.toggleAttribute('data-visible', !!point);
   }, [index, points, items]);
   return (

@@ -134,7 +134,8 @@ export function createBridgeEndpoint<const Role extends BridgeRole>({
     // The catalog lookup correlates the key and parsed discriminated message.
     const handler = (handlers as Record<string, (message: unknown) => void>)[
       name
-    ]!;
+    ];
+    if (!handler) throw new Error(`The bridge has no handler for ${name}.`);
     handler(message);
   }
 

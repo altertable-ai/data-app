@@ -385,16 +385,17 @@ function tryParseUnixRange(
 }
 
 function tryParseRelative(normalized: string): ParseDateTimeRangeResult | null {
-  const since = normalized.match(SINCE_PREFIX_PATTERN);
+  const since = normalized.match(SINCE_PREFIX_PATTERN)?.[1];
   const match = since
-    ? since[1]!.match(AGO_RELATIVE_PATTERN)
+    ? since.match(AGO_RELATIVE_PATTERN)
     : (normalized.match(SLIDING_RELATIVE_PATTERN) ??
       normalized.match(AGO_RELATIVE_PATTERN) ??
       normalized.match(BARE_RELATIVE_PATTERN));
   if (!match) return null;
 
   const amount = Number(match[1] ?? 1);
-  const unit = parseRelativeUnit(match[2]!);
+  const rawUnit = match[2];
+  const unit = rawUnit === undefined ? null : parseRelativeUnit(rawUnit);
   if (amount <= 0 || amount > maxRelativeOffsetMagnitude || !unit)
     return failure('unrecognized', normalized);
 

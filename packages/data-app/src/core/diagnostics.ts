@@ -90,7 +90,7 @@ function sourceLocation(stack?: string): AppFailure['source'] {
         column < 1
       )
         continue;
-      const file = token.slice(0, lineSeparator).split(/[/\\]/).at(-1)!;
+      const file = baseName(token.slice(0, lineSeparator));
 
       return { file: diagnosticText(file, 200), line, column };
     }
@@ -98,6 +98,17 @@ function sourceLocation(stack?: string): AppFailure['source'] {
 
   return undefined;
 }
+function withoutQuery(path: string): string {
+  const end = path.search(/[?#]/);
+  return end === -1 ? path : path.slice(0, end);
+}
+
+function baseName(path: string): string {
+  return path.slice(
+    Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1
+  );
+}
+
 function parseSource(value: unknown): AppFailure['source'] {
   if (!value || typeof value !== 'object')
     throw new Error('Invalid source location');
@@ -111,10 +122,7 @@ function parseSource(value: unknown): AppFailure['source'] {
   )
     throw new Error('Invalid source location');
   return {
-    file: diagnosticText(
-      source.file.split(/[?#]/, 1)[0]!.split(/[/\\]/).at(-1)!,
-      200
-    ),
+    file: diagnosticText(baseName(withoutQuery(source.file)), 200),
     line: source.line,
     column: source.column,
   };

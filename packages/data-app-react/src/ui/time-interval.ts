@@ -18,6 +18,8 @@
  * THIS SOFTWARE.
  */
 
+import { invariant } from '@altertable/data-app/internal';
+
 type DateValue = Date | number;
 type DateMutation = (date: Date) => void;
 type DateOffset = (date: Date, step: number) => void;
@@ -55,7 +57,7 @@ export function timeInterval(
   field?: (date: Date) => number
 ): TimeInterval {
   function interval(value?: DateValue): Date {
-    const date = arguments.length === 0 ? new Date() : new Date(+value!);
+    const date = arguments.length === 0 ? new Date() : new Date(Number(value));
     floor(date);
     return date;
   }
@@ -122,13 +124,15 @@ export function timeInterval(
       }
     );
   if (count) {
-    interval.count = (start: DateValue, end: DateValue): number => {
+    const dateCount = count;
+    function intervalCount(start: DateValue, end: DateValue): number {
       countStart.setTime(+start);
       countEnd.setTime(+end);
       floor(countStart);
       floor(countEnd);
-      return Math.floor(count(countStart, countEnd));
-    };
+      return Math.floor(dateCount(countStart, countEnd));
+    }
+    interval.count = intervalCount;
     interval.every = (step: number): TimeInterval | null => {
       step = Math.floor(step);
       if (!Number.isFinite(step) || !(step > 0)) return null;
@@ -136,7 +140,7 @@ export function timeInterval(
       return interval.filter(
         field
           ? date => field(date) % step === 0
-          : date => interval.count!(0, date) % step === 0
+          : date => intervalCount(0, date) % step === 0
       );
     };
   }
@@ -586,20 +590,19 @@ function ticker(
     if (Number.isNaN(target)) low = high;
     while (low < high) {
       const middle = (low + high) >>> 1;
-      // Binary-search bounds keep the midpoint within the interval table.
-      if (tickIntervals[middle]![2] <= target) low = middle + 1;
+      const candidate = tickIntervals[middle];
+      invariant(candidate, 'Binary-search bounds stay within the table.');
+      if (candidate[2] <= target) low = middle + 1;
       else high = middle;
     }
-    const i = low;
-    if (i === tickIntervals.length)
+    const previous = tickIntervals[low - 1];
+    const next = tickIntervals[low];
+    if (!next)
       return year.every(
         tickStep(+start / durationYear, +stop / durationYear, count)
       );
-    if (i === 0)
+    if (!previous)
       return millisecond.every(Math.max(tickStep(+start, +stop, count), 1));
-    // The edge cases above leave an interval on both sides of i.
-    const previous = tickIntervals[i - 1]!;
-    const next = tickIntervals[i]!;
     const [t, step] = target / previous[2] < next[2] / target ? previous : next;
     return t.every(step);
   }
