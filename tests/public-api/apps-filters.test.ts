@@ -678,10 +678,26 @@ test('generated filters apply typed predicates and clear restrictions atomically
     .toEqual({ kind: 'range', min: 10 });
   await page.getByRole('button', { name: 'Clear', exact: true }).click();
   await page.getByRole('button', { name: 'Amount: Any', exact: true }).click();
+  await choose(page, panel, 'Condition', 'Between');
+  await panel.getByRole('button', { name: 'Apply', exact: true }).click();
+  expect(await panel.getByRole('alert').textContent()).toBe(
+    'Enter at least one bound.'
+  );
+  for (const bound of ['Minimum', 'Maximum']) {
+    expect(
+      await panel
+        .getByLabel(bound, { exact: true })
+        .getAttribute('aria-invalid')
+    ).toBe('true');
+  }
   await choose(page, panel, 'Condition', 'Equals');
   await panel.getByRole('button', { name: 'Apply', exact: true }).click();
   expect(await panel.getByRole('alert').textContent()).toBe('Enter a value.');
-  await panel.getByLabel('Value', { exact: true }).fill('5');
+  const amountValue = panel.getByLabel('Value', { exact: true });
+  expect(await amountValue.getAttribute('aria-invalid')).toBe('true');
+  await amountValue.fill('5');
+  await amountValue.blur();
+  expect(await amountValue.getAttribute('aria-invalid')).toBeNull();
   await panel.getByRole('button', { name: 'Apply', exact: true }).click();
   await expect
     .poll(async () => decode(await displayed.textContent()).amount)
