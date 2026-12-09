@@ -1,3 +1,5 @@
+import { isRecord } from './record.ts';
+
 /** Failures observed during the checks and interactions actually exercised. */
 export type AppFailure = {
   /** Mounted widget identity when multiple widgets share a label. */
@@ -120,20 +122,21 @@ function parseSource(value: unknown): AppFailure['source'] {
 
 /** Validate and project iframe reports. Unknown fields (including query inputs) never cross this boundary. */
 export function parseAppDiagnosticReport(value: unknown): AppDiagnosticReport {
-  if (!value || typeof value !== 'object')
-    throw new Error('Invalid diagnostic report');
-  const report = value as AppDiagnosticReport;
+  if (!isRecord(value)) throw new Error('Invalid diagnostic report');
+  const { failures, pending, truncated } = value;
   if (
-    !Array.isArray(report.failures) ||
-    report.failures.length > 30 ||
-    !Number.isSafeInteger(report.pending) ||
-    report.pending < 0 ||
-    !Number.isSafeInteger(report.truncated) ||
-    report.truncated < 0
+    !Array.isArray(failures) ||
+    failures.length > 30 ||
+    typeof pending !== 'number' ||
+    !Number.isSafeInteger(pending) ||
+    pending < 0 ||
+    typeof truncated !== 'number' ||
+    !Number.isSafeInteger(truncated) ||
+    truncated < 0
   )
     throw new Error('Invalid diagnostic report');
   return {
-    failures: report.failures.map(failure => {
+    failures: failures.map(failure => {
       if (
         !failure ||
         !['query', 'operation', 'render'].includes(failure.kind) ||
@@ -151,7 +154,7 @@ export function parseAppDiagnosticReport(value: unknown): AppDiagnosticReport {
         ...(failure.source ? { source: parseSource(failure.source) } : {}),
       };
     }),
-    pending: report.pending,
-    truncated: report.truncated,
+    pending,
+    truncated,
   };
 }

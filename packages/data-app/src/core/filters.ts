@@ -66,23 +66,23 @@ export function numberFilter({
       (max === undefined || value <= max)
     );
   }
-  function valid(value: NumberSelection) {
-    if (!value || typeof value !== 'object') return false;
+  // Selections arrive from URLs, hosts, and untyped callers; check their shape.
+  function valid(value: unknown): value is NumberSelection {
+    if (!isRecord(value)) return false;
     if (value.kind === 'all') return true;
+    const { operator, min, max } = value;
     if (value.kind === 'comparison')
       return (
-        typeof value.operator === 'string' &&
-        Object.hasOwn(numberOperatorLabels, value.operator) &&
+        typeof operator === 'string' &&
+        Object.hasOwn(numberOperatorLabels, operator) &&
         validNumber(value.value)
       );
     return (
       value.kind === 'range' &&
-      (value.min !== undefined || value.max !== undefined) &&
-      (value.min === undefined || validNumber(value.min)) &&
-      (value.max === undefined || validNumber(value.max)) &&
-      (value.min === undefined ||
-        value.max === undefined ||
-        value.min <= value.max)
+      (min !== undefined || max !== undefined) &&
+      (min === undefined || validNumber(min)) &&
+      (max === undefined || validNumber(max)) &&
+      (min === undefined || max === undefined || min <= max)
     );
   }
   function encode(value: NumberSelection) {
@@ -153,7 +153,7 @@ export function booleanFilter({
   presentation,
 }: FilterOptions<BooleanSelection>): BooleanFilter {
   invariant(!!key.trim(), 'Boolean filter requires a URL key.');
-  function valid(value: BooleanSelection) {
+  function valid(value: unknown): value is BooleanSelection {
     return (
       isRecord(value) &&
       (value.kind === 'all' ||

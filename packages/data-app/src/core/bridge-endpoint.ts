@@ -76,6 +76,7 @@ export function createBridgeEndpoint<const Role extends BridgeRole>({
     if (!message || (opaque && !validId(current.token)))
       throw new Error('The bridge is not ready to send this event.');
     diagnostic?.({ direction: 'send', ...bridgeMessageMetadata(message) });
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- the diagnostic callback above can dispose the endpoint; narrowing does not see that.
     if (disposed) return;
     post(message);
   }
@@ -128,6 +129,7 @@ export function createBridgeEndpoint<const Role extends BridgeRole>({
       return;
     }
     diagnostic?.({ direction: 'receive', ...bridgeMessageMetadata(message) });
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- the diagnostic callback above can dispose the endpoint; narrowing does not see that.
     if (disposed) return;
     // The catalog lookup correlates the key and parsed discriminated message.
     const handler = (handlers as Record<string, (message: unknown) => void>)[

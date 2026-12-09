@@ -247,6 +247,7 @@ export async function serveAppFile({
         .then(async () => {
           if (stopped) return;
           const result = await buildApp();
+          // oxlint-disable-next-line typescript/no-unnecessary-condition -- stop() can run while the build is awaited; narrowing does not see that.
           if (stopped) return;
           currentBuild = result;
           if ('error' in result) console.error(result.error);

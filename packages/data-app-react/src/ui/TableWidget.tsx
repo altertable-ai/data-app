@@ -165,21 +165,18 @@ function TableWidgetContent<Row>({
   }, [rows, rowKey]);
   const attributes = search?.attributes;
   const searchRows = useMemo(() => createSearchItems(rows), [rows]);
+  const searchValue = search?.value;
+  const searchMode = search?.mode;
+  const fuzzyThreshold = search?.fuzzyThreshold;
   const hits = useMemo(
     () =>
       attributes &&
-      searchRows(search?.value ?? '', {
+      searchRows(searchValue ?? '', {
         attributes,
-        mode: search?.mode,
-        fuzzyThreshold: search?.fuzzyThreshold,
+        mode: searchMode,
+        fuzzyThreshold,
       }),
-    [
-      searchRows,
-      attributes,
-      search?.value,
-      search?.mode,
-      search?.fuzzyThreshold,
-    ]
+    [searchRows, attributes, searchValue, searchMode, fuzzyThreshold]
   );
   const matchCount = hits?.length ?? rows.length;
 
@@ -336,7 +333,7 @@ function TableWidgetTable<Row>({
   };
   const searchHasNoMatches = rowCount > 0 && matchCount === 0 && !!search;
   const canClearSearch =
-    searchHasNoMatches && search && search.value !== (search.resetValue ?? '');
+    searchHasNoMatches && search.value !== (search.resetValue ?? '');
   function clearSearch() {
     search?.onChange(search.resetValue ?? '');
     requestAnimationFrame(() =>

@@ -53,8 +53,9 @@ export function validateAuthoredStyles(
       for (const name of value
         .split(/\s+/)
         .filter(name => name.startsWith('altertable-'))) {
-        const hook =
-          dataAppStyleClasses[name as keyof typeof dataAppStyleClasses];
+        const hook = Object.hasOwn(dataAppStyleClasses, name)
+          ? dataAppStyleClasses[name as keyof typeof dataAppStyleClasses]
+          : undefined;
         if (!hook || hook.kind !== 'utility')
           diagnostics.add(
             `Do not copy ${name} onto markup. Render its package component and use className for app-owned styling.`

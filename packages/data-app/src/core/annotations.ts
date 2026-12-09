@@ -279,8 +279,8 @@ export const annotationModeRoute = /* @__PURE__ */ defineMessageRoute({
 export function isAnnotationPresentation(
   value: unknown
 ): value is DataAppAnnotationPresentation {
-  if (!value || typeof value !== 'object') return false;
-  const input = value as DataAppAnnotationPresentation;
+  if (!isRecord(value)) return false;
+  const input = value;
   return (
     typeof input.enabled === 'boolean' &&
     (input.active === undefined || typeof input.active === 'boolean') &&

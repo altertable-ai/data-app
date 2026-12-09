@@ -175,14 +175,14 @@ export function localLakehouse(
       });
       try {
         const result = await client.query({ statement, limit, params });
-        const { columns, metadata } = result;
-        if (
-          !metadata ||
-          typeof metadata !== 'object' ||
-          Array.isArray(metadata) ||
-          (metadata.query_id !== undefined &&
-            typeof metadata.query_id !== 'string')
-        )
+        const { columns } = result;
+        // The lakehouse response is untrusted even where the client types it.
+        const metadata: unknown = result.metadata;
+        const queryId =
+          metadata && typeof metadata === 'object' && !Array.isArray(metadata)
+            ? (metadata as { query_id?: unknown }).query_id
+            : null;
+        if (queryId !== undefined && typeof queryId !== 'string')
           throw new Error('Invalid query metadata.');
         if (new Set(columns.map(column => column.name)).size !== columns.length)
           throw new Error('Query columns must have unique names.');
@@ -198,7 +198,7 @@ export function localLakehouse(
             throw new Error('Query row is missing a column.');
           rows.push(values);
         }
-        return { columns, rows, queryId: metadata.query_id };
+        return { columns, rows, queryId };
       } catch (error) {
         signal.throwIfAborted();
         if (error instanceof QueryError)
