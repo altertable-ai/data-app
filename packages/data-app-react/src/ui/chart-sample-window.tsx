@@ -24,18 +24,21 @@ export function useVisibleSamples(
   // Long series render no samples until measured, which happens before paint.
   const [range, setRange] = useState<SampleRange>({ start: count, end: count });
   useLayoutEffect(() => {
-    const element = scrollport.current;
-    const plot = element?.firstElementChild;
-    if (!enabled || !element || !plot) return;
+    const scrollElement = scrollport.current;
+    const plotElement = scrollElement?.firstElementChild;
+    if (!enabled || !scrollElement || !plotElement) return;
+    // Hoisted callbacks below do not see narrowing, so keep the narrowed values.
+    const element = scrollElement;
+    const plot = plotElement;
     let frame = 0;
     function measure() {
       frame = 0;
-      const sample = plot!.getBoundingClientRect().width / count;
+      const sample = plot.getBoundingClientRect().width / count;
       if (!sample) return;
-      const overscan = Math.ceil(element!.clientWidth / sample);
-      const first = Math.floor(element!.scrollLeft / sample) - overscan;
+      const overscan = Math.ceil(element.clientWidth / sample);
+      const first = Math.floor(element.scrollLeft / sample) - overscan;
       const last =
-        Math.ceil((element!.scrollLeft + element!.clientWidth) / sample) +
+        Math.ceil((element.scrollLeft + element.clientWidth) / sample) +
         overscan;
       const next = { start: Math.max(0, first), end: Math.min(count, last) };
       setRange(current =>
@@ -113,15 +116,14 @@ export function sampleAt(target: EventTarget | null, part: string) {
   return index == null ? undefined : Number(index);
 }
 
-/** Holds the width of samples outside the rendered window. */
-export function SampleSpacer({
-  count,
-  minWidth,
-}: {
+type SampleSpacerProps = {
   count: number;
   /** The minimum width of one sample. */
   minWidth: number;
-}) {
+};
+
+/** Holds the width of samples outside the rendered window. */
+export function SampleSpacer({ count, minWidth }: SampleSpacerProps) {
   return count > 0 ? (
     <div
       aria-hidden="true"

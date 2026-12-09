@@ -1,4 +1,4 @@
-import { createContext, useContext, type ComponentProps } from 'react';
+import { createContext, use, type ComponentProps } from 'react';
 import { Popover } from 'react-aria-components';
 
 import { classNames } from './classNames.ts';
@@ -12,7 +12,7 @@ export function PopoverSurface({
   className,
   ...props
 }: ComponentProps<typeof Popover>) {
-  const container = useContext(PopoverContainerContext);
+  const container = use(PopoverContainerContext);
   return (
     <Popover
       {...props}

@@ -1,11 +1,11 @@
+import { useMergeRefs } from '@floating-ui/react';
 import {
   useEffect,
   useId,
-  useImperativeHandle,
   useRef,
   type ComponentRef,
-  type ComponentPropsWithRef,
   type ReactNode,
+  type ComponentProps,
 } from 'react';
 
 import { Button } from './Button.tsx';
@@ -27,12 +27,9 @@ export type SearchFieldProps = {
   status?: ReactNode;
   busy?: boolean;
   resetValue?: string;
-  inputProps?: Omit<
-    ComponentPropsWithRef<'input'>,
-    'type' | 'value' | 'children'
-  >;
+  inputProps?: Omit<ComponentProps<'input'>, 'type' | 'value' | 'children'>;
   children?: ReactNode;
-} & Omit<ComponentPropsWithRef<'form'>, 'onChange' | 'onSubmit' | 'children'>;
+} & Omit<ComponentProps<'form'>, 'onChange' | 'onSubmit' | 'children'>;
 
 /**
  * The caller owns filtering, URL state, and whether search runs while typing or on submit.
@@ -57,7 +54,7 @@ export function SearchField({
   ...props
 }: SearchFieldProps) {
   const inputRef = useRef<ComponentRef<'input'>>(null);
-  useImperativeHandle(inputProps?.ref, () => inputRef.current!);
+  const mergedInputRef = useMergeRefs([inputRef, inputProps?.ref]);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!focusShortcut) return;
@@ -143,7 +140,7 @@ export function SearchField({
         <div className="altertable-search-row">
           <SearchInput
             {...inputProps}
-            ref={inputRef}
+            ref={mergedInputRef}
             aria-keyshortcuts={
               focusShortcut
                 ? 'Meta+k Control+k /'

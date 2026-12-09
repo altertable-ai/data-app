@@ -13,7 +13,7 @@ import {
   navigationUpdateRoute,
   registeredQueryRoute,
 } from '@altertable/data-app/contract';
-import { downloadBlob } from '@altertable/data-app/internal';
+import { downloadBlob, invariant } from '@altertable/data-app/internal';
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -145,7 +145,9 @@ function DevFileHost() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root');
+invariant(root, 'The preview host page needs a #root element.');
+createRoot(root).render(
   <StrictMode>
     <DevFileHost />
   </StrictMode>

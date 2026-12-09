@@ -69,8 +69,9 @@ export async function queryResponse(
     if (maxAge) {
       cache.delete(key);
       cache.set(key, { result, cachedAt: Date.now() });
-      if (cache.size > MAX_CACHED_RESULTS)
-        cache.delete(cache.keys().next().value!);
+      const oldest = cache.keys().next();
+      if (cache.size > MAX_CACHED_RESULTS && !oldest.done)
+        cache.delete(oldest.value);
     }
     return Response.json(result);
   } catch (error) {

@@ -141,6 +141,13 @@ function fontStack(family: string): string {
     : `${JSON.stringify(family)}, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, ui-sans-serif, sans-serif`;
 }
 
+function linearChannel(value: number): number {
+  const channel = value / 255;
+  return channel <= 0.04045
+    ? channel / 12.92
+    : ((channel + 0.055) / 1.055) ** 2.4;
+}
+
 /** Choose a foreground after the browser resolves the configured CSS color. */
 function accentForeground(settings: AppearanceSettings, dark: boolean): string {
   const accent =
@@ -153,19 +160,16 @@ function accentForeground(settings: AppearanceSettings, dark: boolean): string {
       : settings.accentColor);
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 1;
-  const context = canvas.getContext('2d')!;
+  const context = canvas.getContext('2d');
+  // Without a 2D canvas the color cannot be resolved; keep the light default.
+  if (!context) return '#ffffff';
   context.fillStyle = accent;
   context.fillRect(0, 0, 1, 1);
-  const channels = [...context.getImageData(0, 0, 1, 1).data]
-    .slice(0, 3)
-    .map(value => {
-      const channel = value / 255;
-      return channel <= 0.04045
-        ? channel / 12.92
-        : ((channel + 0.055) / 1.055) ** 2.4;
-    });
+  const [red = 0, green = 0, blue = 0] = context.getImageData(0, 0, 1, 1).data;
   const luminance =
-    channels[0]! * 0.2126 + channels[1]! * 0.7152 + channels[2]! * 0.0722;
+    linearChannel(red) * 0.2126 +
+    linearChannel(green) * 0.7152 +
+    linearChannel(blue) * 0.0722;
   return (luminance + 0.05) / 0.05 > 1.05 / (luminance + 0.05)
     ? '#000000'
     : '#ffffff';

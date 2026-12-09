@@ -120,21 +120,22 @@ export function createDataContext<const Names extends Record<string, string>>(
         `Evidence ${input.id} needs a glossary entry or query name.`
       );
       const validated = references(input);
-      if (validated.glossaryIds?.length)
+      const [firstGlossaryId, ...otherGlossaryIds] =
+        validated.glossaryIds ?? [];
+      if (firstGlossaryId !== undefined)
         return {
           ...validated,
-          glossaryIds: [
-            validated.glossaryIds[0]!,
-            ...validated.glossaryIds.slice(1),
-          ],
+          glossaryIds: [firstGlossaryId, ...otherGlossaryIds],
         };
 
+      const [firstQueryName, ...otherQueryNames] = validated.queryNames ?? [];
+      invariant(
+        firstQueryName !== undefined,
+        `Evidence ${input.id} needs a glossary entry or query name.`
+      );
       return {
         ...validated,
-        queryNames: [
-          validated.queryNames![0]!,
-          ...validated.queryNames!.slice(1),
-        ],
+        queryNames: [firstQueryName, ...otherQueryNames],
       };
     }
 
@@ -146,18 +147,17 @@ export function createDataContext<const Names extends Record<string, string>>(
       favorableDirection?: 'up' | 'down';
       queryNames?: readonly Names[keyof Names][];
     }): MetricDefinition {
+      const entry = context.glossary[definition.glossaryId];
       const references = evidence({
         id: definition.id,
         glossaryIds: [definition.glossaryId],
-        queryNames:
-          definition.queryNames ??
-          context.glossary[definition.glossaryId]?.queryNames,
+        queryNames: definition.queryNames ?? entry?.queryNames,
       });
+      invariant(entry, `Unknown glossary entry: ${definition.glossaryId}.`);
 
       return {
         id: definition.id,
-        label:
-          definition.label ?? context.glossary[definition.glossaryId]!.term,
+        label: definition.label ?? entry.term,
         format: definition.format,
         favorableDirection: definition.favorableDirection,
         evidence: references,

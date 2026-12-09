@@ -14,7 +14,9 @@ const dayLabel = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 });
 const currency = { kind: 'currency', currency: 'USD' } as const;
-export function DailyLineChart({ days }: { days: readonly OrderDay[] }) {
+type DailyLineChartProps = { days: readonly OrderDay[] };
+
+export function DailyLineChart({ days }: DailyLineChartProps) {
   return (
     <LineChart
       ariaLabel="Orders per day"
@@ -28,7 +30,9 @@ export function DailyLineChart({ days }: { days: readonly OrderDay[] }) {
     />
   );
 }
-export function OrderValuePieChart({ bands }: { bands: readonly OrderBand[] }) {
+type OrderValuePieChartProps = { bands: readonly OrderBand[] };
+
+export function OrderValuePieChart({ bands }: OrderValuePieChartProps) {
   return (
     <PieChart
       ariaLabel="Order value distribution"
@@ -42,11 +46,11 @@ export function OrderValuePieChart({ bands }: { bands: readonly OrderBand[] }) {
     />
   );
 }
-export function CountryRanking({
-  countries,
-}: {
+type CountryRankingProps = {
   countries: readonly CountryRevenue[];
-}) {
+};
+
+export function CountryRanking({ countries }: CountryRankingProps) {
   return (
     <Ranking
       aria-label="Paid revenue by country"

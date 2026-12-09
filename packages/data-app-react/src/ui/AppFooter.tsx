@@ -1,9 +1,9 @@
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { type ReactNode, type ComponentProps } from 'react';
 
 import { AltertableLogo } from './AltertableLogo.tsx';
 import { classNames } from './classNames.ts';
 
-export type AppFooterProps = ComponentPropsWithRef<'footer'> & {
+export type AppFooterProps = ComponentProps<'footer'> & {
   attribution?: ReactNode;
 };
 

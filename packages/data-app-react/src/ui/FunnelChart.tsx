@@ -78,39 +78,49 @@ function createFunnelModel(
       item.values.length === steps.length,
       'funnel chart counts must align with steps.'
     );
-    item.values.forEach((value, index) => {
+    let previous = Infinity;
+    for (const value of item.values) {
       invariant(
         Number.isFinite(value) && value >= 0,
         'funnel chart counts must be finite and nonnegative.'
       );
       invariant(
-        index === 0 || value <= item.values[index - 1]!,
+        value <= previous,
         'funnel chart counts must be nonincreasing.'
       );
-    });
+      previous = value;
+    }
   }
-  const populations: FunnelPopulation[] = series.map((item, index) => ({
-    id: item.id,
-    label: item.label,
-    color: chartItemColor(item.id, index),
-    hatchId: [chartId, 'hatch', index].join('-'),
+  const seriesPopulations = series.map((item, index) => ({
+    values: item.values,
+    population: {
+      id: item.id,
+      label: item.label,
+      color: chartItemColor(item.id, index),
+      hatchId: [chartId, 'hatch', index].join('-'),
+    } satisfies FunnelPopulation,
   }));
+  const populations = seriesPopulations.map(({ population }) => population);
   const rows: FunnelRow[] = steps.map((step, index) => ({
     id: step.id,
     label: step.label,
     index,
     readings: new Map(
-      series.map((item, seriesIndex) => {
-        const first = item.values[0] ?? 0;
-        const current = item.values[index]!;
-        const previous = item.values[Math.max(0, index - 1)]!;
+      seriesPopulations.map(({ values, population }) => {
+        const first = values[0] ?? 0;
+        const current = values[index];
+        const previous = values[Math.max(0, index - 1)];
+        invariant(
+          current !== undefined && previous !== undefined,
+          'funnel chart counts must align with steps.'
+        );
         const dropped = previous - current;
         const conversion = first > 0 ? current / first : null;
         const dropOff = first > 0 ? dropped / first : null;
         return [
-          item.id,
+          population.id,
           {
-            population: populations[seriesIndex]!,
+            population,
             current,
             previous,
             dropped,
@@ -164,13 +174,15 @@ export function FunnelChart({
     clearTimer.current = setTimeout(() => setHighlighted(null), 100);
   }
   const { populations, rows } = createFunnelModel(steps, series, chartId);
+  const firstStep = steps[0];
+  const lastStep = steps.at(-1);
   return (
     <section
       className={classNames('altertable-funnel-chart', className)}
       aria-label={ariaLabel}
       onKeyDownCapture={clearHighlight}
     >
-      {steps.length === 0 || series.length === 0 ? (
+      {!firstStep || !lastStep || series.length === 0 ? (
         <span>No data</span>
       ) : (
         <>
@@ -233,7 +245,7 @@ export function FunnelChart({
               ))}
             </ChartLegend>
             <p className="altertable-funnel-path">
-              {steps[0]!.label} → {steps.at(-1)!.label}
+              {firstStep.label} → {lastStep.label}
             </p>
           </div>
           <div className="altertable-funnel-scroll">

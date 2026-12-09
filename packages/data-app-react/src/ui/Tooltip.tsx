@@ -1,11 +1,11 @@
 import { FloatingDelayGroup } from '@floating-ui/react';
 import {
   createContext,
-  useContext,
+  use,
   useMemo,
-  type ComponentPropsWithRef,
   type ReactNode,
   type RefObject,
+  type ComponentProps,
 } from 'react';
 
 import { ChartTooltip } from './ChartTooltip.tsx';
@@ -35,11 +35,11 @@ export function TooltipProvider({
     [delay, skipDelayDuration]
   );
   return (
-    <TooltipContext.Provider value={timing}>
+    <TooltipContext value={timing}>
       <FloatingDelayGroup delay={delay} timeoutMs={skipDelayDuration}>
         {children}
       </FloatingDelayGroup>
-    </TooltipContext.Provider>
+    </TooltipContext>
   );
 }
 
@@ -53,7 +53,7 @@ export type TooltipProps = {
   /** Set false to keep a chart tooltip at its entry position while hovering one sample. */
   followCursor?: boolean;
   portalRoot?: RefObject<HTMLElement | null>;
-} & Omit<ComponentPropsWithRef<'span'>, 'children' | 'content'>;
+} & Omit<ComponentProps<'span'>, 'children' | 'content'>;
 
 /** Supplemental, non-interactive description for one already labeled control. Supply a
  * single child that forwards aria-describedby to its focusable DOM element. For a
@@ -64,7 +64,7 @@ export type TooltipProps = {
  * variant="chart" follows the cursor by default and toggles on tap; it dismisses on scroll
  * and does not open on keyboard focus. Native span props and ref target the wrapper. */
 export function Tooltip(props: TooltipProps) {
-  const timing = useContext(TooltipContext);
+  const timing = use(TooltipContext);
   if (props.variant === 'chart') return <ChartTooltip {...props} />;
   return timing ? (
     <HintTooltip {...props} timing={timing} />

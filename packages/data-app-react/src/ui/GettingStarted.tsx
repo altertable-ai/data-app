@@ -16,15 +16,14 @@ const connectionContext = registerContext({})({
   glossary: {},
 });
 
-/** Query-backed connection state and next steps for a newly created app. Mount within
- * `DataAppProvider` and supply the app's registered connection operation. */
-export function GettingStarted({
-  dataContext,
-  client,
-}: {
+export type GettingStartedProps = {
   dataContext: DataContext;
   client: DataClient<{ connection: ConnectionOperation }>;
-}) {
+};
+
+/** Query-backed connection state and next steps for a newly created app. Mount within
+ * `DataAppProvider` and supply the app's registered connection operation. */
+export function GettingStarted({ dataContext, client }: GettingStartedProps) {
   const connectionView = useMemo(
     () =>
       createDataHooks(client).defineView({

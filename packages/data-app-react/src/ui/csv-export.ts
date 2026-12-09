@@ -62,10 +62,14 @@ function createCsvDownload(
 ): { filename: string; blob: Blob; route: 'export:csv' | 'export:zip' } {
   if (!data.tables.length)
     throw new Error('CSV export needs at least one dataset.');
-  const names = data.tables.map(table =>
-    filenameWithExtension(table.name, 'csv')
-  );
-  if (new Set(names.map(name => name.toLowerCase())).size !== names.length)
+  const namedTables = data.tables.map(table => ({
+    table,
+    name: filenameWithExtension(table.name, 'csv'),
+  }));
+  if (
+    new Set(namedTables.map(({ name }) => name.toLowerCase())).size !==
+    namedTables.length
+  )
     throw new Error('CSV dataset names must be unique.');
   const table =
     selectedTable ?? (data.tables.length === 1 ? data.tables[0] : undefined);
@@ -81,8 +85,8 @@ function createCsvDownload(
       route: 'export:csv',
     };
   const files = Object.fromEntries(
-    data.tables.map((dataset, index) => [
-      names[index]!,
+    namedTables.map(({ table: dataset, name }) => [
+      name,
       strToU8('\uFEFF' + formatCsv(readTable(dataset))),
     ])
   );

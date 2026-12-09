@@ -1,5 +1,5 @@
 import { invariant } from '@altertable/data-app/internal';
-import { createContext, useContext, useId, type ReactNode } from 'react';
+import { createContext, use, useId, type ReactNode } from 'react';
 
 import { classNames } from './classNames.ts';
 import { SelectionMark } from './SelectionMark.tsx';
@@ -18,23 +18,21 @@ export type CheckboxProps = {
   | { value: string; checked?: never; onChange?: never }
   | { value?: never; checked: boolean; onChange: (checked: boolean) => void }
 );
-export function Checkbox({
-  label,
-  description,
-  checked,
-  value,
-  onChange,
-  disabled,
-  className,
-}: CheckboxProps) {
-  const group = useContext(CheckboxGroupContext);
+export function Checkbox(props: CheckboxProps) {
+  const { label, description, value, disabled, className } = props;
+  const group = use(CheckboxGroupContext);
   const descriptionId = useId();
-  invariant(
-    value === undefined || group,
-    'A checkbox with value must belong to a CheckboxGroup.'
-  );
-  const selected =
-    value === undefined ? checked : group!.values.includes(value);
+  let selected: boolean;
+  let change: (checked: boolean) => void;
+  if (props.value === undefined) {
+    selected = props.checked;
+    change = props.onChange;
+  } else {
+    invariant(group, 'A checkbox with value must belong to a CheckboxGroup.');
+    const member = props.value;
+    selected = group.values.includes(member);
+    change = checked => group.onChange(member, checked);
+  }
   return (
     <label
       data-atbl-focus="ring"
@@ -48,10 +46,7 @@ export function Checkbox({
         aria-label={label}
         aria-describedby={description ? descriptionId : undefined}
         disabled={disabled || group?.disabled}
-        onChange={event => {
-          if (value === undefined) onChange!(event.currentTarget.checked);
-          else group!.onChange(value, event.currentTarget.checked);
-        }}
+        onChange={event => change(event.currentTarget.checked)}
       />
       <SelectionMark selected={selected} />
       <span>

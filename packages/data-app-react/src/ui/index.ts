@@ -2,6 +2,7 @@
 export { DataAppProvider } from '../mount.tsx';
 export { isPlainKeyEvent } from './keyboard.ts';
 export { GettingStarted } from './GettingStarted.tsx';
+export type { GettingStartedProps } from './GettingStarted.tsx';
 export { DataWidget } from './DataWidget.tsx';
 export type { WidgetStatus } from './RequestHint.tsx';
 export type { DataWidgetProps } from './DataWidget.tsx';
@@ -16,6 +17,7 @@ export type {
   DataTableSearch,
   DataTableEmptyRowProps,
   DataTableTimestampProps,
+  DataTableShareProps,
 } from './DataTable.tsx';
 export { DimensionPicker } from './DimensionPicker.tsx';
 export { LiveControl } from './LiveControl.tsx';

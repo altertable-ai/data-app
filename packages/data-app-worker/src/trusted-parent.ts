@@ -32,15 +32,16 @@ export function trustedParent(config: string, searchParams: URLSearchParams) {
 
     return fallback.value;
   }
-  if (requested.length !== 1) return null;
+  const candidate = requested[0];
+  if (requested.length !== 1 || candidate === undefined) return null;
   let url: URL;
   try {
-    url = exactOrigin(requested[0]!);
+    url = exactOrigin(candidate);
   } catch {
     return null;
   }
   const permitted = allowed.some(origin => {
-    if (!origin.wildcard) return origin.value === requested[0];
+    if (!origin.wildcard) return origin.value === candidate;
     if (url.protocol !== 'https:' || url.port) return false;
     const suffix = `.${origin.url.hostname}`;
 
@@ -52,5 +53,5 @@ export function trustedParent(config: string, searchParams: URLSearchParams) {
     );
   });
 
-  return permitted ? requested[0]! : null;
+  return permitted ? candidate : null;
 }

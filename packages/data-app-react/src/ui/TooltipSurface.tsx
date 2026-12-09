@@ -1,4 +1,4 @@
-import { type ComponentPropsWithRef } from 'react';
+import { type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
 
@@ -6,7 +6,7 @@ import { classNames } from './classNames.ts';
 export function TooltipSurface({
   className,
   ...props
-}: ComponentPropsWithRef<'span'>) {
+}: ComponentProps<'span'>) {
   return (
     <span
       {...props}

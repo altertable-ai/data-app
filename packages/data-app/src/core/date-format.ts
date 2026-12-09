@@ -72,8 +72,8 @@ export function parseDateTime(value: DateTimeValue): Date | null {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? null : date;
   }
-  const match = timestamp.exec(value);
-  if (!match || !parseCalendarDate(match[1]!)) return null;
+  const day = timestamp.exec(value)?.[1];
+  if (day === undefined || !parseCalendarDate(day)) return null;
   const date = new Date(value);
 
   return Number.isNaN(date.getTime()) ? null : date;

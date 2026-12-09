@@ -1,5 +1,5 @@
 import { invariant } from '@altertable/data-app/internal';
-import { type ComponentPropsWithRef } from 'react';
+import { type ComponentProps } from 'react';
 import {
   Button as AriaButton,
   ListBox,
@@ -26,7 +26,7 @@ export type LiveControlProps = {
   onChange: (enabled: boolean) => void;
   intervalSeconds: LiveIntervalSeconds;
   onIntervalChange: (seconds: LiveIntervalSeconds) => void;
-} & Omit<ComponentPropsWithRef<'button'>, 'children' | 'onClick' | 'onChange'>;
+} & Omit<ComponentProps<'button'>, 'children' | 'onClick' | 'onChange'>;
 
 /** Toggle an app-owned recurring refresh. The app supplies the timer and its cadence. */
 export function LiveControl({

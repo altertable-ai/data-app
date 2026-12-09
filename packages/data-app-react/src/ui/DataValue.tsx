@@ -1,11 +1,11 @@
 import { type DataReading } from '@altertable/data-app/internal';
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { type ReactNode, type ComponentProps } from 'react';
 
 export type DataValueProps<Value> = {
   reading: DataReading<Value>;
   loadingFallback: ReactNode;
   children: (value: Value) => ReactNode;
-} & Omit<ComponentPropsWithRef<'span'>, 'children'>;
+} & Omit<ComponentProps<'span'>, 'children'>;
 
 /** Bind inline content to displayed data. Keep static wording outside this span. */
 export function DataValue<Value>({

@@ -1,4 +1,9 @@
 import { formatDateTime } from '@altertable/data-app/format';
+import {
+  dateTimeFormat,
+  invariant,
+  numberFormat,
+} from '@altertable/data-app/internal';
 
 type DateTimeRangeSegmentKind = 'month' | 'day' | 'year' | 'hour' | 'minute';
 
@@ -139,7 +144,7 @@ function getDateTimeRangeEndpoints(
   locale: string
 ): DateTimeRangeEndpoint[] {
   locale = new Intl.Locale(locale, { calendar: 'gregory' }).toString();
-  const formatter = new Intl.DateTimeFormat(locale, {
+  const formatter = dateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
     hourCycle: 'h23',
@@ -148,14 +153,14 @@ function getDateTimeRangeEndpoints(
   const sample = formatter.formatToParts(
     new Date(Date.UTC(2026, 10, 22, 16, 45))
   );
-  const months = Array.from(
-    { length: 12 },
-    (_, month) =>
-      formatter
-        .formatToParts(new Date(Date.UTC(2026, month, 22)))
-        .find(part => part.type === 'month')!.value
-  );
-  const number = new Intl.NumberFormat(locale, { useGrouping: false });
+  const months = Array.from({ length: 12 }, (_, month) => {
+    const part = formatter
+      .formatToParts(new Date(Date.UTC(2026, month, 22)))
+      .find(({ type }) => type === 'month');
+    invariant(part, 'Medium date styles name the month.');
+    return part.value;
+  });
+  const number = numberFormat(locale, { useGrouping: false });
   const digits = Array.from({ length: 10 }, (_, digit) => number.format(digit));
   function parseNumber(text: string) {
     return Number(
@@ -181,21 +186,36 @@ function getDateTimeRangeEndpoints(
     .join('');
   return [...value.matchAll(new RegExp(pattern, 'dgu'))].flatMap(
     (match, endpointIndex) => {
-      const values = Object.fromEntries(
-        fields.map((field, index) => [field, match[index + 1]!])
-      );
+      const values: Partial<Record<DateTimeRangeSegmentKind, string>> = {};
+      const segments: DateTimeRangeSegment[] = [];
+      for (const [index, field] of fields.entries()) {
+        const text = match[index + 1];
+        const indices = match.indices?.[index + 1];
+        // Every field group is required, so a match without one is not an endpoint.
+        if (text === undefined || !indices) return [];
+        values[field] = text;
+        const [start, end] = indices;
+        segments.push(createSegment(field, endpointIndex, start, end - start));
+      }
+      const { month, day, year, hour, minute } = values;
+      // A locale whose sample omits a field cannot describe a full endpoint.
+      if (
+        month === undefined ||
+        day === undefined ||
+        year === undefined ||
+        hour === undefined ||
+        minute === undefined
+      )
+        return [];
       const endpoint: DateTimeRangeEndpoint = {
         start: match.index,
         end: match.index + match[0].length,
-        month: months.indexOf(values.month!),
-        day: parseNumber(values.day!),
-        year: parseNumber(values.year!),
-        hour: parseNumber(values.hour!),
-        minute: parseNumber(values.minute!),
-        segments: fields.map((field, index) => {
-          const [start, end] = match.indices![index + 1]!;
-          return createSegment(field, endpointIndex, start, end - start);
-        }),
+        month: months.indexOf(month),
+        day: parseNumber(day),
+        year: parseNumber(year),
+        hour: parseNumber(hour),
+        minute: parseNumber(minute),
+        segments,
       };
       // Reject overflow and partial matches before interpreting localized text as dates.
       return formatEndpoint(endpoint, locale) === match[0] ? [endpoint] : [];

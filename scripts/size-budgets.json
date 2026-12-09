@@ -1,0 +1,10 @@
+{
+  "packages/data-app-runtime/dist/index.js": {
+    "gzip": 525000,
+    "loadedBy": "every hosted app, once per page"
+  },
+  "packages/data-app-embed/dist/runtime-html.js": {
+    "gzip": 8200,
+    "loadedBy": "every bundle-mode frame"
+  }
+}

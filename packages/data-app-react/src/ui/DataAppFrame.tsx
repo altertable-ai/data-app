@@ -109,7 +109,9 @@ export function DataAppFrame<Data, Input>(
   const themeController = useAppAppearance(app.appearance, presentation?.theme);
   const bodyRef = useRef<ComponentRef<'div'>>(null);
   useEffect(() => {
-    if (import.meta.env?.DEV && bodyRef.current?.querySelector('h1'))
+    // Only Vite-style bundlers define `import.meta.env`.
+    const env = (import.meta as { env?: { DEV?: boolean } }).env;
+    if (env?.DEV && bodyRef.current?.querySelector('h1'))
       console.warn(
         'DataApp owns the page title. Use section headings (h2) in its body.'
       );
@@ -215,18 +217,17 @@ export function DataAppFrame<Data, Input>(
         >
           {!hasToolbar && annotations}
           {isEmbedded ? (
-            <>
-              {transport && showActions && (
-                <HostActions
-                  transport={transport}
-                  refresh={refresh}
-                  csvExport={csvExport}
-                  story={storyProps}
-                  dataContext={dataContext}
-                  queries={request?.queries ?? queries}
-                />
-              )}
-            </>
+            transport &&
+            showActions && (
+              <HostActions
+                transport={transport}
+                refresh={refresh}
+                csvExport={csvExport}
+                story={storyProps}
+                dataContext={dataContext}
+                queries={request?.queries ?? queries}
+              />
+            )
           ) : (
             <AppHeader
               scope={scope}

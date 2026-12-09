@@ -1,4 +1,4 @@
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { type ReactNode, type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
 
@@ -10,7 +10,7 @@ export type GridProps = {
   gap?: 'sm' | 'md' | 'lg';
   /** `stretch` gives widgets in each row the same height. */
   align?: 'stretch' | 'start';
-} & Omit<ComponentPropsWithRef<'div'>, 'children'>;
+} & Omit<ComponentProps<'div'>, 'children'>;
 
 /** Responsive layout for peer cards and panels. Cards keep their content height by default. */
 export function Grid({

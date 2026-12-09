@@ -2,7 +2,7 @@ import { appUrlKeys } from '@altertable/data-app/internal';
 import {
   type ComponentRef,
   createContext,
-  useContext,
+  use,
   useEffect,
   useState,
   useSyncExternalStore,
@@ -145,20 +145,25 @@ export const InspectionOwner = createContext<ReturnType<
 > | null>(null);
 export const InspectionVisual = createContext(false);
 
-export function InspectionProvider({ children }: { children: ReactNode }) {
-  const parent = useContext(InspectionOwner);
+type InspectionProviderProps = { children: ReactNode };
+
+export function InspectionProvider({ children }: InspectionProviderProps) {
+  const parent = use(InspectionOwner);
   const [store] = useState(createInspectionStore);
   if (parent) return children;
   return (
     <InspectionOwner value={store}>
       {children}
-      <InspectionHost />
+      <InspectionHost store={store} />
     </InspectionOwner>
   );
 }
 
-function InspectionHost() {
-  const store = useContext(InspectionOwner)!;
+type InspectionHostProps = {
+  store: ReturnType<typeof createInspectionStore>;
+};
+
+function InspectionHost({ store }: InspectionHostProps) {
   const selection = useSyncExternalStore(
     store.subscribe,
     store.snapshot,

@@ -1,4 +1,4 @@
-import { useState, type ComponentPropsWithRef, type ReactNode } from 'react';
+import { useState, type ReactNode, type ComponentProps } from 'react';
 
 import { ContentSkeletonBody } from './ContentSkeleton.tsx';
 import { DataWidget, type DataWidgetProps } from './DataWidget.tsx';
@@ -21,7 +21,7 @@ type VisualizationWidgetBaseProps = Pick<
 > & {
   /** Footer controls, such as table pagination. */
   footer?: ReactNode;
-} & Omit<ComponentPropsWithRef<'section'>, 'about' | 'title' | 'children'>;
+} & Omit<ComponentProps<'section'>, 'about' | 'title' | 'children'>;
 
 type UnboundVisualizationWidgetProps = VisualizationWidgetBaseProps &
   (

@@ -1,4 +1,4 @@
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { type ReactNode, type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
 import { AppIcon } from './icons.ts';
@@ -10,7 +10,7 @@ export type StatusPanelProps = {
   details?: ReactNode;
   action?: ReactNode;
   children?: ReactNode;
-} & Omit<ComponentPropsWithRef<'div'>, 'children' | 'title'>;
+} & Omit<ComponentProps<'div'>, 'children' | 'title'>;
 
 export function StatusPanel({
   status,

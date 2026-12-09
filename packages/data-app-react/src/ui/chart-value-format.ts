@@ -1,4 +1,5 @@
 import { formatNumber, type MetricFormat } from '@altertable/data-app/format';
+import { numberFormat } from '@altertable/data-app/internal';
 import { createContext } from 'react';
 
 export const ChartValueFormat = createContext<MetricFormat | undefined>(
@@ -20,12 +21,12 @@ export function axisValueFormatter(
       : 0;
   const divisor = 10 ** exponent;
   const sorted = [...new Set(values)].sort((a, b) => a - b);
-  const step = sorted
-    .slice(1)
-    .reduce(
-      (minimum, value, index) => Math.min(minimum, value - sorted[index]!),
-      Infinity
-    );
+  let step = Infinity;
+  let previous: number | undefined;
+  for (const value of sorted) {
+    if (previous !== undefined) step = Math.min(step, value - previous);
+    previous = value;
+  }
   const displayStep = (step / divisor) * (format?.kind === 'ratio' ? 100 : 1);
   const digits =
     Number.isFinite(displayStep) && displayStep > 0
@@ -40,8 +41,9 @@ export function axisValueFormatter(
       : {}),
     ...(format?.kind === 'ratio' ? { style: 'percent' } : {}),
   };
-  const suffix = ['', 'k', 'M', 'B', 'T'][exponent / 3]!;
-  const formatter = new Intl.NumberFormat(locale, options);
+  // Exponent 0 reads index -1, which charAt returns as no suffix.
+  const suffix = 'kMBT'.charAt(exponent / 3 - 1);
+  const formatter = numberFormat(locale, options);
   return (value: unknown) => {
     if (typeof value !== 'number') return String(value);
     if (!Number.isFinite(value)) return formatNumber(value);

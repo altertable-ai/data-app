@@ -1,6 +1,6 @@
 import { formatCount } from '@altertable/data-app/format';
 import { invariant } from '@altertable/data-app/internal';
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { type ReactNode, type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
 
@@ -13,7 +13,7 @@ export type RankingItem = {
 export type RankingProps = {
   items: readonly RankingItem[];
   formatValue?: (value: number) => ReactNode;
-} & Omit<ComponentPropsWithRef<'ol'>, 'children'>;
+} & Omit<ComponentProps<'ol'>, 'children'>;
 
 /** Ordered values scaled to the largest visible item, not shares of a whole. */
 export function Ranking({

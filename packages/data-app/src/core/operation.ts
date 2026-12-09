@@ -101,13 +101,16 @@ function createOperationLakehouse(
       if (!Number.isInteger(options.limit) || options.limit < 1)
         throw new Error('Query needs a positive row limit.');
       const registered = operation.queries ?? {};
-      if (!Object.hasOwn(registered, name))
+      const definition = Object.hasOwn(registered, name)
+        ? registered[name]
+        : undefined;
+      if (!definition)
         throw new Error(
           `Query name is not registered for operation ${operationName}.`
         );
       const query: DisclosedQuery = {
         name,
-        statement: registered[name]!.statement,
+        statement: definition.statement,
         ...(options.params === undefined ? {} : { params: options.params }),
       };
       queries.push(query);

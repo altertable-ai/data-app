@@ -1,3 +1,4 @@
+import type { ComponentRef } from 'react';
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
@@ -94,7 +95,7 @@ test('an Activity-hidden link cancels confirmation and works again when restored
   // Simulate a background visibility change while the host modal makes the app inert.
   await app
     .getByRole('button', { name: 'Hide report link' })
-    .evaluate(button => (button as HTMLButtonElement).click());
+    .evaluate(button => (button as ComponentRef<'button'>).click());
   await expect.poll(() => dialog.count()).toBe(0);
   await app.getByRole('button', { name: 'Show report link' }).click();
   await expect.poll(() => link.getAttribute('aria-disabled')).toBe('false');

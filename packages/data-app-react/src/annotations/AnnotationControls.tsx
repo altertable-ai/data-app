@@ -218,7 +218,7 @@ export function AnnotationControls({
         id: target.id,
         label: region ? 'Selected area' : target.label.slice(0, 256),
         kind: target.kind,
-        text: (target.element.textContent ?? '')
+        text: target.element.textContent
           .replace(/\s+/g, ' ')
           .trim()
           .slice(0, 1024),
@@ -241,7 +241,7 @@ export function AnnotationControls({
         view:
           target.element
             .querySelector('[role=tab][aria-selected=true]')
-            ?.textContent?.slice(0, 128) ?? view,
+            ?.textContent.slice(0, 128) ?? view,
         viewport: { width: window.innerWidth, height: window.innerHeight },
         rect: region ?? rect,
       },
@@ -350,7 +350,6 @@ export function AnnotationControls({
     });
   }
   const openFromHost = useEffectEvent(openAnnotation);
-  const selectFromLayer = useEffectEvent(openEditor);
   const escapeFromKeyboard = useEffectEvent(() => {
     if (editor) dispatch({ type: 'editorEscaped', hasUnsavedChanges });
     else closeAnnotationMode();
@@ -455,7 +454,7 @@ export function AnnotationControls({
               editing={Boolean(editor)}
               onHover={target => dispatch({ type: 'targetHovered', target })}
               onSelect={(target, cursor, region) =>
-                selectFromLayer({ target, cursor, region })
+                openEditor({ target, cursor, region })
               }
             />
           )}

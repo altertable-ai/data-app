@@ -1,13 +1,15 @@
 import { AppIcon } from './icons.ts';
 
+type SelectionMarkProps = {
+  selected: boolean;
+  multiple?: boolean;
+};
+
 /** Decorative selection indicator; the containing control owns its accessible semantics. */
 export function SelectionMark({
   selected,
   multiple = true,
-}: {
-  selected: boolean;
-  multiple?: boolean;
-}) {
+}: SelectionMarkProps) {
   return (
     <span
       className="altertable-selection-mark"

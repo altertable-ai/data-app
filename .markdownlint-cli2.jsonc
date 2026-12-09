@@ -1,7 +1,8 @@
 {
   "globs": ["**/*.md"],
   "gitignore": true,
-  "ignores": ["CHANGELOG.md"],
+  // GitHub puts the PR template under the PR title, so it starts at level 2.
+  "ignores": ["CHANGELOG.md", ".github/pull_request_template.md"],
   "config": {
     "default": true,
     // Oxfmt owns whitespace, wrapping, and marker styles.

@@ -133,11 +133,12 @@ export function defineDataApp<const Queries extends QueryDefinitions>(
     ) {
       return bindDimensionSource<Type>(config, queries);
     },
-    defineOperation(operation: object): any {
+    // DataAppDefinition's overloads type each call; this binds them to the registry.
+    defineOperation(operation: object): never {
       return defineOperation({
         ...operation,
         queries: queries as unknown as CheckedQueries<Queries>,
-      } as never);
+      } as never) as never;
     },
     defineOperations(operations: DataOperations) {
       if (Object.hasOwn(operations, 'createDataClient'))

@@ -1,3 +1,4 @@
+import type { ComponentRef } from 'react';
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
@@ -195,7 +196,7 @@ for (const locale of ['en-US', 'fr-FR', 'en-GB']) {
     await picker.press('ArrowLeft');
     for (let step = 0; step < 4; step++) await picker.press('ArrowRight');
     expect(
-      await picker.evaluate((element: HTMLInputElement) =>
+      await picker.evaluate((element: ComponentRef<'input'>) =>
         element.value.slice(element.selectionStart!, element.selectionEnd!)
       )
     ).toBe('16');

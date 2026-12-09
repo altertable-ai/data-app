@@ -17,21 +17,22 @@ import {
 } from '@floating-ui/react';
 import {
   useState,
-  type ComponentPropsWithRef,
   type ReactNode,
   type RefObject,
+  type ComponentProps,
+  type ComponentRef,
 } from 'react';
 
 import { type DataAppStyleHooks } from '../style-contract.ts';
 import { classNames } from './classNames.ts';
 
 type HelpPopoverTriggerProps = Omit<
-  ComponentPropsWithRef<'button'>,
+  ComponentProps<'button'>,
   'children' | 'type'
 > &
   DataAppStyleHooks;
 type HelpPopoverPanelProps = Omit<
-  ComponentPropsWithRef<'section'>,
+  ComponentProps<'section'>,
   'children' | 'role'
 >;
 
@@ -64,7 +65,9 @@ export function HelpPopover({
   onOpenChange,
 }: HelpPopoverProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
-  const [dialogRoot, setDialogRoot] = useState<HTMLDialogElement | null>(null);
+  const [dialogRoot, setDialogRoot] = useState<ComponentRef<'dialog'> | null>(
+    null
+  );
   const open = openProp ?? uncontrolledOpen;
 
   function setOpen(next: boolean) {
@@ -92,7 +95,7 @@ export function HelpPopover({
   const mergedTriggerRef = useMergeRefs([
     refs.setReference,
     triggerProps?.ref,
-    (element: HTMLButtonElement | null) =>
+    (element: ComponentRef<'button'> | null) =>
       setDialogRoot(element?.closest('dialog') ?? null),
   ]);
   const mergedPanelRef = useMergeRefs([refs.setFloating, panelProps?.ref]);

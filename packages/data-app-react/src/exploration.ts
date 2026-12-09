@@ -32,7 +32,9 @@ type TargetDefinition = {
   filters: FilterCollection;
   key?: string;
 };
+type BreakdownDefinition = TargetDefinition & { key: string };
 const targets = new WeakMap<object, TargetDefinition>();
+const breakdowns = new WeakMap<object, BreakdownDefinition>();
 export function createFilterTarget<Collection extends FilterCollection>(
   definition: TargetDefinition
 ): FilterTarget<FilterPatch<Collection>> {
@@ -43,17 +45,22 @@ export function createFilterTarget<Collection extends FilterCollection>(
 export function createBreakdownTarget<Value extends string>(
   definition: TargetDefinition
 ): BreakdownTarget<Value> {
-  const filter = definition.filters[definition.key!];
+  const { key } = definition;
+  const filter = key === undefined ? undefined : definition.filters[key];
   invariant(
-    filter?.kind === 'choice' && filter.presentation?.group === 'display',
+    key !== undefined &&
+      filter?.kind === 'choice' &&
+      filter.presentation?.group === 'display',
     'Choose a displayChoice() filter.'
   );
   const target = new BreakdownTarget<Value>();
-  targets.set(target, definition);
+  const breakdown = { ...definition, key };
+  targets.set(target, breakdown);
+  breakdowns.set(target, breakdown);
   return target;
 }
-function breakdownDefinition(target: BreakdownTarget<any>) {
-  const definition = targets.get(target);
+function breakdownDefinition(target: BreakdownTarget<string>) {
+  const definition = breakdowns.get(target);
   invariant(definition, 'Invalid breakdown target.');
   return definition;
 }
@@ -73,7 +80,7 @@ function commit(definition: TargetDefinition, values: Record<string, unknown>) {
   const changes = Object.assign(
     {},
     ...Object.entries(definition.filters).map(([name, filter]) =>
-      (filter as AppFilter<any>).write(values[name])
+      (filter as AppFilter<unknown>).write(values[name])
     )
   );
   writeSearch(changes, 'push');
@@ -81,7 +88,7 @@ function commit(definition: TargetDefinition, values: Record<string, unknown>) {
 export function targetAvailable(
   target: object,
   displayedInput: unknown,
-  owner: object
+  owner: object | undefined
 ): boolean {
   const definition = targets.get(target);
   invariant(
@@ -103,23 +110,24 @@ export function targetAvailable(
           (shown as DateTimeRangeRequest).selection
         )
       );
-    return (filter as AppFilter<any>).same(applied[key], shown);
+    return (filter as AppFilter<unknown>).same(applied[key], shown);
   });
 }
 /** Apply an explicit scope patch and optional chart choice in one history entry. */
 export function applyFilter(
   target: object,
   patch: Record<string, unknown>,
-  breakdown?: { target: BreakdownTarget<any>; value: string }
+  breakdown?: { target: BreakdownTarget<string>; value: string }
 ) {
-  const definition = targets.get(target)!;
+  const definition = targets.get(target);
+  invariant(definition, 'Invalid filter target.');
   const values = appliedValues(definition);
   for (const [key, value] of Object.entries(patch)) {
     const filter = definition.filters[key];
     invariant(
       filter &&
         filter.presentation?.group !== 'display' &&
-        (filter as AppFilter<any>).valid(value),
+        (filter as AppFilter<unknown>).valid(value),
       'Filter actions can only update scope filters.'
     );
   }
@@ -129,17 +137,17 @@ export function applyFilter(
       choice.owner === definition.owner,
       'Breakdown must belong to the filter view.'
     );
-    const filter = choice.filters[choice.key!]!;
+    const filter = choice.filters[choice.key];
     invariant(
-      (filter as AppFilter<any>).valid(breakdown.value),
+      filter && (filter as AppFilter<unknown>).valid(breakdown.value),
       'Invalid breakdown.'
     );
-    patch = { ...patch, [choice.key!]: breakdown.value };
+    patch = { ...patch, [choice.key]: breakdown.value };
   }
   commit(definition, { ...values, ...patch });
 }
 export function breakdownState(
-  target: BreakdownTarget<any>,
+  target: BreakdownTarget<string>,
   owner: object | undefined,
   input?: unknown
 ) {
@@ -148,12 +156,12 @@ export function breakdownState(
     definition.owner === owner,
     'Breakdown targets must belong to the dataset view.'
   );
-  const filter = definition.filters[definition.key!] as ChoiceFilter;
+  const filter = definition.filters[definition.key] as ChoiceFilter;
   const values = appliedValues(definition);
   const value = (
     input === undefined
-      ? values[definition.key!]
-      : readInput(definition.key!, input)
+      ? values[definition.key]
+      : readInput(definition.key, input)
   ) as string;
   return {
     filter,
@@ -161,7 +169,7 @@ export function breakdownState(
     options: filter.options,
     set(id: string) {
       invariant(filter.valid(id), 'Invalid breakdown.');
-      commit(definition, { ...values, [definition.key!]: id });
+      commit(definition, { ...values, [definition.key]: id });
     },
   };
 }

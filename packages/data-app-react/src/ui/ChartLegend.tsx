@@ -1,14 +1,14 @@
 import {
   type ComponentRef,
   Children,
-  useContext,
+  use,
   useId,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
-  type ComponentPropsWithRef,
   type ReactNode,
+  type ComponentProps,
 } from 'react';
 
 import { ChartLegendInteractionContext } from './chart-legend-interaction.tsx';
@@ -22,7 +22,7 @@ export type ChartLegendProps = {
   align?: 'start' | 'center' | 'end';
   /** Optional cell cap, including expansion. Horizontal legends default to two rows. */
   maxVisibleItems?: number;
-} & Omit<ComponentPropsWithRef<'ul'>, 'children'>;
+} & Omit<ComponentProps<'ul'>, 'children'>;
 
 /** Optional chart key, placed beside any chart with the app's layout components.
  * Items describe displayed series or categories; the caller owns series visibility and interactions. */
@@ -59,7 +59,7 @@ function ChartLegendRoot({
   }, [layout]);
   // Inside a chart, an expanded legend asks the chart to grow by its extra
   // rows instead of taking that height from the plot.
-  const setLegendExpansion = useContext(
+  const setLegendExpansion = use(
     ChartLegendInteractionContext
   )?.setLegendExpansion;
   const collapsedHeight = useRef(0);
@@ -129,7 +129,7 @@ function ChartLegendRoot({
   );
 }
 
-export type ChartLegendItemProps = ComponentPropsWithRef<'li'> & {
+export type ChartLegendItemProps = ComponentProps<'li'> & {
   inactive?: boolean;
 };
 
@@ -155,10 +155,7 @@ export type ChartLegendMarkerKind =
   | 'area'
   | 'point'
   | 'slice';
-export type ChartLegendMarkerProps = Omit<
-  ComponentPropsWithRef<'svg'>,
-  'children'
-> & {
+export type ChartLegendMarkerProps = Omit<ComponentProps<'svg'>, 'children'> & {
   kind: ChartLegendMarkerKind;
 };
 
@@ -229,7 +226,7 @@ function ChartLegendMarker({
   );
 }
 
-export type ChartLegendLabelProps = ComponentPropsWithRef<'span'>;
+export type ChartLegendLabelProps = ComponentProps<'span'>;
 function ChartLegendLabel({
   className,
   children,

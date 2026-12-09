@@ -52,17 +52,14 @@ const serviceResponseTimes = dailyResponseTime.map((day, dayIndex) => ({
   ),
 }));
 
-function Example({
-  name,
-  description,
-  children,
-  span = 1,
-}: {
+type ExampleProps = {
   name: string;
   description: string;
   children: ReactNode;
   span?: 1 | 2;
-}) {
+};
+
+function Example({ name, description, children, span = 1 }: ExampleProps) {
   return (
     <GridItem span={span}>
       <section aria-label={`${name} basic example`}>

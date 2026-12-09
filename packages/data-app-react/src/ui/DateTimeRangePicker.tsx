@@ -26,6 +26,7 @@ import {
   useState,
   useReducer,
   type ReactNode,
+  type ComponentRef,
 } from 'react';
 
 import { useDateFormatting } from '../date-formatting.ts';
@@ -158,6 +159,12 @@ function summaryLabel(value: DateTimeRange | null, options: DateFormatOptions) {
         return 'Month to date';
       case 'RELATIVE_ANCHOR_START_OF_YEAR':
         return 'Year to date';
+      case 'RELATIVE_ANCHOR_NOW':
+      case 'RELATIVE_ANCHOR_START_OF_TODAY':
+      case 'RELATIVE_ANCHOR_START_OF_YESTERDAY':
+      case 'RELATIVE_ANCHOR_START_OF_TOMORROW':
+        // The labels below describe these anchors.
+        break;
     }
   }
   if (
@@ -167,8 +174,8 @@ function summaryLabel(value: DateTimeRange | null, options: DateFormatOptions) {
     value.from.anchor === 'RELATIVE_ANCHOR_NOW' &&
     value.from.offset.length === 1
   ) {
-    const offset = value.from.offset[0]!;
-    if (offset.amount < 0)
+    const [offset] = value.from.offset;
+    if (offset && offset.amount < 0)
       return `Past ${-offset.amount} ${offset.unit.toLowerCase()}${offset.amount === -1 ? '' : 's'}`;
   }
   if (value.from instanceof Date) {
@@ -244,8 +251,8 @@ export function DateTimeRangePicker({
 }: DateTimeRangePickerProps) {
   const id = useId();
   const dateFormatting = useDateFormatting();
-  const trigger = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const trigger = useRef<ComponentRef<'div'>>(null);
+  const input = useRef<ComponentRef<'input'>>(null);
   const pending = useRef<{ value: string; start: number; end: number } | null>(
     null
   );
@@ -301,7 +308,7 @@ export function DateTimeRangePicker({
       input.current?.select();
     }
   }, [selectionRevision]);
-  const popup = useRef<HTMLDivElement>(null);
+  const popup = useRef<ComponentRef<'div'>>(null);
   useEffect(() => {
     if (!open) return;
     function dismissOutside(event: Event) {
@@ -441,11 +448,16 @@ export function DateTimeRangePicker({
       return;
     }
     // Explicit bound expressions retain anchors on either side of the range.
-    const bounds = normalized.split(/\s+(?:to|–)\s+/i);
-    if (bounds.length === 2) {
+    const [fromText, toText, ...extraBounds] =
+      normalized.split(/\s+(?:to|–)\s+/i);
+    if (
+      fromText !== undefined &&
+      toText !== undefined &&
+      extraBounds.length === 0
+    ) {
       try {
-        const from = parseDateTimeBound(bounds[0]!);
-        const to = parseDateTimeBound(bounds[1]!);
+        const from = parseDateTimeBound(fromText);
+        const to = parseDateTimeBound(toText);
         commit({ from, to });
         return;
       } catch {

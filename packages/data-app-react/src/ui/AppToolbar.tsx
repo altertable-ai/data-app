@@ -1,9 +1,5 @@
 import { type DataView } from '@altertable/data-app/internal';
-import {
-  type ComponentProps,
-  type ComponentPropsWithRef,
-  type ReactNode,
-} from 'react';
+import { type ComponentProps, type ReactNode } from 'react';
 
 import { classNames } from './classNames.ts';
 import { type CsvExportSource } from './csv-export.ts';
@@ -34,7 +30,7 @@ export type AppToolbarProps = {
   story?: ComponentProps<typeof PresentStory> | null;
   /** Null reserves a disabled export action while its data is unavailable. */
   csvExport?: CsvExportSource | null;
-} & Omit<ComponentPropsWithRef<'div'>, 'children'>;
+} & Omit<ComponentProps<'div'>, 'children'>;
 
 /** Header actions only. Put reader-controlled inputs in DataApp filters below the header.
  * Observation time, or an initial loading status, sits before Refresh. Children prepend app controls in the right

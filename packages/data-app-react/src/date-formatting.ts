@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, use } from 'react';
 
 import { DataAppContext } from './app-context.ts';
 
@@ -9,8 +9,8 @@ export const DateFormattingContext = createContext<{ timeZone?: string }>({});
 export function useDateFormatting(
   options: { locale?: string; timeZone?: string } = {}
 ) {
-  const app = useContext(DataAppContext);
-  const view = useContext(DateFormattingContext);
+  const app = use(DataAppContext);
+  const view = use(DateFormattingContext);
   return {
     locale: options.locale ?? app?.dateFormatting?.locale ?? 'en-US',
     timeZone:

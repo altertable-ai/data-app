@@ -1,4 +1,4 @@
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { type ReactNode, type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
 
@@ -6,7 +6,7 @@ export type GridItemProps = {
   children: ReactNode;
   /** Maximum tracks occupied; collapses to one when the grid container is narrow. */
   span?: 1 | 2;
-} & Omit<ComponentPropsWithRef<'div'>, 'children'>;
+} & Omit<ComponentProps<'div'>, 'children'>;
 
 export function GridItem({
   children,

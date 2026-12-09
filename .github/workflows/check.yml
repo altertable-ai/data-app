@@ -152,6 +152,47 @@ jobs:
       - name: Run tests
         run: bun run test --shard=${{ matrix.shard }}/4
 
+  flaky:
+    name: Flaky tests
+    needs: changes
+    # Repeats the test files a pull request adds or changes, so a flaky test
+    # fails the PR that introduces it instead of later, unrelated ones.
+    if: github.event_name == 'pull_request' && needs.changes.outputs.tests == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The pull request merge commit and its first parent, the base.
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Resolve Playwright version
+        id: playwright
+        run: echo "version=$(bunx --no-install playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - name: Restore browser cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install browser
+        run: bash scripts/install-test-browser.sh
+      - name: Build packages
+        run: bun run build
+      - name: Run changed test files 5 times
+        run: bun run test:flaky --base HEAD^1
+
   workflows:
     name: Validate workflows
     runs-on: ubuntu-24.04
@@ -168,7 +209,7 @@ jobs:
   check:
     # Single required status: passes only when every job succeeded or was intentionally skipped.
     name: Source and packed package
-    needs: [changes, static, package, test, workflows]
+    needs: [changes, static, package, test, flaky, workflows]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
