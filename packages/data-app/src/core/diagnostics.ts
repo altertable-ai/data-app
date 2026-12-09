@@ -109,19 +109,24 @@ function codeProperty(error: Error) {
     : undefined;
 }
 
-const transientCodes = new Set([
-  'timeout',
-  'source_rate_limited',
-  'source_unavailable',
-  'bridge_busy',
-  'bridge_closed',
-  'bridge_reset',
-  'bridge_unavailable',
-]);
+/** What settles a failure: editing the app, retrying, or the app owner's action. */
+type FailureRemedy = 'edit' | 'retry' | 'owner';
 
-/** A failure that retrying may settle without changing the app. */
-export function isTransientFailure(failure: AppFailure) {
-  return failure.code !== undefined && transientCodes.has(failure.code);
+const remedies: Readonly<Record<string, FailureRemedy>> = {
+  timeout: 'retry',
+  source_rate_limited: 'retry',
+  source_unavailable: 'retry',
+  bridge_busy: 'retry',
+  bridge_closed: 'retry',
+  bridge_reset: 'retry',
+  bridge_unavailable: 'retry',
+  // Connections and data access belong to the app owner, not the app's code.
+  source_unauthorized: 'owner',
+  source_forbidden: 'owner',
+};
+
+export function failureRemedy(failure: AppFailure): FailureRemedy {
+  return (failure.code && remedies[failure.code]) || 'edit';
 }
 
 const MAX_STACK_LENGTH = 16_384;

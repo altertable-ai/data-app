@@ -1,6 +1,6 @@
 import { type AppDiagnosticReport } from '@altertable/data-app/client';
 import {
-  isTransientFailure,
+  failureRemedy,
   parseAppDiagnosticReport,
 } from '@altertable/data-app/internal';
 
@@ -29,9 +29,9 @@ export type DataAppRepairOptions = {
   ) => Promise<void>;
 };
 
-/** Retrying, not editing the app, settles these; people can still request a repair. */
-function onlyTransient(report: AppDiagnosticReport) {
-  return report.failures.every(isTransientFailure);
+/** Only failures an app edit can settle start a request; people can still request one. */
+function needsEdit(report: AppDiagnosticReport) {
+  return report.failures.some(failure => failureRemedy(failure) === 'edit');
 }
 
 /** Share one controller across all buttons and retain it while viewers are recreated. */
@@ -91,7 +91,7 @@ export function createDataAppRepairSession(options: DataAppRepairOptions) {
         state.automaticRequests >= AUTOMATIC_REPAIR_LIMIT ||
         state.attemptedRevisions.includes(revision) ||
         report.pending > 0 ||
-        onlyTransient(report))
+        !needsEdit(report))
     )
       return;
     busy = true;
@@ -134,7 +134,7 @@ export function createDataAppRepairSession(options: DataAppRepairOptions) {
         latest = latestReport();
       }
       if (owner !== active) return;
-      if (!latest?.failures.length || (automatic && onlyTransient(latest))) {
+      if (!latest?.failures.length || (automatic && !needsEdit(latest))) {
         status = 'idle';
 
         return;

@@ -372,33 +372,34 @@ test('repair reports keep failure codes', () => {
   });
 });
 
-test('transient failures wait for a manual repair request', async () => {
-  const state = { automaticRequests: 0, attemptedRevisions: [] as string[] };
-  const sent: boolean[] = [];
-  const session = createDataAppRepairSession({
-    state,
-    onStateChange() {},
-    onRepairRequest: async (_, context) => {
-      sent.push(context.automatic);
-    },
-  });
-  const lease = session.connect('one');
-  const timeout = {
-    kind: 'operation' as const,
-    name: 'slow',
-    code: 'timeout',
-    message: 'The operation exceeded its 30000 ms time limit.',
-  };
-  lease.report({ ...report(), failures: [timeout] });
-  await tick();
-  expect(sent).toEqual([]);
-  expect(state.automaticRequests).toBe(0);
-  await lease.requestRepair();
-  expect(sent).toEqual([false]);
-  lease.report({ ...report(), failures: [timeout, report().failures[0]!] });
-  await tick();
-  expect(sent).toEqual([false, true]);
-});
+test.each([
+  ['retry', 'timeout', 'The operation exceeded its 30000 ms time limit.'],
+  ['the app owner', 'source_forbidden', 'Data access denied.'],
+])(
+  'failures that %s settles wait for a manual repair request',
+  async (_, code, message) => {
+    const state = { automaticRequests: 0, attemptedRevisions: [] as string[] };
+    const sent: boolean[] = [];
+    const session = createDataAppRepairSession({
+      state,
+      onStateChange() {},
+      onRepairRequest: async (_, context) => {
+        sent.push(context.automatic);
+      },
+    });
+    const lease = session.connect('one');
+    const failure = { kind: 'operation' as const, name: 'slow', code, message };
+    lease.report({ ...report(), failures: [failure] });
+    await tick();
+    expect(sent).toEqual([]);
+    expect(state.automaticRequests).toBe(0);
+    await lease.requestRepair();
+    expect(sent).toEqual([false]);
+    lease.report({ ...report(), failures: [failure, ...report().failures] });
+    await tick();
+    expect(sent).toEqual([false, true]);
+  }
+);
 
 test('a busy lakehouse reports transient query and operation failures', async () => {
   const operations = {

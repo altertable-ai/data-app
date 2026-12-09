@@ -90,10 +90,7 @@ export {
   dimensionSource,
   type SourceDimensionFilter,
 } from './core/dimension-source.ts';
-export {
-  isTransientFailure,
-  parseAppDiagnosticReport,
-} from './core/diagnostics.ts';
+export { failureRemedy, parseAppDiagnosticReport } from './core/diagnostics.ts';
 
 export {
   dateTimeRangeFilter,
