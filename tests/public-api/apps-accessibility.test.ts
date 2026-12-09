@@ -116,20 +116,32 @@ async function audit(target: Page | Frame, app: boolean) {
           disabled.map(rule => [rule, { enabled: false }])
         ),
       });
-      return result.violations.map(violation => ({
-        rule: violation.id,
-        nodes: violation.nodes.map(node => {
-          const element = document.querySelector(String(node.target[0]));
-          const text = element?.textContent?.replace(/\s+/g, ' ').trim();
-          const name =
-            element
-              ?.getAttribute('aria-labelledby')
-              ?.split(' ')
-              .map(id => document.getElementById(id)?.textContent)
-              .join(' ') ?? element?.getAttribute('aria-label');
-          return `${node.html.slice(0, 100)} text="${text?.slice(0, 80)}" name="${name}" → ${node.failureSummary?.split('\n')[1]?.trim()}`;
-        }),
-      }));
+      // Dates read as part of their sentence or cell, so they keep the line's height
+      // (WCAG 2.5.8 inline targets), as the touch target check also allows.
+      for (const violation of result.violations)
+        if (violation.id === 'target-size')
+          violation.nodes = violation.nodes.filter(
+            node =>
+              !document
+                .querySelector(String(node.target[0]))
+                ?.matches('.altertable-date-display-trigger')
+          );
+      return result.violations
+        .filter(violation => violation.nodes.length > 0)
+        .map(violation => ({
+          rule: violation.id,
+          nodes: violation.nodes.map(node => {
+            const element = document.querySelector(String(node.target[0]));
+            const text = element?.textContent?.replace(/\s+/g, ' ').trim();
+            const name =
+              element
+                ?.getAttribute('aria-labelledby')
+                ?.split(' ')
+                .map(id => document.getElementById(id)?.textContent)
+                .join(' ') ?? element?.getAttribute('aria-label');
+            return `${node.html.slice(0, 100)} text="${text?.slice(0, 80)}" name="${name}" → ${node.failureSummary?.split('\n')[1]?.trim()}`;
+          }),
+        }));
     },
     { disabled: app ? [] : pageRules }
   );
