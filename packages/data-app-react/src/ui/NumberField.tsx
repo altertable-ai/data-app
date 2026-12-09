@@ -46,6 +46,8 @@ export type NumberRangeFieldProps = {
   onChange: (value: NumberRange) => void;
   /** Reports whether the current draft interval can be committed. */
   onValidityChange?: (valid: boolean) => void;
+  /** Marks both bounds invalid, such as when the parent requires at least one. */
+  isInvalid?: boolean;
   min?: number;
   max?: number;
   disabled?: boolean;
@@ -57,6 +59,7 @@ export function NumberRangeField({
   value,
   onChange,
   onValidityChange,
+  isInvalid,
   min,
   max,
   disabled,
@@ -68,8 +71,9 @@ export function NumberRangeField({
     setPrevious(value);
     setDraft(value);
   }
-  const invalid =
+  const reversed =
     draft.min !== undefined && draft.max !== undefined && draft.min > draft.max;
+  const invalid = reversed || !!isInvalid;
   function change(bound: 'min' | 'max', number: number | null) {
     const next = { ...draft, [bound]: number ?? undefined };
     setDraft(next);
@@ -100,7 +104,7 @@ export function NumberRangeField({
         maxValue={max}
         isInvalid={invalid}
       />
-      {invalid && <p role="alert">Minimum must not exceed maximum.</p>}
+      {reversed && <p role="alert">Minimum must not exceed maximum.</p>}
     </fieldset>
   );
 }

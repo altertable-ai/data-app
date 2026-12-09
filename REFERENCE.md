@@ -1158,6 +1158,7 @@ NumberRangeField.label: string
 NumberRangeField.value: NumberRange
 NumberRangeField.onChange: (value: NumberRange) => void
 NumberRangeField.onValidityChange?: ((valid: boolean) => void) — Reports whether the current draft interval can be committed.
+NumberRangeField.isInvalid?: boolean — Marks both bounds invalid, such as when the parent requires at least one.
 NumberRangeField.min?: number
 NumberRangeField.max?: number
 NumberRangeField.disabled?: boolean
