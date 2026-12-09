@@ -158,7 +158,7 @@ type MetricValuesWithoutPrevious = {
 };
 
 type DisplayChoiceName<Filters extends FilterCollection> = {
-  [Name in keyof Filters]: Filters[Name] extends ChoiceFilter<any>
+  [Name in keyof Filters]: Filters[Name] extends ChoiceFilter<infer _Value>
     ? Extract<Filters[Name]['presentation'], { group: 'display' }> extends never
       ? never
       : Name

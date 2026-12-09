@@ -52,7 +52,7 @@ export function createBreakdownTarget<Value extends string>(
   targets.set(target, definition);
   return target;
 }
-function breakdownDefinition(target: BreakdownTarget<any>) {
+function breakdownDefinition(target: BreakdownTarget<string>) {
   const definition = targets.get(target);
   invariant(definition, 'Invalid breakdown target.');
   return definition;
@@ -73,7 +73,7 @@ function commit(definition: TargetDefinition, values: Record<string, unknown>) {
   const changes = Object.assign(
     {},
     ...Object.entries(definition.filters).map(([name, filter]) =>
-      (filter as AppFilter<any>).write(values[name])
+      (filter as AppFilter<unknown>).write(values[name])
     )
   );
   writeSearch(changes, 'push');
@@ -103,14 +103,14 @@ export function targetAvailable(
           (shown as DateTimeRangeRequest).selection
         )
       );
-    return (filter as AppFilter<any>).same(applied[key], shown);
+    return (filter as AppFilter<unknown>).same(applied[key], shown);
   });
 }
 /** Apply an explicit scope patch and optional chart choice in one history entry. */
 export function applyFilter(
   target: object,
   patch: Record<string, unknown>,
-  breakdown?: { target: BreakdownTarget<any>; value: string }
+  breakdown?: { target: BreakdownTarget<string>; value: string }
 ) {
   const definition = targets.get(target)!;
   const values = appliedValues(definition);
@@ -119,7 +119,7 @@ export function applyFilter(
     invariant(
       filter &&
         filter.presentation?.group !== 'display' &&
-        (filter as AppFilter<any>).valid(value),
+        (filter as AppFilter<unknown>).valid(value),
       'Filter actions can only update scope filters.'
     );
   }
@@ -131,7 +131,7 @@ export function applyFilter(
     );
     const filter = choice.filters[choice.key!]!;
     invariant(
-      (filter as AppFilter<any>).valid(breakdown.value),
+      (filter as AppFilter<unknown>).valid(breakdown.value),
       'Invalid breakdown.'
     );
     patch = { ...patch, [choice.key!]: breakdown.value };
@@ -139,7 +139,7 @@ export function applyFilter(
   commit(definition, { ...values, ...patch });
 }
 export function breakdownState(
-  target: BreakdownTarget<any>,
+  target: BreakdownTarget<string>,
   owner: object | undefined,
   input?: unknown
 ) {
