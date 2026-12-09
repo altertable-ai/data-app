@@ -130,6 +130,7 @@
       "files": ["packages/*/src/**", "packages/data-app-examples/templates/**"],
       "rules": {
         "react-hooks/rules-of-hooks": "error",
+        "typescript/no-explicit-any": "error",
         "data-app/no-uncached-intl-formatter": "error"
       }
     },

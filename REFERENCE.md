@@ -360,7 +360,7 @@ DataApp.summaryViews?: SummaryViews [variant 2 of 2] — Other views that the st
 DataApp.showSearchSuggestions?: boolean [variant 2 of 2] — Show supplied datasets’ record suggestions on the first declared search. Defaults to true.
 DataApp.story?: (Findings & OwnedItems<'story', Findings, AppFinding<Data, Input, SummaryViews>>) [variant 2 of 2] — Findings from `view` or a summary view, in presentation order. Keep to eight or fewer. Omit to leave presentation out of the toolbar.
 DataApp.datasets?: (Datasets & OwnedItems<'datasets', Datasets, AppDataset<Data, Input, SummaryViews>>) [variant 2 of 2] — Omit to leave CSV export out of the toolbar. Datasets may belong to `view` or a summary view.
-DataApp.details?: readonly DetailContent<any, any>[] [variant 2 of 2] — Detail destinations available to dataset actions and metric record inspection.
+DataApp.details?: readonly AnyDetailContent[] [variant 2 of 2] — Detail destinations available to dataset actions and metric record inspection.
 DataAppConfig (type, @altertable/data-app, @altertable/data-app/config): <Queries>
 DataAppConfig.title: string
 DataAppConfig.scope: { organization: string; environment: string; } — Display labels; scope does not grant data access.
@@ -400,7 +400,7 @@ DataAppProps.summaryViews?: SummaryViews — Other views that the story and CSV 
 DataAppProps.showSearchSuggestions?: boolean — Show supplied datasets’ record suggestions on the first declared search. Defaults to true.
 DataAppProps.story?: (Findings & OwnedItems<'story', Findings, AppFinding<Data, Input, SummaryViews>>) — Findings from `view` or a summary view, in presentation order. Keep to eight or fewer. Omit to leave presentation out of the toolbar.
 DataAppProps.datasets?: (Datasets & OwnedItems<'datasets', Datasets, AppDataset<Data, Input, SummaryViews>>) — Omit to leave CSV export out of the toolbar. Datasets may belong to `view` or a summary view.
-DataAppProps.details?: readonly DetailContent<any, any>[] — Detail destinations available to dataset actions and metric record inspection.
+DataAppProps.details?: readonly AnyDetailContent[] — Detail destinations available to dataset actions and metric record inspection.
 DataAppProvider (component, @altertable/data-app-react/ui): <const Queries extends QueryDefinitions>(props: {…}) — Provide one app identity and shared requests to a custom React root.
 DataAppProvider.app: DataAppDefinition<Queries>
 DataAppProvider.children: ReactNode
@@ -1076,7 +1076,7 @@ MetricReading.loading: true [variant 1 of 2]
 MetricReading.loading: false [variant 2 of 2]
 MetricReading.value: MetricValues & { period?: DateTimeRangeInput | undefined; } [variant 2 of 2]
 MetricRecords (class, @altertable/data-app-react): <Data, Input, DetailData, DetailInput> — A metric-owned record destination. It can only render from that metric's displayed source.
-MetricRecords.render: (source: ViewSource<Data, Input>, navigation?: DetailNavigation | undefined) => { scope: string; content: FunctionComponentElement<{ content: DetailContent<any, any>; input: any; navigation?: DetailNavigation | undefined; }>; } | undefined
+MetricRecords.render: (source: ViewSource<Data, Input>, navigation?: DetailNavigation | undefined) => { scope: string; content: FunctionComponentElement<{ content: AnyDetailContent; input: any; navigation?: DetailNavigation | undefined; }>; } | undefined
 MetricValues (type, @altertable/data-app-react): Zero is measured data. null or omitted means no previous measurement. Comparison activation belongs to the reading's period, not these values.
 MetricValues.current: number
 MetricValues.previous?: number | null
@@ -1694,7 +1694,7 @@ VisualizationWidget.dataset: Dataset<Data, Input, Row>
 VisualizationWidget.source: ViewSource<NoInfer<Data>, NoInfer<Input>>
 VisualizationWidget.title?: ReactNode
 VisualizationWidget.actions?: ExplorationActions<NoInfer<Row>, NoInfer<Input>>
-VisualizationWidget.breakdown?: BreakdownTarget<any>
+VisualizationWidget.breakdown?: BreakdownTarget<string>
 VisualizationWidget.views: readonly VisualizationWidgetView<Row>[] [variant 2 of 2]
 VisualizationWidget.viewLabel: string [variant 2 of 2]
 VisualizationWidget.initialView?: string [variant 2 of 2]

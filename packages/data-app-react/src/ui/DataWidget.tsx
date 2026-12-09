@@ -448,11 +448,31 @@ function WidgetBoundary({
   );
 }
 
+/** The props the boundary reads to label its shell; each widget has a subset. */
+type BoundaryShellProps = Partial<
+  Pick<
+    DataWidgetBaseProps,
+    | 'title'
+    | 'headingLevel'
+    | 'description'
+    | 'footer'
+    | 'action'
+    | 'className'
+    | 'style'
+  >
+> & {
+  label?: string;
+  metric?: { definition?: { label?: string }; label?: string };
+  dataset?: { name?: string };
+};
+
 /** Keep generic widget props intact while isolating selectors and render callbacks. */
-export function withWidgetBoundary<Widget extends (props: any) => ReactNode>(
+export function withWidgetBoundary<Widget extends (props: never) => ReactNode>(
   Widget: Widget
 ): Widget {
-  return ((props: Parameters<Widget>[0]) => {
+  // The wrapper forwards the widget's own props; it reads only the shell's.
+  const Inner = Widget as unknown as (props: BoundaryShellProps) => ReactNode;
+  return ((props: BoundaryShellProps) => {
     const label =
       props.label ??
       props.metric?.definition?.label ??
@@ -474,8 +494,8 @@ export function withWidgetBoundary<Widget extends (props: any) => ReactNode>(
         }}
         name={typeof title === 'string' ? title : label}
       >
-        <Widget {...props} />
+        <Inner {...props} />
       </WidgetBoundary>
     );
-  }) as Widget;
+  }) as unknown as Widget;
 }

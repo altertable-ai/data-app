@@ -436,11 +436,11 @@ export class Metric<Data, Input> extends RegisteredBinding {
 /** A metric-owned record destination. It can only render from that metric's displayed source. */
 export class MetricRecords<Data, Input, DetailData, DetailInput> {
   #metric: Metric<Data, Input>;
-  #target: DetailView<DetailData, DetailInput, any>;
+  #target: DetailView<DetailData, DetailInput, unknown>;
   #input: (displayedInput: Input) => DetailInput;
   constructor(
     metric: Metric<Data, Input>,
-    target: DetailView<DetailData, DetailInput, any>,
+    target: DetailView<DetailData, DetailInput, unknown>,
     input: (displayedInput: Input) => DetailInput
   ) {
     this.#metric = metric;
@@ -496,8 +496,8 @@ export function displayedScope<Data, Input>(
 }
 
 type DisplayedTable = {
-  dataset: ExportDataset<any, any>;
-  snapshot: DisplayedSnapshot<any, any>;
+  dataset: ExportDataset<never, never>;
+  snapshot: DisplayedSnapshot<never, never>;
 };
 
 /** Export each dataset from the displayed snapshot of the view that owns it. */

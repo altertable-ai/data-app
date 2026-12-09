@@ -13,7 +13,7 @@ import {
   type ViewSource,
 } from './bindings.ts';
 import { MetricRecords } from './bindings.ts';
-import { useDetailNavigation } from './details.tsx';
+import { useDetailNavigation, type AnyDetailType } from './details.tsx';
 import { breakdownState, type BreakdownTarget } from './exploration.ts';
 import {
   DataValue as DisplayValue,
@@ -52,7 +52,7 @@ export type MetricWidgetProps<Data = unknown, Input = unknown> = Omit<
 > & {
   metric: Metric<Data, Input>;
   source: ViewSource<NoInfer<Data>, NoInfer<Input>>;
-  records?: MetricRecords<Data, Input, any, any>;
+  records?: MetricRecords<Data, Input, AnyDetailType, AnyDetailType>;
   actions?: ExplorationActions<void, NoInfer<Input>>;
 };
 function MetricWidgetContent<Data, Input>({
@@ -215,7 +215,7 @@ export type VisualizationWidgetProps<
     source: ViewSource<NoInfer<Data>, NoInfer<Input>>;
     title?: ReactNode;
     actions?: ExplorationActions<NoInfer<Row>, NoInfer<Input>>;
-    breakdown?: BreakdownTarget<any>;
+    breakdown?: BreakdownTarget<string>;
   };
 function VisualizationWidgetContent<Row, Data, Input>({
   dataset,

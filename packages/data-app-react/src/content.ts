@@ -73,7 +73,7 @@ export type WidgetContentOptions = {
 };
 
 export type WidgetTarget = WidgetContentOptions & {
-  content: ViewContent<any, any>;
+  content: ViewContent<unknown, unknown>;
 };
 
 /** Adds addressable content to one `createDataHooks()` registry. */

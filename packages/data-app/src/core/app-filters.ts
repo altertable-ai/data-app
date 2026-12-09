@@ -41,15 +41,19 @@ export type AppFilter<Value, Kind extends string = string> = {
   same: (left: Value, right: Value) => boolean;
 };
 
+/** Filters are invariant in their value: `read` returns it and `write` takes it. Only
+ * `any` lets one collection hold, say, `ChoiceFilter<'day' | 'week'>` and `ChoiceFilter<'eu'>`. */
+// oxlint-disable-next-line typescript/no-explicit-any -- invariant filter values; see above.
+type AnyFilterValue = any;
 export type FilterCollection = Record<
   string,
   | SearchFilter
-  | ChoiceFilter<any>
+  | ChoiceFilter<AnyFilterValue>
   | MultiChoiceFilter
   | DateTimeRangeFilter
-  | DimensionFilter<any>
-  | FacetFilter<any, string>
-  | SourceDimensionFilter<any>
+  | DimensionFilter<AnyFilterValue>
+  | FacetFilter<AnyFilterValue, string>
+  | SourceDimensionFilter<AnyFilterValue>
   | NumberFilter
   | BooleanFilter
 >;

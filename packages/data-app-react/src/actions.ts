@@ -1,6 +1,10 @@
 import { invariant } from '@altertable/data-app/internal';
 
-import { DetailView } from './details.tsx';
+import {
+  DetailView,
+  type AnyDetailType,
+  type AnyDetailView,
+} from './details.tsx';
 import {
   FilterTarget,
   BreakdownTarget,
@@ -17,7 +21,7 @@ type ActionCondition<Row> = { label: string; when?: (row: Row) => boolean };
 export type DetailAction<Row, Input, DestinationInput, Own> =
   ActionCondition<Row> & {
     label: string;
-    target: DetailView<any, DestinationInput, Own>;
+    target: DetailView<AnyDetailType, DestinationInput, Own>;
     /** The destination's own fields, such as the clicked record, and any filter it
      * narrows; its other filters carry over from the displayed scope. */
     input: (row: Row, displayedInput: Input) => Own & Partial<DestinationInput>;
@@ -26,7 +30,7 @@ export type ActionDeclaration<Row, Input> = ActionCondition<Row> &
   (
     | {
         kind: 'detail';
-        target: DetailView<any, any, any>;
+        target: AnyDetailView;
         input: (row: Row, input: Input) => object;
       }
     | {
@@ -34,7 +38,7 @@ export type ActionDeclaration<Row, Input> = ActionCondition<Row> &
         target: object;
         values: (row: Row) => object;
         breakdown?: {
-          target: BreakdownTarget<any>;
+          target: BreakdownTarget<string>;
           value: (row: Row) => string;
         };
       }
@@ -63,14 +67,13 @@ export class ActionBuilder<Row, Input> {
     return { ...config, kind: 'filter' };
   }
 }
-const actionSets = new WeakMap<
-  object,
-  {
-    binding: object;
-    actions: Record<string, ActionDeclaration<any, any>>;
-    primary?: string;
-  }
->();
+type ActionSet<Row, Input> = {
+  binding: object;
+  actions: Record<string, ActionDeclaration<Row, Input>>;
+  primary?: string;
+};
+// Declarations only receive rows and input, so `never` admits every set's.
+const actionSets = new WeakMap<object, ActionSet<never, never>>();
 declare const actionTypes: unique symbol;
 
 /** Actions belong to one metric or dataset; its widget supplies displayed rows and input. */
@@ -101,13 +104,14 @@ export function resolveActions<Row, Input>(
   viewOwner: object | undefined,
   source: { loading?: boolean; input?: Input },
   open: (
-    target: DetailView<any, any, any>,
+    target: AnyDetailView,
     input: unknown,
     trigger?: HTMLElement | SVGElement
   ) => void
 ): ItemActions<Row> {
   if (!set) return () => [];
-  const declaration = actionSets.get(set);
+  // Each set is stored under its own ExplorationActions<Row, Input>.
+  const declaration = actionSets.get(set) as ActionSet<Row, Input> | undefined;
   invariant(
     declaration?.binding === binding,
     'Actions must belong to the widget metric or dataset.'

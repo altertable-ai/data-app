@@ -34,7 +34,7 @@ const ownerKey = Symbol.for('@altertable/data-app/dimension-selector-owner');
 const invalidMemberKey = Symbol.for(
   '@altertable/data-app/dimension-member-error'
 );
-type WithSelectors = DataOperation<any, any> & {
+type WithSelectors = {
   [selectorsKey]?: DataOperations;
   [ownerKey]?: object;
 };
@@ -130,9 +130,9 @@ type Query = (
   params: QueryParameters,
   options: { limit: number }
 ) => Promise<QueryResult<Record<string, unknown>>>;
-async function loadOptions(
-  filter: DimensionSelectionFilter<any>,
-  member: DimensionValue | null,
+async function loadOptions<Value extends DimensionValue>(
+  filter: DimensionSelectionFilter<Value>,
+  member: Value | null,
   query: Query
 ) {
   const source = sources.get(filter)!;
@@ -169,7 +169,7 @@ export async function validateSourceMembers(
   }
 }
 export function attachDimensionSelectors(
-  operation: DataOperation<any, any>,
+  operation: Pick<DataOperation<never, unknown>, 'filters'>,
   queries: QueryDefinitions
 ) {
   const selectors: DataOperations = {};
@@ -228,7 +228,7 @@ export function attachDimensionSelectors(
           }
         );
       },
-    } as DataOperation<any, any>;
+    } as DataOperations[string];
     Object.defineProperty(selectors[name]!, ownerKey, { value: filter });
   }
   Object.defineProperty(operation, selectorsKey, { value: selectors });
