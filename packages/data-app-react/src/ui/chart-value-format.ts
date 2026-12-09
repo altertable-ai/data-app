@@ -21,12 +21,12 @@ export function axisValueFormatter(
       : 0;
   const divisor = 10 ** exponent;
   const sorted = [...new Set(values)].sort((a, b) => a - b);
-  const step = sorted
-    .slice(1)
-    .reduce(
-      (minimum, value, index) => Math.min(minimum, value - sorted[index]!),
-      Infinity
-    );
+  let step = Infinity;
+  let previous: number | undefined;
+  for (const value of sorted) {
+    if (previous !== undefined) step = Math.min(step, value - previous);
+    previous = value;
+  }
   const displayStep = (step / divisor) * (format?.kind === 'ratio' ? 100 : 1);
   const digits =
     Number.isFinite(displayStep) && displayStep > 0
@@ -41,7 +41,8 @@ export function axisValueFormatter(
       : {}),
     ...(format?.kind === 'ratio' ? { style: 'percent' } : {}),
   };
-  const suffix = ['', 'k', 'M', 'B', 'T'][exponent / 3]!;
+  // Exponent 0 reads index -1, which charAt returns as no suffix.
+  const suffix = 'kMBT'.charAt(exponent / 3 - 1);
   const formatter = numberFormat(locale, options);
   return (value: unknown) => {
     if (typeof value !== 'number') return String(value);

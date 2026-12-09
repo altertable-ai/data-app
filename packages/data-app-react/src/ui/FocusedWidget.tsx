@@ -307,8 +307,10 @@ function DrawingObserver({ element, drawing, settle }: DrawingObserverProps) {
       await Promise.resolve();
       if (signal.aborted || !element.current) return;
       await drawing.widget.waitForReady?.(element.current, signal);
+      // oxlint-disable-next-line typescript/no-unnecessary-condition -- cleanup can abort while the drawing is awaited; narrowing does not see that.
       if (signal.aborted) return;
       await document.fonts.ready;
+      // oxlint-disable-next-line typescript/no-unnecessary-condition -- cleanup can abort while fonts load; narrowing does not see that.
       if (signal.aborted) return;
       await new Promise<void>(resolve =>
         requestAnimationFrame(() => resolve())

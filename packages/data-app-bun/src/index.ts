@@ -69,7 +69,10 @@ async function handleLocalQuery(
   } catch {
     return Response.json({ reason: 'query_rejected' }, { status: 404 });
   }
-  if (!Object.hasOwn(queries, queryId))
+  const definition = Object.hasOwn(queries, queryId)
+    ? queries[queryId]
+    : undefined;
+  if (!definition)
     return Response.json({ reason: 'query_rejected' }, { status: 404 });
   if (request.method !== 'POST')
     return Response.json({ reason: 'query_rejected' }, { status: 405 });
@@ -107,13 +110,7 @@ async function handleLocalQuery(
       { status: error instanceof RequestBodyTooLargeError ? 413 : 400 }
     );
   }
-  return queryResponse(
-    lakehouse,
-    queries[queryId]!,
-    input,
-    request.signal,
-    cache
-  );
+  return queryResponse(lakehouse, definition, input, request.signal, cache);
 }
 
 /** Throw an actionable startup error when the selected lakehouse credentials are missing. */
@@ -175,14 +172,14 @@ export function localLakehouse(
       });
       try {
         const result = await client.query({ statement, limit, params });
-        const { columns, metadata } = result;
-        if (
-          !metadata ||
-          typeof metadata !== 'object' ||
-          Array.isArray(metadata) ||
-          (metadata.query_id !== undefined &&
-            typeof metadata.query_id !== 'string')
-        )
+        const { columns } = result;
+        // The lakehouse response is untrusted even where the client types it.
+        const metadata: unknown = result.metadata;
+        const queryId =
+          metadata && typeof metadata === 'object' && !Array.isArray(metadata)
+            ? (metadata as { query_id?: unknown }).query_id
+            : null;
+        if (queryId !== undefined && typeof queryId !== 'string')
           throw new Error('Invalid query metadata.');
         if (new Set(columns.map(column => column.name)).size !== columns.length)
           throw new Error('Query columns must have unique names.');
@@ -198,7 +195,7 @@ export function localLakehouse(
             throw new Error('Query row is missing a column.');
           rows.push(values);
         }
-        return { columns, rows, queryId: metadata.query_id };
+        return { columns, rows, queryId };
       } catch (error) {
         signal.throwIfAborted();
         if (error instanceof QueryError)

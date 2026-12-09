@@ -154,13 +154,16 @@ export function InspectionProvider({ children }: InspectionProviderProps) {
   return (
     <InspectionOwner value={store}>
       {children}
-      <InspectionHost />
+      <InspectionHost store={store} />
     </InspectionOwner>
   );
 }
 
-function InspectionHost() {
-  const store = use(InspectionOwner)!;
+type InspectionHostProps = {
+  store: ReturnType<typeof createInspectionStore>;
+};
+
+function InspectionHost({ store }: InspectionHostProps) {
   const selection = useSyncExternalStore(
     store.subscribe,
     store.snapshot,

@@ -34,7 +34,7 @@ const ownerKey = Symbol.for('@altertable/data-app/dimension-selector-owner');
 const invalidMemberKey = Symbol.for(
   '@altertable/data-app/dimension-member-error'
 );
-type WithSelectors = DataOperation<any, any> & {
+type WithSelectors = {
   [selectorsKey]?: DataOperations;
   [ownerKey]?: object;
 };
@@ -89,10 +89,10 @@ export function bindDimensionSource<const Type extends 'string' | 'number'>(
     query && Object.hasOwn(query.params, 'member'),
     'Dimension sources must declare member.'
   );
-  const member = query.params.member!;
+  const member = query.params.member;
   const { value, label, count } = query.projections;
   invariant(
-    member.type === config.valueType &&
+    member?.type === config.valueType &&
       member.nullable === true &&
       value?.type === config.valueType &&
       value.nullable !== true &&
@@ -130,12 +130,13 @@ type Query = (
   params: QueryParameters,
   options: { limit: number }
 ) => Promise<QueryResult<Record<string, unknown>>>;
-async function loadOptions(
-  filter: DimensionSelectionFilter<any>,
-  member: DimensionValue | null,
+async function loadOptions<Value extends DimensionValue>(
+  filter: DimensionSelectionFilter<Value>,
+  member: Value | null,
   query: Query
 ) {
-  const source = sources.get(filter)!;
+  const source = sources.get(filter);
+  invariant(source, 'Options load from a dimension source.');
   const result = await query(
     source.query,
     { member },
@@ -149,7 +150,7 @@ async function loadOptions(
     'Dimension source must return value and label.'
   );
   const options = parseFacetOptions(result.rows, filter);
-  if (member !== null && (options.length !== 1 || options[0]!.value !== member))
+  if (member !== null && (options.length !== 1 || options[0]?.value !== member))
     throw new DimensionMembershipError(`Invalid ${filter.label} member.`);
   return options;
 }
@@ -161,7 +162,8 @@ export async function validateSourceMembers(
 ) {
   for (const [name, filter] of Object.entries(filters)) {
     if (filter.kind !== 'dimension' || !sources.has(filter)) continue;
-    const selection = (input as Record<string, DimensionSelection>)[name]!;
+    const selection = (input as Record<string, DimensionSelection>)[name];
+    invariant(selection, `Missing ${filter.label} selection.`);
     if (selection.kind === 'all') continue;
     for (const member of selection.members)
       if (member.kind === 'value')
@@ -169,7 +171,7 @@ export async function validateSourceMembers(
   }
 }
 export function attachDimensionSelectors(
-  operation: DataOperation<any, any>,
+  operation: Pick<DataOperation<never, unknown>, 'filters'>,
   queries: QueryDefinitions
 ) {
   const selectors: DataOperations = {};
@@ -177,9 +179,11 @@ export function attachDimensionSelectors(
     if (filter.kind !== 'dimension' || !(dimensionSource in filter)) continue;
     const source = sources.get(filter);
     if (!source) continue;
+    const definition = queries[source.query];
     invariant(
-      JSON.stringify(source.queries[source.query]) ===
-        JSON.stringify(queries[source.query]),
+      definition &&
+        JSON.stringify(source.queries[source.query]) ===
+          JSON.stringify(definition),
       'Dimension sources must belong to the operation query registry.'
     );
     const name = filter[dimensionSource].operation;
@@ -188,7 +192,7 @@ export function attachDimensionSelectors(
         (selectors[name] as WithSelectors)[ownerKey] === filter,
       'Dimension source keys must be unique across the app.'
     );
-    selectors[name] = {
+    const selector = {
       input(value: unknown) {
         invariant(isRecord(value), 'Invalid dimension request.');
         const member = value.member;
@@ -208,13 +212,13 @@ export function attachDimensionSelectors(
         maxQueryRows: 200,
         maxResponseBytes: 1000000,
       },
-      queries: { [source.query]: queries[source.query]! },
+      queries: { [source.query]: definition },
       async run(context, input: { member: DimensionValue | null }) {
         return loadOptions(
           filter,
           input.member,
+          // loadOptions only reads the source query, validated above.
           async (name, params, options) => {
-            const definition = queries[name]!;
             const result = await context.lakehouse.queryAllById(name, {
               params: resolveQueryParameters(
                 definition.params,
@@ -228,8 +232,9 @@ export function attachDimensionSelectors(
           }
         );
       },
-    } as DataOperation<any, any>;
-    Object.defineProperty(selectors[name]!, ownerKey, { value: filter });
+    } as DataOperations[string];
+    Object.defineProperty(selector, ownerKey, { value: filter });
+    selectors[name] = selector;
   }
   Object.defineProperty(operation, selectorsKey, { value: selectors });
 }

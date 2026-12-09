@@ -72,6 +72,7 @@ export function createContentSizing({
         publish(next);
       }
     }
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- publish() can disable sizing re-entrantly; narrowing does not see that.
     if (observer) scheduled = host.requestAnimationFrame(measure);
   }
 

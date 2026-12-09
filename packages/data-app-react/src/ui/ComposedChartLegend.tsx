@@ -41,30 +41,34 @@ function createLegendItemKeys() {
     return id;
   }
   return (payload: readonly LegendPayload[]) => {
-    const keys = payload.map(entry => {
+    const keyed = payload.map(entry => {
       const source: unknown = entry.payload;
       const id =
         source && typeof source === 'object' && 'id' in source
           ? source.id
           : undefined;
-      const key = entry.dataKey;
-      const seriesKey = chartLegendSeriesKey(id, key);
-      if (seriesKey) return seriesKey;
-      return ['object', identity(typeof key === 'function' ? key : entry)].join(
-        KEY_SEPARATOR
-      );
+      const dataKey = entry.dataKey;
+      const key =
+        chartLegendSeriesKey(id, dataKey) ??
+        [
+          'object',
+          identity(typeof dataKey === 'function' ? dataKey : entry),
+        ].join(KEY_SEPARATOR);
+      return { entry, key };
     });
     const counts = new Map<string, number>();
-    for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);
-    return keys.map((key, index) => {
-      if (counts.get(key) === 1) return key;
-      const entry = payload[index]!;
+    for (const { key } of keyed) counts.set(key, (counts.get(key) ?? 0) + 1);
+    return keyed.map(({ entry, key }) => {
+      if (counts.get(key) === 1) return { entry, key };
       const source: unknown = entry.payload;
-      return [
-        key,
-        'object',
-        identity(source && typeof source === 'object' ? source : entry),
-      ].join(KEY_SEPARATOR);
+      return {
+        entry,
+        key: [
+          key,
+          'object',
+          identity(source && typeof source === 'object' ? source : entry),
+        ].join(KEY_SEPARATOR),
+      };
     });
   };
 }
@@ -89,9 +93,9 @@ function LegendContent({
 }: LegendContentProps) {
   const [getItemKeys] = useState(createLegendItemKeys);
   const interaction = use(ChartLegendInteractionContext);
-  const itemKeys = getItemKeys(payload);
-  const selectableKeys = itemKeys.filter(
-    (_, index) => payload[index]?.type !== 'none'
+  const items = getItemKeys(payload);
+  const selectableKeys = items.flatMap(({ entry, key }) =>
+    entry.type === 'none' ? [] : [key]
   );
   useLayoutEffect(() => {
     interaction?.reconcile(selectableKeys);
@@ -121,7 +125,7 @@ function LegendContent({
       layout={vertical ? 'vertical' : 'horizontal'}
       align={align === 'right' ? 'end' : align === 'left' ? 'start' : 'center'}
     >
-      {payload.map((entry, index) => {
+      {items.map(({ entry, key }, index) => {
         if (entry.type === 'none') return null;
         const type = iconType ?? entry.type;
         const kind = iconType
@@ -149,26 +153,26 @@ function LegendContent({
         );
         return (
           <ChartLegend.Item
-            key={itemKeys[index]}
+            key={key}
             inactive={entry.inactive}
             data-legend-muted={
               canInteract &&
               interaction.hoveredKey &&
               (!interaction.focusedKeys ||
                 interaction.focusedKeys.has(interaction.hoveredKey)) &&
-              interaction.hoveredKey !== itemKeys[index]
+              interaction.hoveredKey !== key
                 ? true
                 : undefined
             }
             data-legend-excluded={
               canInteract &&
               interaction.focusedKeys &&
-              !interaction.focusedKeys.has(itemKeys[index]!)
+              !interaction.focusedKeys.has(key)
                 ? true
                 : undefined
             }
             onMouseEnter={event => {
-              if (canInteract) interaction.hover(itemKeys[index]!);
+              if (canInteract) interaction.hover(key);
               onMouseEnter?.(entry, index, event);
             }}
             onMouseLeave={event => {
@@ -183,19 +187,16 @@ function LegendContent({
                 data-atbl-focus="ring"
                 className="altertable-chart-legend-action"
                 aria-pressed={
-                  canInteract
-                    ? !!interaction.focusedKeys?.has(itemKeys[index]!)
-                    : undefined
+                  canInteract ? !!interaction.focusedKeys?.has(key) : undefined
                 }
                 onFocus={() => {
-                  if (canInteract) interaction.hover(itemKeys[index]!);
+                  if (canInteract) interaction.hover(key);
                 }}
                 onBlur={() => {
                   if (canInteract) interaction.hover(null);
                 }}
                 onClick={event => {
-                  if (canInteract)
-                    interaction.toggle(itemKeys[index]!, selectableKeys);
+                  if (canInteract) interaction.toggle(key, selectableKeys);
                   onClick?.(entry, index, event);
                 }}
               >

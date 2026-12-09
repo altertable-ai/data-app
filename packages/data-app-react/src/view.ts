@@ -112,9 +112,10 @@ export function readViewPeriod<Filters extends FilterCollection>(
   input: FilterInput<Filters>
 ): DateTimeRangeInput | undefined {
   const name = definition.dateFilter;
-  const filter = name ? definition.filters[name] : undefined;
+  if (!name) return undefined;
+  const filter = definition.filters[name];
   if (filter?.kind !== 'dateTimeRange' || !filter.comparable) return undefined;
-  return input[name!] as DateTimeRangeInput;
+  return input[name] as DateTimeRangeInput;
 }
 
 /** Complete days read as calendar dates in the reporting zone; other ranges keep their times. */

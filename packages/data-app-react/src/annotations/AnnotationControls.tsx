@@ -218,7 +218,7 @@ export function AnnotationControls({
         id: target.id,
         label: region ? 'Selected area' : target.label.slice(0, 256),
         kind: target.kind,
-        text: (target.element.textContent ?? '')
+        text: target.element.textContent
           .replace(/\s+/g, ' ')
           .trim()
           .slice(0, 1024),
@@ -241,7 +241,7 @@ export function AnnotationControls({
         view:
           target.element
             .querySelector('[role=tab][aria-selected=true]')
-            ?.textContent?.slice(0, 128) ?? view,
+            ?.textContent.slice(0, 128) ?? view,
         viewport: { width: window.innerWidth, height: window.innerHeight },
         rect: region ?? rect,
       },

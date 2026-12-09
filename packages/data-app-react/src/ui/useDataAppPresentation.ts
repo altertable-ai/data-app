@@ -1,9 +1,10 @@
-import { type IframeTransport } from '@altertable/data-app/client';
 import {
   isDataAppPresentation,
   type DataAppPresentation,
 } from '@altertable/data-app/internal';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
+
+import { type InstalledTransport } from './useDataAppTransport.ts';
 
 function presentationFromBridgeState(state: unknown) {
   const presentation =
@@ -16,7 +17,7 @@ function presentationFromBridgeState(state: unknown) {
 
 /** The frame UI shares one bridge connection for presentation and content sizing. */
 export function useDataAppPresentation(
-  transport: IframeTransport | undefined
+  transport: InstalledTransport | undefined
 ): DataAppPresentation | undefined {
   const subscribe = useCallback(
     (listener: () => void) => transport?.subscribe(listener) ?? (() => {}),

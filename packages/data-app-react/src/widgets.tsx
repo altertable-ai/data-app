@@ -13,7 +13,7 @@ import {
   type ViewSource,
 } from './bindings.ts';
 import { MetricRecords } from './bindings.ts';
-import { useDetailNavigation } from './details.tsx';
+import { useDetailNavigation, type AnyDetailType } from './details.tsx';
 import { breakdownState, type BreakdownTarget } from './exploration.ts';
 import {
   DataValue as DisplayValue,
@@ -52,7 +52,7 @@ export type MetricWidgetProps<Data = unknown, Input = unknown> = Omit<
 > & {
   metric: Metric<Data, Input>;
   source: ViewSource<NoInfer<Data>, NoInfer<Input>>;
-  records?: MetricRecords<Data, Input, any, any>;
+  records?: MetricRecords<Data, Input, AnyDetailType, AnyDetailType>;
   actions?: ExplorationActions<void, NoInfer<Input>>;
 };
 function MetricWidgetContent<Data, Input>({
@@ -215,20 +215,24 @@ export type VisualizationWidgetProps<
     source: ViewSource<NoInfer<Data>, NoInfer<Input>>;
     title?: ReactNode;
     actions?: ExplorationActions<NoInfer<Row>, NoInfer<Input>>;
-    breakdown?: BreakdownTarget<any>;
+    breakdown?: BreakdownTarget<string>;
   };
-function VisualizationWidgetContent<Row, Data, Input>({
-  dataset,
-  source,
-  title,
-  actions,
-  breakdown,
-  children,
-  views,
-  viewLabel,
-  initialView,
-  ...presentation
-}: VisualizationWidgetProps<Row, Data, Input>) {
+function VisualizationWidgetContent<Row, Data, Input>(
+  props: VisualizationWidgetProps<Row, Data, Input>
+) {
+  const {
+    dataset,
+    source,
+    title,
+    actions,
+    breakdown,
+    // The content props are read from `props`, whose union narrows them together.
+    children: _children,
+    views: _views,
+    viewLabel: _viewLabel,
+    initialView: _initialView,
+    ...presentation
+  } = props;
   const data = datasetTable(dataset, source);
   const navigation = useDetailNavigation();
   const itemActions = resolveActions(
@@ -285,19 +289,19 @@ function VisualizationWidgetContent<Row, Data, Input>({
     emptyFallback: data.emptyFallback,
     isEmpty: (rows: readonly Row[]) => rows.length === 0,
   };
-  return children ? (
+  return props.children ? (
     <DisplayVisual<readonly Row[]> {...common}>
-      {rows => children(rows, resolvedActions)}
+      {rows => props.children(rows, resolvedActions)}
     </DisplayVisual>
   ) : (
     <DisplayVisual<readonly Row[]>
       {...common}
-      views={views!.map(view => ({
+      views={props.views.map(view => ({
         ...view,
         render: rows => view.render(rows, resolvedActions),
       }))}
-      viewLabel={viewLabel!}
-      initialView={initialView}
+      viewLabel={props.viewLabel}
+      initialView={props.initialView}
     />
   );
 }
