@@ -1,6 +1,6 @@
 import { defineQueryNames } from '@altertable/data-app/contract';
 import { type MetricFormat } from '@altertable/data-app/format';
-import { assertAuthoring, invariant } from '@altertable/data-app/internal';
+import { assertAuthoring } from '@altertable/data-app/internal';
 import { type ReactNode } from 'react';
 
 import { type DataIdentifierDefinition } from './data-identifiers.tsx';
@@ -115,10 +115,6 @@ export function createDataContext<const Names extends Record<string, string>>(
       )
     ): WidgetEvidence {
       assertAuthoring(!!input.id.trim(), 'Evidence needs a nonempty ID.');
-      assertAuthoring(
-        !!input.glossaryIds?.length || !!input.queryNames?.length,
-        `Evidence ${input.id} needs a glossary entry or query name.`
-      );
       const validated = references(input);
       const [firstGlossaryId, ...otherGlossaryIds] =
         validated.glossaryIds ?? [];
@@ -129,7 +125,8 @@ export function createDataContext<const Names extends Record<string, string>>(
         };
 
       const [firstQueryName, ...otherQueryNames] = validated.queryNames ?? [];
-      invariant(
+      // The input type requires one; untyped callers can still omit both.
+      assertAuthoring(
         firstQueryName !== undefined,
         `Evidence ${input.id} needs a glossary entry or query name.`
       );

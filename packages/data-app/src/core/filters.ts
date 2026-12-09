@@ -163,7 +163,6 @@ export function booleanFilter({
   function encode(value: BooleanSelection) {
     return value.kind === 'all' ? 'all' : String(value.value);
   }
-  assertAuthoring(valid(defaultValue), `Invalid default for ${label}.`);
   return {
     kind: 'booleanFilter',
     presentation,

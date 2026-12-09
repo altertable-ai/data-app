@@ -1,4 +1,3 @@
-import { assertAuthoring } from '@altertable/data-app/internal';
 import { type ComponentProps } from 'react';
 import {
   Button as AriaButton,
@@ -20,6 +19,9 @@ const intervals = [
   { seconds: 60, label: 'Every minute', description: 'every minute' },
   { seconds: 300, label: 'Every 5 minutes', description: 'every 5 minutes' },
 ] as const;
+const frequencies = Object.fromEntries(
+  intervals.map(interval => [interval.seconds, interval.description])
+) as Record<LiveIntervalSeconds, string>;
 
 export type LiveControlProps = {
   enabled: boolean;
@@ -37,13 +39,7 @@ export function LiveControl({
   className,
   ...props
 }: LiveControlProps) {
-  const frequency = intervals.find(
-    interval => interval.seconds === intervalSeconds
-  )?.description;
-  assertAuthoring(
-    frequency,
-    'LiveControl requires a supported update interval.'
-  );
+  const frequency = frequencies[intervalSeconds];
 
   return (
     <div
