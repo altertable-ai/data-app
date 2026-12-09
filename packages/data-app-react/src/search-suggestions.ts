@@ -1,7 +1,7 @@
 import { KEY_SEPARATOR } from '@altertable/data-app/internal';
 import { createContext } from 'react';
 
-import { matchSearchText } from './ui/searchItems.ts';
+import { searchItems } from './ui/searchItems.ts';
 import type { SearchSuggestion } from './ui/SearchTypeahead.tsx';
 
 /** `<DataApp showSearchSuggestions>`: the first declared search suggests filter values. */
@@ -23,27 +23,29 @@ export type SearchRefinement = {
   options: readonly { id: string; label: string; value: unknown }[];
 };
 
-/** Filter values whose labels match the query: values with a word starting with
- * the query first, then the others, in declaration order within each rank. */
+/** Filter values whose labels contain every word of the query, like `searchItems`:
+ * values with a word starting with a match first, then the others, in
+ * declaration order within each rank. */
 export function suggestRefinements(
   refinements: readonly SearchRefinement[],
   query: string,
   select: (name: string, value: unknown) => void
 ): SearchSuggestion[] {
   if (!query.trim()) return [];
-  return refinements
-    .flatMap(refinement =>
-      refinement.options.flatMap(option => {
-        const { ranges } = matchSearchText(option.label, query);
-        if (!ranges.length) return [];
-        const startsWord = ranges.some(
-          range =>
-            range.start === 0 ||
-            /[\s\p{P}]/u.test(option.label[range.start - 1] ?? '')
-        );
-        return [{ refinement, option, rank: startsWord ? 0 : 1 }];
-      })
-    )
+  const values = refinements.flatMap(refinement =>
+    refinement.options.map(option => ({ refinement, option }))
+  );
+  return searchItems(values, query, {
+    attributes: [{ name: 'label', getter: value => value.option.label }],
+  })
+    .map(({ item, matches }) => {
+      const label = item.option.label;
+      const startsWord = (matches.label?.ranges ?? []).some(
+        range =>
+          range.start === 0 || /[\s\p{P}]/u.test(label[range.start - 1] ?? '')
+      );
+      return { ...item, rank: startsWord ? 0 : 1 };
+    })
     .sort((left, right) => left.rank - right.rank)
     .slice(0, 6)
     .map(({ refinement, option }) => ({

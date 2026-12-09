@@ -142,6 +142,14 @@ test('values with a word starting with the query rank first', async ({
     ]);
 });
 
+test('a value must match every word of the query', async ({ page }) => {
+  await page.goto(url);
+  await page.getByRole('combobox').fill('g kingdom');
+  await expect
+    .poll(() => page.getByRole('option').allTextContents())
+    .toEqual(['United KingdomCountry', 'Search “g kingdom”']);
+});
+
 test('the search states the scope it narrowed the page to and marks table matches', async ({
   page,
 }) => {
