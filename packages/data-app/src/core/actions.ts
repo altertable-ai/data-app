@@ -44,9 +44,7 @@ export function parseDataAppActions(value: unknown): DataAppActions {
       typeof refresh.cancellable !== 'boolean' ||
       (refresh.updatedAt !== undefined &&
         (typeof refresh.updatedAt !== 'string' ||
-          !Number.isFinite(Date.parse(refresh.updatedAt)))) ||
-      (refresh.updatedAtIsReference !== undefined &&
-        typeof refresh.updatedAtIsReference !== 'boolean')
+          !Number.isFinite(Date.parse(refresh.updatedAt))))
     )
       throw new Error('Invalid refresh action.');
     actions.refresh = {
@@ -56,7 +54,10 @@ export function parseDataAppActions(value: unknown): DataAppActions {
         ? {}
         : {
             updatedAt: refresh.updatedAt,
-            ...(refresh.updatedAtIsReference && { updatedAtIsReference: true }),
+            // Anything but `true` reads as an ordinary read time.
+            ...(refresh.updatedAtIsReference === true && {
+              updatedAtIsReference: true,
+            }),
           }),
     };
   }
