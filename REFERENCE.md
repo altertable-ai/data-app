@@ -28,7 +28,7 @@ AboutData.references?: { kind: 'ids'; glossaryIds?: readonly string[] | undefine
 AboutData.queries?: DisclosedQuery[]
 AboutData.records?: InspectionRecords
 AboutData.variant?: 'elevated' | 'ghost' | 'inline' | 'outline' | 'primary'
-AboutData.iconOnly?: boolean
+AboutData.iconOnly?: boolean — Show only an icon, named "Explore" and the title. Pass `aria-label` when the title is not text.
 AboutData.shortcut?: boolean — Register the global inspect shortcut. Defaults on for existing toolbar triggers; local triggers set false.
 AboutData.tooltip?: ReactNode
 AboutData.children?: ReactNode

@@ -5,7 +5,8 @@
  * visible text with `aria-hidden` does not change what sighted users read.
  *
  * Applies only to roles named from their content: landmarks, groups, and lists
- * take their name from `aria-label` and never from their text.
+ * take their name from `aria-label` and never from their text. Popovers render
+ * their `trigger` prop in a button named by `triggerLabel`, so the same applies.
  */
 
 const NAMED_FROM_CONTENT_TAGS = new Set(['a', 'button', 'summary']);
@@ -30,6 +31,12 @@ function attributeName(attribute) {
     attribute.name.type === 'JSXIdentifier'
     ? attribute.name.name
     : null;
+}
+
+function findAttribute(openingElement, name) {
+  return openingElement.attributes.find(
+    attribute => attributeName(attribute) === name
+  );
 }
 
 function isNamedFromContent(openingElement) {
@@ -161,17 +168,54 @@ export const rule = {
     messages: {
       nameReplacesText:
         '`aria-label` replaces the visible text in the accessible name (WCAG 2.5.3). Remove it and let the content name the element. Put context that only assistive technology needs in `altertable-sr-only` text inside the element.',
+      triggerLabelReplacesText:
+        "`triggerLabel` replaces the trigger's visible text in its accessible name (WCAG 2.5.3). Remove it and let the text name the trigger.",
+      unnamedTrigger:
+        'A trigger without visible text needs a name. Add `triggerLabel`.',
     },
   },
 
   create(context) {
+    const sourceCode = context.sourceCode ?? context.getSourceCode();
+    function checkPopoverTrigger(openingElement) {
+      if (
+        openingElement.name.type !== 'JSXIdentifier' ||
+        !openingElement.name.name.endsWith('Popover')
+      )
+        return;
+      const trigger = findAttribute(openingElement, 'trigger')?.value;
+      const expression =
+        trigger?.type === 'JSXExpressionContainer'
+          ? trigger.expression
+          : trigger;
+      if (!expression) return;
+      const isJsx =
+        expression.type === 'JSXElement' || expression.type === 'JSXFragment';
+      const hasText = isJsx
+        ? collectText([expression], sourceCode, new Map()).length > 0
+        : rendersText(expression);
+      const triggerLabel = findAttribute(openingElement, 'triggerLabel');
+      if (hasText && triggerLabel)
+        context.report({
+          node: triggerLabel,
+          messageId: 'triggerLabelReplacesText',
+        });
+      // A trigger that is only an element, such as an icon, has nothing to read.
+      else if (
+        isJsx &&
+        !hasText &&
+        !triggerLabel &&
+        !findAttribute(openingElement, 'triggerProps')
+      )
+        context.report({ node: openingElement, messageId: 'unnamedTrigger' });
+    }
     return {
+      JSXOpeningElement: checkPopoverTrigger,
       JSXElement(node) {
         const attribute = node.openingElement.attributes.find(
           attribute => attributeName(attribute) === 'aria-label'
         );
         if (!attribute || !isNamedFromContent(node.openingElement)) return;
-        const sourceCode = context.sourceCode ?? context.getSourceCode();
         const words = new Map();
         const visible = collectText(node.children, sourceCode, words);
         if (visible.length === 0) return;

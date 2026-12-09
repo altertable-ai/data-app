@@ -80,6 +80,7 @@ export type AboutSubject = {
 
 export type AboutDataProps = AboutSubject & {
   variant?: ButtonProps['variant'];
+  /** Show only an icon, named "Explore" and the title. Pass `aria-label` when the title is not text. */
   iconOnly?: boolean;
   /**
    * Register the global inspect shortcut. Defaults on for existing toolbar triggers; local

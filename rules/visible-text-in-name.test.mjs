@@ -33,11 +33,26 @@ ruleTester.run('visible-text-in-name', rule, {
     },
     { code: `const a = <Button aria-label="Close">{props.icon}</Button>;` },
     { code: `const a = <Button aria-label={label}>{label}</Button>;` },
+    // A popover trigger is named by its text, or by triggerLabel when it has none.
+    {
+      code: `const a = <HelpPopover label="Details" trigger={<>Details</>}>x</HelpPopover>;`,
+    },
+    {
+      code: `const a = <HelpPopover label="Help" triggerLabel="Help" trigger={<AppIcon name="help" />}>x</HelpPopover>;`,
+    },
     // Landmarks and groups are named by aria-label, not by their content.
     { code: `const a = <nav aria-label="Pages">Home</nav>;` },
     { code: `const a = <div role="group" aria-label="Step 2">Signup</div>;` },
   ],
   invalid: [
+    {
+      code: `const a = <HelpPopover label="Details" triggerLabel="More" trigger={<span>Details</span>}>x</HelpPopover>;`,
+      errors: [{ messageId: 'triggerLabelReplacesText' }],
+    },
+    {
+      code: `const a = <HelpPopover label="Help" trigger={<AppIcon name="help" />}>x</HelpPopover>;`,
+      errors: [{ messageId: 'unnamedTrigger' }],
+    },
     {
       code: `const a = <button aria-label="Review annotations">Annotating</button>;`,
       errors: [{ messageId: 'nameReplacesText' }],
