@@ -4,7 +4,7 @@
     {
       "name": "dev:gallery",
       "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "bun run setup; exec bun run dev:gallery"],
+      "runtimeArgs": ["-c", "bun run setup && exec bun run dev:gallery"],
       "port": 27418
     }
   ]
