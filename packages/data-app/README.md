@@ -78,7 +78,7 @@ Add the packages your app needs:
 - [Interfaces for the next question](https://altertable.ai/blog/2026-11-04-interfaces-for-the-next-question):
   why data apps exist and how they are designed.
 - [App authoring](https://github.com/altertable-ai/data-app/blob/main/docs/app-authoring.md): start here to write an app. Guides,
-  [agent instructions](https://github.com/altertable-ai/data-app/blob/main/AGENTS.package.md), and the [API reference](https://github.com/altertable-ai/data-app/blob/main/REFERENCE.md) ship with
+  [agent instructions](https://github.com/altertable-ai/data-app/blob/main/AGENTS.md), and the [API reference](https://github.com/altertable-ai/data-app/blob/main/REFERENCE.md) ship with
   this package.
 
 ## License

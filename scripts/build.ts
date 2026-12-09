@@ -109,14 +109,14 @@ for (const { directory, manifest } of packages) {
     !development &&
     manifest.name === '@altertable/data-app'
   ) {
-    for (const [source, name] of [
-      ['docs', 'docs'],
-      ['AGENTS.package.md', 'AGENTS.md'],
-      ['CONTRIBUTING.md', 'CONTRIBUTING.md'],
-      ['REFERENCE.md', 'REFERENCE.md'],
-    ] as const) {
+    for (const name of [
+      'docs',
+      'AGENTS.md',
+      'CONTRIBUTING.md',
+      'REFERENCE.md',
+    ]) {
       await rm(`${directory}/${name}`, { recursive: true, force: true });
-      await cp(source, `${directory}/${name}`, {
+      await cp(name, `${directory}/${name}`, {
         recursive: true,
         filter: path => !/(?:^|\/)(?:node_modules|dist)(?:\/|$)/.test(path),
       });

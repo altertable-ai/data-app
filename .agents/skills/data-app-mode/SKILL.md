@@ -5,7 +5,7 @@ description: Start every task that changes or explains the data-app SDK reposito
 
 # Data app mode
 
-This skill is for contributing to the SDK. To build an app with the SDK, follow [app authoring](../../../docs/app-authoring.md) instead.
+This skill is for contributing to the SDK. To build an app with the SDK, follow [`AGENTS.md`](../../../AGENTS.md) instead.
 
 Repository skills add local constraints to any personal, custom, or tool-specific workflow the user names. That workflow keeps its general sequence. When two instructions cannot both hold, say so instead of choosing silently.
 
@@ -58,7 +58,7 @@ Choose from the paths, imports, and APIs the diff actually touches. Prefer readi
 | Published exports, props, types, JSDoc, `REFERENCE.md`, compiler messages | [`public-api`](../public-api/SKILL.md)                 |
 | New or moved files, imports across packages, `package.json` dependencies  | [`package-boundaries`](../package-boundaries/SKILL.md) |
 | `data-app-react` components, `*.css`, tokens, appearance, style contract  | [`sdk-ui`](../sdk-ui/SKILL.md)                         |
-| `docs/`, `AGENTS.package.md`, starter guidance, examples                  | [`authoring-docs`](../authoring-docs/SKILL.md)         |
+| `docs/`, `AGENTS.md`, starter guidance, examples                          | [`authoring-docs`](../authoring-docs/SKILL.md)         |
 | Tests, fixtures, test projects                                            | [`testing`](../testing/SKILL.md)                       |
 | A commit or PR is requested                                               | [`commit`](../commit/SKILL.md)                         |
 | A PR changes what an app renders                                          | [`pr-media`](../pr-media/SKILL.md)                     |

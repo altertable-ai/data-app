@@ -1,20 +1,11 @@
-# Altertable data-app SDK
+# Build Altertable data apps
 
-This repository builds the Altertable data-app SDK. To build an app with the SDK, follow [app authoring](docs/app-authoring.md) instead; [`AGENTS.package.md`](AGENTS.package.md) ships as the package's `AGENTS.md` for app authors.
+Use [app authoring](docs/app-authoring.md) for SDK mechanics and available starters.
+The calling app brief chooses the use case, content structure,
+and starter; examples demonstrate APIs rather than a required app layout.
+For an existing app, start from its current source. Open another guide only when the
+task needs a pattern that source does not cover. Search [REFERENCE.md](REFERENCE.md) for the exact export or prop.
 
-## Skills
+## Contribute to this repository
 
-Contributor skills live in `.agents/skills/` and do not ship. Start with [`data-app-mode`](.agents/skills/data-app-mode/SKILL.md), which picks the playbook, principles, and domain skills for the task, and finish with [`verify`](.agents/skills/verify/SKILL.md).
-
-## Commands
-
-```sh
-bun run setup          # First in a fresh clone or worktree: install and build stale packages
-bun run doctor         # Check the checkout without changing it (--json for structured output)
-bun run build          # Build every package and regenerate REFERENCE.md
-bun run test <file>    # Focused tests; build first, because tests consume built packages
-bun run check          # Final verification for package changes
-bun run lint:skills    # Check skill links, line budgets, and (lint: ...) tags
-bun run dev:gallery    # Preview starters and fixtures on port 27418; needs Docker
-bun run perf           # Measure the heavy-charts workload; --output and --baseline compare builds
-```
+To change the SDK itself, read [Contributing](CONTRIBUTING.md).
