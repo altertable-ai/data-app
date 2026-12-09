@@ -12,6 +12,7 @@ import {
 
 import { Button } from './Button.tsx';
 import { classNames } from './classNames.ts';
+import { checkData, useDataWarning } from './data-warnings.ts';
 import {
   DataTable,
   DataTableEmptyRow,
@@ -68,7 +69,8 @@ type TableWidgetBaseProps<Row> = {
   onClearFilters?: () => void;
   description?: ReactNode;
   columns: readonly [TableWidgetColumn<Row>, ...TableWidgetColumn<Row>[]];
-  /** Unique, nonempty row identity. Numeric keys must be finite; 1 and "1" collide. */
+  /** Unique, nonempty row identity. Numeric keys must be finite; 1 and "1" collide.
+   * Rows with blank or repeated keys are skipped and reported as diagnostic warnings. */
   rowKey: (row: Row) => string | number;
   status?: WidgetStatus;
   action?: ReactNode;
@@ -136,7 +138,7 @@ function TableWidgetContent<Row>({
   onClearFilters,
   description,
   columns,
-  rows,
+  rows: suppliedRows,
   rowKey,
   action,
   evidence,
@@ -153,16 +155,23 @@ function TableWidgetContent<Row>({
   loading?: boolean;
   skeletonRows?: number;
 }) {
-  const rowKeys = useMemo(() => {
-    const keys = rows.map(rowKey);
-    invariant(
-      keys.every(key =>
-        typeof key === 'string' ? !!key.trim() : Number.isFinite(key)
-      ) && new Set(keys.map(String)).size === keys.length,
-      'TableWidget row keys must be nonempty and unique.'
-    );
-    return JSON.stringify(keys);
-  }, [rows, rowKey]);
+  const { rows, rowKeys, warning } = useMemo(() => {
+    const keys = new Set<string>();
+    const checked = checkData('rows', suppliedRows, row => {
+      const key = rowKey(row);
+      if (typeof key === 'string' ? !key.trim() : !Number.isFinite(key))
+        return 'with a blank key';
+      if (keys.has(String(key))) return 'with a duplicate key';
+      keys.add(String(key));
+      return undefined;
+    });
+    return {
+      rows: checked.warning ? checked.items : suppliedRows,
+      rowKeys: JSON.stringify([...keys]),
+      warning: checked.warning,
+    };
+  }, [suppliedRows, rowKey]);
+  useDataWarning(typeof title === 'string' ? title : 'Table', warning);
   const attributes = search?.attributes;
   const searchRows = useMemo(() => createSearchItems(rows), [rows]);
   const searchValue = search?.value;

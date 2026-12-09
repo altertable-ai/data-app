@@ -1,7 +1,7 @@
 import { formatNumber, formatPercent } from '@altertable/data-app/format';
 import { KEY_SEPARATOR } from '@altertable/data-app/internal';
 import { invariant } from '@altertable/data-app/internal';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   type CountChartProps,
@@ -13,6 +13,7 @@ import { chartItemColor } from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
 import { ComposedChart } from './ComposedChart.tsx';
+import { checkData, idCheck, useDataWarning } from './data-warnings.ts';
 import { useSvgId } from './useSvgId.ts';
 
 /** Ordered step with a unique, nonblank ID. */
@@ -21,7 +22,8 @@ export type FunnelChartSeries = {
   /** Unique, nonblank population ID. */
   id: string;
   label: string;
-  /** Finite, nonnegative counts aligned with steps and nonincreasing. */
+  /** Finite, nonnegative counts aligned with steps and nonincreasing.
+   * Other series are skipped and reported as diagnostic warnings. */
   values: readonly number[];
 };
 export type FunnelChartProps = CountChartProps &
@@ -60,36 +62,13 @@ function createFunnelModel(
   series: readonly FunnelChartSeries[],
   chartId: string
 ) {
-  for (const [kind, items] of [
-    ['funnel step', steps],
-    ['funnel series', series],
-  ] as const) {
-    const ids = new Set<string>();
-    for (const item of items) {
-      invariant(
-        item.id.trim().length > 0 && !ids.has(item.id),
-        `${kind} chart IDs must be nonblank and unique.`
-      );
-      ids.add(item.id);
-    }
-  }
-  for (const item of series) {
+  const ids = new Set<string>();
+  for (const step of steps) {
     invariant(
-      item.values.length === steps.length,
-      'funnel chart counts must align with steps.'
+      step.id.trim().length > 0 && !ids.has(step.id),
+      'funnel step chart IDs must be nonblank and unique.'
     );
-    let previous = Infinity;
-    for (const value of item.values) {
-      invariant(
-        Number.isFinite(value) && value >= 0,
-        'funnel chart counts must be finite and nonnegative.'
-      );
-      invariant(
-        value <= previous,
-        'funnel chart counts must be nonincreasing.'
-      );
-      previous = value;
-    }
+    ids.add(step.id);
   }
   const seriesPopulations = series.map((item, index) => ({
     values: item.values,
@@ -140,7 +119,7 @@ function createFunnelModel(
  * Owns series highlighting and portion-specific inspection; compose inside VisualizationWidget. */
 export function FunnelChart({
   steps,
-  series,
+  series: suppliedSeries,
   unit,
   ariaLabel,
   className,
@@ -148,6 +127,24 @@ export function FunnelChart({
   horizontalGrid = true,
   interactiveLegend = true,
 }: FunnelChartProps) {
+  const checked = useMemo(() => {
+    const id = idCheck();
+    return checkData('series', suppliedSeries, item => {
+      if (item.values.length !== steps.length)
+        return 'with counts that do not match the steps';
+      if (item.values.some(value => !Number.isFinite(value) || value < 0))
+        return 'without finite, nonnegative counts';
+      if (
+        item.values.some(
+          (value, index) => value > (item.values[index - 1] ?? value)
+        )
+      )
+        return 'with counts that increase between steps';
+      return id(item.id);
+    });
+  }, [steps.length, suppliedSeries]);
+  useDataWarning(ariaLabel, checked.warning);
+  const series = checked.warning ? checked.items : suppliedSeries;
   const legendFocus = useChartLegendFocus(series.map(item => item.id));
   const chartId = useSvgId();
   const [highlighted, setHighlighted] = useState<{

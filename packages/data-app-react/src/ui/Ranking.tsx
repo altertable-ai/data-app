@@ -1,8 +1,8 @@
 import { formatCount } from '@altertable/data-app/format';
-import { invariant } from '@altertable/data-app/internal';
 import { type ReactNode, type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
+import { checkData, useDataWarning } from './data-warnings.ts';
 
 export type RankingItem = {
   id: string;
@@ -15,17 +15,20 @@ export type RankingProps = {
   formatValue?: (value: number) => ReactNode;
 } & Omit<ComponentProps<'ol'>, 'children'>;
 
-/** Ordered values scaled to the largest visible item, not shares of a whole. */
+/** Ordered values scaled to the largest visible item, not shares of a whole.
+ * Items without a finite, nonnegative value are skipped and reported as diagnostic warnings. */
 export function Ranking({
-  items,
+  items: suppliedItems,
   formatValue = formatCount,
   className,
   ...props
 }: RankingProps) {
-  invariant(
-    items.every(item => Number.isFinite(item.value) && item.value >= 0),
-    'Ranking values must be finite and nonnegative.'
+  const { items, warning } = checkData('items', suppliedItems, item =>
+    Number.isFinite(item.value) && item.value >= 0
+      ? undefined
+      : 'without a finite, nonnegative value'
   );
+  useDataWarning(props['aria-label'] ?? 'Ranking', warning);
   const max = Math.max(0, ...items.map(item => item.value));
 
   return (

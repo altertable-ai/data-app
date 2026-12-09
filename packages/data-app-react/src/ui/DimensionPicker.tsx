@@ -11,6 +11,7 @@ import { dimensionMemberKey } from '@altertable/data-app/internal';
 import { invariant } from '@altertable/data-app/internal';
 
 import { ChoicePicker, type ChoiceOption } from './ChoicePicker.tsx';
+import { checkData, useDataWarning } from './data-warnings.ts';
 import { FilterBar } from './FilterBar.tsx';
 import type { ControlLabelPlacement } from './PickerField.tsx';
 import { Select } from './Select.tsx';
@@ -54,20 +55,22 @@ export function DimensionPicker<T extends DimensionValue>({
       });
 
   const byKey = new Map<string, DimensionMember<T>>();
-  const choices: ChoiceOption[] = available.map(option => {
+  const unique = checkData('options', available, option => {
     const member = { kind: 'value' as const, value: option.value };
     const id = dimensionMemberKey(member);
+    if (byKey.has(id)) return 'with a duplicate value';
     byKey.set(id, member);
-
-    return {
-      id,
-      label: option.label,
-      description:
-        option.count === undefined
-          ? undefined
-          : `${option.count.toLocaleString()} matches`,
-    };
+    return undefined;
   });
+  useDataWarning(`${filter.label} filter`, unique.warning);
+  const choices: ChoiceOption[] = unique.items.map(option => ({
+    id: dimensionMemberKey({ kind: 'value', value: option.value }),
+    label: option.label,
+    description:
+      option.count === undefined
+        ? undefined
+        : `${option.count.toLocaleString()} matches`,
+  }));
   let missingOption: ChoiceOption | undefined;
   if (filter.allowMissing) {
     const member = { kind: 'missing' as const };

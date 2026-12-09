@@ -106,6 +106,9 @@ function Host() {
       <output aria-label="Observed app errors">
         {diagnostics.report?.failures.length ?? 0}
       </output>
+      <output aria-label="Observed app warnings">
+        {diagnostics.report?.warnings.length ?? 0}
+      </output>
       <section
         aria-label="App preview"
         style={{

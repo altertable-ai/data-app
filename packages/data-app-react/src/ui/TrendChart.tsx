@@ -22,7 +22,7 @@ import {
 } from 'recharts';
 
 import type { CartesianChartItem, CartesianChartProps } from './chart-data.ts';
-import { validateValueChartItems } from './chart-data.ts';
+import { useValueChartItems } from './chart-data.ts';
 import {
   ChartArea,
   ChartLine,
@@ -246,7 +246,7 @@ function TrendHighlight({ index, points, items }: TrendHighlightProps) {
 
 /** Ordered, equally spaced samples; negative values share an explicit zero baseline. */
 export function TrendChart<Row extends CartesianChartItem>({
-  items,
+  items: suppliedItems,
   unit,
   ariaLabel,
   formatValue = formatNumber,
@@ -255,7 +255,7 @@ export function TrendChart<Row extends CartesianChartItem>({
   cursorGroup,
   horizontalGrid = true,
 }: CartesianChartProps<Row> & { kind: 'line' | 'area' }) {
-  validateValueChartItems(kind, items);
+  const items = useValueChartItems(kind, ariaLabel, suppliedItems);
   const Plot = kind === 'area' ? RechartsAreaChart : RechartsLineChart;
   const chartActions = useChartActions();
   const cursor = useLinkedChartCursor(cursorGroup);

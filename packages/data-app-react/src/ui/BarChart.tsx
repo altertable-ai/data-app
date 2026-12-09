@@ -24,7 +24,7 @@ import {
 } from 'recharts';
 
 import {
-  validateValueChartItems,
+  useValueChartItems,
   type ChartItem,
   type CartesianChartProps,
 } from './chart-data.ts';
@@ -370,7 +370,7 @@ const BarChartItems = memo(function BarChartItems<Row extends BarChartItem>({
 /** Nonnegative category values. Compose inside VisualizationWidget for a titled panel.
  * Owns hover/touch tooltips; no selection state or keyboard navigation. */
 export function BarChart<Row extends BarChartItem>({
-  items,
+  items: suppliedItems,
   unit,
   ariaLabel,
   formatValue: authoredFormatValue,
@@ -391,7 +391,7 @@ export function BarChart<Row extends BarChartItem>({
   );
   // Keep the centered endpoint ticks inside the SVG while preserving plot height.
   const axisLabelSpace = showYAxis ? 10 : 0;
-  validateValueChartItems('bar', items);
+  const items = useValueChartItems('bar', ariaLabel, suppliedItems);
   const chartActions = useChartActions();
   const cursor = useLinkedChartCursor(cursorGroup);
   const [activeIndex, setActiveIndex] = useState<number>();

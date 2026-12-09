@@ -1,9 +1,9 @@
 import { formatCount, formatPercent } from '@altertable/data-app/format';
-import { invariant } from '@altertable/data-app/internal';
 import { type CSSProperties, type ReactNode, type ComponentProps } from 'react';
 
 import { chartColor } from './chartColor.ts';
 import { classNames } from './classNames.ts';
+import { checkData, useDataWarning } from './data-warnings.ts';
 
 export type BreakdownItem = { id: string; label: ReactNode; value: number };
 export type BreakdownProps = {
@@ -12,20 +12,37 @@ export type BreakdownProps = {
   formatValue?: (value: number) => ReactNode;
 } & Omit<ComponentProps<'div'>, 'children'>;
 
-/** Mutually exclusive parts of one observed whole. Every share uses the supplied total. */
+/** Mutually exclusive parts of one observed whole. Every share uses the supplied total.
+ * Items without a finite, nonnegative value are skipped, and a total smaller than the
+ * remaining items is replaced by their sum; both are reported as diagnostic warnings. */
 export function Breakdown({
-  total,
-  items,
+  total: suppliedTotal,
+  items: suppliedItems,
   formatValue = formatCount,
   className,
   ...props
 }: BreakdownProps) {
-  invariant(
-    Number.isFinite(total) &&
-      total >= 0 &&
-      items.every(item => Number.isFinite(item.value) && item.value >= 0) &&
-      items.reduce((sum, item) => sum + item.value, 0) <= total,
-    'Breakdown items must be nonnegative parts of the observed total.'
+  const checked = checkData('items', suppliedItems, item =>
+    Number.isFinite(item.value) && item.value >= 0
+      ? undefined
+      : 'without a finite, nonnegative value'
+  );
+  const { items } = checked;
+  const sum = items.reduce((sum, item) => sum + item.value, 0);
+  // A total smaller than its parts cannot be the observed whole.
+  const total =
+    Number.isFinite(suppliedTotal) && suppliedTotal >= sum
+      ? suppliedTotal
+      : sum;
+  useDataWarning(
+    props['aria-label'] ?? 'Breakdown',
+    [
+      checked.warning,
+      total !== suppliedTotal &&
+        'Used the sum of items because the total was smaller or not finite.',
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined
   );
   const dominant = total > 0 && items.some(item => item.value / total >= 0.85);
 

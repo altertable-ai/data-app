@@ -1,5 +1,6 @@
-import { invariant } from '@altertable/data-app/internal';
+import { useMemo } from 'react';
 
+import { checkData, idCheck, useDataWarning } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import type { ChartCursorGroup } from './use-chart-cursor-group.tsx';
 
@@ -36,7 +37,7 @@ export type CartesianChartProps<Row extends CartesianChartItem> =
       cursorGroup?: ChartCursorGroup;
     };
 export type ValueChartProps<Row extends ChartItem = ChartItem> = {
-  /** Ordered samples; the chart validates IDs and values when rendering. */
+  /** Ordered samples. Items with blank or repeated IDs or values the chart cannot draw are skipped and reported as diagnostic warnings. */
   items: readonly Row[];
   /** Actions available for each displayed item. Domain fields remain available to this callback. */
   itemActions?: ItemActions<Row>;
@@ -64,46 +65,37 @@ export type ScatterChartItem = {
 };
 type ValueChartKind = 'bar' | 'line' | 'area' | 'pie';
 
-function validateChartIds(kind: string, items: readonly { id: string }[]) {
-  const ids = new Set<string>();
-  for (const item of items) {
-    invariant(
-      item.id.trim().length > 0,
-      `${kind} chart IDs must be nonempty and unique: blank ID.`
-    );
-    invariant(
-      !ids.has(item.id),
-      `${kind} chart IDs must be nonempty and unique: duplicate "${item.id}".`
-    );
-    ids.add(item.id);
-  }
-}
-
-export function validateValueChartItems(
+/** Skip items that cannot be drawn and report them as a data warning. */
+export function useValueChartItems<Row extends ChartItem>(
   kind: ValueChartKind,
-  items: readonly ChartItem[]
-): void {
-  validateChartIds(kind, items);
-  for (const item of items) {
-    invariant(
-      Number.isFinite(item.value),
-      `${kind} chart "${item.id}" requires finite values.`
-    );
-    invariant(
-      (kind !== 'bar' && kind !== 'pie') || item.value >= 0,
-      `${kind} chart "${item.id}" requires nonnegative values.`
-    );
-  }
+  ariaLabel: string,
+  items: readonly Row[]
+): readonly Row[] {
+  const checked = useMemo(() => {
+    const id = idCheck();
+    return checkData('items', items, item => {
+      if (!Number.isFinite(item.value)) return 'with a non-finite value';
+      if ((kind === 'bar' || kind === 'pie') && item.value < 0)
+        return 'with a negative value';
+      return id(item.id);
+    });
+  }, [kind, items]);
+  useDataWarning(ariaLabel, checked.warning);
+  return checked.warning ? checked.items : items;
 }
 
-export function validateScatterChartItems(
+export function useScatterChartItems(
+  ariaLabel: string,
   items: readonly ScatterChartItem[]
-): void {
-  validateChartIds('scatter', items);
-  for (const item of items) {
-    invariant(
-      Number.isFinite(item.x) && Number.isFinite(item.y),
-      `scatter chart "${item.id}" requires finite values for x and y.`
+): readonly ScatterChartItem[] {
+  const checked = useMemo(() => {
+    const id = idCheck();
+    return checkData('items', items, item =>
+      Number.isFinite(item.x) && Number.isFinite(item.y)
+        ? id(item.id)
+        : 'with a non-finite value'
     );
-  }
+  }, [items]);
+  useDataWarning(ariaLabel, checked.warning);
+  return checked.warning ? checked.items : items;
 }

@@ -1,6 +1,5 @@
 import { formatNumber, formatPercent } from '@altertable/data-app/format';
-import { invariant } from '@altertable/data-app/internal';
-import { Fragment } from 'react';
+import { Fragment, useMemo } from 'react';
 
 import {
   type CountChartProps,
@@ -11,6 +10,12 @@ import { chartItemColor } from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
 import { ComposedChart } from './ComposedChart.tsx';
+import {
+  checkData,
+  idCheck,
+  skippedMessage,
+  useDataWarning,
+} from './data-warnings.ts';
 import { TooltipSurface } from './TooltipSurface.tsx';
 
 export type RetentionChartPoint = {
@@ -31,6 +36,7 @@ export type RetentionChartSeries = {
   label: string;
   /** Finite, nonnegative starting population. */
   cohortSize: number;
+  /** Points that break these contracts are skipped and reported as diagnostic warnings. */
   points: readonly RetentionChartPoint[];
 };
 export type RetentionChartProps = CountChartProps &
@@ -57,54 +63,13 @@ function createRetentionModel(
   unit: string,
   formatValue: (value: number) => string
 ) {
-  const ids = new Set<string>();
   const rowsByOffset = new Map<number, RetentionRow>();
   const cohorts = series.map((item, index) => {
-    invariant(
-      item.id.trim().length > 0 && !ids.has(item.id),
-      'retention series chart IDs must be nonblank and unique.'
-    );
-    ids.add(item.id);
-    invariant(
-      Number.isFinite(item.cohortSize) && item.cohortSize >= 0,
-      'retention chart counts must be finite and nonnegative.'
-    );
-    const seen = new Set<number>();
     let previous: RetentionReading | undefined;
     const readings = [...item.points]
       .sort((a, b) => a.offset - b.offset)
       .map(point => {
-        invariant(
-          Number.isSafeInteger(point.offset) &&
-            point.offset >= 0 &&
-            !seen.has(point.offset),
-          'retention chart offsets must be unique nonnegative integers within each series.'
-        );
-        seen.add(point.offset);
-        invariant(
-          point.rate === null ||
-            (Number.isFinite(point.rate) && point.rate >= 0 && point.rate <= 1),
-          'retention chart rates must be finite fractions between 0 and 1, or null.'
-        );
-        invariant(
-          (point.rate === null) === (point.retainedCount === null),
-          'retention chart unobserved rates and counts must both be null.'
-        );
-        if (point.retainedCount !== null) {
-          invariant(
-            Number.isFinite(point.retainedCount) && point.retainedCount >= 0,
-            'retention chart counts must be finite and nonnegative.'
-          );
-          invariant(
-            point.retainedCount <= item.cohortSize,
-            'retention chart retained counts cannot exceed cohort size.'
-          );
-        }
         let row = rowsByOffset.get(point.offset);
-        invariant(
-          !row || row.label === point.label,
-          'retention chart labels must agree for the same offset.'
-        );
         if (!row) {
           row = {
             offset: point.offset,
@@ -143,10 +108,67 @@ function createRetentionModel(
   return { rows, rowsByOffset, cohorts };
 }
 
+/** Skip cohorts and periods the chart cannot draw. */
+function checkRetentionSeries(series: readonly RetentionChartSeries[]) {
+  const id = idCheck();
+  const labels = new Map<number, string>();
+  const points = new Map<string, number>();
+  let pointCount = 0;
+  const checked = checkData('series', series, item => {
+    if (!Number.isFinite(item.cohortSize) || item.cohortSize < 0)
+      return 'without a finite, nonnegative cohort size';
+    return id(item.id);
+  });
+  const items = checked.items.map(item => {
+    const offsets = new Set<number>();
+    pointCount += item.points.length;
+    const kept = checkData('points', item.points, point => {
+      if (
+        !Number.isSafeInteger(point.offset) ||
+        point.offset < 0 ||
+        offsets.has(point.offset)
+      )
+        return 'without a unique, nonnegative integer offset';
+      if (
+        point.rate !== null &&
+        !(Number.isFinite(point.rate) && point.rate >= 0 && point.rate <= 1)
+      )
+        return 'with a rate outside 0 to 1';
+      if ((point.rate === null) !== (point.retainedCount === null))
+        return 'with only one of rate and count observed';
+      if (
+        point.retainedCount !== null &&
+        !(
+          Number.isFinite(point.retainedCount) &&
+          point.retainedCount >= 0 &&
+          point.retainedCount <= item.cohortSize
+        )
+      )
+        return 'with a count outside 0 to the cohort size';
+      const label = labels.get(point.offset) ?? point.label;
+      if (label !== point.label)
+        return 'with a label that differs for the same offset';
+      labels.set(point.offset, label);
+      offsets.add(point.offset);
+      return undefined;
+    });
+    if (!kept.warning) return item;
+    // Collect point reasons across series into one summary.
+    for (const [reason, count] of kept.skipped)
+      points.set(reason, (points.get(reason) ?? 0) + count);
+    return { ...item, points: kept.items };
+  });
+  const warning =
+    [checked.warning, skippedMessage('points', pointCount, points)]
+      .filter(Boolean)
+      .join(' ') || undefined;
+  return { items: warning ? items : series, warning };
+}
+
 /** Query-defined retention curves with count inspection and dotted incomplete periods.
  * Rates are not recomputed from counts. Compose inside VisualizationWidget. */
 export function RetentionChart({
-  series,
+  series: suppliedSeries,
   unit,
   ariaLabel,
   className,
@@ -154,6 +176,12 @@ export function RetentionChart({
   horizontalGrid = true,
   interactiveLegend = true,
 }: RetentionChartProps) {
+  const checked = useMemo(
+    () => checkRetentionSeries(suppliedSeries),
+    [suppliedSeries]
+  );
+  useDataWarning(ariaLabel, checked.warning);
+  const series = checked.items;
   const legendFocus = useChartLegendFocus(series.map(item => item.id));
   const { rows, rowsByOffset, cohorts } = createRetentionModel(
     series,

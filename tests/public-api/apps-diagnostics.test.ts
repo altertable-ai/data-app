@@ -87,6 +87,49 @@ test('public widget renderers isolate early failures without changing healthy gr
   ).toEqual(['Alternate views', 'Narrative', 'Widget']);
 });
 
+test('skipped data renders the remaining items and reports warnings without requesting repair', async ({
+  page,
+}) => {
+  await page.goto('/diagnostics?scenario=data-warnings');
+  const frame = page.frameLocator('iframe');
+  const chart = frame.getByRole('region', {
+    name: 'Revenue by region',
+    exact: true,
+  });
+  await expect.poll(() => chart.getByLabel('North: 4 orders').count()).toBe(1);
+  await expect
+    .poll(() => page.getByLabel('Observed app warnings').textContent())
+    .toBe('1');
+  expect(await chart.getByLabel(/^South/).count()).toBe(0);
+  expect(await frame.getByText('This widget couldn’t render').count()).toBe(0);
+  expect(await page.getByLabel('Observed app errors').textContent()).toBe('0');
+  expect(await page.getByRole('region', { name: 'App errors' }).count()).toBe(
+    0
+  );
+
+  await frame.getByRole('button', { name: 'Break renderer' }).click();
+  await expect
+    .poll(() => page.getByLabel('Repair requests').textContent())
+    .toBe('1');
+  const report = await page.evaluate(
+    () => JSON.parse(sessionStorage.getItem('requests')!)[0].report
+  );
+  expect(report.failures).toHaveLength(1);
+  expect(report.warnings).toEqual([
+    expect.objectContaining({
+      kind: 'data',
+      name: 'Revenue by region',
+      message: 'Skipped 1 of 2 items: 1 with a non-finite value.',
+    }),
+  ]);
+
+  await frame.getByRole('button', { name: 'Load clean data' }).click();
+  await expect
+    .poll(() => page.getByLabel('Observed app warnings').textContent())
+    .toBe('0');
+  await expect.poll(() => chart.getByLabel('South: 2 orders').count()).toBe(1);
+});
+
 test('overflow failures remain visible and repairable after earlier widgets are removed', async ({
   page,
 }) => {

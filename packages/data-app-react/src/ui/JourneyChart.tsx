@@ -1,10 +1,16 @@
 import { formatNumber, formatPercent } from '@altertable/data-app/format';
-import { invariant } from '@altertable/data-app/internal';
-import { type ComponentRef, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type ComponentRef,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { Button } from './Button.tsx';
 import type { CountChartProps } from './chart-data.ts';
 import { classNames } from './classNames.ts';
+import { checkData, idCheck, useDataWarning } from './data-warnings.ts';
 import {
   buildJourneyFlow,
   limitJourneyFlow,
@@ -14,42 +20,36 @@ import {
 
 export type { JourneyChartPath } from './journey-flow.ts';
 export type JourneyChartProps = CountChartProps & {
-  /** Full paths and their population counts. Branches and outcomes are derived internally. */
+  /** Full paths and their population counts. Branches and outcomes are derived internally.
+   * Paths with blank or repeated IDs, blank events, or counts that are not finite and
+   * nonnegative are skipped and reported as diagnostic warnings. */
   paths: readonly JourneyChartPath[];
 };
 
 /** Path exploration with two initial steps, expandable prefixes, and three events per depth.
  * Counts and flows use the Step 1 population. Compose inside VisualizationWidget. */
 export function JourneyChart({
-  paths,
+  paths: suppliedPaths,
   unit,
   ariaLabel,
   className,
   formatValue = formatNumber,
 }: JourneyChartProps) {
-  const ids = new Set<string>();
-  let total = 0;
-  for (const path of paths) {
-    invariant(
-      path.id.trim().length > 0 && !ids.has(path.id),
-      'journey path chart IDs must be nonblank and unique.'
-    );
-    ids.add(path.id);
-    invariant(
-      Number.isFinite(path.count) && path.count >= 0,
-      'journey chart counts must be finite and nonnegative.'
-    );
-    total += path.count;
-    invariant(
-      path.steps.length > 0 &&
-        path.steps.every(step => step.event.trim().length > 0),
-      'journey chart paths require nonblank events.'
-    );
-  }
-  invariant(
-    Number.isFinite(total),
-    'journey chart total count must be finite.'
-  );
+  const checked = useMemo(() => {
+    const id = idCheck();
+    return checkData('paths', suppliedPaths, path => {
+      if (!Number.isFinite(path.count) || path.count < 0)
+        return 'without a finite, nonnegative count';
+      if (
+        !path.steps.length ||
+        path.steps.some(step => !step.event.trim().length)
+      )
+        return 'with a blank event';
+      return id(path.id);
+    });
+  }, [suppliedPaths]);
+  useDataWarning(ariaLabel, checked.warning);
+  const paths = checked.warning ? checked.items : suppliedPaths;
   // A changed displayed result starts a new exploration, including in inspection views.
   return (
     <section

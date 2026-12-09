@@ -5,7 +5,11 @@ import {
   Button,
   TextContent,
 } from '@altertable/data-app-react';
-import { DataWidget, DataAppProvider } from '@altertable/data-app-react/ui';
+import {
+  BarChart,
+  DataWidget,
+  DataAppProvider,
+} from '@altertable/data-app-react/ui';
 import { createDataClient } from '@altertable/data-app/client';
 import {
   getDataAppTransport,
@@ -101,6 +105,26 @@ function OverflowRegressions() {
     </main>
   );
 }
+function DataWarnings() {
+  const [clean, setClean] = useState(false);
+  const [broken, setBroken] = useState(false);
+  const items = [
+    { id: 'north', label: 'North', value: 4 },
+    { id: 'south', label: 'South', value: clean ? 2 : Number.NaN },
+  ];
+  return (
+    <main style={{ padding: 24 }}>
+      <Button onClick={() => setClean(true)}>Load clean data</Button>
+      <Button onClick={() => setBroken(true)}>Break renderer</Button>
+      <DataWidget title="Regional revenue">
+        <BarChart items={items} unit="orders" ariaLabel="Revenue by region" />
+      </DataWidget>
+      <DataWidget title="Other widget">
+        <BadChart broken={broken} />
+      </DataWidget>
+    </main>
+  );
+}
 function App() {
   const params = new URLSearchParams(getDataAppNavigation()!.snapshot().search);
   const fixedWidth = params.has('fixed-width');
@@ -109,6 +133,7 @@ function App() {
   const [count, setCount] = useState(0);
   if (params.get('scenario') === 'boundaries') return <WidgetRegressions />;
   if (params.get('scenario') === 'overflow') return <OverflowRegressions />;
+  if (params.get('scenario') === 'data-warnings') return <DataWarnings />;
   return (
     <main style={{ padding: 24 }}>
       <header style={{ marginBottom: 24 }}>
