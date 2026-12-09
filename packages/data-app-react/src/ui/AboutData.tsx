@@ -389,17 +389,16 @@ function InspectionTrigger({
       {...buttonProps}
       ref={mergedTrigger}
       variant={variant}
-      size={iconOnly ? 'icon' : 'default'}
+      {...(iconOnly
+        ? {
+            size: 'icon',
+            'aria-label':
+              buttonProps['aria-label'] ??
+              (typeof title === 'string' ? `Explore ${title}` : 'Explore data'),
+          }
+        : { size: 'default' })}
       className={className}
       data-open={isOpen || undefined}
-      aria-label={
-        buttonProps['aria-label'] ??
-        (iconOnly
-          ? typeof title === 'string'
-            ? `Explore ${title}`
-            : 'Explore data'
-          : undefined)
-      }
       aria-keyshortcuts={
         buttonProps['aria-keyshortcuts'] ??
         (enabled ? ariaKeyShortcuts(shortcuts.aboutData) : undefined)

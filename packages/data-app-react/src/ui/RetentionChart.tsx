@@ -191,7 +191,7 @@ export function RetentionChart({
     formatValue
   );
   return (
-    <section
+    <figure
       className={classNames('altertable-retention-chart', className)}
       aria-label={ariaLabel}
     >
@@ -345,6 +345,6 @@ export function RetentionChart({
           </ul>
         </>
       )}
-    </section>
+    </figure>
   );
 }

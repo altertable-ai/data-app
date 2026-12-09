@@ -174,7 +174,7 @@ export function FunnelChart({
   const firstStep = steps[0];
   const lastStep = steps.at(-1);
   return (
-    <section
+    <figure
       className={classNames('altertable-funnel-chart', className)}
       aria-label={ariaLabel}
       onKeyDownCapture={clearHighlight}
@@ -449,6 +449,6 @@ export function FunnelChart({
           </ul>
         </>
       )}
-    </section>
+    </figure>
   );
 }

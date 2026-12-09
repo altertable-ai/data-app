@@ -116,7 +116,7 @@ test('repeated public widgets share one inspection sheet and controlled inspecti
 }) => {
   await page.goto('/inspection-app?controlled');
   await page
-    .getByRole('button', { name: 'Explore Summary', exact: true })
+    .getByRole('button', { name: /^Explore Summary( [\d,.]+[KMB]?)?$/ })
     .click();
   await expect.poll(() => page.getByRole('dialog').count()).toBe(1);
   await page.keyboard.press('Escape');
@@ -167,7 +167,7 @@ test('calendar and dimension controls preserve comparisons, measured zero, and U
     .getByRole('option', { name: /Compare with previous period/ })
     .click();
   await expect.poll(() => page.url()).toContain('compare=previous');
-  await page.getByRole('button', { name: 'Region: All', exact: true }).click();
+  await page.getByRole('button', { name: 'Region All', exact: true }).click();
   await page.getByRole('option', { name: 'Europe', exact: true }).click();
   await expect
     .poll(() =>
@@ -190,7 +190,7 @@ test('calendar and dimension controls preserve comparisons, measured zero, and U
   await expect
     .poll(() =>
       page
-        .getByRole('button', { name: 'Region: Europe', exact: true })
+        .getByRole('button', { name: 'Region Europe', exact: true })
         .isVisible()
     )
     .toBe(true);
@@ -266,9 +266,7 @@ test('separate data clients isolate their results and facet choices when an app 
       independent.getByRole('status', { name: 'A count', exact: true }).count()
     )
     .toBe(0);
-  await page
-    .getByRole('button', { name: 'Category: All', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Category All', exact: true }).click();
   await expect
     .poll(() =>
       page.getByRole('option', { name: 'A category', exact: true }).isVisible()
@@ -315,9 +313,7 @@ test('separate data clients isolate their results and facet choices when an app 
         .isVisible()
     )
     .toBe(true);
-  await page
-    .getByRole('button', { name: 'Category: All', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Category All', exact: true }).click();
   await expect
     .poll(() =>
       page.getByRole('option', { name: 'B category', exact: true }).isVisible()
@@ -484,7 +480,7 @@ test('a phone reader can select filters, compare periods and inspect results by 
   mobilePage: page,
 }) => {
   await page.goto('/time-app');
-  await page.getByRole('button', { name: 'Region: All', exact: true }).tap();
+  await page.getByRole('button', { name: 'Region All', exact: true }).tap();
   await page.getByRole('option', { name: 'Europe', exact: true }).tap();
   await expect
     .poll(() =>
@@ -513,7 +509,7 @@ test('a phone reader can select filters, compare periods and inspect results by 
   await expect
     .poll(() =>
       page
-        .getByRole('button', { name: 'Region: Europe', exact: true })
+        .getByRole('button', { name: 'Region Europe', exact: true })
         .isVisible()
     )
     .toBe(true);
@@ -553,7 +549,7 @@ test('query inspection displays and copies resolved parameters without interpola
     });
   await page.goto('/inspection-app');
   await page
-    .getByRole('button', { name: 'Explore Summary', exact: true })
+    .getByRole('button', { name: /^Explore Summary( [\d,.]+[KMB]?)?$/ })
     .click();
   const inspection = page.getByRole('dialog');
   await inspection.getByRole('tab', { name: 'Queries', exact: true }).click();
@@ -607,6 +603,7 @@ test('a widget title uses available header space before wrapping', async ({
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
       const tops = new Set<number>();
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.parentElement?.closest('.altertable-sr-only')) continue;
         const range = document.createRange();
         range.selectNodeContents(node);
         for (const rect of range.getClientRects())
@@ -648,7 +645,7 @@ test('query parameters remain readable within a phone-width inspection sheet', a
   await mobilePage.emulateMedia({ reducedMotion: 'reduce' });
   await mobilePage.goto('/inspection-app?long-parameter');
   await mobilePage
-    .getByRole('button', { name: 'Explore Summary', exact: true })
+    .getByRole('button', { name: /^Explore Summary( [\d,.]+[KMB]?)?$/ })
     .click();
   const inspection = mobilePage.getByRole('dialog');
   await inspection.getByRole('tab', { name: 'Queries', exact: true }).click();
@@ -680,7 +677,7 @@ test('facet contexts resolve declared variables and refresh options when depende
   });
   await expect.poll(() => search.inputValue()).toBe('initial');
   const category = page.getByRole('button', {
-    name: 'Category: All',
+    name: 'Category All',
     exact: true,
   });
   await category.click();
@@ -706,8 +703,10 @@ test('facet contexts resolve declared variables and refresh options when depende
 test('loading labels wait for long requests and preserve widget and action positions', async ({
   page,
 }) => {
-  await page.clock.install();
-  await page.clock.pauseAt(new Date());
+  // Start the fake clock behind now, so a slow machine cannot pass the pause.
+  const now = new Date();
+  await page.clock.install({ time: now.getTime() - 60_000 });
+  await page.clock.pauseAt(now);
   await page.goto('/loading');
   const toolbar = page.getByRole('group', {
     name: 'Page actions',

@@ -18,7 +18,7 @@ test('Cartesian charts default to themed horizontal grids and allow opt-out with
       'Grid retention',
       'Grid funnel',
     ]) {
-      const chart = page.getByRole('region', { name, exact: true });
+      const chart = page.getByRole('figure', { name, exact: true });
       await expect
         .poll(() =>
           chart.locator('.recharts-cartesian-grid-horizontal line').count()
@@ -29,12 +29,12 @@ test('Cartesian charts default to themed horizontal grids and allow opt-out with
         await chart.locator('.recharts-cartesian-grid-vertical line').count()
       ).toBe(0);
     }
-    const authored = page.getByRole('region', {
+    const authored = page.getByRole('figure', {
       name: 'Authored grid',
       exact: true,
     });
     expect(await authored.locator('.recharts-cartesian-grid').count()).toBe(1);
-    const scatter = page.getByRole('region', {
+    const scatter = page.getByRole('figure', {
       name: 'Grid scatter',
       exact: true,
     });
@@ -44,7 +44,7 @@ test('Cartesian charts default to themed horizontal grids and allow opt-out with
         .first()
         .evaluate(el => getComputedStyle(el).borderTopWidth)
     ).toBe('1px');
-    const bar = page.getByRole('region', { name: 'Grid bar', exact: true });
+    const bar = page.getByRole('figure', { name: 'Grid bar', exact: true });
     await bar
       .getByRole('button', { name: 'Sample 1: 50 requests', exact: true })
       .hover();
@@ -60,7 +60,7 @@ test('Cartesian charts default to themed horizontal grids and allow opt-out with
       'Grid retention',
       'Grid funnel',
     ]) {
-      const chart = page.getByRole('region', { name, exact: true });
+      const chart = page.getByRole('figure', { name, exact: true });
       await expect
         .poll(() =>
           chart.locator('.recharts-cartesian-grid-horizontal line').count()
@@ -84,7 +84,7 @@ test('bar charts can show a formatted value axis without moving category actions
   page,
 }) => {
   await page.goto('/chart-grids');
-  const chart = page.getByRole('region', {
+  const chart = page.getByRole('figure', {
     name: 'Currency bar',
     exact: true,
   });
@@ -137,14 +137,14 @@ test('bar value axes also format counts and fractional ratios', async ({
   page,
 }) => {
   await page.goto('/chart-grids');
-  const counts = page.getByRole('region', {
+  const counts = page.getByRole('figure', {
     name: 'Count value axis',
     exact: true,
   });
   await expect
     .poll(() => counts.getByText('100', { exact: true }).isVisible())
     .toBe(true);
-  const ratios = page.getByRole('region', {
+  const ratios = page.getByRole('figure', {
     name: 'Ratio value axis',
     exact: true,
   });
@@ -163,7 +163,7 @@ test('ranked bar charts keep readable phone labels and start with the leading ca
   mobilePage: page,
 }) => {
   await page.goto('/chart-grids');
-  const chart = page.getByRole('region', { name: 'Currency bar', exact: true });
+  const chart = page.getByRole('figure', { name: 'Currency bar', exact: true });
   const leading = chart.getByRole('button', {
     name: 'Compute: $7,200.00 USD. Inspect',
     exact: true,

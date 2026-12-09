@@ -104,12 +104,12 @@ const view = defineView({
     description: 'Illustrative people and projects.',
     glossary: {
       people: {
-        term: 'People',
+        term: 'Total people',
         definition: 'People matching the current search.',
         queryNames: ['catalog'],
       },
       projects: {
-        term: 'Projects',
+        term: 'Total projects',
         definition: 'Projects matching the current search.',
         queryNames: ['catalog'],
       },

@@ -106,3 +106,17 @@
   ) {
   text-decoration: underline;
 }
+
+/* Touch targets are at least 44px on coarse pointers, as platform guidelines and
+   WCAG 2.5.5 ask. Inline actions sit in text and keep its line height. */
+@media (any-pointer: coarse) {
+  .altertable-button:not([data-variant='inline']) {
+    min-height: max(44px, var(--atbl-control-height));
+  }
+  .altertable-button:is([data-size='icon'], [data-size='icon-compact']) {
+    width: max(44px, var(--atbl-control-height));
+    min-width: max(44px, var(--atbl-control-height));
+    height: max(44px, var(--atbl-control-height));
+    min-height: max(44px, var(--atbl-control-height));
+  }
+}

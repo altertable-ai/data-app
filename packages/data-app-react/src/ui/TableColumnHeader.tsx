@@ -115,9 +115,9 @@ export function TableColumnHeader({
           data-atbl-control="action"
           data-sorted={direction}
           data-filtered={filtered || undefined}
-          aria-label={filtered ? `${label}, filtered` : label}
         >
           <span className="altertable-table-header-label">{header}</span>
+          {filtered && <span className="altertable-sr-only">, filtered</span>}
           {direction && (
             <AppIcon
               name={

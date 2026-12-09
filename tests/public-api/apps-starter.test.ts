@@ -37,10 +37,10 @@ for (const runtime of ['hosted', 'local'] as const) {
       'Group,Sample count\r\nAlpha,2000\r\nBeta,450\r\nGamma,0\r\n'
     );
 
-    await app.getByRole('button', { name: 'All groups Group' }).click();
+    await app.getByRole('button', { name: 'Group All groups' }).click();
     await app.getByRole('option', { name: 'Gamma', exact: true }).click();
     await expect
-      .poll(() => app.getByRole('button', { name: 'Gamma Group' }).isVisible())
+      .poll(() => app.getByRole('button', { name: 'Group Gamma' }).isVisible())
       .toBe(true);
     await expect
       .poll(async () => (await exportedCsv(page)).includes('Alpha'))

@@ -930,7 +930,7 @@ function ComposedChartRoot<Row>(props: ComposedChartProps<Row>) {
       <ChartLegendInteractionContext value={legendContext}>
         <ChartInteractionContext value={interactionContext}>
           <ChartActiveSampleContext value={activeSampleContext}>
-            <section
+            <figure
               className={classNames('altertable-composed-chart', className)}
               aria-label={ariaLabel}
               data-atbl-internal-pointer-focus={hasPointerFocus || undefined}
@@ -973,7 +973,7 @@ function ComposedChartRoot<Row>(props: ComposedChartProps<Row>) {
                 legendExpansion={legendExpansion}
                 trackPlotOffsets={trackPlotOffsets}
               />
-            </section>
+            </figure>
           </ChartActiveSampleContext>
         </ChartInteractionContext>
       </ChartLegendInteractionContext>

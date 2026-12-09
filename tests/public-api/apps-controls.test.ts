@@ -7,14 +7,14 @@ test('single and multiple searchable values preserve their selection behavior', 
 }) => {
   await page.goto('/controls');
   await page
-    .getByRole('button', { name: 'Country: United Kingdom', exact: true })
+    .getByRole('button', { name: 'Country United Kingdom', exact: true })
     .click();
   const list = page.getByRole('listbox', {
     name: 'Country values',
     exact: true,
   });
   const triggerWidth = await page
-    .getByRole('button', { name: 'Country: United Kingdom', exact: true })
+    .getByRole('button', { name: 'Country United Kingdom', exact: true })
     .evaluate(element => element.getBoundingClientRect().width);
   const panelWidth = await page
     .getByRole('dialog')
@@ -34,16 +34,14 @@ test('single and multiple searchable values preserve their selection behavior', 
   await page.keyboard.press('Enter');
   await expect.poll(() => page.getByRole('dialog').count()).toBe(0);
   await page
-    .getByRole('button', { name: 'Country: France', exact: true })
+    .getByRole('button', { name: 'Country France', exact: true })
     .click();
   await list.getByRole('option', { name: 'All', exact: true }).click();
   expect(
-    await page
-      .getByRole('button', { name: 'Country: All', exact: true })
-      .count()
+    await page.getByRole('button', { name: 'Country All', exact: true }).count()
   ).toBe(1);
   await page
-    .getByRole('button', { name: 'Countries: France', exact: true })
+    .getByRole('button', { name: 'Countries France', exact: true })
     .click();
   const multiple = page.getByRole('listbox', {
     name: 'Countries values',
@@ -65,7 +63,7 @@ test('single and multiple searchable values preserve their selection behavior', 
   await expect.poll(() => page.getByRole('dialog').count()).toBe(0);
   expect(
     await page
-      .getByRole('button', { name: 'Countries: United Kingdom', exact: true })
+      .getByRole('button', { name: 'Countries United Kingdom', exact: true })
       .count()
   ).toBe(1);
 });
@@ -128,7 +126,7 @@ test('mobile text controls retain a 16px floor and picker search keeps a stable 
 }) => {
   await page.goto('/controls');
   await page
-    .getByRole('button', { name: 'Country: United Kingdom', exact: true })
+    .getByRole('button', { name: 'Country United Kingdom', exact: true })
     .click();
   const search = page.getByRole('searchbox');
   expect(

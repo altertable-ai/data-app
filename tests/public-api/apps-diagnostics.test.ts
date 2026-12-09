@@ -92,7 +92,7 @@ test('skipped data renders the remaining items and reports warnings without requ
 }) => {
   await page.goto('/diagnostics?scenario=data-warnings');
   const frame = page.frameLocator('iframe');
-  const chart = frame.getByRole('region', {
+  const chart = frame.getByRole('figure', {
     name: 'Revenue by region',
     exact: true,
   });

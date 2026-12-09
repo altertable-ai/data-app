@@ -31,7 +31,7 @@ test('toolbar editors and floating summaries disclose the same active scope with
     exact: true,
   });
   await inline
-    .getByRole('button', { name: 'Region: Europe', exact: true })
+    .getByRole('button', { name: 'Region Europe', exact: true })
     .waitFor();
   expect(await floating.count()).toBe(0);
   expect(
@@ -54,7 +54,7 @@ test('toolbar editors and floating summaries disclose the same active scope with
       .count()
   ).toBe(1);
   const region = floating.getByRole('button', {
-    name: 'Open filters: Region: Europe',
+    name: 'Open filters: Region Europe',
     exact: true,
   });
   await region.click();
@@ -75,12 +75,12 @@ test('toolbar editors and floating summaries disclose the same active scope with
   await expect
     .poll(() =>
       toolbar
-        .getByRole('button', { name: 'Filters (2 active)', exact: true })
+        .getByRole('button', { name: 'Filters 2 active', exact: true })
         .evaluate(element => document.activeElement === element)
     )
     .toBe(true);
   await inline
-    .getByRole('button', { name: 'Region: Europe', exact: true })
+    .getByRole('button', { name: 'Region Europe', exact: true })
     .click();
   await page.getByRole('option', { name: 'All', exact: true }).click();
   await expect
@@ -132,27 +132,27 @@ test('active secondary filters edit directly and preserve unrelated URL state', 
     exact: true,
   });
   await inline
-    .getByRole('button', { name: 'Region: Europe', exact: true })
+    .getByRole('button', { name: 'Region Europe', exact: true })
     .click();
   expect(
     await page.getByRole('dialog', { name: 'Filters', exact: true }).count()
   ).toBe(0);
   await page.getByRole('option', { name: 'America', exact: true }).click();
   await inline
-    .getByRole('button', { name: 'Region: America', exact: true })
+    .getByRole('button', { name: 'Region America', exact: true })
     .waitFor();
   expect(JSON.parse(new URL(page.url()).searchParams.get('region')!)).toEqual({
     kind: 'include',
     members: [['v', 'us']],
   });
   await inline
-    .getByRole('button', { name: 'Country: France', exact: true })
+    .getByRole('button', { name: 'Country France', exact: true })
     .click();
   await page.getByRole('option', { name: 'All', exact: true }).click();
   await expect
     .poll(() =>
       inline
-        .getByRole('button', { name: 'Country: France', exact: true })
+        .getByRole('button', { name: 'Country France', exact: true })
         .count()
     )
     .toBe(0);
@@ -162,7 +162,7 @@ test('active secondary filters edit directly and preserve unrelated URL state', 
   await toolbar.getByRole('button', { name: /^Filters/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Filters', exact: true });
   await sheet
-    .getByRole('button', { name: 'Country: All', exact: true })
+    .getByRole('button', { name: 'Country All', exact: true })
     .waitFor();
 });
 
@@ -180,7 +180,7 @@ test('clearing a secondary filter through its editor removes the toolbar control
     exact: true,
   });
   await inline
-    .getByRole('button', { name: 'Country: France', exact: true })
+    .getByRole('button', { name: 'Country France', exact: true })
     .click();
   expect(
     await page.getByRole('dialog', { name: 'Filters', exact: true }).count()

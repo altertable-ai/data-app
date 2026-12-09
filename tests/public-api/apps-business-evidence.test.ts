@@ -98,7 +98,7 @@ async function openEvidence(page: Page, scenario: string) {
 }
 async function selectSegment(page: Page, current: string, next: string) {
   await page
-    .getByRole('button', { name: new RegExp(`${current} Segment`) })
+    .getByRole('button', { name: new RegExp(`Segment ${current}`) })
     .click();
   await page.getByRole('option', { name: next, exact: true }).click();
 }
@@ -304,7 +304,7 @@ test('a categorical finding explores a source without inventing a reporting peri
       .getByRole('combobox', { name: 'Date range', exact: true })
       .count()
   ).toBe(0);
-  await page.getByRole('button', { name: /All groups Group/ }).click();
+  await page.getByRole('button', { name: /Group All groups/ }).click();
   await page.getByRole('option', { name: 'Beta', exact: true }).click();
   await expect
     .poll(() =>

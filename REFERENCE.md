@@ -163,7 +163,10 @@ BreakdownItem.value: number
 BreakdownProps (type, @altertable/data-app-react): = props listed as Breakdown.*
 Button (component, @altertable/data-app-react): (props: ButtonProps)
 Button.variant?: 'elevated' | 'ghost' | 'inline' | 'outline' | 'primary' — Inline actions retain button semantics without a padded control surface.
-Button.size?: 'compact' | 'default' | 'icon' | 'icon-compact'
+Button.size?: 'compact' | 'default' [variant 1 of 4]
+Button.aria-label?: string [variants 2, 3 of 4] — Defines a string value that labels the current element.
+Button.aria-labelledby?: string [variants 2, 3 of 4] — Identifies the element (or elements) that labels the current element.
+Button.size: 'icon' | 'icon-compact' [variants 2, 3, 4 of 4]
 Button.…: plus props inherited from React
 ButtonProps (type, @altertable/data-app-react): = props listed as Button.*
 chartColor (function, @altertable/data-app-react): (id: LiteralUnion<'other'>): string — Resolve a stable category ID to a color, reserving silver for "other". Different IDs can hash to the same palette slot.
@@ -970,9 +973,9 @@ GridItem.span?: 1 | 2 — Maximum tracks occupied; collapses to one when the gri
 GridItem.…: plus props inherited from React
 GridItemProps (type, @altertable/data-app-react): = props listed as GridItem.*
 GridProps (type, @altertable/data-app-react): = props listed as Grid.*
-HelpPopover (component, @altertable/data-app-react/ui): (props: HelpPopoverProps) — A supplemental explanation that opens on click, Enter, or a deliberate mouse hover. Tabbing past the trigger does not open it, and a click keeps a hover-opened panel in place.
-HelpPopover.trigger: ReactNode
-HelpPopover.triggerLabel: string
+HelpPopover (component, @altertable/data-app-react/ui): <Trigger extends ReactNode>(props: HelpPopoverProps<Trigger>) — A supplemental explanation that opens on click, Enter, or a deliberate mouse hover. Tabbing past the trigger does not open it, and a click keeps a hover-opened panel in place.
+HelpPopover.trigger: Trigger
+HelpPopover.triggerLabel?: (Trigger extends string ? { readonly 'Omit triggerLabel: a text trigger is named by its text.': never; } : string) — Names a trigger without visible text, such as an icon. A text trigger is named by its text, so speech users can say what they see (WCAG 2.5.3).
 HelpPopover.label: string
 HelpPopover.children: ReactNode
 HelpPopover.placement?: Placement
@@ -981,7 +984,7 @@ HelpPopover.triggerProps?: HelpPopoverTriggerProps
 HelpPopover.panelProps?: HelpPopoverPanelProps
 HelpPopover.open?: boolean
 HelpPopover.onOpenChange?: ((open: boolean) => void)
-HelpPopoverProps (type, @altertable/data-app-react/ui): = props listed as HelpPopover.*
+HelpPopoverProps (type, @altertable/data-app-react/ui): <Trigger> = props listed as HelpPopover.*
 IconButton (component, @altertable/data-app-react): (props: IconButtonProps)
 IconButton.icon: AppIconName
 IconButton.label: string
@@ -1046,10 +1049,13 @@ LiveIntervalSeconds (type, @altertable/data-app-react/ui): = 30 | 60 | 300
 matchSearchText (function, @altertable/data-app-react/ui): (text: string, query: string): SearchMatchValue — Highlight literal query terms in supplied text without filtering or reordering results.
 Menu (component, @altertable/data-app-react/ui): <T extends object>(props: MenuProps<T>) — Actions by default; single selection creates radio items, multiple creates checkbox items.
 Menu.…: plus props inherited from @react-types/shared, react-aria, react-aria-components
-MenuButton (component, @altertable/data-app-react/ui): (props: Omit<ComponentProps<typeof import('react-aria-components').Button>, 'className'> & Pick<ButtonProps, 'variant' | 'size'> & { className?: string; }) — React Aria trigger behavior with the same presentation as the native Button.
+MenuButton (component, @altertable/data-app-react/ui): (props: Omit<ComponentProps<typeof import('react-aria-components').Button>, 'className'> & Pick<ButtonProps, 'variant'> & ButtonSizeProps & { className?: string; }) — React Aria trigger behavior with the same presentation as the native Button.
 MenuButton.variant?: 'elevated' | 'ghost' | 'inline' | 'outline' | 'primary' — Inline actions retain button semantics without a padded control surface.
-MenuButton.size?: 'compact' | 'default' | 'icon' | 'icon-compact'
+MenuButton.size?: 'compact' | 'default' [variant 1 of 4]
 MenuButton.className?: string
+MenuButton.aria-label?: string [variants 2, 3 of 4] — Defines a string value that labels the current element.
+MenuButton.aria-labelledby?: string [variants 2, 3 of 4] — Identifies the element (or elements) that labels the current element.
+MenuButton.size: 'icon' | 'icon-compact' [variants 2, 3, 4 of 4]
 MenuButton.…: plus props inherited from @react-types/shared, React, react-aria, react-aria-components
 MenuItem (component, @altertable/data-app-react/ui): <T extends object>(props: MenuItemProps<T>)
 MenuItem.…: plus props inherited from @react-types/shared, react-aria-components
@@ -1616,7 +1622,7 @@ TableWidget.pagination?: false | { pageSize: number; } [variant 2 of 2] — Loca
 TableWidget.…: plus props inherited from React
 TableWidgetColumn (type, @altertable/data-app-react/ui): <Row>
 TableWidgetColumn.id: string — Stable, nonempty identity; unique within this table.
-TableWidgetColumn.header: ReactNode
+TableWidgetColumn.header: ReactNode — Visible header content. Its text names the column's sort and filter menu button.
 TableWidgetColumn.label?: string — Plain-text column name for sort and filter controls. Defaults to a string header, then the ID.
 TableWidgetColumn.type?: 'datetime' | 'number'
 TableWidgetColumn.cell: (row: Row, hit?: SearchHit<Row> | undefined) => ReactNode — Render this column's value for one row. The table owns its cell element and semantics.

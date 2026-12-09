@@ -198,7 +198,6 @@ export function ChoicePicker(props: ChoicePickerProps) {
           aria-controls={open ? popupId : undefined}
           className="altertable-picker-trigger"
           isDisabled={disabled}
-          aria-label={`${label}: ${display}`}
         >
           <PickerTriggerContent
             label={label}

@@ -97,3 +97,19 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Touch targets inside the group's 1px border reach 44px. */
+@media (any-pointer: coarse) {
+  .altertable-live-control .altertable-button[data-size='icon'] {
+    width: max(44px, calc(var(--atbl-control-height) - 2px));
+    min-width: max(44px, calc(var(--atbl-control-height) - 2px));
+    height: max(44px, calc(var(--atbl-control-height) - 2px));
+    min-height: max(44px, calc(var(--atbl-control-height) - 2px));
+    min-block-size: max(44px, calc(var(--atbl-control-height) - 2px));
+  }
+  /* The trigger fills the content box beside the 1px divider. */
+  .altertable-live-frequency {
+    width: max(45px, calc(var(--atbl-control-height) - 0.5rem));
+    min-block-size: max(44px, calc(var(--atbl-control-height) - 2px));
+  }
+}

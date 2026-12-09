@@ -7,7 +7,7 @@ test('opted-in time charts share only mouse cursors at exact timestamps', async 
 }) => {
   await page.goto('/chart-cursors');
   function chart(name: string) {
-    return page.getByRole('region', { name, exact: true });
+    return page.getByRole('figure', { name, exact: true });
   }
   function cursor(name: string) {
     return chart(name).locator('[data-atbl-internal-linked-cursor="true"]');
@@ -137,7 +137,7 @@ test('touch and keyboard inspection stay local', async ({
   ).toBe(0);
   await page.goto('/chart-cursors');
   await page
-    .getByRole('region', { name: 'Linked composed', exact: true })
+    .getByRole('figure', { name: 'Linked composed', exact: true })
     .getByRole('application')
     .focus();
   await page.keyboard.press('ArrowRight');

@@ -62,6 +62,7 @@ export type {
 export type TableWidgetColumn<Row> = {
   /** Stable, nonempty identity; unique within this table. */
   id: string;
+  /** Visible header content. Its text names the column's sort and filter menu button. */
   header: ReactNode;
   /** Plain-text column name for sort and filter controls. Defaults to a string header, then the ID. */
   label?: string;

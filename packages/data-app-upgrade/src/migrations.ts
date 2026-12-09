@@ -76,4 +76,12 @@ export const migrationsByVersion: Readonly<
         'Declare story findings with `view.finding()` and list them in `story`. Replace `dataContext.finding()` and `BoundStory`.',
     },
   ],
+  '0.84.0': [
+    {
+      id: 'visible-text-names',
+      pattern: /getByRole\(\s*['"](?:region|button)['"]/,
+      message:
+        'Controls are now named by their visible text and charts are figures: update test queries by role and name.',
+    },
+  ],
 };

@@ -57,9 +57,6 @@ export function ViewControlBar({
   const filtersId = useId();
   const filtersButtonRef = useRef<ComponentRef<'button'>>(null);
   const activeFiltersButtonRef = useRef<ComponentRef<'button'>>(null);
-  const filtersButtonLabel = activeFilterCount
-    ? `Filters (${activeFilterCount} active)`
-    : 'Filters';
   const secondaryFilters = activeFilters.filter(
     filter => filter.renderToolbarControl
   );
@@ -127,7 +124,6 @@ export function ViewControlBar({
               {allFilters.length > 0 && (
                 <Button
                   ref={filtersButtonRef}
-                  aria-label={filtersButtonLabel}
                   aria-haspopup="dialog"
                   aria-expanded={filtersOpen}
                   aria-controls={filtersId}
@@ -136,12 +132,11 @@ export function ViewControlBar({
                 >
                   <AppIcon name="filters" />
                   Filters
+                  {activeFilterCount > 0 && ' '}
                   {activeFilterCount > 0 && (
-                    <span
-                      className="altertable-control-count"
-                      aria-hidden="true"
-                    >
+                    <span className="altertable-control-count">
                       {activeFilterCount}
+                      <span className="altertable-sr-only"> active</span>
                     </span>
                   )}
                 </Button>
@@ -276,9 +271,9 @@ function ActiveFilterChip({ filter, onOpen, onRemove }: ActiveFilterChipProps) {
         variant="ghost"
         className="altertable-active-filter-label"
         data-atbl-focus="inset"
-        aria-label={`Open filters: ${filter.label}: ${filter.summary}`}
         onClick={event => onOpen(event.currentTarget)}
       >
+        <span className="altertable-sr-only">Open filters: </span>
         <ControlLabelValue label={filter.label} value={filter.summary} />
       </Button>
       <Tooltip content={`Remove ${filter.label} filter`}>

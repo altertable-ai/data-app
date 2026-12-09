@@ -168,9 +168,6 @@ function DataWidgetContent({
           glossaryIds: evidence.glossaryIds,
           queryNames: evidence.queryNames,
         }}
-        aria-label={
-          typeof title === 'string' ? `Explore ${title}` : 'Explore this widget'
-        }
         variant="ghost"
         className="altertable-widget-heading-trigger"
         shortcut={false}
@@ -181,6 +178,7 @@ function DataWidgetContent({
         visual={visual}
         visualKind="widget"
       >
+        <span className="altertable-sr-only">Explore </span>
         <span className="altertable-widget-heading-label">{title}</span>
         {count !== undefined && (
           <span className="altertable-data-widget-count">

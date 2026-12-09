@@ -14,8 +14,15 @@ export function GlossaryDefinition({
 }: GlossaryDefinitionProps) {
   return (
     <HelpPopover
-      trigger={children ?? entry.term}
-      triggerLabel={`Explain ${entry.term}`}
+      trigger={
+        <>
+          <span className="altertable-sr-only">Explain </span>
+          {children ?? entry.term}
+          {children !== undefined && (
+            <span className="altertable-sr-only"> ({entry.term})</span>
+          )}
+        </>
+      }
       label={entry.term}
       triggerProps={{
         className: 'altertable-glossary-definition-trigger',

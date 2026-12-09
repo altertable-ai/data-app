@@ -36,9 +36,17 @@ type HelpPopoverPanelProps = Omit<
   'children' | 'role'
 >;
 
-export type HelpPopoverProps = {
-  trigger: ReactNode;
-  triggerLabel: string;
+export type HelpPopoverProps<Trigger extends ReactNode = ReactNode> = {
+  trigger: Trigger;
+  /**
+   * Names a trigger without visible text, such as an icon. A text trigger is named by its
+   * text, so speech users can say what they see (WCAG 2.5.3).
+   */
+  triggerLabel?: Trigger extends string
+    ? {
+        readonly 'Omit triggerLabel: a text trigger is named by its text.': never;
+      }
+    : string;
   label: string;
   children: ReactNode;
   placement?: Placement;
@@ -52,7 +60,7 @@ export type HelpPopoverProps = {
 /** A supplemental explanation that opens on click, Enter, or a deliberate mouse hover. Tabbing
  * past the trigger does not open it, and a click keeps a hover-opened panel in place.
  * triggerProps and panelProps target its two surfaces. */
-export function HelpPopover({
+export function HelpPopover<Trigger extends ReactNode>({
   trigger,
   triggerLabel,
   label,
@@ -63,7 +71,7 @@ export function HelpPopover({
   placement = 'bottom-start',
   open: openProp,
   onOpenChange,
-}: HelpPopoverProps) {
+}: HelpPopoverProps<Trigger>) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const [dialogRoot, setDialogRoot] = useState<ComponentRef<'dialog'> | null>(
     null
@@ -110,7 +118,9 @@ export function HelpPopover({
         data-atbl-control="action"
         {...getReferenceProps({
           ...triggerProps,
-          'aria-label': triggerProps?.['aria-label'] ?? triggerLabel,
+          'aria-label':
+            triggerProps?.['aria-label'] ??
+            (typeof triggerLabel === 'string' ? triggerLabel : undefined),
         })}
         ref={mergedTriggerRef}
         type="button"

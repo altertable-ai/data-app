@@ -29,12 +29,12 @@ Packages are consumed through their built `dist`, so tests and starters see your
 
 ## Prove the change
 
-| Change               | Proof                                                                                                                      |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Behavior             | Exercise the flow in a starter, the gallery, or a fixture app, after the focused test                                      |
-| Visible              | Look at it in both themes, at 320px and wide widths, with long labels and crowded data, and by keyboard                    |
-| Packaging or exports | `bun run check:package` and `bun run check:starter`, which test the packed tarballs                                        |
-| Bug fix              | The reproduction's steps no longer reproduce it                                                                            |
-| Performance          | The same `bun run perf` workload before and after, as medians ([`performance`](../data-app-mode/playbooks/performance.md)) |
+| Change               | Proof                                                                                                                        |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Behavior             | Exercise the flow in a starter, the gallery, or a fixture app, after the focused test                                        |
+| Visible              | Look at it in both themes, at 320px and wide widths, on a touch viewport, with long labels and crowded data, and by keyboard |
+| Packaging or exports | `bun run check:package` and `bun run check:starter`, which test the packed tarballs                                          |
+| Bug fix              | The reproduction's steps no longer reproduce it                                                                              |
+| Performance          | The same `bun run perf` workload before and after, as medians ([`performance`](../data-app-mode/playbooks/performance.md))   |
 
 Report the commands you ran, what you observed, and what could not run, such as browser tests without Docker. Never imply a check you skipped.

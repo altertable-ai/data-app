@@ -85,3 +85,9 @@
     animation: altertable-busy-pulse 1.2s ease-in-out infinite alternate;
   }
 }
+
+@media (any-pointer: coarse) {
+  .altertable-search-input-wrap .altertable-search-input {
+    min-block-size: 44px;
+  }
+}

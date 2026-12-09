@@ -224,6 +224,8 @@ export function DataAppFrame<Data, Input>(
           }
         >
           {!hasToolbar && annotations}
+          {/* Embedded hosts show the title; the frame keeps it as its page heading. */}
+          {isEmbedded && <h1 className="altertable-sr-only">{app.title}</h1>}
           {isEmbedded ? (
             transport &&
             showActions && (

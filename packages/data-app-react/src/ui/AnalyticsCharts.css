@@ -98,6 +98,15 @@
   bottom: 100%;
   margin-bottom: 12px;
 }
+/* Leave room for the 44px touch-size expand button beside the step text. */
+@media (any-pointer: coarse) {
+  .altertable-journey-label {
+    padding-inline-end: 52px;
+  }
+  .altertable-journey-expand {
+    margin-bottom: 18px;
+  }
+}
 .altertable-journey-more {
   position: absolute;
   top: 100%;

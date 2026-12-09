@@ -22,7 +22,7 @@ test('widget headings share primary foreground typography and preserve section h
   // The decorative chevron is hidden from assistive technology, so only its
   // rendered icon can locate it.
   const chevronBox = await witnessHeading
-    .getByRole('button', { name: 'Explore Witness reports', exact: true })
+    .getByRole('button', { name: /^Explore Witness reports( [\d,.]+[KMB]?)?$/ })
     .locator('svg')
     .boundingBox();
   const countSize = await witnessHeading
@@ -124,7 +124,7 @@ test('exact date disclosure and inspection retain the reporting zone', async ({
   expect(await detail.innerText()).toContain('24 Sept 2026, 15:00:05');
   await page.keyboard.press('Escape');
   await page
-    .getByRole('button', { name: 'Explore Witness reports', exact: true })
+    .getByRole('button', { name: /^Explore Witness reports( [\d,.]+[KMB]?)?$/ })
     .click();
   const inspection = page.getByRole('dialog');
   await expect

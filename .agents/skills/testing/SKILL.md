@@ -24,7 +24,7 @@ Follow [`test-the-contract`](../data-app-mode/principles/test-the-contract.md).
 
 - Import through published exports, `@altertable/data-app/<entry>`, never private modules (lint: `no-restricted-imports`).
 - Supply data and failures through public dependency injection. Avoid fabricated internal state and implementation assertions.
-- Prefer accessible role and name, or label, queries scoped to the relevant region.
+- Query by accessible role and name, or label, scoped to the relevant region. When a control has no usable role or name, fix the component, not the query.
 - Keep browser workflows self-contained in `apps-*.test.ts`. A workflow that needs its own app adds a fixture app in `tests/public-api/fixtures/`, serves its HTML from `fixtures/server.ts`, and registers bundled apps in `fixtures/bundles.ts`.
 - Fake the host or the query API with Playwright routes, as `apps-freshness.test.ts` does, rather than with private modules.
 - Extend an existing workflow before adding a file. Add the fewest cases that protect distinct outcomes.

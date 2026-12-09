@@ -476,7 +476,7 @@ export function TrendChart<Row extends CartesianChartItem>({
     []
   );
   return (
-    <section
+    <figure
       className="altertable-trend-chart"
       aria-label={ariaLabel}
       onPointerLeave={cursor.reset}
@@ -548,6 +548,6 @@ export function TrendChart<Row extends CartesianChartItem>({
         </div>
       )}
       {chartActions.feedback}
-    </section>
+    </figure>
   );
 }

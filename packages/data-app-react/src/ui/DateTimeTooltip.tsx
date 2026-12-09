@@ -52,6 +52,7 @@ export function DateTimeTooltip({
     ...(defaults.timeZone === 'UTC' ? [] : [{ label: 'UTC', zone: 'UTC' }]),
   ];
   const timestamp = date.toISOString();
+  const exact = formatDateTime(date, { ...defaults, precision: 'second' });
 
   return (
     <HelpPopover
@@ -63,15 +64,14 @@ export function DateTimeTooltip({
           .filter(Boolean)
           .join(' '),
       }}
-      triggerLabel="Show exact date and time"
       label="Date and time details"
-      trigger={
-        children ?? (
-          <time dateTime={timestamp}>
-            {formatDateTime(date, { ...defaults, precision: 'second' })}
-          </time>
-        )
-      }
+      triggerProps={{
+        'aria-label': children
+          ? undefined
+          : `Show exact date and time: ${exact}`,
+        ...props.triggerProps,
+      }}
+      trigger={children ?? <time dateTime={timestamp}>{exact}</time>}
     >
       <div className="altertable-date-time-rows">
         {rows.map(({ label, zone }) => (

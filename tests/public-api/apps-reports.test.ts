@@ -347,7 +347,7 @@ test('option lists use the base palette and honor inherited selection overrides'
   await page
     .getByRole('button', { name: 'Apply appearance', exact: true })
     .click();
-  const triggers = ['Name Sort by', 'Segment: Enterprise'];
+  const triggers = ['Sort by Name', 'Segment Enterprise'];
   for (const customized of [false, true]) {
     if (customized)
       await page
@@ -393,7 +393,7 @@ test('neutral defaults agree before and after theme application and open trigger
     await expect
       .poll(() => accent.evaluate(element => getComputedStyle(element).color))
       .toBe(theme === 'light' ? original : 'rgb(242, 243, 244)');
-    for (const name of ['Name Sort by', 'Segment: Enterprise', 'Orders: Any']) {
+    for (const name of ['Sort by Name', 'Segment Enterprise', 'Orders Any']) {
       const trigger = page.getByRole('button', { name, exact: true });
       await trigger.click();
       await page.mouse.move(0, 0);
@@ -420,7 +420,7 @@ test('neutral defaults agree before and after theme application and open trigger
     .click();
   const outcome = page
     .getByRole('figure', { name: 'Revenue comparison' })
-    .getByText('100.0% vs previous period', { exact: true });
+    .getByText(/100\.0% vs previous period/);
   await expect
     .poll(() => outcome.evaluate(element => getComputedStyle(element).color))
     .toBe('rgb(107, 195, 154)');
@@ -481,7 +481,7 @@ test('local derived defaults compose and explicit tokens retain precedence', asy
   const input = local.getByRole('searchbox', { name: 'Local search' });
   const outcome = local
     .getByRole('figure', { name: 'Local revenue comparison' })
-    .getByText('50.0% vs previous period', { exact: true });
+    .getByText(/50\.0% vs previous period/);
   for (const overridden of [false, true]) {
     if (overridden)
       await page
@@ -495,7 +495,7 @@ test('local derived defaults compose and explicit tokens retain precedence', asy
     );
   }
   await local
-    .getByRole('button', { name: 'Name Local ordering', exact: true })
+    .getByRole('button', { name: 'Local ordering Name', exact: true })
     .click();
   const menu = page.getByRole('listbox', { name: 'Local ordering values' });
   expect(await menu.evaluate(el => getComputedStyle(el).fontSize)).toBe('13px');
@@ -643,7 +643,9 @@ test('table counts support explicit totals, hiding, previews, and unfiltered emp
   await page.getByRole('searchbox', { name: 'Search groups' }).fill('Group 9');
   expect(await heading.textContent()).toContain('123');
   await page.goto('/static?server-total&hide-count');
-  await expect.poll(() => heading.textContent()).toBe('Events by group');
+  await expect
+    .poll(() => heading.textContent())
+    .toBe('Explore Events by group');
   await page.goto('/static?preview-table');
   await expect.poll(() => heading.textContent()).toContain('12');
   expect(
@@ -738,7 +740,7 @@ test('table recovery focuses the active mount and falls back when the search inp
   const search = region.getByRole('searchbox', { name: 'Search groups' });
   await search.fill('missing');
   await region
-    .getByRole('button', { name: 'Explore Events by group', exact: true })
+    .getByRole('button', { name: /^Explore Events by group( [\d,.]+[KMB]?)?$/ })
     .click();
   const inspection = page.getByRole('dialog', {
     name: 'Events by group',

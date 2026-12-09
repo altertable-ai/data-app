@@ -45,7 +45,7 @@ test('shared currency semantics produce compact ticks and precise keyboard readi
   page,
 }) => {
   await page.goto('/chart-legends');
-  const chart = page.getByRole('region', {
+  const chart = page.getByRole('figure', {
     name: 'Automatic currency plot',
     exact: true,
   });
@@ -142,7 +142,7 @@ test('standalone charts keep the latest samples visible initially and after data
         .getByRole('button', { name: 'Load newer samples', exact: true })
         .click();
     for (const name of ['Recent bar', 'Recent line', 'Recent area']) {
-      const chart = page.getByRole('region', { name, exact: true });
+      const chart = page.getByRole('figure', { name, exact: true });
       await chart.scrollIntoViewIfNeeded();
       await expect
         .poll(async () => {

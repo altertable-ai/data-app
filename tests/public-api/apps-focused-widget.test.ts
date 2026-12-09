@@ -476,7 +476,7 @@ describe('widget URL', () => {
       .toBe('ready');
     expect(
       await app
-        .getByRole('region', { name: 'Sample counts by group' })
+        .getByRole('figure', { name: 'Sample counts by group' })
         .isVisible()
     ).toBe(true);
     expect(await app.locator('html').getAttribute('data-atbl-theme')).toBe(

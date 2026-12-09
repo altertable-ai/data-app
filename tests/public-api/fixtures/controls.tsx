@@ -146,7 +146,10 @@ function App() {
           onApply={() => setActions(count => count + 1)}
           onCancel={() => setActions(0)}
         />
-        <output aria-label="Primitive values">
+        <output
+          aria-label="Primitive values"
+          style={{ overflowWrap: 'anywhere' }}
+        >
           {JSON.stringify({
             currency,
             metric,

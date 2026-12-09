@@ -61,8 +61,10 @@ for (const width of [375, 1280]) {
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 });
-      await page.clock.install();
-      await page.clock.pauseAt(new Date());
+      // Start the fake clock behind now, so a slow machine cannot pass the pause.
+      const now = new Date();
+      await page.clock.install({ time: now.getTime() - 60_000 });
+      await page.clock.pauseAt(now);
       await page.goto('/loading?widgets&summary');
       if (theme === 'dark')
         await page
@@ -275,8 +277,10 @@ for (const width of [375, 1280]) {
 test('a retry clears stale failure feedback and marks only its own view busy', async ({
   page,
 }) => {
-  await page.clock.install();
-  await page.clock.pauseAt(new Date());
+  // Start the fake clock behind now, so a slow machine cannot pass the pause.
+  const now = new Date();
+  await page.clock.install({ time: now.getTime() - 60_000 });
+  await page.clock.pauseAt(now);
   await page.goto('/loading?widgets&summary');
   const primary = page.getByRole('status', {
     name: 'primary count',
@@ -343,8 +347,10 @@ test('a retry clears stale failure feedback and marks only its own view busy', a
 test('explicit status is immediate and inspection uses the running request clock', async ({
   page,
 }) => {
-  await page.clock.install();
-  await page.clock.pauseAt(new Date());
+  // Start the fake clock behind now, so a slow machine cannot pass the pause.
+  const now = new Date();
+  await page.clock.install({ time: now.getTime() - 60_000 });
+  await page.clock.pauseAt(now);
   await page.goto('/loading?widgets&summary&explicit-status');
   const manual = page.getByRole('region', {
     name: 'Manual refresh',
@@ -378,8 +384,10 @@ test('explicit status is immediate and inspection uses the running request clock
 test('primary refresh failures appear while a summary request is still pending', async ({
   page,
 }) => {
-  await page.clock.install();
-  await page.clock.pauseAt(new Date());
+  // Start the fake clock behind now, so a slow machine cannot pass the pause.
+  const now = new Date();
+  await page.clock.install({ time: now.getTime() - 60_000 });
+  await page.clock.pauseAt(now);
   await page.goto('/loading?widgets&summary');
   const primary = page.getByRole('status', {
     name: 'primary count',

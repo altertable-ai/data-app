@@ -66,7 +66,7 @@ export function ScatterChart({
   const yScale = scale(items.map(item => item.y));
   const plotRef = useRef<ComponentRef<'div'>>(null);
   return (
-    <section className="altertable-scatter-chart" aria-label={ariaLabel}>
+    <figure className="altertable-scatter-chart" aria-label={ariaLabel}>
       {items.length === 0 && <span>No data</span>}
       {items.length > 0 && (
         <>
@@ -155,6 +155,6 @@ export function ScatterChart({
           </p>
         </>
       )}
-    </section>
+    </figure>
   );
 }
