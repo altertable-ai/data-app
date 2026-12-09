@@ -22,7 +22,11 @@ Every export is a promise to every app. Keep the public API focused on concrete 
    - Never use a message string as the type where a string is accepted, because the message becomes a valid value.
    - When nothing is wrong or the type is too general to check, add no restriction.
    - Keep `never` to filter types, mark impossible cases, or tell union members apart.
-3. When the types hold the contract for app code, add no runtime check. Keep an invariant only where types cannot reach: parsed JSON, bridge or network messages, and other untrusted input. Run it as early as possible, and name the item and the fix.
+3. When the types hold the contract for app code, add no runtime check. Where types cannot reach, pick the check by who breaks the contract, and name the item and the fix:
+   - `invariant()`: a guarantee the SDK owns. A failure is an SDK bug, and widget boundaries let it fail the whole app. Never call it in a component or hook (lint: `data-app/no-invariant-in-render`).
+   - `assertAuthoring()`: app code broke a contract types cannot express. Check at declaration when possible; during render the widget shows its error and requests a repair.
+   - `assertInput()`: parsed JSON, URL values, bridge or network messages, and other untrusted input, inside a parser that rejects the value or falls back.
+4. When a safe default exists, render with it instead of throwing: skip undrawable items with `useDataWarning`, or replace an invalid prop with `useAuthoringWarning`. Neither starts a repair.
 
 Each message needs a case in [`compiler-messages.types.ts`](../../../tests/public-api/compiler-messages.types.ts). [`compiler-messages.test.ts`](../../../tests/public-api/compiler-messages.test.ts) fails for a message without one, and checks the line and text of each error in TypeScript 7 and 5.9.
 
