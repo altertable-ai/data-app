@@ -146,8 +146,11 @@ test('invalid props fall back to safe defaults and report warnings without reque
   await expect.poll(() => picker.textContent()).toContain('North');
   expect(await picker.textContent()).not.toContain('North, North');
   await expect
+    .poll(() => frame.getByRole('button', { name: /Sort/ }).textContent())
+    .toContain('removed-sort');
+  await expect
     .poll(() => page.getByLabel('Observed app warnings').textContent())
-    .toBe('1');
+    .toBe('2');
   expect(await page.getByLabel('Observed app errors').textContent()).toBe('0');
   expect(await page.getByLabel('Repair requests').textContent()).toBe('0');
 
@@ -156,7 +159,7 @@ test('invalid props fall back to safe defaults and report warnings without reque
   await expect.poll(() => picker.textContent()).toContain('North, South');
   await expect
     .poll(() => page.getByLabel('Observed app warnings').textContent())
-    .toBe('1');
+    .toBe('2');
 });
 
 test('uncaught app errors reach the host logger, or the iframe console without one', async ({

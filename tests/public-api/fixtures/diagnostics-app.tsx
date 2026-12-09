@@ -10,6 +10,7 @@ import {
   BarChart,
   ChoicePicker,
   DataWidget,
+  Select,
 } from '@altertable/data-app-react/ui';
 import { createDataClient } from '@altertable/data-app/client';
 import {
@@ -140,6 +141,12 @@ function PropFallbacks() {
         onChange={setValues}
         maxSelected={0}
         emptySelectionLabel="All regions"
+      />
+      <Select
+        label="Sort"
+        options={[{ id: 'name', label: 'Name' }]}
+        value="removed-sort"
+        onChange={() => {}}
       />
     </main>
   );

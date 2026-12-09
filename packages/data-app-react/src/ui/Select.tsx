@@ -2,7 +2,6 @@ import {
   validateChoiceOptions,
   type ChoiceOption,
 } from '@altertable/data-app/internal';
-import { assertAuthoring } from '@altertable/data-app/internal';
 import {
   Select as AriaSelect,
   Label,
@@ -13,6 +12,7 @@ import {
 
 import { PressButton } from './Button.tsx';
 import { classNames } from './classNames.ts';
+import { useAuthoringWarning } from './data-warnings.ts';
 import type { AppIconName } from './icons.ts';
 import {
   PickerTriggerContent,
@@ -57,7 +57,12 @@ export function Select({
   const inline = labelPlacement === 'inline';
   validateChoiceOptions(options);
   const selected = options.find(option => option.id === value);
-  assertAuthoring(selected, 'Select value must refer to an available option.');
+  useAuthoringWarning(
+    `${label} select`,
+    selected
+      ? undefined
+      : `Select value ${value} is not an available option; showing the raw value.`
+  );
   const trigger = (
     <PressButton
       size={size}
@@ -69,7 +74,7 @@ export function Select({
       <PickerTriggerContent
         label={label}
         labelPlacement={labelPlacement}
-        value={<SelectValue>{selected.label}</SelectValue>}
+        value={<SelectValue>{selected?.label ?? value}</SelectValue>}
         icon={icon}
         iconSize={size === 'compact' ? 14 : undefined}
       />
