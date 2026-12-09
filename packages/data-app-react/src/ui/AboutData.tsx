@@ -1,5 +1,5 @@
 import { type DisclosedQuery } from '@altertable/data-app/contract';
-import { invariant } from '@altertable/data-app/internal';
+import { assertAuthoring } from '@altertable/data-app/internal';
 import { useMergeRefs } from '@floating-ui/react';
 import {
   useEffect,
@@ -105,7 +105,7 @@ function namedGlossaryEntries(
 ): GlossaryEntry[] {
   return ids.map(id => {
     const entry = dataContext?.glossary[id];
-    invariant(entry, `Unknown glossary entry: ${id}.`);
+    assertAuthoring(entry, `Unknown glossary entry: ${id}.`);
 
     return entry;
   });
@@ -204,7 +204,10 @@ export function InspectionSheet({
     : resolvedQueries?.map(query => query.name);
   if (names && knownQueries?.length) {
     for (const name of names) {
-      invariant(knownQueries.includes(name), `Unknown query name: ${name}.`);
+      assertAuthoring(
+        knownQueries.includes(name),
+        `Unknown query name: ${name}.`
+      );
     }
   }
   const hasQueries = (resolvedQueries ?? []).some(
@@ -288,7 +291,7 @@ export function AboutData(props: AboutDataProps) {
     return (
       <span className={props.className}>{props.children ?? props.title}</span>
     );
-  invariant(owner, 'Inspection requires DataApp or DataAppProvider.');
+  assertAuthoring(owner, 'Inspection requires DataApp or DataAppProvider.');
   return <InspectionTrigger {...props} owner={owner} />;
 }
 

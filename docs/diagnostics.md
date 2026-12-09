@@ -1,9 +1,12 @@
 # App diagnostics and repair
 
 Live capture reports observed query, operation, and widget failures together.
-Reports also list warnings for content that rendered without some of its data,
-such as skipped chart items. Warnings never start a repair; repair actions send
-the complete observed report, warnings included. Unvisited views and interactions
+Reports also list warnings for content that rendered with a fallback: `data`
+warnings for skipped items, such as non-finite chart values, and `authoring`
+warnings for props that broke a contract their types cannot express, such as a
+zero `maxSelected`. Warnings never start a repair; repair actions send the
+complete observed report, warnings included. A failed SDK guarantee fails the
+whole app instead of one widget. Unvisited views and interactions
 remain unverified. Reports include unfinished checks and omitted failure counts.
 
 ## Host integration

@@ -1,5 +1,6 @@
 import {
-  invariant,
+  assertAuthoring,
+  assertInput,
   resolveFilterInput,
   type FilterCollection,
   appUrlKeys,
@@ -52,7 +53,10 @@ export class DetailView<Data, Input, Own = Input> {
     readonly useResult: (input: Input) => ViewResult<Data, Input>,
     filters: FilterCollection = {}
   ) {
-    invariant(!!definition.id.trim(), 'A detail view needs a nonempty ID.');
+    assertAuthoring(
+      !!definition.id.trim(),
+      'A detail view needs a nonempty ID.'
+    );
     this.#filters = filters;
   }
 
@@ -93,7 +97,7 @@ export class DetailView<Data, Input, Own = Input> {
   }
 
   static content<Data, Input>(target: DetailView<Data, Input, unknown>) {
-    invariant(
+    assertAuthoring(
       target.#content,
       'A detail destination needs content before it can be opened.'
     );
@@ -128,11 +132,11 @@ export function parseDetailInput<Data, Input>(
       )
     );
   }
-  invariant(
+  assertInput(
     serializable(input),
     'Detail inputs must contain JSON scope and IDs.'
   );
-  invariant(
+  assertInput(
     JSON.stringify(input).length <= 16_384,
     'Detail input exceeds its bound.'
   );
@@ -167,7 +171,7 @@ const maxDetailRouteLength = 16_384;
 const maxDetailRouteDepth = 20;
 
 function validateRoute(value: unknown) {
-  invariant(
+  assertInput(
     Array.isArray(value) &&
       value.every(
         item => item && typeof item === 'object' && typeof item.id === 'string'
@@ -175,7 +179,7 @@ function validateRoute(value: unknown) {
     'Invalid detail route.'
   );
   const serialized = JSON.stringify(value);
-  invariant(
+  assertInput(
     value.length <= maxDetailRouteDepth &&
       serialized.length <= maxDetailRouteLength,
     'Detail route exceeds its bound.'
@@ -254,7 +258,7 @@ export function useDetailNavigation(): DetailNavigation {
       }
     : {
         open() {
-          invariant(false, 'Detail navigation requires DataApp details.');
+          assertAuthoring(false, 'Detail navigation requires DataApp details.');
         },
       };
 }
@@ -350,7 +354,7 @@ export function DetailRoutes({ details, children }: DetailRoutesProps) {
     stackRef.current = stack;
   }, [stack]);
   const targets = useMemo(() => {
-    invariant(
+    assertAuthoring(
       new Set(details.map(content => content.target.definition.id)).size ===
         details.length,
       'Detail IDs must be unique.'
@@ -363,7 +367,7 @@ export function DetailRoutes({ details, children }: DetailRoutesProps) {
         const content = targets.get(
           target as DetailView<unknown, unknown, unknown>
         );
-        invariant(
+        assertAuthoring(
           content,
           'This detail destination is not registered on DataApp.'
         );

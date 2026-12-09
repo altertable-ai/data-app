@@ -12,7 +12,7 @@ import {
   floorReference,
   type DateTimeRangeInput,
 } from './date-time-range-contract.ts';
-import { invariant } from './invariant.ts';
+import { assertAuthoring, assertInput } from './invariant.ts';
 import type { IsUnion } from './queries.ts';
 
 /** The value an operation receives for one filter: date filters arrive resolved. */
@@ -57,7 +57,7 @@ export function defineOperationFilters<Filters extends FilterCollection>(
   filters: Filters
 ): Filters {
   defineAppFilters(filters);
-  invariant(
+  assertAuthoring(
     Object.values(filters).filter(isDateFilter).length <= 1,
     'An operation reads at most one date filter.'
   );
@@ -101,20 +101,20 @@ export function parseFilterInput<Filters extends FilterCollection>(
   filters: Filters,
   value: unknown
 ): FilterInput<Filters> {
-  invariant(
+  assertInput(
     value && typeof value === 'object' && !Array.isArray(value),
     'Expected filter input.'
   );
   const fields = value as Record<string, unknown>;
   for (const name of Object.keys(fields))
-    invariant(Object.hasOwn(filters, name), `Unknown filter input: ${name}.`);
+    assertInput(Object.hasOwn(filters, name), `Unknown filter input: ${name}.`);
   const input: Record<string, unknown> = {};
   for (const [name, filter] of Object.entries(filters)) {
     const selected = Object.hasOwn(fields, name) ? fields[name] : undefined;
     if (filter.kind === 'dateTimeRange')
       input[name] = filter.parseInput(selected);
     else {
-      invariant(
+      assertInput(
         (filter as AppFilter<unknown>).valid(selected),
         `Invalid ${filter.label ?? name}.`
       );
@@ -146,7 +146,7 @@ export function combineOperationFilters(
   const combined: Record<string, FilterCollection[string]> = {};
   for (const [operation, filters] of Object.entries(operations))
     for (const [name, filter] of Object.entries(filters)) {
-      invariant(
+      assertAuthoring(
         !Object.hasOwn(combined, name) || combined[name] === filter,
         `Operations read different filters named ${name}; declare it once and share it (${operation}).`
       );

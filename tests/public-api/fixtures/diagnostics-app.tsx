@@ -1,14 +1,15 @@
 import { defineDataApp } from '@altertable/data-app';
 import {
   injectDataAppStyles,
+  mountDataApp,
   Grid,
   Button,
   TextContent,
 } from '@altertable/data-app-react';
 import {
   BarChart,
+  ChoicePicker,
   DataWidget,
-  DataAppProvider,
 } from '@altertable/data-app-react/ui';
 import { createDataClient } from '@altertable/data-app/client';
 import {
@@ -20,7 +21,6 @@ import {
   type DataOperations,
 } from '@altertable/data-app/contract';
 import { useState } from 'react';
-import { createRoot } from 'react-dom/client';
 
 injectDataAppStyles();
 document.documentElement.setAttribute('data-atbl-appearance', '');
@@ -125,6 +125,25 @@ function DataWarnings() {
     </main>
   );
 }
+function PropFallbacks() {
+  const [values, setValues] = useState<readonly string[]>(['north', 'north']);
+  return (
+    <main style={{ padding: 24 }}>
+      <ChoicePicker
+        label="Region"
+        selectionMode="multiple"
+        options={[
+          { id: 'north', label: 'North' },
+          { id: 'south', label: 'South' },
+        ]}
+        values={values}
+        onChange={setValues}
+        maxSelected={0}
+        emptySelectionLabel="All regions"
+      />
+    </main>
+  );
+}
 function App() {
   const params = new URLSearchParams(getDataAppNavigation()!.snapshot().search);
   const fixedWidth = params.has('fixed-width');
@@ -134,6 +153,7 @@ function App() {
   if (params.get('scenario') === 'boundaries') return <WidgetRegressions />;
   if (params.get('scenario') === 'overflow') return <OverflowRegressions />;
   if (params.get('scenario') === 'data-warnings') return <DataWarnings />;
+  if (params.get('scenario') === 'prop-fallbacks') return <PropFallbacks />;
   return (
     <main style={{ padding: 24 }}>
       <header style={{ marginBottom: 24 }}>
@@ -244,8 +264,4 @@ const dataApp = defineDataApp({
   scope: { organization: 'test', environment: 'test' },
   queries: {},
 });
-createRoot(document.getElementById('root')!).render(
-  <DataAppProvider app={dataApp}>
-    <App />
-  </DataAppProvider>
-);
+mountDataApp({ app: dataApp, component: App });

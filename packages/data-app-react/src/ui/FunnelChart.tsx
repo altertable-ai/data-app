@@ -1,6 +1,6 @@
 import { formatNumber, formatPercent } from '@altertable/data-app/format';
 import { KEY_SEPARATOR } from '@altertable/data-app/internal';
-import { invariant } from '@altertable/data-app/internal';
+import { assertAuthoring } from '@altertable/data-app/internal';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
@@ -64,7 +64,7 @@ function createFunnelModel(
 ) {
   const ids = new Set<string>();
   for (const step of steps) {
-    invariant(
+    assertAuthoring(
       step.id.trim().length > 0 && !ids.has(step.id),
       'funnel step chart IDs must be nonblank and unique.'
     );
@@ -89,7 +89,7 @@ function createFunnelModel(
         const first = values[0] ?? 0;
         const current = values[index];
         const previous = values[Math.max(0, index - 1)];
-        invariant(
+        assertAuthoring(
           current !== undefined && previous !== undefined,
           'funnel chart counts must align with steps.'
         );

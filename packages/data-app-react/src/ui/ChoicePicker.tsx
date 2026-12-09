@@ -1,4 +1,4 @@
-import { invariant } from '@altertable/data-app/internal';
+import { assertAuthoring } from '@altertable/data-app/internal';
 import type { ChoiceOption } from '@altertable/data-app/internal';
 import { useEffect, useId, useRef, useState, type ComponentRef } from 'react';
 import {
@@ -10,6 +10,7 @@ import {
 } from 'react-aria-components';
 
 import { PressButton as Button } from './Button.tsx';
+import { useAuthoringWarning } from './data-warnings.ts';
 import { GradientScroll } from './GradientScroll.tsx';
 import {
   PickerField,
@@ -54,7 +55,8 @@ type MultiChoicePickerProps = SharedProps & {
   selectionMode: 'multiple';
   values: readonly string[];
   onChange: (values: string[]) => void;
-  /** Positive integer; at capacity, only unselected options are disabled. */
+  /** Positive integer; at capacity, only unselected options are disabled. Other values
+   * allow every option and report an authoring warning. */
   maxSelected: number;
   /** Meaning of an empty selection belongs to the caller, e.g. All or Select a value. */
   emptySelectionLabel: string;
@@ -76,8 +78,8 @@ export function ChoicePicker(props: ChoicePickerProps) {
   const listRef = useRef<ComponentRef<'div'>>(null);
   const statusId = useId();
   const popupId = useId();
-  const chosen = multiple ? props.values : [props.value];
-  const selected = new Set(chosen);
+  const selected = new Set(multiple ? props.values : [props.value]);
+  const chosen = [...selected];
   const selectedOptions = [
     ...options,
     ...(missingOption ? [missingOption] : []),
@@ -86,26 +88,37 @@ export function ChoicePicker(props: ChoicePickerProps) {
     id => selectedOptions.find(option => option.id === id)?.label ?? id
   );
   const ids = selectedOptions.map(option => option.id);
-  invariant(
+  assertAuthoring(
     ids.every(id => !!id.trim()) && new Set(ids).size === ids.length,
     'ChoicePicker option IDs must be nonempty and unique.'
   );
-  invariant(
+  const maxSelectedValid =
     !multiple ||
-      (Number.isSafeInteger(props.maxSelected) && props.maxSelected >= 1),
-    'ChoicePicker maxSelected must be a positive integer.'
+    (Number.isSafeInteger(props.maxSelected) && props.maxSelected >= 1);
+  const maxSelected = multiple
+    ? maxSelectedValid
+      ? props.maxSelected
+      : selectedOptions.length
+    : 1;
+  useAuthoringWarning(
+    `${label} picker`,
+    [
+      !maxSelectedValid &&
+        'ChoicePicker maxSelected must be a positive integer; allowing every option.',
+      multiple &&
+        props.values.length !== chosen.length &&
+        'ChoicePicker values must be unique; showing each once.',
+      chosen.length > maxSelected &&
+        'ChoicePicker selection exceeds maxSelected; showing it all.',
+      !loading &&
+        !error &&
+        chosen.some(id => !ids.includes(id)) &&
+        'ChoicePicker selection names unavailable option IDs; showing the IDs.',
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined
   );
-  invariant(
-    !multiple ||
-      (new Set(chosen).size === chosen.length &&
-        chosen.length <= props.maxSelected),
-    'ChoicePicker selection must be unique and within maxSelected.'
-  );
-  invariant(
-    loading || error || chosen.every(id => ids.includes(id)),
-    'ChoicePicker selection must refer to available option IDs.'
-  );
-  invariant(
+  assertAuthoring(
     !multiple || !!props.emptySelectionLabel.trim(),
     'ChoicePicker emptySelectionLabel must describe the empty selection.'
   );
@@ -128,7 +141,7 @@ export function ChoicePicker(props: ChoicePickerProps) {
       },
     ],
   });
-  const atLimit = multiple && chosen.length >= props.maxSelected;
+  const atLimit = multiple && chosen.length >= maxSelected;
   const canClear = multiple && chosen.length > 0;
   const feedback = error
     ? 'Couldn’t load values'
@@ -146,7 +159,7 @@ export function ChoicePicker(props: ChoicePickerProps) {
     if (selection === 'all') return;
     const ids = [...selection].map(String);
     if (multiple) {
-      if (ids.length <= props.maxSelected) props.onChange(ids);
+      if (ids.length <= maxSelected) props.onChange(ids);
     } else {
       const id = ids[0];
       if (id !== undefined) {
@@ -217,9 +230,7 @@ export function ChoicePicker(props: ChoicePickerProps) {
               aria-live={error ? 'off' : 'polite'}
             >
               {error ? `${matches.length} available values` : feedback}
-              {atLimit
-                ? `. Maximum of ${props.maxSelected} selections reached.`
-                : ''}
+              {atLimit ? `. Maximum of ${maxSelected} selections reached.` : ''}
             </output>
             <GradientScroll className="altertable-choice-picker-options">
               {matches.length > 0 ? (

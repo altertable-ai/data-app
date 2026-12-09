@@ -1,5 +1,5 @@
 import {
-  invariant,
+  assertAuthoring,
   defineAppFilters,
   type AppFilter,
   type FilterValues,
@@ -117,7 +117,7 @@ function useFiltersFromSearch<const Collection extends FilterCollection>(
         FilterValues<Collection>[typeof name]
       >;
       const value = next[name];
-      invariant(
+      assertAuthoring(
         value !== undefined && filter.valid(value),
         `Invalid value for filter ${name}.`
       );

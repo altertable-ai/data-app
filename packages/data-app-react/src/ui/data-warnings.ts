@@ -1,5 +1,10 @@
-import { appDiagnostics } from '@altertable/data-app/client';
-import { useEffect, useId } from 'react';
+import { appDiagnostics, type AppWarning } from '@altertable/data-app/client';
+import { createContext, use, useEffect, useId } from 'react';
+
+/** The containing widget shows viewers each mounted warning, keyed by its source. */
+const DataWarningsContext = createContext<
+  ((identity: string, warning: string | undefined) => void) | undefined
+>(undefined);
 
 /** Items kept for display and a summary of the skipped ones, without their values. */
 export type CheckedData<Item> = {
@@ -56,12 +61,33 @@ export function idCheck() {
   };
 }
 
-/** Report content that rendered without some of its data while it stays mounted. */
-export function useDataWarning(name: string, warning: string | undefined) {
+/** Report a warning while the reporting component stays mounted. */
+function useAppWarning(
+  kind: AppWarning['kind'],
+  name: string,
+  message: string | undefined,
+  show?: (identity: string, warning: string | undefined) => void
+) {
   const identity = useId();
   useEffect(() => {
-    if (!warning) return;
-    appDiagnostics.warn(name, warning, identity);
-    return () => appDiagnostics.clear('data', name, identity);
-  }, [name, warning, identity]);
+    if (!message) return;
+    appDiagnostics.warn(kind, name, message, identity);
+    show?.(identity, message);
+    return () => {
+      appDiagnostics.clear(kind, name, identity);
+      show?.(identity, undefined);
+    };
+  }, [kind, name, message, identity, show]);
+}
+
+/** Report content that rendered without some of its data, to diagnostics and to the
+ * containing widget's viewers. */
+export function useDataWarning(name: string, warning: string | undefined) {
+  useAppWarning('data', name, warning, use(DataWarningsContext));
+}
+
+/** Report a prop that broke its contract while a safe default replaced it. The message
+ * names the prop, the contract, and the default used. */
+export function useAuthoringWarning(name: string, warning: string | undefined) {
+  useAppWarning('authoring', name, warning);
 }

@@ -1,5 +1,8 @@
 import { formatCount, pluralize } from '@altertable/data-app/format';
-import { invariant, type DataReading } from '@altertable/data-app/internal';
+import {
+  assertAuthoring,
+  type DataReading,
+} from '@altertable/data-app/internal';
 import { useMergeRefs } from '@floating-ui/react';
 import {
   useMemo,
@@ -12,7 +15,11 @@ import {
 
 import { Button } from './Button.tsx';
 import { classNames } from './classNames.ts';
-import { checkData, useDataWarning } from './data-warnings.ts';
+import {
+  checkData,
+  useAuthoringWarning,
+  useDataWarning,
+} from './data-warnings.ts';
 import {
   DataTable,
   DataTableEmptyRow,
@@ -45,13 +52,15 @@ export type TableWidgetSearch<Row> = Omit<DataTableSearch, 'itemCount'> &
 
 export type TableDisplayMode =
   | {
-      /** Positive integer preview cap after search; disables pagination. */
+      /** Positive integer preview cap after search; disables pagination. Other values
+       * fall back to pages of 10 rows and report an authoring warning. */
       limit: number;
       pagination?: never;
     }
   | {
       /** Local pagination after search: 10 rows by default, false shows all supplied rows.
-       * pageSize must be a positive integer. Counts refer only to supplied rows.
+       * pageSize must be a positive integer; other values fall back to 10 and report an
+       * authoring warning. Counts refer only to supplied rows.
        * The widget owns bottom-footer controls and shares the current page with inspection. */
       pagination?: { pageSize: number } | false;
       limit?: never;
@@ -97,19 +106,35 @@ export type TableWidgetProps<Row> = TableWidgetBaseProps<Row> &
       }
   );
 
-export function TableWidget<Row>(props: TableWidgetProps<Row>) {
-  const { pagination, limit, columns } = props;
-  invariant(
-    !pagination ||
-      (Number.isSafeInteger(pagination.pageSize) && pagination.pageSize >= 1),
-    'TableWidget pagination.pageSize must be a positive integer.'
+function isCount(value: number) {
+  return Number.isSafeInteger(value) && value >= 1;
+}
+
+export function TableWidget<Row>(supplied: TableWidgetProps<Row>) {
+  const { pagination, limit, columns, title } = supplied;
+  const pageSizeValid = !pagination || isCount(pagination.pageSize);
+  const limitValid = limit === undefined || isCount(limit);
+  useAuthoringWarning(
+    typeof title === 'string' ? title : 'Table',
+    [
+      !pageSizeValid &&
+        'TableWidget pagination.pageSize must be a positive integer; showing 10 rows per page.',
+      !limitValid &&
+        'TableWidget limit must be a positive integer; showing pages of 10 rows.',
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined
   );
-  invariant(
-    limit === undefined || (Number.isSafeInteger(limit) && limit >= 1),
-    'TableWidget limit must be a positive integer.'
-  );
+  const props =
+    pageSizeValid && limitValid
+      ? supplied
+      : ({
+          ...supplied,
+          pagination: pageSizeValid ? pagination : undefined,
+          limit: undefined,
+        } as TableWidgetProps<Row>);
   const columnIds = columns.map(column => column.id);
-  invariant(
+  assertAuthoring(
     columnIds.length > 0 &&
       columnIds.every(id => !!id.trim()) &&
       new Set(columnIds).size === columnIds.length,

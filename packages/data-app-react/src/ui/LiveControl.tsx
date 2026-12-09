@@ -1,4 +1,4 @@
-import { invariant } from '@altertable/data-app/internal';
+import { assertAuthoring } from '@altertable/data-app/internal';
 import { type ComponentProps } from 'react';
 import {
   Button as AriaButton,
@@ -40,7 +40,10 @@ export function LiveControl({
   const frequency = intervals.find(
     interval => interval.seconds === intervalSeconds
   )?.description;
-  invariant(frequency, 'LiveControl requires a supported update interval.');
+  assertAuthoring(
+    frequency,
+    'LiveControl requires a supported update interval.'
+  );
 
   return (
     <div

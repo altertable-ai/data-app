@@ -3,7 +3,7 @@ import type { DataOperations, HostedLakehouse } from '../core/contract.ts';
 import { withDimensionSelectors } from '../core/dimension-source.ts';
 import type { DimensionOption } from '../core/dimension.ts';
 import { facetSource, type FacetFilter } from '../core/facets.ts';
-import { invariant } from '../core/invariant.ts';
+import { assertAuthoring } from '../core/invariant.ts';
 import { combineOperationFilters } from '../core/operation-filters.ts';
 import type {
   DataQueryBody,
@@ -168,7 +168,7 @@ function createOperationClient<Operations extends DataOperations>(options: {
     for (const filter of Object.values(operationFilters)) {
       const facet = (filter as Partial<FacetFilter>)[facetSource];
       if (facet)
-        invariant(
+        assertAuthoring(
           Object.hasOwn(operations, facet.operation),
           `Facet filter ${filter.label} loads options from an unregistered operation: ${facet.operation}.`
         );

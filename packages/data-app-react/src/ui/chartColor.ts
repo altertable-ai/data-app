@@ -1,5 +1,6 @@
 import {
   chartPaletteSize,
+  assertAuthoring,
   invariant,
   type LiteralUnion,
 } from '@altertable/data-app/internal';
@@ -8,7 +9,7 @@ export const otherChartColor = 'var(--atbl-chart-other)';
 
 /** Select a palette slot by zero-based position, wrapping after the last slot. */
 export function chartPaletteColor(index: number): string {
-  invariant(
+  assertAuthoring(
     Number.isSafeInteger(index) && index >= 0,
     'Chart color positions must be nonnegative integers.'
   );

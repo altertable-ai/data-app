@@ -1,4 +1,4 @@
-import { invariant } from '@altertable/data-app/internal';
+import { assertAuthoring } from '@altertable/data-app/internal';
 
 import {
   DetailView,
@@ -90,7 +90,7 @@ export function defineActions<
   options?: { primary?: keyof Actions & string }
 ): ExplorationActions<Row, Input> {
   const actions = build(new ActionBuilder<Row, Input>());
-  invariant(
+  assertAuthoring(
     !options?.primary || Object.hasOwn(actions, options.primary),
     'Primary action must be declared.'
   );
@@ -112,7 +112,7 @@ export function resolveActions<Row, Input>(
   if (!set) return () => [];
   // Each set is stored under its own ExplorationActions<Row, Input>.
   const declaration = actionSets.get(set) as ActionSet<Row, Input> | undefined;
-  invariant(
+  assertAuthoring(
     declaration?.binding === binding,
     'Actions must belong to the widget metric or dataset.'
   );

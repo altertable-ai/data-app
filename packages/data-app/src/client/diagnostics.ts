@@ -1,6 +1,7 @@
 import {
   appFailure,
   appWarning,
+  isAppWarning,
   type AppFailure,
   type AppWarning,
   type AppDiagnosticReport,
@@ -32,8 +33,13 @@ type Diagnostics = {
     error: unknown,
     identity?: string
   ) => void;
-  /** Report content that rendered without some of its data. Absent in older SDK copies. */
-  warn?: (name: string, message: string, identity?: string) => void;
+  /** Report content that rendered with a fallback. Absent in older SDK copies. */
+  warn?: (
+    kind: AppWarning['kind'],
+    name: string,
+    message: string,
+    identity?: string
+  ) => void;
   clear: (
     kind: AppFailure['kind'] | AppWarning['kind'],
     name: string,
@@ -61,7 +67,7 @@ export const appDiagnostics: Required<Diagnostics> = {
     const failures: AppFailure[] = [];
     const warnings: AppWarning[] = [];
     for (const entry of observed.values())
-      if (entry.kind === 'data') warnings.push(entry);
+      if (isAppWarning(entry)) warnings.push(entry);
       else failures.push(entry);
     return {
       failures: failures.slice(0, REPORT_LIMIT),
@@ -90,10 +96,15 @@ export const appDiagnostics: Required<Diagnostics> = {
     if (host) return host.record(kind, name, error, identity);
     observe(appFailure(kind, name, error), identity);
   },
-  warn(name: string, message: string, identity?: string) {
+  warn(
+    kind: AppWarning['kind'],
+    name: string,
+    message: string,
+    identity?: string
+  ) {
     const host = installed();
-    if (host) return host.warn?.(name, message, identity);
-    observe(appWarning(name, message), identity);
+    if (host) return host.warn?.(kind, name, message, identity);
+    observe(appWarning(kind, name, message), identity);
   },
   clear(
     kind: AppFailure['kind'] | AppWarning['kind'],

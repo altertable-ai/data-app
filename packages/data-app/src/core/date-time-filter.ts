@@ -16,7 +16,7 @@ import {
   formatDateTimeRange,
 } from './date-time-range-value.ts';
 import type { DateTimeRange } from './date-time-range.ts';
-import { invariant } from './invariant.ts';
+import { assertAuthoring, assertInput } from './invariant.ts';
 import { isRecord } from './record.ts';
 import { isTimestamp } from './timestamp.ts';
 
@@ -150,7 +150,7 @@ export function dateTimeRangeFilter<
     typeof defaultValue === 'string'
       ? parseDateTimeRangeInput(defaultValue)
       : null;
-  invariant(!parsed || parsed.ok, `Invalid default range for ${key}.`);
+  assertAuthoring(!parsed || parsed.ok, `Invalid default range for ${key}.`);
   const initial: DateTimeRangeSelection = {
     range: parseRange(parsed?.ok ? parsed.range : defaultValue),
     ...(comparison === 'on' ? { comparison: 'previous' as const } : {}),
@@ -162,9 +162,9 @@ export function dateTimeRangeFilter<
     value: unknown,
     now = new Date()
   ): DateTimeRangeSelection {
-    invariant(isRecord(value), 'Choose a datetime range.');
+    assertInput(isRecord(value), 'Choose a datetime range.');
     const selection = value;
-    invariant(
+    assertInput(
       Object.keys(selection).every(
         name => name === 'range' || name === 'comparison'
       ) &&
@@ -173,7 +173,7 @@ export function dateTimeRangeFilter<
       'Invalid comparison selection.'
     );
     const range = parseRange(selection.range, now);
-    invariant(
+    assertInput(
       !selection.comparison || policy.comparison(range, now),
       'Comparison is outside available source coverage.'
     );
@@ -210,7 +210,7 @@ export function dateTimeRangeFilter<
       return false;
     }
   }
-  invariant(
+  assertAuthoring(
     valid(initial),
     `Date filter ${key} has a default outside its source coverage.`
   );
@@ -245,9 +245,9 @@ export function dateTimeRangeFilter<
     presets,
     request,
     parseInput(value) {
-      invariant(isRecord(value), 'Invalid datetime request.');
+      assertInput(isRecord(value), 'Invalid datetime request.');
       const supplied = value;
-      invariant(
+      assertInput(
         Object.keys(supplied).every(name =>
           ['range', 'comparison', 'selection', 'reference'].includes(name)
         ),
@@ -260,7 +260,7 @@ export function dateTimeRangeFilter<
           ? undefined
           : parseSelection(supplied.selection);
       const { reference } = supplied;
-      invariant(
+      assertInput(
         reference === undefined || isTimestamp(reference),
         'Invalid datetime reference.'
       );
@@ -270,13 +270,13 @@ export function dateTimeRangeFilter<
       };
       if (supplied.comparison === null || supplied.comparison === undefined)
         return { range, comparison: null, ...snapshot };
-      invariant(comparable, `${label} has no comparison.`);
+      assertInput(comparable, `${label} has no comparison.`);
       // The browser shifts by the selected length, which the server does not see:
       // accept an earlier window of equal length within coverage.
       const comparison = policy.resolve(
         parseDateTimeRange(supplied.comparison)
       );
-      invariant(
+      assertInput(
         comparison.to <= range.from &&
           comparison.to.getTime() - comparison.from.getTime() ===
             range.to.getTime() - range.from.getTime(),

@@ -4,7 +4,7 @@ import type {
   FilterPresentation,
 } from './app-filters.ts';
 import { facetSource } from './facets.ts';
-import { invariant } from './invariant.ts';
+import { assertAuthoring, assertInput } from './invariant.ts';
 import { KEY_SEPARATOR } from './keys.ts';
 import { isRecord } from './record.ts';
 
@@ -113,13 +113,13 @@ export function createDimensionFilter<const T extends DimensionValue>(
   const optionKeys = options.map(option =>
     dimensionMemberKey({ kind: 'value', value: option.value })
   );
-  invariant(
+  assertAuthoring(
     !!key &&
       options.length <= 200 &&
       new Set(optionKeys).size === options.length,
     'Dimension options need a key, at most 200 distinct values.'
   );
-  invariant(
+  assertAuthoring(
     options.every(
       option =>
         typeof option.value === valueType &&
@@ -132,7 +132,7 @@ export function createDimensionFilter<const T extends DimensionValue>(
   const allowed = new Set(optionKeys);
   const maxSelected =
     config.maxSelected ?? (selectionMode === 'single' ? 1 : 20);
-  invariant(
+  assertAuthoring(
     Number.isInteger(maxSelected) &&
       maxSelected >= 1 &&
       maxSelected <= 50 &&
@@ -176,7 +176,10 @@ export function createDimensionFilter<const T extends DimensionValue>(
     return new Set(ids).size === ids.length;
   }
 
-  invariant(valid(defaultValue), `Invalid default selection for ${label}.`);
+  assertAuthoring(
+    valid(defaultValue),
+    `Invalid default selection for ${label}.`
+  );
 
   /** The default selection has no URL value; every member is explicit when it differs. */
   function encode(value: DimensionSelection<T>) {
@@ -270,7 +273,7 @@ export function parseDimensionSelection<T extends DimensionValue>(
   value: unknown,
   filter: DimensionSelectionFilter<T>
 ): DimensionSelection<T> {
-  invariant(
+  assertInput(
     filter.valid(value as DimensionSelection<T>),
     `Invalid ${filter.label} selection.`
   );
@@ -283,16 +286,16 @@ export function parseFacetOptions<T extends DimensionValue>(
   value: unknown,
   filter: DimensionSelectionFilter<T>
 ): DimensionOption<T>[] {
-  invariant(
+  assertInput(
     Array.isArray(value) && value.length <= 200,
     'Facet options exceed their bound.'
   );
   const options: DimensionOption<T>[] = [];
   const seen = new Set<string>();
   for (const item of value) {
-    invariant(isRecord(item), 'Invalid facet option.');
+    assertInput(isRecord(item), 'Invalid facet option.');
     const option = item as DimensionOption<T>;
-    invariant(
+    assertInput(
       typeof option.value === filter.valueType &&
         filter.valid({
           kind: 'include',
@@ -306,7 +309,7 @@ export function parseFacetOptions<T extends DimensionValue>(
       'Invalid facet option.'
     );
     const id = dimensionMemberKey({ kind: 'value', value: option.value });
-    invariant(!seen.has(id), 'Duplicate facet option.');
+    assertInput(!seen.has(id), 'Duplicate facet option.');
     seen.add(id);
     options.push(option);
   }
@@ -323,13 +326,13 @@ export function dimensionPredicate<
   selection: DimensionSelection<T>,
   allowedColumns: Columns
 ): string {
-  invariant(
+  assertAuthoring(
     allowedColumns.includes(column) &&
       /^[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*$/.test(column),
     'Invalid dimension column.'
   );
   if (selection.kind === 'all') return '';
-  invariant(
+  assertInput(
     selection.members.length > 0,
     'Empty dimension inclusion is invalid.'
   );
@@ -340,13 +343,13 @@ export function dimensionPredicate<
   const missing = selection.members.some(member => member.kind === 'missing');
   const literals = values.map(({ value }) => {
     if (typeof value === 'number') {
-      invariant(Number.isFinite(value), 'Invalid numeric dimension value.');
+      assertInput(Number.isFinite(value), 'Invalid numeric dimension value.');
 
       return String(value);
     }
     const text = value as string;
     for (let index = 0; index < text.length; index++)
-      invariant(
+      assertInput(
         text.charCodeAt(index) >= 32 && text.charCodeAt(index) !== 127,
         'Invalid control character in dimension value.'
       );

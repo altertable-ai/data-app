@@ -14,7 +14,7 @@ import type {
   DateTimeRange,
   ResolvedDateTimeRange,
 } from './date-time-range.ts';
-import { invariant } from './invariant.ts';
+import { assertAuthoring, assertInput } from './invariant.ts';
 import { fixedUnitMilliseconds } from './time-units.ts';
 
 /** What an operation receives for a date filter: resolved bounds, `from` inclusive and
@@ -47,7 +47,7 @@ export function createDateTimeRangePolicy({
   timeZone,
   completeDays = false,
 }: DateTimeRangePolicyOptions) {
-  invariant(
+  assertAuthoring(
     maxRangeDays === undefined ||
       (Number.isInteger(maxRangeDays) && maxRangeDays > 0),
     'maxRangeDays must be a positive integer.'
@@ -56,7 +56,7 @@ export function createDateTimeRangePolicy({
   if (typeof sourceMaxDate === 'string') parseDate(sourceMaxDate);
   today(timeZone);
   function reference(now: Date) {
-    invariant(Number.isFinite(now.getTime()), 'Invalid reference date.');
+    assertInput(Number.isFinite(now.getTime()), 'Invalid reference date.');
     // Resolve symbolic anchors using reporting-zone wall-clock fields, not browser-local fields.
     return toCalendarDateTime(fromDate(now, timeZone)).toDate('UTC');
   }
@@ -81,18 +81,18 @@ export function createDateTimeRangePolicy({
       reference(now)
     );
     const limits = bounds(now);
-    invariant(range.from, 'Choose a bounded datetime range.');
-    invariant(
+    assertInput(range.from, 'Choose a bounded datetime range.');
+    assertInput(
       maxRangeDays === undefined ||
         range.to.getTime() - range.from.getTime() <=
           maxRangeDays * fixedUnitMilliseconds.DAY,
       `Choose a range of at most ${maxRangeDays} days.`
     );
-    invariant(
+    assertInput(
       !minDate || range.from >= parseDate(minDate).toDate('UTC'),
       'Range starts before available source coverage.'
     );
-    invariant(
+    assertInput(
       range.to <= parseDate(limits.maxDate).add({ days: 1 }).toDate('UTC'),
       'Range ends after available source coverage.'
     );
@@ -152,7 +152,7 @@ export function createDateTimeRangePolicy({
     ): DateTimeRangeInput {
       const range = endAtNow(resolve(value, now), now);
       const previous = compare ? comparison(value, now) : null;
-      invariant(
+      assertInput(
         !compare || previous,
         'Comparison is outside available source coverage.'
       );

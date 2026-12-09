@@ -8,7 +8,7 @@ import type {
   RelativeDateTime,
   RelativeUnit,
 } from './date-time-range.ts';
-import { invariant } from './invariant.ts';
+import { assertInput, invariant } from './invariant.ts';
 import { isRecord } from './record.ts';
 import {
   fixedUnitMilliseconds,
@@ -38,8 +38,8 @@ export function parseDateTimeRange(
   value: unknown,
   { maxRangeDays }: { maxRangeDays?: number } = {}
 ): DateTimeRange {
-  invariant(isRecord(value), 'Choose a datetime range.');
-  invariant(
+  assertInput(isRecord(value), 'Choose a datetime range.');
+  assertInput(
     Object.keys(value).every(key => key === 'from' || key === 'to'),
     'Unknown datetime range field.'
   );
@@ -47,27 +47,27 @@ export function parseDateTimeRange(
     if (raw == null) return null;
     if (raw instanceof Date || typeof raw === 'string') {
       const date = new Date(raw);
-      invariant(
+      assertInput(
         Number.isFinite(date.getTime()) &&
           (raw instanceof Date || date.toISOString() === raw),
         'Absolute bounds must be UTC ISO dates.'
       );
       return date;
     }
-    invariant(isRecord(raw), 'Invalid datetime bound.');
-    invariant(
+    assertInput(isRecord(raw), 'Invalid datetime bound.');
+    assertInput(
       Object.keys(raw).every(key => key === 'anchor' || key === 'offset') &&
         typeof raw.anchor === 'string' &&
         Object.hasOwn(anchors, raw.anchor),
       'Invalid relative anchor.'
     );
-    invariant(
+    assertInput(
       Array.isArray(raw.offset) && raw.offset.length <= 16,
       'Use at most 16 relative offsets.'
     );
     const offset = raw.offset.map((o: unknown) => {
-      invariant(isRecord(o), 'Invalid relative offset.');
-      invariant(
+      assertInput(isRecord(o), 'Invalid relative offset.');
+      assertInput(
         Object.keys(o).every(key => key === 'amount' || key === 'unit') &&
           typeof o.amount === 'number' &&
           Number.isSafeInteger(o.amount) &&
@@ -82,8 +82,8 @@ export function parseDateTimeRange(
   }
   const range = { from: bound(value.from), to: bound(value.to) };
   if (range.from instanceof Date && range.to instanceof Date)
-    invariant(range.from < range.to, 'Start must be before end.');
-  invariant(
+    assertInput(range.from < range.to, 'Start must be before end.');
+  assertInput(
     maxRangeDays === undefined ||
       (Number.isFinite(maxRangeDays) && maxRangeDays > 0),
     'Maximum range days must be positive.'
@@ -114,11 +114,11 @@ export function parseDateTimeRange(
       if (start !== undefined && end !== undefined) duration = end - start;
     }
   }
-  invariant(
+  assertInput(
     duration === undefined || duration > 0,
     'Start must be before end.'
   );
-  invariant(
+  assertInput(
     maxRangeDays === undefined ||
       (!!range.from &&
         (duration === undefined ||
@@ -139,7 +139,7 @@ export function resolveDateTimeRange(
   now = new Date()
 ): { from: Date | null; to: Date } {
   const range = parseDateTimeRange(value);
-  invariant(Number.isFinite(now.getTime()), 'Invalid reference date.');
+  assertInput(Number.isFinite(now.getTime()), 'Invalid reference date.');
   function resolve(bound: AbsoluteOrRelativeDateTime): Date {
     if (bound instanceof Date) return new Date(bound);
     let date = new CalendarDateTime(
@@ -189,7 +189,7 @@ export function resolveDateTimeRange(
   }
   const from = range.from ? resolve(range.from) : null;
   const to = range.to ? resolve(range.to) : new Date(now);
-  invariant(!from || from < to, 'Start must be before end.');
+  assertInput(!from || from < to, 'Start must be before end.');
   return { from, to };
 }
 
@@ -232,7 +232,7 @@ export function parseDateTimeBound(
   text: string
 ): AbsoluteOrRelativeDateTime | null {
   const input = text.trim();
-  invariant(!!input, 'Enter a date, time, or relative expression.');
+  assertInput(!!input, 'Enter a date, time, or relative expression.');
   for (const [anchor, label] of Object.entries(anchors)) {
     if (!input.toLowerCase().startsWith(label.toLowerCase())) continue;
     const suffix = input.slice(label.length).trim();
@@ -261,7 +261,7 @@ export function parseDateTimeBound(
       ? input.replace(/Z$/, '')
       : `${input}T00:00`;
     const date = new Date(`${encoded}Z`);
-    invariant(
+    assertInput(
       Number.isFinite(date.getTime()) && date.toISOString().startsWith(encoded),
       'Choose a valid date and time.'
     );
@@ -270,7 +270,7 @@ export function parseDateTimeBound(
   const parsed = parseDateTimeRangeInput(input);
   if (parsed.ok && parsed.range.from) return parsed.range.from;
   const since = parseDateTimeRangeInput(`since ${input}`);
-  invariant(
+  assertInput(
     since.ok && !!since.range.from,
     'Enter a date, time, or relative expression.'
   );

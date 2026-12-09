@@ -7,7 +7,7 @@ import {
   type DataAppDefinition,
   type QueryDefinitions,
 } from '@altertable/data-app/config';
-import { invariant } from '@altertable/data-app/internal';
+import { assertAuthoring } from '@altertable/data-app/internal';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ComponentType, type ReactNode } from 'react';
 import { I18nProvider } from 'react-aria-components';
@@ -30,7 +30,7 @@ export function mountDataApp<const Queries extends QueryDefinitions>({
 }): void {
   if (typeof document === 'undefined') return;
   const target = root === undefined ? document.getElementById('root') : root;
-  invariant(target, 'Data app root element is missing.');
+  assertAuthoring(target, 'Data app root element is missing.');
   injectDataAppStyles();
   document.documentElement.lang = navigator.language;
   document.title = dataAppTitle(app);

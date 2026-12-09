@@ -130,6 +130,28 @@ test('skipped data renders the remaining items and reports warnings without requ
   await expect.poll(() => chart.getByLabel('South: 2 orders').count()).toBe(1);
 });
 
+test('invalid props fall back to safe defaults and report warnings without requesting repair', async ({
+  page,
+}) => {
+  await page.goto('/diagnostics?scenario=prop-fallbacks');
+  const frame = page.frameLocator('iframe');
+  const picker = frame.getByRole('button', { name: /Region/ });
+  await expect.poll(() => picker.textContent()).toContain('North');
+  expect(await picker.textContent()).not.toContain('North, North');
+  await expect
+    .poll(() => page.getByLabel('Observed app warnings').textContent())
+    .toBe('1');
+  expect(await page.getByLabel('Observed app errors').textContent()).toBe('0');
+  expect(await page.getByLabel('Repair requests').textContent()).toBe('0');
+
+  await picker.click();
+  await frame.getByRole('option', { name: 'South' }).click();
+  await expect.poll(() => picker.textContent()).toContain('North, South');
+  await expect
+    .poll(() => page.getByLabel('Observed app warnings').textContent())
+    .toBe('1');
+});
+
 test('overflow failures remain visible and repairable after earlier widgets are removed', async ({
   page,
 }) => {

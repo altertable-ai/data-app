@@ -8,7 +8,7 @@ import type {
 } from './dimension.ts';
 import type { FacetFilter } from './facets.ts';
 import type { NumberFilter, BooleanFilter } from './filters.ts';
-import { invariant } from './invariant.ts';
+import { assertAuthoring } from './invariant.ts';
 import type { HistoryMode } from './navigation.ts';
 import type { IsUnion } from './queries.ts';
 import { isRecord } from './record.ts';
@@ -87,7 +87,7 @@ export function defineAppFilters<const Collection extends FilterCollection>(
   for (const [name, filter] of Object.entries(filters)) {
     // Declarations from plain JavaScript can carry any presentation.
     const presentation: unknown = filter.presentation;
-    invariant(
+    assertAuthoring(
       presentation === undefined ||
         (isRecord(presentation) &&
           (presentation.control === undefined ||
@@ -102,11 +102,11 @@ export function defineAppFilters<const Collection extends FilterCollection>(
       `Filter ${name} has invalid presentation.`
     );
     for (const key of filter.urlKeys) {
-      invariant(
+      assertAuthoring(
         !key.startsWith(APP_URL_KEY_PREFIX),
         `Filter ${name} uses reserved URL key “${key}”. URL keys starting with “_” are reserved for the runtime; choose a key without the “_” prefix.`
       );
-      invariant(
+      assertAuthoring(
         !!key && !owners.has(key),
         `Filter ${name} has an empty or duplicate URL key: ${key}.`
       );
@@ -149,14 +149,17 @@ export function searchFilter({
 }: Omit<ScalarFilterOptions, 'presentation'> & {
   maxLength?: number;
 }): SearchFilter {
-  invariant(
+  assertAuthoring(
     Number.isSafeInteger(maxLength) && maxLength > 0,
     `Search ${key} needs a positive maxLength.`
   );
   function valid(value: string) {
     return typeof value === 'string' && value.length <= maxLength;
   }
-  invariant(valid(defaultValue), `Search ${key} default exceeds maxLength.`);
+  assertAuthoring(
+    valid(defaultValue),
+    `Search ${key} default exceeds maxLength.`
+  );
   return {
     kind: 'search',
     label: label ?? key,
@@ -181,7 +184,7 @@ export function searchFilter({
 
 /** Validate labeled choices before controls or URL state consume them. */
 export function validateChoiceOptions(options: readonly ChoiceOption[]) {
-  invariant(
+  assertAuthoring(
     options.length > 0 &&
       options.every(option => !!option.id.trim() && !!option.label.trim()) &&
       new Set(options.map(option => option.id)).size === options.length,
@@ -238,7 +241,7 @@ function createChoice<Id extends string>({
       typeof value === 'string' && options.some(option => option.id === value)
     );
   }
-  invariant(
+  assertAuthoring(
     valid(defaultValue),
     `Choice ${key} must include its default value.`
   );
@@ -280,7 +283,7 @@ export function multiChoiceFilter<
   maxSelected?: number;
 }): MultiChoiceFilter {
   validateChoiceOptions(options);
-  invariant(
+  assertAuthoring(
     Number.isSafeInteger(maxSelected) &&
       maxSelected >= 1 &&
       maxSelected <= options.length,
@@ -297,7 +300,7 @@ export function multiChoiceFilter<
   function same(left: readonly string[], right: readonly string[]) {
     return left.length === right.length && left.every(id => right.includes(id));
   }
-  invariant(valid(defaultValue), `Invalid default choices for ${key}.`);
+  assertAuthoring(valid(defaultValue), `Invalid default choices for ${key}.`);
   return {
     kind: 'multiChoice',
     presentation,

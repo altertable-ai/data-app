@@ -241,7 +241,7 @@ ChoicePicker.onRetry?: (() => void)
 ChoicePicker.selectionMode: 'multiple' [variant 1 of 2]
 ChoicePicker.values: readonly string[] [variant 1 of 2]
 ChoicePicker.onChange: (values: string[]) => void [variant 1 of 2]
-ChoicePicker.maxSelected: number [variant 1 of 2] — Positive integer; at capacity, only unselected options are disabled.
+ChoicePicker.maxSelected: number [variant 1 of 2] — Positive integer; at capacity, only unselected options are disabled. Other values allow every option and report an authoring warning.
 ChoicePicker.emptySelectionLabel: string [variant 1 of 2] — Meaning of an empty selection belongs to the caller, e.g. All or Select a value.
 ChoicePicker.selectionMode: 'single' [variant 2 of 2]
 ChoicePicker.value: string [variant 2 of 2]
@@ -459,7 +459,7 @@ DataSectionProps (type, @altertable/data-app-react): <Data, Input> = props liste
 Dataset (class, @altertable/data-app-react): <Data, Input, Row>
 Dataset.evidence: WidgetEvidence
 Dataset.actions: <const Actions extends Record<string, ActionDeclaration<Row, Input>>>(build: (action: ActionBuilder<Row, Input>) => Actions, options?: { primary?: (keyof Actions & string) | undefined; } | undefined) => ExplorationActions<...>
-Dataset.readSearchSuggestions: (source: ViewSource<Data, Input>) => DataReading<readonly SearchSuggestion[]> | undefined
+Dataset.readSearchSuggestions: (source: ViewSource<Data, Input>) => DataReading<CheckedData<SearchSuggestion>> | undefined
 Dataset.read: <Source extends ViewSource<Data, Input>>(source: Source) => SourceReading<Source, readonly Row[]>
 Dataset.assertSource: (source: object) => void
 Dataset.name: string
@@ -1583,12 +1583,12 @@ TableWidget.action?: ReactNode
 TableWidget.search?: TableWidgetSearch<Row>
 TableWidget.noMatchesFallback?: EmptyContent — No local search matches or explicitly filtered results. Defaults to “No matching results” with recovery guidance.
 TableWidget.skeletonRows?: number
-TableWidget.limit: number [variant 1 of 2] — Positive integer preview cap after search; disables pagination.
+TableWidget.limit: number [variant 1 of 2] — Positive integer preview cap after search; disables pagination. Other values fall back to pages of 10 rows and report an authoring warning.
 TableWidget.dataset: Dataset<Data, Input, Row>
 TableWidget.source: ViewSource<NoInfer<Data>, NoInfer<Input>>
 TableWidget.title?: ReactNode
 TableWidget.actions?: ExplorationActions<NoInfer<Row>, NoInfer<Input>>
-TableWidget.pagination?: false | { pageSize: number; } [variant 2 of 2] — Local pagination after search: 10 rows by default, false shows all supplied rows. pageSize must be a positive integer. Counts refer only to supplied rows.
+TableWidget.pagination?: false | { pageSize: number; } [variant 2 of 2] — Local pagination after search: 10 rows by default, false shows all supplied rows. pageSize must be a positive integer; other values fall back to 10 and report an authoring warning.
 TableWidget.…: plus props inherited from React
 TableWidgetColumn (type, @altertable/data-app-react/ui): <Row>
 TableWidgetColumn.id: string — Stable, nonempty identity; unique within this table.

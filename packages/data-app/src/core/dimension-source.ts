@@ -7,7 +7,7 @@ import {
   type DimensionValue,
   type DimensionSelection,
 } from './dimension.ts';
-import { invariant } from './invariant.ts';
+import { assertAuthoring, assertInput, invariant } from './invariant.ts';
 import type {
   DataOperation,
   DataOperations,
@@ -80,18 +80,18 @@ export function bindDimensionSource<const Type extends 'string' | 'number'>(
   config: DimensionSourceConfig<Type>,
   queries: QueryDefinitions
 ): SourceDimensionFilter<{ string: string; number: number }[Type]> {
-  invariant(
+  assertAuthoring(
     !config.allowMissing,
     'Source dimensions require concrete members.'
   );
   const query = queries[config.source.query];
-  invariant(
+  assertAuthoring(
     query && Object.hasOwn(query.params, 'member'),
     'Dimension sources must declare member.'
   );
   const member = query.params.member;
   const { value, label, count } = query.projections;
-  invariant(
+  assertAuthoring(
     member?.type === config.valueType &&
       member.nullable === true &&
       value?.type === config.valueType &&
@@ -143,7 +143,7 @@ async function loadOptions<Value extends DimensionValue>(
     { limit: member === null ? 200 : 2 }
   );
   const names = result.columns.map(column => column.name);
-  invariant(
+  assertInput(
     new Set(names).size === names.length &&
       names.includes('value') &&
       names.includes('label'),
@@ -180,23 +180,23 @@ export function attachDimensionSelectors(
     const source = sources.get(filter);
     if (!source) continue;
     const definition = queries[source.query];
-    invariant(
+    assertAuthoring(
       definition &&
         JSON.stringify(source.queries[source.query]) ===
           JSON.stringify(definition),
       'Dimension sources must belong to the operation query registry.'
     );
     const name = filter[dimensionSource].operation;
-    invariant(
+    assertAuthoring(
       !selectors[name] ||
         (selectors[name] as WithSelectors)[ownerKey] === filter,
       'Dimension source keys must be unique across the app.'
     );
     const selector = {
       input(value: unknown) {
-        invariant(isRecord(value), 'Invalid dimension request.');
+        assertInput(isRecord(value), 'Invalid dimension request.');
         const member = value.member;
-        invariant(
+        assertInput(
           member === null ||
             filter.valid({
               kind: 'include',
@@ -246,11 +246,11 @@ export function withDimensionSelectors<Operations extends DataOperations>(
     for (const [name, selector] of Object.entries(
       (operation as WithSelectors)[selectorsKey] ?? {}
     )) {
-      invariant(
+      assertAuthoring(
         !Object.hasOwn(operations, name),
         'Reserved dimension operation name.'
       );
-      invariant(
+      assertAuthoring(
         !expanded[name] ||
           (expanded[name] as WithSelectors)[ownerKey] ===
             (selector as WithSelectors)[ownerKey],

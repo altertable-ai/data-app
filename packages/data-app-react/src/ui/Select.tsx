@@ -2,7 +2,7 @@ import {
   validateChoiceOptions,
   type ChoiceOption,
 } from '@altertable/data-app/internal';
-import { invariant } from '@altertable/data-app/internal';
+import { assertAuthoring } from '@altertable/data-app/internal';
 import {
   Select as AriaSelect,
   Label,
@@ -57,7 +57,7 @@ export function Select({
   const inline = labelPlacement === 'inline';
   validateChoiceOptions(options);
   const selected = options.find(option => option.id === value);
-  invariant(selected, 'Select value must refer to an available option.');
+  assertAuthoring(selected, 'Select value must refer to an available option.');
   const trigger = (
     <PressButton
       size={size}

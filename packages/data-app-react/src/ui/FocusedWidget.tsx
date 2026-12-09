@@ -1,4 +1,5 @@
 import { appDiagnostics } from '@altertable/data-app/client';
+import { InvariantError } from '@altertable/data-app/internal';
 import {
   readWidgetId,
   reportWidgetCapture,
@@ -161,9 +162,12 @@ type BoundaryProps = {
 
 class FocusedRenderBoundary extends Component<
   BoundaryProps,
-  { failed: boolean; resetKey: string }
+  { failed: boolean; resetKey: string; error?: unknown }
 > {
-  override state = { failed: false, resetKey: this.props.resetKey };
+  override state: { failed: boolean; resetKey: string; error?: unknown } = {
+    failed: false,
+    resetKey: this.props.resetKey,
+  };
 
   static getDerivedStateFromProps(
     props: BoundaryProps,
@@ -171,14 +175,15 @@ class FocusedRenderBoundary extends Component<
   ) {
     return props.resetKey === state.resetKey
       ? null
-      : { failed: false, resetKey: props.resetKey };
+      : { failed: false, resetKey: props.resetKey, error: undefined };
   }
 
-  static getDerivedStateFromError() {
-    return { failed: true };
+  static getDerivedStateFromError(error: unknown) {
+    return { failed: true, error };
   }
 
   override componentDidCatch(error: unknown) {
+    if (error instanceof InvariantError) return;
     appDiagnostics.record('render', this.props.id, error, this.props.identity);
   }
 
@@ -192,6 +197,7 @@ class FocusedRenderBoundary extends Component<
   }
 
   override render() {
+    if (this.state.error instanceof InvariantError) throw this.state.error;
     return this.state.failed ? (
       <FocusedWidgetSurface
         capture={{ state: 'error', widgetId: this.props.id }}

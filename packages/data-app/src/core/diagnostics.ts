@@ -14,11 +14,13 @@ export type AppFailure = {
   /** Sanitized filename and one-based line/column. Source contents are never included. */
   source?: { file: string; line: number; column: number };
 };
-/** Content that rendered without some of its data, such as skipped non-finite chart values. Warnings never request repair. */
+/** Content that rendered with a fallback. `data`: some query data was skipped, such as
+ * non-finite chart values. `authoring`: a prop broke a contract its type cannot express,
+ * such as a zero page size, and a safe default replaced it. Warnings never request repair. */
 export type AppWarning = {
   /** Mounted widget identity when multiple widgets share a label. */
   id?: string;
-  kind: 'data';
+  kind: 'data' | 'authoring';
   name: string;
   message: string;
 };
@@ -62,9 +64,24 @@ function diagnosticText(value: string, limit = 800) {
   return text.length > limit ? `${text.slice(0, limit)}… [truncated]` : text;
 }
 
-export function appWarning(name: string, message: string): AppWarning {
+const warningKinds = new Set<unknown>([
+  'data',
+  'authoring',
+] satisfies AppWarning['kind'][]);
+
+export function isAppWarning(
+  entry: AppFailure | AppWarning
+): entry is AppWarning {
+  return warningKinds.has(entry.kind);
+}
+
+export function appWarning(
+  kind: AppWarning['kind'],
+  name: string,
+  message: string
+): AppWarning {
   return {
-    kind: 'data',
+    kind,
     name: diagnosticText(name, 120),
     message: diagnosticText(message),
   };
@@ -234,7 +251,7 @@ export function parseAppDiagnosticReport(value: unknown): AppDiagnosticReport {
     warnings: warnings.map(warning => {
       if (
         !isRecord(warning) ||
-        warning.kind !== 'data' ||
+        (warning.kind !== 'data' && warning.kind !== 'authoring') ||
         typeof warning.name !== 'string' ||
         typeof warning.message !== 'string'
       )

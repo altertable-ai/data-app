@@ -8,7 +8,7 @@ import type {
   DimensionSelectionFilter,
 } from '@altertable/data-app/internal';
 import { dimensionMemberKey } from '@altertable/data-app/internal';
-import { invariant } from '@altertable/data-app/internal';
+import { assertAuthoring } from '@altertable/data-app/internal';
 
 import { ChoicePicker, type ChoiceOption } from './ChoicePicker.tsx';
 import { checkData, useDataWarning } from './data-warnings.ts';
@@ -94,7 +94,7 @@ export function DimensionPicker<T extends DimensionValue>({
         onChange={(id: string) => {
           if (id === allKey) return onChange({ kind: 'all' });
           const member = byKey.get(id);
-          invariant(member, `Unknown ${filter.label} option.`);
+          assertAuthoring(member, `Unknown ${filter.label} option.`);
           onChange({ kind: mode, members: [member] });
         }}
         options={[{ id: allKey, label: 'All' }, ...choices]}
@@ -115,7 +115,7 @@ export function DimensionPicker<T extends DimensionValue>({
           if (!ids.length) return onChange({ kind: 'all' });
           const selected = ids.map(id => {
             const member = byKey.get(id);
-            invariant(member, `Unknown ${filter.label} option.`);
+            assertAuthoring(member, `Unknown ${filter.label} option.`);
 
             return member;
           });
