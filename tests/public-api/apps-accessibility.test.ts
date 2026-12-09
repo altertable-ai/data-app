@@ -135,107 +135,126 @@ async function audit(target: Page | Frame, app: boolean) {
   );
 }
 
+/** Overflow at the current width, and SDK controls under 44px. */
+function layoutOf(target: Page | Frame) {
+  return target.evaluate(() => {
+    const root = document.documentElement;
+    const controls = document.querySelectorAll(
+      'button, [role="button"], [role="combobox"], select, summary'
+    );
+    const small = [...controls]
+      .filter(
+        element =>
+          // SDK controls only: fixtures add plain buttons to drive tests.
+          element.matches('[class*="altertable-"], [class*="react-aria-"]') &&
+          // Hidden form mirrors, such as a select's native element, take no input.
+          !element.closest('[aria-hidden="true"]') &&
+          // Inline actions sit in a line of text and keep its height (WCAG 2.5.8).
+          element.getAttribute('data-variant') !== 'inline' &&
+          // Dates read as part of their cell or sentence (WCAG 2.5.8 inline targets).
+          !element.matches('.altertable-date-display-trigger') &&
+          // Chart labels follow the plot's geometry; their icon buttons do not.
+          (!element.closest('figure') ||
+            element.matches('[data-size^="icon"]')) &&
+          element.checkVisibility({ visibilityProperty: true })
+      )
+      .map(element => ({ element, box: element.getBoundingClientRect() }))
+      .filter(({ box }) => box.width > 0 && (box.width < 44 || box.height < 44))
+      .map(
+        ({ element, box }) =>
+          `${element.className} "${element.textContent?.trim().slice(0, 30)}" (${Math.round(box.width)}×${Math.round(box.height)})`
+      );
+    return { overflow: root.scrollWidth - root.clientWidth, small };
+  });
+}
+
+/** Animations and transitions that move content. */
+function movementOf(target: Page | Frame) {
+  return target.evaluate(() => {
+    const motion =
+      /^(all|transform|translate|rotate|scale|inset|left|right|top|bottom|margin.*)$/;
+    const found: string[] = [];
+    for (const animation of document.getAnimations()) {
+      const effect = animation.effect as KeyframeEffect | null;
+      const properties = (effect?.getKeyframes() ?? []).flatMap(frame =>
+        Object.keys(frame)
+      );
+      if (
+        Number(effect?.getTiming().duration) > 1 &&
+        properties.some(property => motion.test(property))
+      )
+        found.push(
+          `${effect?.target?.nodeName} ${(animation as CSSAnimation).animationName}`
+        );
+    }
+    for (const element of document.querySelectorAll('*')) {
+      const style = getComputedStyle(element);
+      const durations = style.transitionDuration.split(', ');
+      style.transitionProperty.split(', ').forEach((property, index) => {
+        if (
+          motion.test(property) &&
+          parseFloat(durations[index % durations.length] ?? '0') > 0.001
+        )
+          found.push(`${element.className} transition ${property}`);
+      });
+    }
+    return found;
+  });
+}
+
+/**
+ * Switches a themed page to dark as the SDK does, through `data-atbl-theme`, and waits
+ * for color transitions. Most pages default to light whatever the system prefers.
+ */
+async function darken(target: Page | Frame): Promise<boolean> {
+  const themed = await target.evaluate(() => {
+    const root = document.documentElement;
+    if (!root.hasAttribute('data-atbl-theme')) return false;
+    root.setAttribute('data-atbl-theme', 'dark');
+    return true;
+  });
+  if (themed)
+    await target
+      .waitForFunction(
+        () =>
+          document
+            .getAnimations()
+            .every(animation => animation.playState !== 'running'),
+        undefined,
+        { timeout: 5000 }
+      )
+      // Endless animations, such as loading skeletons, keep running on purpose.
+      .catch(() => undefined);
+  return themed;
+}
+
+// Each device loads a route once and audits it in both themes. Color differs by theme
+// and layout by width.
 for (const route of [...apps, ...fixtures]) {
   const app = apps.includes(route);
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test.concurrent(`${route} meets WCAG 2.2 AA in ${colorScheme} on desktop and touch phones`, async ({
-      page,
+
+  for (const [device, width] of [
+    ['desktop', 1280],
+    ['a touch phone', 320],
+  ] as const) {
+    test.concurrent(`${route} meets WCAG 2.2 AA on ${device} in both themes`, async ({
+      page: desktopPage,
       mobilePage,
     }) => {
-      for (const [device, viewport] of [
-        ['desktop', page],
-        ['phone', mobilePage],
-      ] as const) {
-        await viewport.emulateMedia({ colorScheme });
-        const violations = await inApp(viewport, route, target =>
-          audit(target, app)
-        );
-        expect(violations, `${route} on ${device}`).toEqual([]);
-      }
+      const page = width === 320 ? mobilePage : desktopPage;
+      if (width === 320) await page.setViewportSize({ width, height: 640 });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await inApp(page, route, async target => {
+        if (width === 320)
+          expect(await layoutOf(target), 'reflow and touch targets').toEqual({
+            overflow: 0,
+            small: [],
+          });
+        else expect(await movementOf(target), 'reduced motion').toEqual([]);
+        expect(await audit(target, app), 'light').toEqual([]);
+        if (await darken(target))
+          expect(await audit(target, app), 'dark').toEqual([]);
+      });
     });
   }
-
-  test.concurrent(`${route} reflows at 320px with touch targets of at least 44px`, async ({
-    mobilePage: page,
-  }) => {
-    await page.setViewportSize({ width: 320, height: 640 });
-    const layout = await inApp(page, route, target =>
-      target.evaluate(() => {
-        const root = document.documentElement;
-        const controls = document.querySelectorAll(
-          'button, [role="button"], [role="combobox"], select, summary'
-        );
-        const small = [...controls]
-          .filter(
-            element =>
-              // SDK controls only: fixtures add plain buttons to drive tests.
-              element.matches(
-                '[class*="altertable-"], [class*="react-aria-"]'
-              ) &&
-              // Hidden form mirrors, such as a select's native element, take no input.
-              !element.closest('[aria-hidden="true"]') &&
-              // Inline actions sit in a line of text and keep its height (WCAG 2.5.8).
-              element.getAttribute('data-variant') !== 'inline' &&
-              // Dates read as part of their cell or sentence (WCAG 2.5.8 inline targets).
-              !element.matches('.altertable-date-display-trigger') &&
-              // Chart labels follow the plot's geometry; their icon buttons do not.
-              (!element.closest('figure') ||
-                element.matches('[data-size^="icon"]')) &&
-              element.checkVisibility({ visibilityProperty: true })
-          )
-          .map(element => ({ element, box: element.getBoundingClientRect() }))
-          .filter(
-            ({ box }) => box.width > 0 && (box.width < 44 || box.height < 44)
-          )
-          .map(
-            ({ element, box }) =>
-              `${element.className} "${element.textContent?.trim().slice(0, 30)}" (${Math.round(box.width)}×${Math.round(box.height)})`
-          );
-        return { overflow: root.scrollWidth - root.clientWidth, small };
-      })
-    );
-    expect(layout).toEqual({
-      overflow: 0,
-      small: [],
-    });
-  });
-
-  test.concurrent(`${route} keeps content still for reduced motion`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    const moving = await inApp(page, route, target =>
-      target.evaluate(() => {
-        const motion =
-          /^(all|transform|translate|rotate|scale|inset|left|right|top|bottom|margin.*)$/;
-        const found: string[] = [];
-        for (const animation of document.getAnimations()) {
-          const effect = animation.effect as KeyframeEffect | null;
-          const properties = (effect?.getKeyframes() ?? []).flatMap(frame =>
-            Object.keys(frame)
-          );
-          if (
-            Number(effect?.getTiming().duration) > 1 &&
-            properties.some(property => motion.test(property))
-          )
-            found.push(
-              `${effect?.target?.nodeName} ${(animation as CSSAnimation).animationName}`
-            );
-        }
-        for (const element of document.querySelectorAll('*')) {
-          const style = getComputedStyle(element);
-          const durations = style.transitionDuration.split(', ');
-          style.transitionProperty.split(', ').forEach((property, index) => {
-            if (
-              motion.test(property) &&
-              parseFloat(durations[index % durations.length] ?? '0') > 0.001
-            )
-              found.push(`${element.className} transition ${property}`);
-          });
-        }
-        return found;
-      })
-    );
-    expect(moving).toEqual([]);
-  });
 }
