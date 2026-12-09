@@ -6,12 +6,18 @@ function failure(name: string) {
 }
 
 /** The SDK broke a guarantee it owns. Widget boundaries rethrow it, so the app fails. */
-export const InvariantError = failure('InvariantError');
+const InvariantError = failure('InvariantError');
 /** App code broke an SDK contract its types cannot express. */
 const AuthoringError = failure('AuthoringError');
 /** Untrusted input, such as a URL value or bridge message, does not match its contract.
  * Parsers turn it into a rejection or a fallback; it never reaches render. */
 const InputError = failure('InputError');
+
+/** Whether a thrown value marks an SDK bug. Checks the name, not the class, so errors
+ * from another copy of the SDK in the same app count too. */
+export function isInvariantError(error: unknown): boolean {
+  return error instanceof Error && error.name === 'InvariantError';
+}
 
 /** Assert a guarantee the SDK owns; a failure is an SDK bug. */
 export function invariant(

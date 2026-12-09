@@ -1,5 +1,5 @@
 import { appDiagnostics } from '@altertable/data-app/client';
-import { InvariantError } from '@altertable/data-app/internal';
+import { isInvariantError } from '@altertable/data-app/internal';
 import {
   readWidgetId,
   reportWidgetCapture,
@@ -183,7 +183,7 @@ class FocusedRenderBoundary extends Component<
   }
 
   override componentDidCatch(error: unknown) {
-    if (error instanceof InvariantError) return;
+    if (isInvariantError(error)) return;
     appDiagnostics.record('render', this.props.id, error, this.props.identity);
   }
 
@@ -197,7 +197,7 @@ class FocusedRenderBoundary extends Component<
   }
 
   override render() {
-    if (this.state.error instanceof InvariantError) throw this.state.error;
+    if (isInvariantError(this.state.error)) throw this.state.error;
     return this.state.failed ? (
       <FocusedWidgetSurface
         capture={{ state: 'error', widgetId: this.props.id }}

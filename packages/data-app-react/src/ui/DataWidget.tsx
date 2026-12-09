@@ -3,7 +3,7 @@ import {
   getDataAppTransport,
 } from '@altertable/data-app/client';
 import { formatCount } from '@altertable/data-app/format';
-import { InvariantError } from '@altertable/data-app/internal';
+import { isInvariantError } from '@altertable/data-app/internal';
 import {
   useId,
   Component,
@@ -349,7 +349,7 @@ class RenderBoundary extends Component<
     };
   }
   override componentDidCatch(error: unknown) {
-    if (error instanceof InvariantError) return;
+    if (isInvariantError(error)) return;
     appDiagnostics.record(
       'render',
       this.props.name,
@@ -363,7 +363,7 @@ class RenderBoundary extends Component<
   override render() {
     if (!this.state.failed) return this.props.children;
     // An SDK bug leaves no state worth showing; the app root fails instead.
-    if (this.state.error instanceof InvariantError) throw this.state.error;
+    if (isInvariantError(this.state.error)) throw this.state.error;
     const { height, width } = this.props.getDimensions();
     const error = (
       <section

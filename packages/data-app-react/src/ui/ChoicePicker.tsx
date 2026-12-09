@@ -70,11 +70,16 @@ export type ChoicePickerProps =
 export function ChoicePicker(props: ChoicePickerProps) {
   const labelPlacement = props.labelPlacement ?? 'inline';
   const multiple = props.selectionMode === 'multiple';
-  const { label, missingOption, disabled, loading, error, onRetry } = props;
-  const options = useShownOptions(
-    `${label} picker`,
-    missingOption ? [...props.options, missingOption] : props.options
-  ).filter(option => option !== missingOption);
+  const { label, disabled, loading, error, onRetry } = props;
+  const options = useShownOptions(`${label} picker`, props.options);
+  // The missing option is separate source state; it must not collide with the options.
+  const missingOption =
+    props.missingOption &&
+    !!props.missingOption.id.trim() &&
+    !!props.missingOption.label.trim() &&
+    !options.some(option => option.id === props.missingOption?.id)
+      ? props.missingOption
+      : undefined;
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const searchRef = useRef<ComponentRef<'input'>>(null);
@@ -102,6 +107,9 @@ export function ChoicePicker(props: ChoicePickerProps) {
   useAuthoringWarning(
     `${label} picker`,
     [
+      props.missingOption &&
+        !missingOption &&
+        'ChoicePicker missingOption needs a nonblank ID and label that no option uses; leaving it out.',
       !maxSelectedValid &&
         'ChoicePicker maxSelected must be a positive integer; allowing every option.',
       multiple &&

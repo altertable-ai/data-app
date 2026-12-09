@@ -35,7 +35,7 @@ export {
   assertAuthoring,
   assertInput,
   invariant,
-  InvariantError,
+  isInvariantError,
 } from './core/invariant.ts';
 export { isRecord } from './core/record.ts';
 export { maxAgeMilliseconds, referenceStep } from './core/queries.ts';

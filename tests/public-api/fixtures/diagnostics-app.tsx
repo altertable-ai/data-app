@@ -149,6 +149,14 @@ function PropFallbacks() {
         value="removed-sort"
         onChange={() => {}}
       />
+      <ChoicePicker
+        label="Owner"
+        selectionMode="single"
+        options={[{ id: 'none', label: 'Unassigned' }]}
+        missingOption={{ id: 'none', label: 'No owner' }}
+        value="none"
+        onChange={() => {}}
+      />
       <SegmentedControl
         label="Grain"
         options={[
