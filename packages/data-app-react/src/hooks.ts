@@ -4,6 +4,7 @@ import type { DataOperations } from '@altertable/data-app/contract';
 import {
   combineOperationFilters,
   displayedSnapshot,
+  floorReference,
   randomUuid,
   resolveDataView,
   type ChoiceFilter,
@@ -80,6 +81,25 @@ function reportingTimeZone(definition: {
     ? definition.filters[definition.dateFilter]
     : undefined;
   return period?.kind === 'dateTimeRange' ? period.policy.timeZone : undefined;
+}
+
+/** The shown input's date reference when page loads rounded it down; a refresh
+ * resolves from the exact time instead. */
+function roundedReference(
+  definition: { filters: FilterCollection; dateFilter?: string },
+  input: unknown,
+  step: number
+) {
+  const timeZone = reportingTimeZone(definition);
+  if (!step || !timeZone || !definition.dateFilter) return undefined;
+  const reference = (
+    input as Record<string, { reference?: string } | undefined> | undefined
+  )?.[definition.dateFilter]?.reference;
+  const time = reference === undefined ? NaN : Date.parse(reference);
+  return Number.isFinite(time) &&
+    floorReference(new Date(time), step, timeZone).getTime() === time
+    ? reference
+    : undefined;
 }
 
 const clientScopes = new WeakMap<object, string>();
@@ -623,6 +643,13 @@ export function createDataHooks<Operations extends DataOperations>(
       refreshing: dataView.refreshing,
       queries: dataView.queries,
       queriedAt: dataView.snapshot && dataView.response?.queriedAt,
+      roundedReference:
+        dataView.snapshot &&
+        roundedReference(
+          definition,
+          dataView.response?.input,
+          filters.referenceStep
+        ),
       emptyFallback: definition.emptyFallback,
       timeZone: reportingTimeZone(definition),
     };
