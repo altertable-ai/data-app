@@ -1,4 +1,5 @@
 import { appDiagnostics, type AppWarning } from '@altertable/data-app/client';
+import type { ChoiceOption } from '@altertable/data-app/internal';
 import {
   createContext,
   use,
@@ -147,4 +148,15 @@ export function useCheckedData<Item>(
   const checked = checkData(noun, items, item => check(item, unique));
   useDataWarning(name, checked.warning, items.length - checked.items.length);
   return checked.warning ? checked.items : items;
+}
+
+/** Choice options a picker can offer: blank or repeated IDs and blank labels are skipped
+ * and reported, instead of failing the control. */
+export function useChoiceOptions(
+  name: string,
+  options: readonly ChoiceOption[]
+): readonly ChoiceOption[] {
+  return useCheckedData(name, 'options', options, (option, unique) =>
+    option.label.trim() ? unique(option.id) : 'with a blank label'
+  );
 }

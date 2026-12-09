@@ -148,9 +148,12 @@ test('invalid props fall back to safe defaults and report warnings without reque
   await expect
     .poll(() => frame.getByRole('button', { name: /Sort/ }).textContent())
     .toContain('removed-sort');
+  const grain = frame.getByRole('radiogroup', { name: 'Grain' });
+  expect(await grain.getByRole('radio').count()).toBe(2);
+  expect(await grain.getByRole('radio', { name: 'Week' }).count()).toBe(1);
   await expect
     .poll(() => page.getByLabel('Observed app warnings').textContent())
-    .toBe('2');
+    .toBe('3');
   expect(await page.getByLabel('Observed app errors').textContent()).toBe('0');
   expect(await page.getByLabel('Repair requests').textContent()).toBe('0');
 
@@ -159,7 +162,7 @@ test('invalid props fall back to safe defaults and report warnings without reque
   await expect.poll(() => picker.textContent()).toContain('North, South');
   await expect
     .poll(() => page.getByLabel('Observed app warnings').textContent())
-    .toBe('2');
+    .toBe('3');
 });
 
 test('uncaught app errors reach the host logger, or the iframe console without one', async ({

@@ -1,7 +1,4 @@
-import {
-  validateChoiceOptions,
-  type ChoiceOption,
-} from '@altertable/data-app/internal';
+import { type ChoiceOption } from '@altertable/data-app/internal';
 import {
   Select as AriaSelect,
   Label,
@@ -12,7 +9,7 @@ import {
 
 import { PressButton } from './Button.tsx';
 import { classNames } from './classNames.ts';
-import { useAuthoringWarning } from './data-warnings.ts';
+import { useAuthoringWarning, useChoiceOptions } from './data-warnings.ts';
 import type { AppIconName } from './icons.ts';
 import {
   PickerTriggerContent,
@@ -42,7 +39,7 @@ export type SelectProps = {
 /** Labeled single selection with keyboard navigation and a styled listbox. */
 export function Select({
   label,
-  options,
+  options: suppliedOptions,
   value,
   onChange,
   disabled,
@@ -55,7 +52,7 @@ export function Select({
   ...props
 }: SelectProps) {
   const inline = labelPlacement === 'inline';
-  validateChoiceOptions(options);
+  const options = useChoiceOptions(`${label} select`, suppliedOptions);
   const selected = options.find(option => option.id === value);
   useAuthoringWarning(
     `${label} select`,

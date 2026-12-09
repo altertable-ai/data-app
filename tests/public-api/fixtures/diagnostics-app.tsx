@@ -10,6 +10,7 @@ import {
   BarChart,
   ChoicePicker,
   DataWidget,
+  SegmentedControl,
   Select,
 } from '@altertable/data-app-react/ui';
 import { createDataClient } from '@altertable/data-app/client';
@@ -146,6 +147,16 @@ function PropFallbacks() {
         label="Sort"
         options={[{ id: 'name', label: 'Name' }]}
         value="removed-sort"
+        onChange={() => {}}
+      />
+      <SegmentedControl
+        label="Grain"
+        options={[
+          { id: 'day', label: 'Day' },
+          { id: 'day', label: 'Daily' },
+          { id: 'week', label: 'Week' },
+        ]}
+        value="day"
         onChange={() => {}}
       />
     </main>

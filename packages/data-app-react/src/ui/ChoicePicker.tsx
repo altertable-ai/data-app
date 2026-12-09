@@ -10,7 +10,7 @@ import {
 } from 'react-aria-components';
 
 import { PressButton as Button } from './Button.tsx';
-import { useAuthoringWarning } from './data-warnings.ts';
+import { useAuthoringWarning, useChoiceOptions } from './data-warnings.ts';
 import { GradientScroll } from './GradientScroll.tsx';
 import {
   PickerField,
@@ -70,8 +70,11 @@ export type ChoicePickerProps =
 export function ChoicePicker(props: ChoicePickerProps) {
   const labelPlacement = props.labelPlacement ?? 'inline';
   const multiple = props.selectionMode === 'multiple';
-  const { label, options, missingOption, disabled, loading, error, onRetry } =
-    props;
+  const { label, missingOption, disabled, loading, error, onRetry } = props;
+  const options = useChoiceOptions(
+    `${label} picker`,
+    missingOption ? [...props.options, missingOption] : props.options
+  ).filter(option => option !== missingOption);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const searchRef = useRef<ComponentRef<'input'>>(null);
@@ -88,10 +91,6 @@ export function ChoicePicker(props: ChoicePickerProps) {
     id => selectedOptions.find(option => option.id === id)?.label ?? id
   );
   const ids = selectedOptions.map(option => option.id);
-  assertAuthoring(
-    ids.every(id => !!id.trim()) && new Set(ids).size === ids.length,
-    'ChoicePicker option IDs must be nonempty and unique.'
-  );
   const maxSelectedValid =
     !multiple ||
     (Number.isSafeInteger(props.maxSelected) && props.maxSelected >= 1);
