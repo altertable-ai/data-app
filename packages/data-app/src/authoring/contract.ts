@@ -340,9 +340,13 @@ function operationInputContract(
     for (const [name, field] of Object.entries(value))
       (Object.hasOwn(filters, name) ? selected : own)[name] = field;
     const parsed = parseOwn(own);
-    assertInput(isRecord(parsed), 'Expected parsed input object.');
+    // The app's parser broke its own contract, whatever the request sent.
+    assertAuthoring(
+      isRecord(parsed),
+      'Operation input must parse to an object.'
+    );
     for (const name of Object.keys(parsed))
-      assertInput(
+      assertAuthoring(
         !Object.hasOwn(filters, name),
         `Input field ${name} is also a filter; the filter parses it.`
       );

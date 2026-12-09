@@ -187,11 +187,6 @@ export function attachDimensionSelectors(
       'Dimension sources must belong to the operation query registry.'
     );
     const name = filter[dimensionSource].operation;
-    assertAuthoring(
-      !selectors[name] ||
-        (selectors[name] as WithSelectors)[ownerKey] === filter,
-      'Dimension source keys must be unique across the app.'
-    );
     const selector = {
       input(value: unknown) {
         assertInput(isRecord(value), 'Invalid dimension request.');

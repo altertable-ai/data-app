@@ -81,13 +81,6 @@ export function parseDateTimeRange(
     return { anchor: raw.anchor as RelativeAnchor, offset };
   }
   const range = { from: bound(value.from), to: bound(value.to) };
-  if (range.from instanceof Date && range.to instanceof Date)
-    assertInput(range.from < range.to, 'Start must be before end.');
-  assertInput(
-    maxRangeDays === undefined ||
-      (Number.isFinite(maxRangeDays) && maxRangeDays > 0),
-    'Maximum range days must be positive.'
-  );
   // Only compare bounds whose separation is independent of reporting time and zone.
   // Calendar offsets and mixed absolute/relative bounds require backend resolution.
   let duration: number | undefined;

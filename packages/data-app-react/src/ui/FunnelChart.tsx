@@ -1,6 +1,6 @@
 import { formatNumber, formatPercent } from '@altertable/data-app/format';
 import { KEY_SEPARATOR } from '@altertable/data-app/internal';
-import { assertAuthoring } from '@altertable/data-app/internal';
+import { assertAuthoring, invariant } from '@altertable/data-app/internal';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
@@ -89,9 +89,9 @@ function createFunnelModel(
         const first = values[0] ?? 0;
         const current = values[index];
         const previous = values[Math.max(0, index - 1)];
-        assertAuthoring(
+        invariant(
           current !== undefined && previous !== undefined,
-          'funnel chart counts must align with steps.'
+          'Checked series have one count per step.'
         );
         const dropped = previous - current;
         const conversion = first > 0 ? current / first : null;
