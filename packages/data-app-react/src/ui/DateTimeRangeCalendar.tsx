@@ -1,4 +1,7 @@
-import { fixedUnitMilliseconds } from '@altertable/data-app/internal';
+import {
+  fixedUnitMilliseconds,
+  dateTimeFormat,
+} from '@altertable/data-app/internal';
 import { type CalendarDate } from '@internationalized/date';
 import {
   memo,
@@ -115,7 +118,7 @@ const CalendarHeader = memo(function CalendarHeader({
 }: CalendarHeaderProps) {
   const { locale } = useDateFormatting();
   const monthOptions = useMemo(() => {
-    const format = new Intl.DateTimeFormat(locale, {
+    const format = dateTimeFormat(locale, {
       month: 'long',
       timeZone: 'UTC',
     });

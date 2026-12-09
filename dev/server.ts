@@ -17,6 +17,7 @@ import bridgeHost from '@/dev/fixtures/bridge-host.html';
 import bundleHost from '@/dev/fixtures/bundle-host.html';
 import chartLegends from '@/dev/fixtures/chart-legends.html';
 import gallery from '@/dev/fixtures/gallery.html';
+import heavyCharts from '@/dev/fixtures/heavy-charts.html';
 import hooksApp from '@/dev/fixtures/hooks-app.html';
 import inspectionApp from '@/dev/fixtures/inspection-app.html';
 import layoutHost from '@/dev/fixtures/layout-host.html';
@@ -217,6 +218,7 @@ Bun.serve({
     '/inspection-app': inspectionApp,
     '/gallery': gallery,
     '/chart-legends': chartLegends,
+    '/heavy-charts': heavyCharts,
     '/gallery/components': request =>
       Response.redirect(new URL('/gallery?_view=widgets', request.url), 302),
     '/styles': styles,
