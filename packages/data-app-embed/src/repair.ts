@@ -1,5 +1,8 @@
 import { type AppDiagnosticReport } from '@altertable/data-app/client';
-import { parseAppDiagnosticReport } from '@altertable/data-app/internal';
+import {
+  isTransientFailure,
+  parseAppDiagnosticReport,
+} from '@altertable/data-app/internal';
 
 const AUTOMATIC_REPAIR_LIMIT = 3;
 
@@ -25,6 +28,11 @@ export type DataAppRepairOptions = {
     context: { revision: string; automatic: boolean }
   ) => Promise<void>;
 };
+
+/** Retrying, not editing the app, settles these; people can still request a repair. */
+function onlyTransient(report: AppDiagnosticReport) {
+  return report.failures.every(isTransientFailure);
+}
 
 /** Share one controller across all buttons and retain it while viewers are recreated. */
 export function createDataAppRepairSession(options: DataAppRepairOptions) {
@@ -82,7 +90,8 @@ export function createDataAppRepairSession(options: DataAppRepairOptions) {
       (savingFailed ||
         state.automaticRequests >= AUTOMATIC_REPAIR_LIMIT ||
         state.attemptedRevisions.includes(revision) ||
-        report.pending > 0)
+        report.pending > 0 ||
+        onlyTransient(report))
     )
       return;
     busy = true;
@@ -125,7 +134,7 @@ export function createDataAppRepairSession(options: DataAppRepairOptions) {
         latest = latestReport();
       }
       if (owner !== active) return;
-      if (!latest?.failures.length) {
+      if (!latest?.failures.length || (automatic && onlyTransient(latest))) {
         status = 'idle';
 
         return;

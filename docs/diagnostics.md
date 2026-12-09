@@ -33,7 +33,10 @@ const viewer = (
 The host owns authorization, delivery, and state retention. `onStateChange` is
 awaited before automatic delivery; reject if state cannot be retained. Three automatic
 requests are allowed per session; manual requests and healthy revisions do not
-reset the allowance. Callback resolution means acceptance, not agent execution.
+reset the allowance. Reports whose failures all have transient codes, such as
+`timeout`, `source_rate_limited`, or `source_unavailable`, never start an automatic
+request: offer retry first, and let people request a fix if the failure persists.
+Callback resolution means acceptance, not agent execution.
 Omit `onRepairRequest` when delivery or reliable state retention is unavailable,
 and offer the diagnostics to copy instead. Avoid sensitive values in errors.
 Source locations use generated filenames and positions.
