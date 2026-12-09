@@ -203,7 +203,9 @@ const dataApp = defineDataApp({
   scope: { organization: 'test', environment: 'test' },
   queries: {},
 });
-function Controls({ name, queries }: { name: string; queries: string[] }) {
+type ControlsProps = { name: string; queries: string[] };
+
+function Controls({ name, queries }: ControlsProps) {
   return (
     <>
       <button

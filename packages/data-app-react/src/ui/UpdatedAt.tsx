@@ -3,6 +3,7 @@ import {
   formatTime,
   parseDateTime,
 } from '@altertable/data-app/format';
+import { relativeTimeFormat } from '@altertable/data-app/internal';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { useDateFormatting } from '../date-formatting.ts';
@@ -36,7 +37,7 @@ export function UpdatedAt({
   }, []);
 
   const elapsedMinutes = Math.floor(Math.max(0, now - timestamp) / 60_000);
-  const relative = new Intl.RelativeTimeFormat(defaults.locale, {
+  const relative = relativeTimeFormat(defaults.locale, {
     numeric: 'auto',
   });
   let age = 'just now';
@@ -71,18 +72,16 @@ export function UpdatedAt({
   );
 }
 
-/** The time a rounded relative date range resolved from, shown as a time rather
- * than an age: it bounds the data, which may have been read since. Earlier days
- * include their date. */
-export function DataAsOf({
-  timestamp,
-  locale,
-  timeZone,
-}: {
+type DataAsOfProps = {
   timestamp: number;
   locale?: string;
   timeZone?: string;
-}) {
+};
+
+/** The time a rounded relative date range resolved from, shown as a time rather
+ * than an age: it bounds the data, which may have been read since. Earlier days
+ * include their date. */
+export function DataAsOf({ timestamp, locale, timeZone }: DataAsOfProps) {
   const defaults = useDateFormatting({ locale, timeZone });
   const [now] = useState(Date.now);
   const date = new Date(timestamp);

@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
   type MouseEvent,
+  type ComponentRef,
 } from 'react';
 
 export type ExternalLinkProps = {
@@ -36,7 +37,7 @@ export function ExternalLink({
   } catch {
     /* Invalid destinations are not clickable. */
   }
-  function open(event: MouseEvent<HTMLAnchorElement>) {
+  function open(event: MouseEvent<ComponentRef<'a'>>) {
     const transport = getDataAppTransport();
     if (!url || pending) {
       event.preventDefault();

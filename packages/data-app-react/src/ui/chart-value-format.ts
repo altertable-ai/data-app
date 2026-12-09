@@ -1,4 +1,5 @@
 import { formatNumber, type MetricFormat } from '@altertable/data-app/format';
+import { numberFormat } from '@altertable/data-app/internal';
 import { createContext } from 'react';
 
 export const ChartValueFormat = createContext<MetricFormat | undefined>(
@@ -41,7 +42,7 @@ export function axisValueFormatter(
     ...(format?.kind === 'ratio' ? { style: 'percent' } : {}),
   };
   const suffix = ['', 'k', 'M', 'B', 'T'][exponent / 3]!;
-  const formatter = new Intl.NumberFormat(locale, options);
+  const formatter = numberFormat(locale, options);
   return (value: unknown) => {
     if (typeof value !== 'number') return String(value);
     if (!Number.isFinite(value)) return formatNumber(value);

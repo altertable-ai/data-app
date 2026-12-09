@@ -75,14 +75,13 @@ const offscreen = {
   overflow: 'hidden',
 } as const;
 
-/** Host-owned page actions, as a parent shell renders them from the app's offer. */
-function HostActionBar({
-  actions,
-  run,
-}: {
+type HostActionBarProps = {
   actions: DataAppActions;
   run: DataAppBridgeHandle['runAction'];
-}) {
+};
+
+/** Host-owned page actions, as a parent shell renders them from the app's offer. */
+function HostActionBar({ actions, run }: HostActionBarProps) {
   const { refresh, exportCsv, presentStory, aboutData } = actions;
   return (
     <fieldset aria-label="Host page actions">

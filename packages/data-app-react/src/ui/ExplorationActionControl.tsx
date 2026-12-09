@@ -2,7 +2,7 @@ import { useMergeRefs } from '@floating-ui/react';
 import {
   useCallback,
   useRef,
-  useContext,
+  use,
   useLayoutEffect,
   useState,
   Fragment,
@@ -26,11 +26,11 @@ import {
 } from './Menu.tsx';
 
 const contextPoints = new WeakMap<
-  HTMLButtonElement,
+  ComponentRef<'button'>,
   { x: number; y: number }
 >();
 const contextOrigins = new WeakMap<
-  HTMLButtonElement,
+  ComponentRef<'button'>,
   HTMLElement | SVGElement
 >();
 
@@ -59,7 +59,7 @@ export type ExplorationActionControlProps = {
   /** Chart labels use a chevron; other action menus use an ellipsis. */
   indicator?: 'ellipsis' | 'chevron';
   /** Shares this menu trigger with an item's context and keyboard actions. */
-  ref?: Ref<HTMLButtonElement>;
+  ref?: Ref<ComponentRef<'button'>>;
   className?: string;
 };
 
@@ -146,8 +146,8 @@ export function ExplorationActionMenu({
   triggerRef?: RefObject<ComponentRef<'button'> | null>;
   placement?: 'bottom' | 'bottom start' | 'bottom end';
 }) {
-  const state = useContext(RootMenuTriggerStateContext);
-  const anchor = useRef<HTMLSpanElement>(null);
+  const state = use(RootMenuTriggerStateContext);
+  const anchor = useRef<ComponentRef<'span'>>(null);
   const [point, setPoint] = useState<{ x: number; y: number }>();
   useLayoutEffect(() => {
     const trigger = triggerRef?.current;
@@ -252,7 +252,7 @@ export function useChartActions() {
 }
 
 export function openExplorationMenu(
-  trigger: RefObject<HTMLButtonElement | null>,
+  trigger: RefObject<ComponentRef<'button'> | null>,
   event: { preventDefault: () => void; currentTarget?: EventTarget | null },
   point?: { x: number; y: number }
 ) {
@@ -270,7 +270,7 @@ export function openExplorationMenu(
 
 /** Reuse the item's menu for pointer and keyboard context requests. */
 export function explorationMenuEvents(
-  trigger: RefObject<HTMLButtonElement | null>
+  trigger: RefObject<ComponentRef<'button'> | null>
 ) {
   return {
     onContextMenu: (event: {

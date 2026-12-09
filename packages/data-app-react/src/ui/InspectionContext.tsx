@@ -1,5 +1,5 @@
 import { type DisclosedQuery } from '@altertable/data-app/contract';
-import { createContext, useContext } from 'react';
+import { createContext, use } from 'react';
 
 import { type AboutEmpty } from './AboutData.tsx';
 import { type DataContext } from './data-context.ts';
@@ -14,5 +14,5 @@ export const InspectionContext =
   /* @__PURE__ */ createContext<InspectionDefaults | null>(null);
 
 export function useInspectionDefaults(): InspectionDefaults | null {
-  return useContext(InspectionContext);
+  return use(InspectionContext);
 }

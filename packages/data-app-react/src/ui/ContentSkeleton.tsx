@@ -1,11 +1,11 @@
-import { type ComponentPropsWithRef } from 'react';
+import { type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
 import { type SkeletonContent } from './presentation.ts';
 import { Skeleton } from './Skeleton.tsx';
 
 export type ContentSkeletonProps = SkeletonContent &
-  Omit<ComponentPropsWithRef<'div'>, 'children'>;
+  Omit<ComponentProps<'div'>, 'children'>;
 
 /** A metric, panel, or ranking placeholder to compose in the same layout as live content. */
 export function ContentSkeleton({

@@ -2,8 +2,8 @@ import { type DisclosedQuery } from '@altertable/data-app/contract';
 import {
   useEffect,
   useState,
-  type ComponentPropsWithRef,
   type ReactNode,
+  type ComponentProps,
 } from 'react';
 
 import { Button } from './Button.tsx';
@@ -16,7 +16,7 @@ export type QueryListProps = {
   names?: string[];
   summary?: ReactNode;
   expanded?: boolean;
-} & Omit<ComponentPropsWithRef<'details'>, 'children'>;
+} & Omit<ComponentProps<'details'>, 'children'>;
 
 const KEYWORD =
   /\b(WITH|SELECT|FROM|WHERE|AND|OR|NOT|IN|AS|ON|JOIN|LEFT|RIGHT|INNER|FULL|OUTER|CROSS|GROUP BY|ORDER BY|HAVING|LIMIT|UNION|ALL|DISTINCT|CASE|WHEN|THEN|ELSE|END|NULL|TRUE|FALSE|BETWEEN|LIKE|ILIKE|EXISTS|VALUES|CAST|COUNT|SUM|AVG|MIN|MAX|QUALIFY|WINDOW|OVER|PARTITION|BY)\b/gi;
@@ -25,7 +25,9 @@ function formatSql(statement: string): string {
   return statement.trim();
 }
 
-function SqlCode({ statement }: { statement: string }) {
+type SqlCodeProps = { statement: string };
+
+function SqlCode({ statement }: SqlCodeProps) {
   const formatted = formatSql(statement);
   const parts = formatted.split(KEYWORD);
 
@@ -131,13 +133,12 @@ function QueryFigure(query: DisclosedQuery) {
   );
 }
 
-function QueryNotebook({
-  queries,
-  className,
-}: {
+type QueryNotebookProps = {
   queries: DisclosedQuery[];
   className?: string;
-}) {
+};
+
+function QueryNotebook({ queries, className }: QueryNotebookProps) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>(
     'idle'
   );

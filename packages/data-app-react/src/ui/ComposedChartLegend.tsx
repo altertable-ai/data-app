@@ -1,10 +1,5 @@
 import { KEY_SEPARATOR } from '@altertable/data-app/internal';
-import {
-  useContext,
-  useLayoutEffect,
-  useState,
-  type ComponentProps,
-} from 'react';
+import { use, useLayoutEffect, useState, type ComponentProps } from 'react';
 import { Legend, type LegendPayload } from 'recharts';
 
 import {
@@ -93,7 +88,7 @@ function LegendContent({
   'aria-label': ariaLabel,
 }: LegendContentProps) {
   const [getItemKeys] = useState(createLegendItemKeys);
-  const interaction = useContext(ChartLegendInteractionContext);
+  const interaction = use(ChartLegendInteractionContext);
   const itemKeys = getItemKeys(payload);
   const selectableKeys = itemKeys.filter(
     (_, index) => payload[index]?.type !== 'none'

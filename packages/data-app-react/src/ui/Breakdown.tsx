@@ -1,10 +1,6 @@
 import { formatCount, formatPercent } from '@altertable/data-app/format';
 import { invariant } from '@altertable/data-app/internal';
-import {
-  type ComponentPropsWithRef,
-  type CSSProperties,
-  type ReactNode,
-} from 'react';
+import { type CSSProperties, type ReactNode, type ComponentProps } from 'react';
 
 import { chartColor } from './chartColor.ts';
 import { classNames } from './classNames.ts';
@@ -14,7 +10,7 @@ export type BreakdownProps = {
   total: number;
   items: readonly BreakdownItem[];
   formatValue?: (value: number) => ReactNode;
-} & Omit<ComponentPropsWithRef<'div'>, 'children'>;
+} & Omit<ComponentProps<'div'>, 'children'>;
 
 /** Mutually exclusive parts of one observed whole. Every share uses the supplied total. */
 export function Breakdown({

@@ -1,11 +1,8 @@
-import { type ComponentPropsWithRef } from 'react';
+import { type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
 
-export type ShimmerTextProps = Omit<
-  ComponentPropsWithRef<'span'>,
-  'children'
-> & {
+export type ShimmerTextProps = Omit<ComponentProps<'span'>, 'children'> & {
   children: string;
 };
 

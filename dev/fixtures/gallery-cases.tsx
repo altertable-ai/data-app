@@ -56,13 +56,7 @@ import {
 } from '@altertable/data-app/contract';
 import { KEY_SEPARATOR } from '@altertable/data-app/internal';
 import { type DataView } from '@altertable/data-app/internal';
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from 'react';
+import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
 import { FilterControlsPreview } from '@/dev/fixtures/filter-controls';
 import {
@@ -148,18 +142,15 @@ const period = {
 const FrameContext = createContext('content');
 const CategoryContext = createContext<GalleryCategory>('overview');
 
-function Case({
-  title,
-  note,
-  widget = false,
-  children,
-}: {
+type CaseProps = {
   title: string;
   note?: string;
   widget?: boolean;
   children: ReactNode;
-}) {
-  const frame = useContext(FrameContext);
+};
+
+function Case({ title, note, widget = false, children }: CaseProps) {
+  const frame = use(FrameContext);
 
   return (
     <article className="gallery-case">
@@ -178,16 +169,14 @@ function Case({
   );
 }
 
-function Section({
-  id,
-  title,
-  children,
-}: {
+type SectionProps = {
   id: string;
   title: string;
   children: ReactNode;
-}) {
-  const category = useContext(CategoryContext);
+};
+
+function Section({ id, title, children }: SectionProps) {
+  const category = use(CategoryContext);
   const section = gallerySections[id]!;
   if (section.category !== category) return null;
   const fullWidth = section.frame === 'page' || section.frame === 'icons';
@@ -198,20 +187,22 @@ function Section({
           <h2>{title}</h2>
           <p>{section.description}</p>
         </Stack>
-        <FrameContext.Provider value={section.frame}>
+        <FrameContext value={section.frame}>
           <Grid
             columns={fullWidth ? 1 : section.frame === 'metric' ? 3 : 2}
             minItemWidth={section.frame === 'metric' ? 'compact' : 'wide'}
           >
             {children}
           </Grid>
-        </FrameContext.Provider>
+        </FrameContext>
       </Stack>
     </section>
   );
 }
 
-export function GalleryCases({ category }: { category: GalleryCategory }) {
+type GalleryCasesProps = { category: GalleryCategory };
+
+export function GalleryCases({ category }: GalleryCasesProps) {
   const [search, setSearch] = useState('');
   const [single, setSingle] = useState('http');
   const [multi, setMulti] = useState<string[]>(['http', 'postgres']);
@@ -306,7 +297,7 @@ export function GalleryCases({ category }: { category: GalleryCategory }) {
                 };
 
   return (
-    <CategoryContext.Provider value={category}>
+    <CategoryContext value={category}>
       <Section id="buttons" title="Buttons and selection">
         <Case title="Every button variant and size">
           <ControlBar aria-label="Demo controls">
@@ -1213,6 +1204,6 @@ export function GalleryCases({ category }: { category: GalleryCategory }) {
           </DataTable>
         </Case>
       </Section>
-    </CategoryContext.Provider>
+    </CategoryContext>
   );
 }

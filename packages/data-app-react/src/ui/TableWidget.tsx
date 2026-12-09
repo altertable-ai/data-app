@@ -6,8 +6,8 @@ import {
   useRef,
   useState,
   type ComponentRef,
-  type ComponentPropsWithRef,
   type ReactNode,
+  type ComponentProps,
 } from 'react';
 
 import { Button } from './Button.tsx';
@@ -79,7 +79,7 @@ type TableWidgetBaseProps<Row> = {
   /** No local search matches or explicitly filtered results. Defaults to “No matching results” with recovery guidance. */
   noMatchesFallback?: EmptyContent;
 } & TableDisplayMode &
-  Omit<ComponentPropsWithRef<'section'>, 'about' | 'title' | 'children'>;
+  Omit<ComponentProps<'section'>, 'about' | 'title' | 'children'>;
 
 /** Composes VisualizationWidget with DataTable, search, and local pagination.
  * Columns own header and body semantics; the first column is the row header.

@@ -23,7 +23,7 @@ import { type DimensionSelectionFilter } from '@altertable/data-app/internal';
 import { hashKey, useQueries, useQueryClient } from '@tanstack/react-query';
 import {
   startTransition,
-  useContext,
+  use,
   useEffectEvent,
   useLayoutEffect,
   useOptimistic,
@@ -72,7 +72,7 @@ export function useFilterValues<Collection extends FilterCollection>(
   refresh?: PageRefresh
 ) {
   const filters = useAppFiltersInTransition(definitions);
-  const queries = useContext(DataAppContext)?.queries;
+  const queries = use(DataAppContext)?.queries;
   const step = queries ? referenceStep(queries) : 0;
   const [referenceRevision, refreshReference] = useReducer(
     value => value + 1,
@@ -583,7 +583,7 @@ function ViewSearchField({
   primary,
   ...props
 }: SearchFieldProps & { primary: boolean }) {
-  const suggestions = useContext(SearchSuggestionsContext);
+  const suggestions = use(SearchSuggestionsContext);
   return suggestions && primary ? (
     <SearchTypeahead
       {...props}

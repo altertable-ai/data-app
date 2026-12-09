@@ -305,7 +305,9 @@ const periodDataset = orderView.dataset({
 
 type OrderSource = Parameters<Parameters<typeof orderView.content>[0]>[0];
 
-function OrderResults({ result }: { result: OrderSource }) {
+type OrderResultsProps = { result: OrderSource };
+
+function OrderResults({ result }: OrderResultsProps) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [search, setSearch] = useState('');
   const selectedOrder = result.loading

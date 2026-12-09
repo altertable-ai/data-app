@@ -353,13 +353,12 @@ const customerFilters = {
   spend: variables.spend,
   orders: variables.orders,
 };
-function CustomerTable({
-  source,
-  customers,
-}: {
+type CustomerTableProps = {
   customers: ReturnType<typeof createCustomers>;
   source: Parameters<Parameters<typeof view.content>[0]>[0];
-}) {
+};
+
+function CustomerTable({ source, customers }: CustomerTableProps) {
   const filters = useAppFilters(customerFilters);
   const input = source.loading
     ? undefined

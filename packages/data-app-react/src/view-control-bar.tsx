@@ -30,6 +30,16 @@ export type ActiveFilterControl = {
   renderToolbarControl?: (onClear: () => void) => ReactNode;
 };
 
+type ViewControlBarProps = {
+  primaryFilters: ReactNode[];
+  allFilters: ReactNode[];
+  activeFilters: ActiveFilterControl[];
+  activeFilterCount: number;
+  displayOptions: ReactNode[];
+  changedDisplayOptionCount: number;
+  onClear?: () => void;
+};
+
 export function ViewControlBar({
   primaryFilters,
   activeFilters,
@@ -38,20 +48,12 @@ export function ViewControlBar({
   displayOptions,
   changedDisplayOptionCount,
   onClear,
-}: {
-  primaryFilters: ReactNode[];
-  allFilters: ReactNode[];
-  activeFilters: ActiveFilterControl[];
-  activeFilterCount: number;
-  displayOptions: ReactNode[];
-  changedDisplayOptionCount: number;
-  onClear?: () => void;
-}) {
+}: ViewControlBarProps) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [toolbarAboveViewport, setToolbarAboveViewport] = useState(false);
   const toolbarRef = useRef<ComponentRef<'div'>>(null);
   const summaryRef = useRef<ComponentRef<'fieldset'>>(null);
-  const sheetTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const sheetTriggerRef = useRef<ComponentRef<'button'> | null>(null);
   const filtersId = useId();
   const filtersButtonRef = useRef<ComponentRef<'button'>>(null);
   const activeFiltersButtonRef = useRef<ComponentRef<'button'>>(null);
@@ -77,7 +79,7 @@ export function ViewControlBar({
     return () => observer.disconnect();
   }, []);
 
-  function openFilters(trigger: HTMLButtonElement) {
+  function openFilters(trigger: ComponentRef<'button'>) {
     sheetTriggerRef.current = trigger;
     setFiltersOpen(true);
   }
@@ -252,25 +254,22 @@ export function ViewControlBar({
   );
 }
 
-function ActiveFilterEditor({
-  filter,
-  onClear,
-}: {
+type ActiveFilterEditorProps = {
   filter: ActiveFilterControl;
   onClear: () => void;
-}) {
+};
+
+function ActiveFilterEditor({ filter, onClear }: ActiveFilterEditorProps) {
   return filter.renderToolbarControl?.(onClear);
 }
 
-function ActiveFilterChip({
-  filter,
-  onOpen,
-  onRemove,
-}: {
+type ActiveFilterChipProps = {
   filter: ActiveFilterControl;
-  onOpen: (trigger: HTMLButtonElement) => void;
+  onOpen: (trigger: ComponentRef<'button'>) => void;
   onRemove: (filter: ActiveFilterControl) => void;
-}) {
+};
+
+function ActiveFilterChip({ filter, onOpen, onRemove }: ActiveFilterChipProps) {
   return (
     <div className="altertable-active-filter">
       <Button
@@ -298,13 +297,15 @@ function ActiveFilterChip({
   );
 }
 
+type DisplayOptionsPopoverProps = {
+  children: ReactNode;
+  changedCount: number;
+};
+
 function DisplayOptionsPopover({
   children,
   changedCount,
-}: {
-  children: ReactNode;
-  changedCount: number;
-}) {
+}: DisplayOptionsPopoverProps) {
   const [open, setOpen] = useState(false);
   const label = changedCount
     ? `Display options, ${changedCount} changed`

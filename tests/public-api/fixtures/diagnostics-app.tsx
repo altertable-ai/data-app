@@ -21,7 +21,9 @@ import { createRoot } from 'react-dom/client';
 injectDataAppStyles();
 document.documentElement.setAttribute('data-atbl-appearance', '');
 getDataAppTransport()?.supportContentSizing();
-function BadChart({ broken }: { broken: boolean }) {
+type BadChartProps = { broken: boolean };
+
+function BadChart({ broken }: BadChartProps) {
   if (broken) throw new Error('Series requires a numeric value');
   return <div style={{ height: 220 }}>Chart ready</div>;
 }

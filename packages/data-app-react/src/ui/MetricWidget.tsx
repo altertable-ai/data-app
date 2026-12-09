@@ -1,6 +1,6 @@
 import { formatMetric, type MetricFormat } from '@altertable/data-app/format';
 import type { MetricReading } from '@altertable/data-app/internal';
-import type { ComponentPropsWithRef, ReactNode } from 'react';
+import type { ReactNode, ComponentProps } from 'react';
 
 import { useDateFormatting } from '../date-formatting.ts';
 import type { InspectionRecords } from './AboutData.tsx';
@@ -28,7 +28,7 @@ type MetricWidgetBaseProps = {
   action?: ReactNode;
   status?: WidgetStatus;
   visual?: ReactNode;
-} & Omit<ComponentPropsWithRef<'div'>, 'about' | 'children'>;
+} & Omit<ComponentProps<'div'>, 'about' | 'children'>;
 
 type UnboundMetricWidgetProps = MetricWidgetBaseProps &
   (
@@ -126,6 +126,16 @@ function MetricWidgetContent({
   );
 }
 
+type MetricVisualProps = {
+  loading: boolean;
+  value?: number;
+  content?: ReactNode;
+  format?: MetricFormat;
+  comparison?: MetricComparison;
+  description?: ReactNode;
+  visual?: ReactNode;
+};
+
 function MetricVisual({
   loading,
   value,
@@ -134,15 +144,7 @@ function MetricVisual({
   comparison,
   description,
   visual,
-}: {
-  loading: boolean;
-  value?: number;
-  content?: ReactNode;
-  format?: MetricFormat;
-  comparison?: MetricComparison;
-  description?: ReactNode;
-  visual?: ReactNode;
-}) {
+}: MetricVisualProps) {
   const shownValue = format ? formatMetric(value as number, format) : content;
   const change = comparison ? comparisonChange(comparison) : null;
   const shownTrend =

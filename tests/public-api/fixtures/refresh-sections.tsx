@@ -127,7 +127,9 @@ const main = defineView({ operation: 'main', dataContext });
 const near = defineView({ operation: 'near', dataContext });
 const far = defineView({ operation: 'far', dataContext });
 
-function Count({ label, value }: { label: string; value?: number }) {
+type CountProps = { label: string; value?: number };
+
+function Count({ label, value }: CountProps) {
   return <output aria-label={label}>{value ?? 'Loading'}</output>;
 }
 const mainContent = main.content(({ data }) => (

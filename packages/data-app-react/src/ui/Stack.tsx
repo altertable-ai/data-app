@@ -1,11 +1,11 @@
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { type ReactNode, type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
 
 export type StackProps = {
   children: ReactNode;
   gap?: 'sm' | 'md' | 'lg';
-} & Omit<ComponentPropsWithRef<'div'>, 'children'>;
+} & Omit<ComponentProps<'div'>, 'children'>;
 
 /** Vertical layout for peer sections or request boundaries, with the page's section gap. */
 export function Stack({

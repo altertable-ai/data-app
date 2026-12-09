@@ -1,3 +1,4 @@
+import type { ComponentRef } from 'react';
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
@@ -384,7 +385,7 @@ test('modified arrows preserve native text selection without editing date segmen
   const draft = await input.inputValue();
   const box = (await input.boundingBox())!;
   function selection() {
-    return input.evaluate((element: HTMLInputElement) => [
+    return input.evaluate((element: ComponentRef<'input'>) => [
       element.selectionStart,
       element.selectionEnd,
     ]);

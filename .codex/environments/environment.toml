@@ -5,9 +5,13 @@ name = "data-app"
 script = '''
 bun install --frozen-lockfile
 bash scripts/install-test-browser.sh
-bun run build
-bun install --frozen-lockfile
+bun run setup
 '''
+
+[[actions]]
+name = "Doctor"
+icon = "test"
+command = "bun run doctor"
 
 [[actions]]
 name = "Dev"

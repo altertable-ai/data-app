@@ -1,9 +1,10 @@
 import {
   useCallback,
-  useContext,
-  type ComponentPropsWithRef,
+  use,
   type ReactNode,
   type Ref,
+  type ComponentProps,
+  type ComponentRef,
 } from 'react';
 
 import { sectionContent, type ViewContent } from '../content.ts';
@@ -29,7 +30,7 @@ export type DataSectionProps<Data, Input = unknown> = {
   emptyFallback?: EmptyContent;
   error?: { title: ReactNode; description?: ReactNode; onRetry?: () => void };
   label?: string;
-} & Omit<ComponentPropsWithRef<'div'>, 'children' | 'content'>;
+} & Omit<ComponentProps<'div'>, 'children' | 'content'>;
 
 type SectionProps<Data, Input> = Omit<
   DataSectionProps<Data, Input>,
@@ -43,7 +44,7 @@ export function DataSection<Data, Input>({
   content,
   ...presentation
 }: DataSectionProps<Data, Input>) {
-  const app = useContext(AppViewResultsContext);
+  const app = use(AppViewResultsContext);
   const { view, ...section } = sectionContent(content);
   // Identity proves the shared result belongs to this content's declaration.
   const appResult = app?.results.get(view) as
@@ -82,7 +83,7 @@ function LazySection<Data, Input>({
     background: arrival === 'later',
   });
   const sectionRef = useCallback(
-    (element: HTMLDivElement | null) => {
+    (element: ComponentRef<'div'> | null) => {
       assignRef(ref, element);
       const stopObserving = observeViewport(element);
       return () => {

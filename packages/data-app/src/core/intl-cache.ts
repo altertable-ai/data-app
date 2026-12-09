@@ -27,6 +27,15 @@ export const numberFormat: (
   (locale, options) => new Intl.NumberFormat(locale, options)
 );
 
+/** A shared `Intl.RelativeTimeFormat`; throws like the constructor for invalid options. */
+export const relativeTimeFormat: (
+  locale: string | undefined,
+  options?: Intl.RelativeTimeFormatOptions
+) => Intl.RelativeTimeFormat = cached(
+  new Map(),
+  (locale, options) => new Intl.RelativeTimeFormat(locale, options)
+);
+
 /** A shared `Intl.DateTimeFormat`; throws like the constructor for invalid options. */
 export const dateTimeFormat: (
   locale: string | undefined,

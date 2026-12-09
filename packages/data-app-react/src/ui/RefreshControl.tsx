@@ -1,4 +1,4 @@
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { type ReactNode, type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
 import { ShimmerText } from './ShimmerText.tsx';
@@ -9,7 +9,7 @@ export type RefreshControlProps = {
   children: ReactNode;
   label?: string;
   status?: ReactNode;
-} & Omit<ComponentPropsWithRef<'div'>, 'children'>;
+} & Omit<ComponentProps<'div'>, 'children'>;
 
 /** Reserve status space and explain only long requests. */
 export function RefreshControl({

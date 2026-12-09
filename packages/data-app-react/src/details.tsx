@@ -6,7 +6,7 @@ import {
 } from '@altertable/data-app/internal';
 import {
   createContext,
-  useContext,
+  use,
   useMemo,
   useRef,
   useState,
@@ -230,8 +230,8 @@ const DetailNavigationContext = createContext<DetailNavigation | null>(null);
 
 /** Resolve a detail target from an interaction. The destination validates input before fetching. */
 export function useDetailNavigation(): DetailNavigation {
-  const navigation = useContext(DetailNavigationContext);
-  const inspection = useContext(InspectionOwner);
+  const navigation = use(DetailNavigationContext);
+  const inspection = use(InspectionOwner);
   return navigation
     ? {
         open(target, input, trigger) {
@@ -302,15 +302,13 @@ function DetailBody<Data, Input>({
   const result = content.target.useResult(input);
   return <DetailContentBody content={content} result={result} />;
 }
-function DetailSheet({
-  entry,
-  returnFocus,
-  onClose,
-}: {
+type DetailSheetProps = {
   entry: DetailEntry;
   returnFocus: RefObject<HTMLElement | SVGElement | null>;
   onClose: () => void;
-}) {
+};
+
+function DetailSheet({ entry, returnFocus, onClose }: DetailSheetProps) {
   const result = entry.content.target.useResult(entry.input);
   return (
     <Sheet
@@ -329,14 +327,13 @@ function DetailSheet({
   );
 }
 
-/** Mounts one replacement sheet for a stack of detail destinations. */
-export function DetailRoutes({
-  details,
-  children,
-}: {
+type DetailRoutesProps = {
   details: readonly DetailContent<any, any>[];
   children: ReactNode;
-}) {
+};
+
+/** Mounts one replacement sheet for a stack of detail destinations. */
+export function DetailRoutes({ details, children }: DetailRoutesProps) {
   const [stack, setStack] = useState<readonly DetailEntry[]>([]);
   const stackRef = useRef(stack);
   const focusOrigin = useRef<HTMLElement | SVGElement | null>(null);
@@ -417,16 +414,18 @@ export function DetailRoutes({
   );
 }
 
+type DetailRecordsProps = {
+  content: DetailContent<any, any>;
+  input: any;
+  navigation?: DetailNavigation;
+};
+
 /** Render a destination in an inspection tab. The query starts only when that tab mounts. */
 export function DetailRecords({
   content,
   input,
   navigation,
-}: {
-  content: DetailContent<any, any>;
-  input: any;
-  navigation?: DetailNavigation;
-}) {
+}: DetailRecordsProps) {
   const parsed = parseDetailInput(content.target, input);
   return (
     <DetailNavigationContext value={navigation ?? null}>

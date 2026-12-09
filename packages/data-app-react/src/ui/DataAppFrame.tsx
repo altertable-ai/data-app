@@ -222,18 +222,17 @@ export function DataAppFrame<Data, Input>(
         >
           {!hasToolbar && annotations}
           {isEmbedded ? (
-            <>
-              {transport && showActions && (
-                <HostActions
-                  transport={transport}
-                  refresh={refresh}
-                  csvExport={csvExport}
-                  story={storyProps}
-                  dataContext={dataContext}
-                  queries={request?.queries ?? queries}
-                />
-              )}
-            </>
+            transport &&
+            showActions && (
+              <HostActions
+                transport={transport}
+                refresh={refresh}
+                csvExport={csvExport}
+                story={storyProps}
+                dataContext={dataContext}
+                queries={request?.queries ?? queries}
+              />
+            )
           ) : (
             <AppHeader
               scope={scope}

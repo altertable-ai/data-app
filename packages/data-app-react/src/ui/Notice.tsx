@@ -1,4 +1,4 @@
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { type ReactNode, type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
 import { AppIcon } from './icons.ts';
@@ -7,7 +7,7 @@ export type NoticeProps = {
   title: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
-} & Omit<ComponentPropsWithRef<'aside'>, 'title' | 'children'>;
+} & Omit<ComponentProps<'aside'>, 'title' | 'children'>;
 
 /** Quiet contextual feedback with an optional action. Content wraps before its action on narrow containers. */
 export function Notice({

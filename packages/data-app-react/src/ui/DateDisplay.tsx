@@ -4,7 +4,7 @@ import {
   parseDateTime,
   type DateFormat,
 } from '@altertable/data-app/format';
-import { type ComponentPropsWithRef } from 'react';
+import { type ComponentProps } from 'react';
 
 import { useDateFormatting } from '../date-formatting.ts';
 import { classNames } from './classNames.ts';
@@ -14,7 +14,7 @@ export type DateDisplayProps = {
   value: string | Date | number | null | undefined;
   /** Calendar dates stay dates; instants require a Date, epoch milliseconds, or an offset-bearing ISO string. */
   format?: DateFormat;
-} & Omit<ComponentPropsWithRef<'time'>, 'children' | 'dateTime'>;
+} & Omit<ComponentProps<'time'>, 'children' | 'dateTime'>;
 
 /** Readable dates with exact-time disclosure for instants; invalid or ambiguous values render as missing. */
 export function DateDisplay({

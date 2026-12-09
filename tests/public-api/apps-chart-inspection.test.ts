@@ -1,4 +1,5 @@
 import type { Locator } from 'playwright';
+import type { ComponentRef } from 'react';
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
@@ -666,7 +667,7 @@ test('brushed stacked bars inspect nested values and authored shapes after data 
   ).toBe('true');
 
   await chart.getByRole('button', { name: 'Update bars' }).evaluate(button => {
-    (button as HTMLButtonElement).click();
+    (button as ComponentRef<'button'>).click();
   });
   await expect
     .poll(() => tooltip.textContent())
@@ -719,7 +720,7 @@ test('a mixed chart inspects the nearest line point or stacked bar and preserves
   const linePoint = await chart
     .locator('.recharts-line-curve')
     .evaluate(path => {
-      const curve = path as SVGPathElement;
+      const curve = path as ComponentRef<'path'>;
       const point = curve.getPointAtLength(0);
       const screen = point.matrixTransform(curve.getScreenCTM()!);
       return { x: screen.x, y: screen.y };

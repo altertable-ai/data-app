@@ -1,4 +1,4 @@
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { type ReactNode, type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
 import { AppIcon } from './icons.ts';
@@ -11,7 +11,7 @@ export function SearchInput({
   loading = false,
   className,
   ...props
-}: Omit<ComponentPropsWithRef<'input'>, 'size' | 'children'> & {
+}: Omit<ComponentProps<'input'>, 'size' | 'children'> & {
   size?: 'default' | 'compact';
   /** Picker search delegates focus indication to the active option. */
   focusRing?: boolean;

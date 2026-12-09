@@ -188,14 +188,16 @@ function ViewDataApp<Data, Input, SummaryViews extends readonly AnyView[]>(
   );
 }
 
+type AppFilterControlsProps = {
+  clientFilters: ClientFilters;
+  children: (controls: FilterControls) => ReactNode;
+};
+
 /** Render the client's filter controls once for the whole app. */
 function AppFilterControls({
   clientFilters,
   children,
-}: {
-  clientFilters: ClientFilters;
-  children: (controls: FilterControls) => ReactNode;
-}) {
+}: AppFilterControlsProps) {
   return children(clientFilters.useControls());
 }
 

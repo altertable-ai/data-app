@@ -1,4 +1,5 @@
 import { formatDateTime } from '@altertable/data-app/format';
+import { dateTimeFormat, numberFormat } from '@altertable/data-app/internal';
 
 type DateTimeRangeSegmentKind = 'month' | 'day' | 'year' | 'hour' | 'minute';
 
@@ -139,7 +140,7 @@ function getDateTimeRangeEndpoints(
   locale: string
 ): DateTimeRangeEndpoint[] {
   locale = new Intl.Locale(locale, { calendar: 'gregory' }).toString();
-  const formatter = new Intl.DateTimeFormat(locale, {
+  const formatter = dateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
     hourCycle: 'h23',
@@ -155,7 +156,7 @@ function getDateTimeRangeEndpoints(
         .formatToParts(new Date(Date.UTC(2026, month, 22)))
         .find(part => part.type === 'month')!.value
   );
-  const number = new Intl.NumberFormat(locale, { useGrouping: false });
+  const number = numberFormat(locale, { useGrouping: false });
   const digits = Array.from({ length: 10 }, (_, digit) => number.format(digit));
   function parseNumber(text: string) {
     return Number(
