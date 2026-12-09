@@ -4,12 +4,16 @@ import {
   createDataContext,
   DataApp,
   DataSection,
+  Grid,
+  MetricWidget,
+  Stack,
   TableWidget,
   TextContent,
+  VisualizationWidget,
   injectDataAppStyles,
   mountDataApp,
 } from '@altertable/data-app-react';
-import { Sheet, useAppFilters } from '@altertable/data-app-react/ui';
+import { BarChart, useAppFilters } from '@altertable/data-app-react/ui';
 import { createDataClient } from '@altertable/data-app/client';
 import {
   booleanFilter,
@@ -19,7 +23,6 @@ import {
   searchFilter,
   type FilterInput,
 } from '@altertable/data-app/contract';
-import { useState } from 'react';
 
 const dataApp = defineDataApp({
   title: 'Customer explorer',
@@ -116,6 +119,9 @@ const variables = {
 };
 type Input = FilterInput<typeof variables>;
 const displayOnly = new URLSearchParams(location.search).has('displayOnly');
+/** `?overview` summarizes the matching customers in metrics and a chart above the
+ * table, and opens a routed customer detail from rows and suggestions. */
+const overview = new URLSearchParams(location.search).has('overview');
 const searchOnly = new URLSearchParams(location.search).has('searchOnly');
 /** `?searchOnly` and `?displayOnly` narrow the filters the operation reads. */
 const operationFilters:
@@ -289,61 +295,165 @@ const operation = dataApp.defineOperation({
     return { rows };
   },
 });
+const customerOperation = dataApp.defineOperation({
+  input(value: unknown) {
+    const { name } = value as { name?: unknown };
+    if (typeof name !== 'string') throw new Error('A customer needs a name.');
+    return { name };
+  },
+  checks: [{ name: 'Beacon Labs' }],
+  policy: { maxQueryRows: 1, maxDurationMs: 1000 },
+  async run(_context, { name }) {
+    return { rows: records.filter(row => row.name === name) };
+  },
+});
 const client = createDataClient({
-  operations: { customers: operation },
+  operations: { customers: operation, customer: customerOperation },
   lakehouse: {
     async queryAllById() {
       return { columns: [], rows: [] };
     },
   },
 });
-const { defineView } = createDataHooks(client);
+const { defineView, defineDetailView } = createDataHooks(client);
+const dataContext = createDataContext({
+  customers: 'customers',
+  customer: 'customer',
+})({
+  description: 'Illustrative customer account records.',
+  glossary: {
+    customers: {
+      term: 'Customers',
+      definition: 'Customer accounts matching the search and filters.',
+      queryNames: ['customers'],
+    },
+    monthlySpend: {
+      term: 'Monthly spend',
+      definition: 'Sum of monthly spend across the matching accounts.',
+      queryNames: ['customers'],
+    },
+    overdueAccounts: {
+      term: 'Overdue accounts',
+      definition: 'Matching accounts whose billing status is Overdue.',
+      queryNames: ['customers'],
+    },
+  },
+});
 const view = defineView({
   operation: 'customers',
-  dataContext: createDataContext({ customers: 'customers' })({
-    description: 'Illustrative customer account records.',
-    glossary: {},
-  }),
+  dataContext,
   describeInput: input =>
     input.search ? `Customers matching “${input.search}”` : 'Customer accounts',
 });
-function createCustomers(onSelect?: (row: (typeof records)[number]) => void) {
-  return view.dataset({
-    name: 'Customers',
-    select: data => data.rows,
-    rowKey: row => row.name,
-    columns: {
-      name: { label: 'Customer', value: row => row.name },
-      country: {
-        label: 'Country',
-        value: row =>
-          ({ FR: 'France', UK: 'United Kingdom', DE: 'Germany' })[
-            row.country
-          ] ?? row.country,
-      },
-      segment: { label: 'Segment', value: row => row.segment },
-      active: {
-        label: 'Account',
-        value: row => (row.active ? 'Active' : 'Inactive'),
-      },
-      spend: {
-        label: 'Monthly spend',
-        value: row => row.spend,
-        format: { kind: 'currency', currency: 'EUR' },
-      },
+const customerView = defineDetailView({
+  id: 'customer',
+  title: 'Customer',
+  operation: 'customer',
+  dataContext,
+  parseInput: customerOperation.input,
+  describeInput: ({ name }) => name,
+  emptyFallback: { title: 'No customer' },
+});
+const customerDetail = customerView.content(source =>
+  source.loading ? null : (
+    <TextContent>
+      {source.data.rows.map(row => (
+        <dl key={row.name}>
+          <dt>Country</dt>
+          <dd>{row.country}</dd>
+          <dt>Segment</dt>
+          <dd>{row.segment}</dd>
+          <dt>Owner</dt>
+          <dd>{row.owner}</dd>
+          <dt>Billing</dt>
+          <dd>{row.billing}</dd>
+          <dt>Monthly spend</dt>
+          <dd>€{row.spend.toLocaleString('en')}</dd>
+        </dl>
+      ))}
+    </TextContent>
+  )
+);
+const customerCount = view.metric(
+  { id: 'customer-count', glossaryId: 'customers', format: { kind: 'count' } },
+  data => ({ current: data.rows.length })
+);
+const monthlySpend = view.metric(
+  {
+    id: 'monthly-spend',
+    glossaryId: 'monthlySpend',
+    format: { kind: 'currency', currency: 'EUR' },
+  },
+  data => ({ current: data.rows.reduce((sum, row) => sum + row.spend, 0) })
+);
+const overdueAccounts = view.metric(
+  {
+    id: 'overdue-accounts',
+    glossaryId: 'overdueAccounts',
+    format: { kind: 'count' },
+  },
+  data => ({
+    current: data.rows.filter(row => row.billing === 'Overdue').length,
+  })
+);
+const countryNames: Record<string, string> = {
+  FR: 'France',
+  UK: 'United Kingdom',
+  DE: 'Germany',
+};
+const spendByCountry = view.dataset({
+  name: 'Monthly spend by country',
+  select(data) {
+    const totals = new Map<string, number>();
+    for (const row of data.rows)
+      totals.set(row.country, (totals.get(row.country) ?? 0) + row.spend);
+    return [...totals].map(([country, spend]) => ({
+      id: country,
+      label: countryNames[country] ?? country,
+      value: spend,
+    }));
+  },
+  rowKey: row => row.id,
+  columns: {
+    country: { label: 'Country', value: row => row.label },
+    spend: {
+      label: 'Monthly spend',
+      value: row => row.value,
+      format: { kind: 'currency', currency: 'EUR' },
     },
-    evidence: { id: 'customers', queryNames: ['customers'] },
-    emptyFallback: {
-      title: 'No matching customers',
-      description: 'Try a different search or clear filters.',
+  },
+  evidence: { id: 'spend-by-country', glossaryIds: ['monthlySpend'] },
+  emptyFallback: { title: 'No matching customers' },
+});
+const customers = view.dataset({
+  name: 'Customers',
+  select: data => data.rows,
+  rowKey: row => row.name,
+  columns: {
+    name: { label: 'Customer', value: row => row.name },
+    country: {
+      label: 'Country',
+      value: row =>
+        ({ FR: 'France', UK: 'United Kingdom', DE: 'Germany' })[row.country] ??
+        row.country,
     },
-    suggestions: {
-      title: row => row.name,
-      description: row => `${row.country} · ${row.segment}`,
-      onSelect,
+    segment: { label: 'Segment', value: row => row.segment },
+    active: {
+      label: 'Account',
+      value: row => (row.active ? 'Active' : 'Inactive'),
     },
-  });
-}
+    spend: {
+      label: 'Monthly spend',
+      value: row => row.spend,
+      format: { kind: 'currency', currency: 'EUR' },
+    },
+  },
+  evidence: { id: 'customers', queryNames: ['customers'] },
+  emptyFallback: {
+    title: 'No matching customers',
+    description: 'Try a different search or clear filters.',
+  },
+});
 const customerFilters = {
   country: variables.country,
   segment: variables.segment,
@@ -353,12 +463,20 @@ const customerFilters = {
   spend: variables.spend,
   orders: variables.orders,
 };
+const customerActions = overview
+  ? customers.actions(action => ({
+      customer: action.detail({
+        label: 'View customer',
+        target: customerView,
+        input: row => ({ name: row.name }),
+      }),
+    }))
+  : undefined;
 type CustomerTableProps = {
-  customers: ReturnType<typeof createCustomers>;
   source: Parameters<Parameters<typeof view.content>[0]>[0];
 };
 
-function CustomerTable({ source, customers }: CustomerTableProps) {
+function CustomerTable({ source }: CustomerTableProps) {
   const filters = useAppFilters(customerFilters);
   const input = source.loading
     ? undefined
@@ -376,6 +494,7 @@ function CustomerTable({ source, customers }: CustomerTableProps) {
     <TableWidget
       dataset={customers}
       source={source}
+      actions={customerActions}
       onClearFilters={hasActiveFilters ? filters.clearAll : undefined}
       noMatchesFallback={{
         title: 'No matching customers',
@@ -385,70 +504,58 @@ function CustomerTable({ source, customers }: CustomerTableProps) {
     />
   );
 }
-function createMatchingFinding(customers: ReturnType<typeof createCustomers>) {
-  return view.finding({
-    id: 'matching-customers',
-    evidence: customers,
-    present: snapshot => ({
-      headline: `${snapshot.data.rows.length} customer accounts match this selection`,
-      context:
-        'Sample records, using the currently displayed search and filters.',
-      visual: (
-        <TextContent>
-          <p>{snapshot.data.rows.length} matching accounts</p>
-        </TextContent>
-      ),
-    }),
-  });
-}
+const matchingFinding = view.finding({
+  id: 'matching-customers',
+  evidence: customers,
+  present: snapshot => ({
+    headline: `${snapshot.data.rows.length} customer accounts match this selection`,
+    context:
+      'Sample records, using the currently displayed search and filters.',
+    visual: (
+      <TextContent>
+        <p>{snapshot.data.rows.length} matching accounts</p>
+      </TextContent>
+    ),
+  }),
+});
+const content = view.content(source =>
+  overview ? (
+    <Stack gap="lg">
+      <Grid columns={3} minItemWidth="compact">
+        <MetricWidget metric={customerCount} source={source} />
+        <MetricWidget metric={monthlySpend} source={source} />
+        <MetricWidget metric={overdueAccounts} source={source} />
+      </Grid>
+      <VisualizationWidget dataset={spendByCountry} source={source}>
+        {rows => (
+          <BarChart
+            items={rows}
+            ariaLabel="Monthly spend by country"
+            unit="EUR"
+            valueFormat={{ kind: 'currency', currency: 'EUR' }}
+          />
+        )}
+      </VisualizationWidget>
+      <CustomerTable source={source} />
+    </Stack>
+  ) : (
+    <CustomerTable source={source} />
+  )
+);
 function App() {
-  const [selectedCustomer, setSelectedCustomer] = useState<
-    (typeof records)[number] | null
-  >(null);
-  const [customers] = useState(() =>
-    createCustomers(
-      new URLSearchParams(location.search).has('openDetails')
-        ? setSelectedCustomer
-        : undefined
-    )
-  );
-  const [matchingFinding] = useState(() => createMatchingFinding(customers));
-  const content = view.content(source => (
-    <CustomerTable source={source} customers={customers} />
-  ));
   return (
-    <>
-      <DataApp
-        view={view}
-        showSearchSuggestions={new URLSearchParams(location.search).has(
-          'typeahead'
-        )}
-        showSearch={!new URLSearchParams(location.search).has('hideSearch')}
-        datasets={[customers]}
-        story={[matchingFinding]}
-      >
-        <DataSection content={content} />
-      </DataApp>
-      <Sheet
-        open={!!selectedCustomer}
-        onOpenChange={open => {
-          if (!open) setSelectedCustomer(null);
-        }}
-        title={selectedCustomer?.name ?? 'Customer details'}
-        description="Customer account"
-      >
-        {selectedCustomer && (
-          <dl>
-            <dt>Country</dt>
-            <dd>{selectedCustomer.country}</dd>
-            <dt>Segment</dt>
-            <dd>{selectedCustomer.segment}</dd>
-            <dt>Account</dt>
-            <dd>{selectedCustomer.active ? 'Active' : 'Inactive'}</dd>
-          </dl>
-        )}
-      </Sheet>
-    </>
+    <DataApp
+      view={view}
+      showSearchSuggestions={
+        overview || new URLSearchParams(location.search).has('typeahead')
+      }
+      showSearch={!new URLSearchParams(location.search).has('hideSearch')}
+      datasets={[customers]}
+      story={[matchingFinding]}
+      details={[customerDetail]}
+    >
+      <DataSection content={content} />
+    </DataApp>
   );
 }
 injectDataAppStyles();

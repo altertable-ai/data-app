@@ -58,10 +58,6 @@ const base = {
 const dataset = view.dataset({
   name: 'Values',
   select: data => [data],
-  suggestions: {
-    title: row => row.toFixed(0),
-    onSelect: row => row.toFixed(0),
-  },
   rowKey: row => row,
   columns: { value: { value: row => row } },
   evidence: { id: 'values', queryNames: ['count'] },
@@ -384,28 +380,15 @@ DataAppProvider({
 // @ts-expect-error App fields are direct; there is no separate configuration wrapper.
 void dataApp.config;
 
-view.dataset<number>({
-  name: 'Invalid suggestions',
+view.dataset({
+  name: 'Record suggestions',
   select: data => [data],
   rowKey: row => row,
   columns: { value: { value: row => row } },
-  evidence: { id: 'invalid', queryNames: ['count'] },
-  // @ts-expect-error Suggestion selectors must use the inferred dataset row type.
-  suggestions: { title: (row: string) => row },
+  evidence: { id: 'records', queryNames: ['count'] },
+  // @ts-expect-error Search suggests filter values; datasets declare no record suggestions.
+  suggestions: { title: (row: number) => String(row) },
 });
-
-function selectValue(row: number) {
-  return row.toFixed(0);
-}
-const callbackDataset = view.dataset({
-  name: 'Callback values',
-  select: data => [data],
-  rowKey: row => row,
-  columns: { value: { value: row => row.toFixed(0) } },
-  suggestions: { title: row => row.toFixed(0), onSelect: selectValue },
-  evidence: { id: 'callback-values', queryNames: ['count'] },
-});
-void callbackDataset;
 
 const datedRows = view.dataset({
   name: 'Dated values',

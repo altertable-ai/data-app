@@ -1,5 +1,4 @@
 import {
-  KEY_SEPARATOR,
   invariant,
   type DataReading,
   type DisplayedSnapshot,
@@ -16,7 +15,10 @@ import { DateFormattingContext } from '../date-formatting.ts';
 import { DetailRoutes, type AnyDetailContent } from '../details.tsx';
 import type { Finding } from '../finding.ts';
 import { useForegroundLoads, usePageRefresh } from '../page-refresh.tsx';
-import { SearchSuggestionsContext } from '../search-suggestions.ts';
+import {
+  DisplayedSearchContext,
+  SearchSuggestionsContext,
+} from '../search-suggestions.ts';
 import { ownedSource } from '../source-owner.ts';
 import {
   AppViewResultsContext,
@@ -114,7 +116,8 @@ export type DataAppProps<
     /** Other views that the story and CSV export read, sharing `view`’s data context.
      * They load with `view` instead of waiting for their sections to near the viewport. */
     summaryViews?: SummaryViews;
-    /** Show supplied datasets’ record suggestions on the first declared search. Defaults to true. */
+    /** Suggest matching filter values, such as an owner or country, on the first
+     * declared search. Defaults to true. */
     showSearchSuggestions?: boolean;
     /** Findings from `view` or a summary view, in presentation order. Keep to eight or
      * fewer. Omit to leave presentation out of the toolbar. */
@@ -299,15 +302,6 @@ function PrimaryDataApp<
     }
     return { loading: false, value: read(sources) };
   }
-  /** The owner's displayed snapshot, or its loading state, marked for its bindings. */
-  function sourceOf(owner: object) {
-    return ownedSource(
-      owner,
-      (results.get(owner)?.snapshot as OwnedSnapshot | undefined) ?? {
-        loading: true as const,
-      }
-    );
-  }
   // Inspection and retry cover every view that the story and export read. Refresh
   // reaches the whole page; its state and cancel add what else it loads right away.
   const allResults = [...results.values()];
@@ -355,55 +349,49 @@ function PrimaryDataApp<
           })
         )
       : { loading: true as const });
-  const suggestionGroups =
-    showSearchSuggestions && frame.showSearch !== false && result.searchControls
-      ? datasetEntries.flatMap(({ item: dataset, owner }, index) => {
-          const reading = dataset.readSearchSuggestions(sourceOf(owner));
-          if (!reading) return [];
-          return [
-            reading.loading
-              ? []
-              : reading.value.map(item => ({
-                  ...item,
-                  id: [index, item.id].join(KEY_SEPARATOR),
-                })),
-          ];
-        })
-      : [];
+  // Mark and describe the search the displayed result answers, not the one being typed.
+  const displayedInput = viewSource?.input as
+    | Record<string, unknown>
+    | undefined;
+  const searchQuery =
+    result.searchName && typeof displayedInput?.[result.searchName] === 'string'
+      ? (displayedInput[result.searchName] as string).trim()
+      : '';
+  const searchScope =
+    searchQuery && viewSource ? view.scope(viewSource) : undefined;
   return (
     <DateFormattingContext value={{ timeZone: result.timeZone }}>
-      <SearchSuggestionsContext
-        value={
-          suggestionGroups.length
-            ? {
-                groups: suggestionGroups,
-                busy: result.refreshing,
-              }
-            : null
-        }
-      >
-        <AppViewResultsContext
-          value={{
-            primaryView: view,
-            clientFilters,
-            results: new Map(results).set(view, {
-              ...result,
-              refreshing: primary.refreshing,
-            }),
-          }}
+      <SearchSuggestionsContext value={showSearchSuggestions}>
+        <DisplayedSearchContext
+          value={
+            searchScope
+              ? { owner: view, query: searchQuery, scope: searchScope }
+              : null
+          }
         >
-          <DetailRoutes details={details}>
-            <DataAppFrame
-              {...frame}
-              request={result}
-              dataContext={result.dataContext}
-              story={storyReading}
-              csvExport={csvExport}
-            >
-              {children}
-            </DataAppFrame>
-          </DetailRoutes>
-        </AppViewResultsContext>
+          <AppViewResultsContext
+            value={{
+              primaryView: view,
+              clientFilters,
+              results: new Map(results).set(view, {
+                ...result,
+                refreshing: primary.refreshing,
+              }),
+            }}
+          >
+            <DetailRoutes details={details}>
+              <DataAppFrame
+                {...frame}
+                request={result}
+                dataContext={result.dataContext}
+                story={storyReading}
+                csvExport={csvExport}
+              >
+                {children}
+              </DataAppFrame>
+            </DetailRoutes>
+          </AppViewResultsContext>
+        </DisplayedSearchContext>
       </SearchSuggestionsContext>
     </DateFormattingContext>
   );

@@ -2,7 +2,6 @@ import type { DateTimeRangeInput } from '@altertable/data-app/contract';
 import type { DateFormat } from '@altertable/data-app/format';
 import { formatMetric } from '@altertable/data-app/format';
 import type { MetricFormat } from '@altertable/data-app/format';
-import { KEY_SEPARATOR } from '@altertable/data-app/internal';
 import type {
   DataView,
   DisplayedSnapshot,
@@ -30,7 +29,6 @@ import type { EvidenceDeclaration } from './ui/data-context.ts';
 import { DateDisplay } from './ui/DateDisplay.tsx';
 import type { MetricDefinition } from './ui/metric.ts';
 import type { EmptyContent } from './ui/presentation.ts';
-import type { SearchSuggestion } from './ui/SearchTypeahead.tsx';
 import type { TableWidgetColumn } from './ui/TableWidget.tsx';
 import type { WidgetEvidence } from './ui/WidgetEvidence.ts';
 
@@ -126,15 +124,6 @@ export type DatasetDefinition<Data, Input, Row, Evidence = WidgetEvidence> = {
   rowKey: (row: NoInfer<Row>) => string | number;
   evidence: Evidence;
   emptyFallback?: EmptyContent;
-  /** Declare for records whose titles are useful query completions; omit for aggregate rows. */
-  suggestions?: DatasetSuggestionOptions<Row>;
-};
-
-export type DatasetSuggestionOptions<Row> = {
-  title: (row: Row) => string;
-  description?: (row: Row) => string;
-  /** Override query completion with an app action. */
-  onSelect?: (row: Row) => void;
 };
 
 /** Authoring references are registered by the owning view. */
@@ -171,13 +160,11 @@ export class RegisteredBinding {
   }
 }
 
+declare const viewTypes: unique symbol;
+
 export class ExportDataset<Data, Input> extends RegisteredBinding {
-  /** @internal Undefined means this dataset declares no record suggestions. */
-  readSearchSuggestions(
-    _source: ViewSource<Data, Input>
-  ): DataReading<readonly SearchSuggestion[]> | undefined {
-    return undefined;
-  }
+  /** The data and input of the view that owns this dataset, for ownership checks. */
+  declare readonly [viewTypes]?: (source: ViewSource<Data, Input>) => void;
   #csv: (snapshot: DisplayedSnapshot<Data, Input>) => CsvTable;
   constructor(
     readonly name: string,
@@ -199,7 +186,6 @@ export class ExportDataset<Data, Input> extends RegisteredBinding {
 
 export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
   readonly evidence: WidgetEvidence;
-  #suggestions?: DatasetSuggestionOptions<Row>;
   #select: (data: Data, input: Input) => readonly Row[];
   #table: {
     title: string;
@@ -303,44 +289,12 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
       evidence: definition.evidence,
       emptyFallback: definition.emptyFallback ?? { title: 'No results' },
     };
-    this.#suggestions = definition.suggestions;
   }
   actions<const Actions extends Record<string, ActionDeclaration<Row, Input>>>(
     build: (action: ActionBuilder<Row, Input>) => Actions,
     options?: { primary?: keyof Actions & string }
   ): ExplorationActions<Row, Input> {
     return defineActions(this, build, options);
-  }
-  override readSearchSuggestions(
-    source: ViewSource<Data, Input>
-  ): DataReading<readonly SearchSuggestion[]> | undefined {
-    const suggestions = this.#suggestions;
-    if (!suggestions) return undefined;
-    const { onSelect } = suggestions;
-    const reading = this.read(source);
-    if (reading.loading) return reading;
-    const items = reading.value.map(row => {
-      const key = this.#table.rowKey(row);
-      invariant(
-        typeof key === 'string'
-          ? !!key
-          : typeof key === 'number' && Number.isFinite(key),
-        'Suggestion row keys must be nonempty strings or finite numbers.'
-      );
-      const title = suggestions.title(row);
-      invariant(!!title.trim(), 'Search suggestions need a nonempty title.');
-      return {
-        id: [typeof key, key].join(KEY_SEPARATOR),
-        title,
-        description: suggestions.description?.(row),
-        onSelect: onSelect ? () => onSelect(row) : undefined,
-      };
-    });
-    invariant(
-      new Set(items.map(item => item.id)).size === items.length,
-      'Search suggestion row keys must be unique.'
-    );
-    return { loading: false, value: items };
   }
   read = <Source extends ViewSource<Data, Input>>(source: Source) => {
     this.assertSource(source);

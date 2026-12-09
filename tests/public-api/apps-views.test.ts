@@ -19,6 +19,9 @@ test('primary and independent sections retain their own displayed input and insp
     )
     .toBe('1');
   await page.getByRole('searchbox', { name: 'Version', exact: true }).fill('2');
+  await page
+    .getByRole('searchbox', { name: 'Version', exact: true })
+    .press('Enter');
   await page.getByRole('button', { name: 'Show primary', exact: true }).click();
   await expect
     .poll(() =>
@@ -84,6 +87,9 @@ test('a bound visualization retains its selected view and displayed data while r
     )
     .toBe('2');
   await page.getByRole('searchbox', { name: 'Version', exact: true }).fill('2');
+  await page
+    .getByRole('searchbox', { name: 'Version', exact: true })
+    .press('Enter');
   await expect
     .poll(() =>
       page
@@ -335,10 +341,6 @@ for (const [binding, message] of [
   ['metric', 'A binding requires the displayed source from its own view.'],
   [
     'export',
-    'A toolbar dataset must belong to the app view or one of its summary views.',
-  ],
-  [
-    'search-suggestions',
     'A toolbar dataset must belong to the app view or one of its summary views.',
   ],
   [
@@ -674,7 +676,7 @@ test('facet contexts resolve declared variables and refresh options when depende
   page,
 }) => {
   await page.goto('/clients?search=initial');
-  const search = page.getByRole('searchbox', {
+  const search = page.getByRole('combobox', {
     name: 'Search categories',
     exact: true,
   });
@@ -693,6 +695,9 @@ test('facet contexts resolve declared variables and refresh options when depende
     .toBe(true);
   await page.keyboard.press('Escape');
   await search.fill('updated');
+  await search.press('Enter');
+  // The search may suggest the matching category; leave it to reach the filter.
+  await search.evaluate(element => element.blur());
   await category.click();
   await expect
     .poll(() =>
@@ -799,6 +804,13 @@ test('loading labels wait for long requests and preserve widget and action posit
     .boundingBox();
 
   await page.getByRole('searchbox', { name: 'Search', exact: true }).fill('a');
+  await page
+    .getByRole('searchbox', { name: 'Search', exact: true })
+    .press('Enter');
+  // Wait for the update to render, still hidden, before advancing the clock.
+  await expect
+    .poll(() => toolbar.getByText('Updating data', { exact: true }).count())
+    .toBe(1);
   await page.clock.runFor(500);
   await expect
     .poll(() => new URL(page.url()).searchParams.get('search'))

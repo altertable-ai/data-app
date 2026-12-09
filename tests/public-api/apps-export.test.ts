@@ -151,6 +151,9 @@ describe('export', () => {
     await app
       .getByRole('searchbox', { name: 'Group', exact: true })
       .fill('Beta');
+    await app
+      .getByRole('searchbox', { name: 'Group', exact: true })
+      .press('Enter');
     await expect.poll(refreshing).toBe('true');
     await expectExport(
       'sample-counts-all-data.csv',
@@ -170,6 +173,9 @@ describe('export', () => {
     await app
       .getByRole('searchbox', { name: 'Group', exact: true })
       .fill('Alpha');
+    await app
+      .getByRole('searchbox', { name: 'Group', exact: true })
+      .press('Enter');
     await expect
       .poll(() =>
         app
@@ -189,6 +195,9 @@ describe('export', () => {
     await app
       .getByRole('searchbox', { name: 'Group', exact: true })
       .fill('missing');
+    await app
+      .getByRole('searchbox', { name: 'Group', exact: true })
+      .press('Enter');
     await expect
       .poll(() =>
         app

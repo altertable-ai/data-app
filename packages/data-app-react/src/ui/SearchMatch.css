@@ -1,7 +1,7 @@
 .altertable-search-match mark {
-  background: color-mix(in srgb, currentColor 16%, transparent);
-  color: inherit;
-  border-radius: 2px;
-  box-decoration-break: clone;
-  padding: 0 1px;
+  /* Weight rather than a tint keeps matched letters as legible as the rest;
+     bolder stays visible in text that is already bold, such as a name column. */
+  background: none;
+  color: var(--atbl-text);
+  font-weight: bolder;
 }

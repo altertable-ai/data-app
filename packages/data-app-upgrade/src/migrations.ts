@@ -76,4 +76,12 @@ export const migrationsByVersion: Readonly<
         'Declare story findings with `view.finding()` and list them in `story`. Replace `dataContext.finding()` and `BoundStory`.',
     },
   ],
+  '0.84.0': [
+    {
+      id: 'search-suggests-filter-values',
+      pattern: /\bsuggestions\s*:\s*\{|\bDatasetSuggestionOptions\b/,
+      message:
+        'Remove `suggestions` from datasets: search now suggests filter values. Open records from a row detail action.',
+    },
+  ],
 };

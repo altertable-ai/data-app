@@ -18,6 +18,7 @@ import {
   type ComponentRef,
 } from 'react';
 
+import { AppIcon, type AppIconName } from './icons.ts';
 import { PopoverContainerContext } from './PopoverSurface.tsx';
 import { SearchField, type SearchFieldProps } from './SearchField.tsx';
 import { matchSearchText } from './searchItems.ts';
@@ -27,11 +28,15 @@ export type SearchSuggestion = {
   id: string;
   title: string;
   description?: string;
-  /** Override completing the query with this title, for example to open record details. */
+  /** Leads the row under the field's search icon, such as `filters` for a filter value. */
+  icon?: AppIconName;
+  /** Mark the query in the title. Defaults to true; turn off for rows that repeat the query. */
+  highlight?: boolean;
+  /** Runs instead of completing the query with this title, such as applying a filter. */
   onSelect?: () => void;
 };
 export type SearchTypeaheadProps = SearchFieldProps & {
-  /** Suggestions from the displayed result, in its order. No additional filtering or request. */
+  /** Shown in this order; the caller matches them to the query. */
   items: readonly SearchSuggestion[];
 };
 
@@ -88,19 +93,9 @@ export function SearchTypeahead({
       if (!reference) {
         reference = {
           contextElement: element,
+          // The field box, so row icons and labels line up with its icon and text.
           getBoundingClientRect() {
-            const rect = element.getBoundingClientRect();
-            const parent = element.parentElement;
-            if (!parent) return rect;
-            const field = getComputedStyle(parent);
-            const padding = parseFloat(field.paddingInlineStart);
-            const gap = parseFloat(field.columnGap);
-            return new DOMRect(
-              rect.x - padding,
-              rect.y,
-              rect.width + padding + gap,
-              rect.height
-            );
+            return (element.parentElement ?? element).getBoundingClientRect();
           },
         };
         anchors.set(element, reference);
@@ -203,7 +198,7 @@ export function SearchTypeahead({
             <output className="altertable-sr-only">
               {busy ? 'Updating results…' : `${items.length} suggestions`}
             </output>
-            {/* A native select cannot keep the editable input focused or expose rich record labels. */}
+            {/* A native select cannot keep the editable input focused or expose rich labels. */}
             {/* oxlint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/no-noninteractive-element-to-interactive-role, jsx-a11y/click-events-have-key-events */}
             <ul
               id={listId}
@@ -223,16 +218,15 @@ export function SearchTypeahead({
                   onPointerDown={event => event.preventDefault()}
                   onClick={() => select(item)}
                 >
-                  <SearchMatch
-                    match={matchSearchText(item.title, props.value)}
-                  />
-                  {item.description && (
-                    <small>
-                      <SearchMatch
-                        match={matchSearchText(item.description, props.value)}
-                      />
-                    </small>
+                  {item.icon && <AppIcon name={item.icon} />}
+                  {item.highlight === false ? (
+                    <span>{item.title}</span>
+                  ) : (
+                    <SearchMatch
+                      match={matchSearchText(item.title, props.value)}
+                    />
                   )}
+                  {item.description && <small>{item.description}</small>}
                 </li>
               ))}
             </ul>

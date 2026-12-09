@@ -348,7 +348,7 @@ test('hidden control regions leave no empty row between the header and content',
     parseFloat(getComputedStyle(element).rowGap)
   );
   expect(result!.y - header!.y - header!.height).toBeCloseTo(gap, 0);
-  expect(await page.getByRole('searchbox').count()).toBe(0);
+  expect(await page.getByRole('combobox').count()).toBe(0);
   expect(
     await page.getByRole('button', { name: 'Alpha Display' }).count()
   ).toBe(0);
@@ -364,14 +364,15 @@ test('automatic filters retain separate search controls and URL state', async ({
     exact: true,
   });
   expect(
-    await search.getByRole('searchbox', { name: 'Search', exact: true }).count()
+    await search.getByRole('combobox', { name: 'Search', exact: true }).count()
   ).toBe(1);
-  expect(await filters.getByRole('searchbox').count()).toBe(0);
+  expect(await filters.getByRole('combobox').count()).toBe(0);
   expect(
     await search.getByRole('button', { name: 'Alpha Display' }).count()
   ).toBe(0);
   const displayed = page.getByRole('status', { name: 'Displayed filters' });
-  await search.getByRole('searchbox').fill('France');
+  await search.getByRole('combobox').fill('France');
+  await search.getByRole('combobox').press('Enter');
   await expect
     .poll(async () => decode(await displayed.textContent()).search)
     .toBe('France');
@@ -384,7 +385,7 @@ test('automatic filters retain separate search controls and URL state', async ({
   await expect
     .poll(async () => decode(await displayed.textContent()).search)
     .toBe('France');
-  expect(await search.getByRole('searchbox').inputValue()).toBe('France');
+  expect(await search.getByRole('combobox').inputValue()).toBe('France');
   await expect
     .poll(() =>
       filters
@@ -398,7 +399,7 @@ test('hiding filters preserves their URL values and leaves automatic search avai
   page,
 }) => {
   await page.goto('/filters?hideFilters&choice=b');
-  const search = page.getByRole('searchbox', { name: 'Search', exact: true });
+  const search = page.getByRole('combobox', { name: 'Search', exact: true });
   expect(await search.isVisible()).toBe(true);
   expect(
     await page
@@ -410,6 +411,7 @@ test('hiding filters preserves their URL values and leaves automatic search avai
     .poll(async () => decode(await displayed.textContent()).choice)
     .toBe('b');
   await search.fill('France');
+  await search.press('Enter');
   await expect
     .poll(async () => decode(await displayed.textContent()).search)
     .toBe('France');
@@ -424,7 +426,7 @@ test('hiding search preserves its URL value and leaves filters available', async
   await expect
     .poll(async () => decode(await displayed.textContent()).search)
     .toBe('France');
-  expect(await page.getByRole('searchbox').count()).toBe(0);
+  expect(await page.getByRole('combobox').count()).toBe(0);
   await choose(page, page, 'Display', 'Beta');
   await expect
     .poll(async () => decode(await displayed.textContent()).choice)
@@ -441,7 +443,7 @@ test('generated search has its own row above filters with consistent hover borde
 }) => {
   await page.goto('/filters');
   const search = page.getByRole('group', { name: 'Search filters' });
-  const field = search.getByRole('searchbox').locator('..');
+  const field = search.getByRole('combobox').locator('..');
   const display = page.getByRole('button', { name: 'Alpha Display' });
   const country = page.getByRole('button', {
     name: 'Country: All',
@@ -841,11 +843,13 @@ test('widget heading count follows displayed customer results including zero', a
     exact: true,
   });
   await search.fill('Beacon');
+  await search.press('Enter');
   await expect.poll(() => heading.textContent()).toContain('1');
   await expect
     .poll(() => page.getByRole('table').getByRole('row').count())
     .toBe(2);
   await search.fill('No matching customer');
+  await search.press('Enter');
   await expect.poll(() => heading.textContent()).toContain('0');
   expect(
     await page

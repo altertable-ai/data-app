@@ -359,7 +359,7 @@ DataApp.showSearch?: boolean [variant 2 of 2] — Show declared search controls.
 DataApp.showFilters?: boolean [variant 2 of 2] — Show declared filter controls, including display options. Defaults to true; hiding preserves their values.
 DataApp.view: DataAppView<Data, Input> [variant 2 of 2] — The headline view. `<DataApp>` renders the controls for every filter its client's operations read and owns their URL state.
 DataApp.summaryViews?: SummaryViews [variant 2 of 2] — Other views that the story and CSV export read, sharing `view`’s data context. They load with `view` instead of waiting for their sections to near the viewport.
-DataApp.showSearchSuggestions?: boolean [variant 2 of 2] — Show supplied datasets’ record suggestions on the first declared search. Defaults to true.
+DataApp.showSearchSuggestions?: boolean [variant 2 of 2] — Suggest matching filter values, such as an owner or country, on the first declared search. Defaults to true.
 DataApp.story?: (Findings & OwnedItems<'story', Findings, AppFinding<Data, Input, SummaryViews>>) [variant 2 of 2] — Findings from `view` or a summary view, in presentation order. Keep to eight or fewer. Omit to leave presentation out of the toolbar.
 DataApp.datasets?: (Datasets & OwnedItems<'datasets', Datasets, AppDataset<Data, Input, SummaryViews>>) [variant 2 of 2] — Omit to leave CSV export out of the toolbar. Datasets may belong to `view` or a summary view.
 DataApp.details?: readonly AnyDetailContent[] [variant 2 of 2] — Detail destinations available to dataset actions and metric record inspection.
@@ -399,7 +399,7 @@ DataAppProps.showSearch?: boolean — Show declared search controls. Defaults to
 DataAppProps.showFilters?: boolean — Show declared filter controls, including display options. Defaults to true; hiding preserves their values.
 DataAppProps.view: DataAppView<Data, Input> — The headline view. `<DataApp>` renders the controls for every filter its client's operations read and owns their URL state.
 DataAppProps.summaryViews?: SummaryViews — Other views that the story and CSV export read, sharing `view`’s data context. They load with `view` instead of waiting for their sections to near the viewport.
-DataAppProps.showSearchSuggestions?: boolean — Show supplied datasets’ record suggestions on the first declared search. Defaults to true.
+DataAppProps.showSearchSuggestions?: boolean — Suggest matching filter values, such as an owner or country, on the first declared search. Defaults to true.
 DataAppProps.story?: (Findings & OwnedItems<'story', Findings, AppFinding<Data, Input, SummaryViews>>) — Findings from `view` or a summary view, in presentation order. Keep to eight or fewer. Omit to leave presentation out of the toolbar.
 DataAppProps.datasets?: (Datasets & OwnedItems<'datasets', Datasets, AppDataset<Data, Input, SummaryViews>>) — Omit to leave CSV export out of the toolbar. Datasets may belong to `view` or a summary view.
 DataAppProps.details?: readonly AnyDetailContent[] — Detail destinations available to dataset actions and metric record inspection.
@@ -461,7 +461,6 @@ DataSectionProps (type, @altertable/data-app-react): <Data, Input> = props liste
 Dataset (class, @altertable/data-app-react): <Data, Input, Row>
 Dataset.evidence: WidgetEvidence
 Dataset.actions: <const Actions extends Record<string, ActionDeclaration<Row, Input>>>(build: (action: ActionBuilder<Row, Input>) => Actions, options?: { primary?: (keyof Actions & string) | undefined; } | undefined) => ExplorationActions<...>
-Dataset.readSearchSuggestions: (source: ViewSource<Data, Input>) => DataReading<readonly SearchSuggestion[]> | undefined
 Dataset.read: <Source extends ViewSource<Data, Input>>(source: Source) => SourceReading<Source, readonly Row[]>
 Dataset.assertSource: (source: object) => void
 Dataset.name: string
@@ -482,11 +481,6 @@ DatasetDefinition.columns: Record<string, DatasetFieldColumn<NoInfer<Row>> | Dat
 DatasetDefinition.rowKey: (row: NoInfer<Row>) => string | number
 DatasetDefinition.evidence: EvidenceDeclaration
 DatasetDefinition.emptyFallback?: EmptyContent
-DatasetDefinition.suggestions?: DatasetSuggestionOptions<Row> — Declare for records whose titles are useful query completions; omit for aggregate rows.
-DatasetSuggestionOptions (type, @altertable/data-app-react): <Row>
-DatasetSuggestionOptions.title: (row: Row) => string
-DatasetSuggestionOptions.description?: ((row: Row) => string)
-DatasetSuggestionOptions.onSelect?: ((row: Row) => void) — Override query completion with an app action.
 DataTable (component, @altertable/data-app-react/ui): (props: DataTableProps) — Scrollable native table. Mark quantitative th/td cells with data-type="number"; the runtime aligns them to the end and uses tabular digits.
 DataTable.searchable?: DataTableSearch
 DataTable.…: plus props inherited from React
@@ -1486,7 +1480,9 @@ SearchSuggestion (type, @altertable/data-app-react/ui)
 SearchSuggestion.id: string
 SearchSuggestion.title: string
 SearchSuggestion.description?: string
-SearchSuggestion.onSelect?: (() => void) — Override completing the query with this title, for example to open record details.
+SearchSuggestion.icon?: AppIconName — Leads the row under the field's search icon, such as `filters` for a filter value.
+SearchSuggestion.highlight?: boolean — Mark the query in the title. Defaults to true; turn off for rows that repeat the query.
+SearchSuggestion.onSelect?: (() => void) — Runs instead of completing the query with this title, such as applying a filter.
 SearchTypeahead (component, @altertable/data-app-react/ui): (props: SearchTypeaheadProps) — An editable combobox with manual selection: typing searches, selecting completes the query unless overridden.
 SearchTypeahead.label: string
 SearchTypeahead.value: string
@@ -1502,7 +1498,7 @@ SearchTypeahead.busy?: boolean
 SearchTypeahead.resetValue?: string
 SearchTypeahead.inputProps?: Omit<DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>, 'children' | 'type' | 'value'>
 SearchTypeahead.children?: ReactNode
-SearchTypeahead.items: readonly SearchSuggestion[] — Suggestions from the displayed result, in its order. No additional filtering or request.
+SearchTypeahead.items: readonly SearchSuggestion[] — Shown in this order; the caller matches them to the query.
 SearchTypeahead.…: plus props inherited from React
 SearchTypeaheadProps (type, @altertable/data-app-react/ui): = props listed as SearchTypeahead.*
 SectionHeading (component, @altertable/data-app-react, @altertable/data-app-react/ui): (props: SectionHeadingProps) — A section title with the shared section-heading appearance.
