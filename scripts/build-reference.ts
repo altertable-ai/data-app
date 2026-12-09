@@ -2,7 +2,11 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { TokenFlags, type Node } from 'typescript/unstable/ast';
+import {
+  TokenFlags,
+  type Node,
+  type TypeReferenceNode,
+} from 'typescript/unstable/ast';
 import {
   createIdentifier,
   createImportTypeNode,
@@ -144,8 +148,8 @@ class Reference {
 
   constructor(
     private readonly project: Project,
-    /** Symbol ids of public exports, which props may name instead of expanding. */
-    private readonly exported: ReadonlySet<number>
+    /** Public export names by symbol id, which props may print instead of expanding. */
+    private readonly exported: ReadonlyMap<number, string>
   ) {
     this.checker = project.checker;
   }
@@ -194,14 +198,46 @@ class Reference {
           : undefined;
       if (!type || !isTypeReferenceNode(type) || type.typeArguments?.length)
         continue;
-      let symbol = await this.checker.getSymbolAtLocation(type.typeName);
-      if (symbol && symbol.flags & SymbolFlags.Alias)
-        symbol = await this.checker.getAliasedSymbol(symbol);
-      if (!symbol || !this.exported.has(symbol.id)) continue;
+      const symbol = await this.referenced(type);
+      const name = symbol && this.exported.get(symbol.id);
+      if (!symbol || !name) continue;
       const declared = await this.checker.getDeclaredTypeOfSymbol(symbol);
-      if (declared.id === defined.id) return symbol.name;
+      if (declared.id === defined.id) return name;
     }
     return undefined;
+  }
+
+  private async referenced(node: TypeReferenceNode) {
+    const symbol = await this.checker.getSymbolAtLocation(node.typeName);
+    return symbol && symbol.flags & SymbolFlags.Alias
+      ? this.checker.getAliasedSymbol(symbol)
+      : symbol;
+  }
+
+  /** Whether a declaration, or a type alias it references, uses a template literal. */
+  private async usesTemplateLiteral(
+    symbol: Symbol,
+    seen = new Set<number>()
+  ): Promise<boolean> {
+    if (seen.has(symbol.id)) return false;
+    seen.add(symbol.id);
+    const pending: Node[] = [];
+    for (const declaration of symbol.declarations) {
+      const node = await declaration.resolve(this.project);
+      if (node) pending.push(node);
+    }
+    for (let node = pending.pop(); node; node = pending.pop()) {
+      if (isTemplateLiteralTypeNode(node)) return true;
+      if (isTypeReferenceNode(node)) {
+        const target = await this.referenced(node);
+        if (target && (await this.usesTemplateLiteral(target, seen)))
+          return true;
+      }
+      node.forEachChild(child => {
+        pending.push(child);
+      });
+    }
+    return false;
   }
 
   /**
@@ -216,13 +252,7 @@ class Reference {
       !members.every(member => member.flags & TypeFlags.StringOrNumberLiteral)
     )
       return false;
-    const node = await symbol.declarations[0]?.resolve(this.project);
-    function generated(node: Node): boolean {
-      return (
-        isTemplateLiteralTypeNode(node) || Boolean(node.forEachChild(generated))
-      );
-    }
-    return node ? !generated(node) : false;
+    return !(await this.usesTemplateLiteral(symbol));
   }
 
   private async typeOf(symbol: Symbol, context: string) {
@@ -771,7 +801,7 @@ async function generate() {
     const exports = await collect(project);
     const reference = new Reference(
       project,
-      new Set(exports.map(({ symbol }) => symbol.id))
+      new Map(exports.map(({ symbol, name }) => [symbol.id, name]))
     );
     const entries: Entry[] = [];
     // Values first so props types can point at the component that lists them.
