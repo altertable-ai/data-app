@@ -196,7 +196,11 @@ function TableWidgetContent<Row>({
       warning: checked.warning,
     };
   }, [suppliedRows, rowKey]);
-  useDataWarning(typeof title === 'string' ? title : 'Table', warning);
+  useDataWarning(
+    typeof title === 'string' ? title : 'Table',
+    warning,
+    suppliedRows.length - rows.length
+  );
   const attributes = search?.attributes;
   const searchRows = useMemo(() => createSearchItems(rows), [rows]);
   const searchValue = search?.value;

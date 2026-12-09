@@ -28,7 +28,11 @@ export function Ranking({
       ? undefined
       : 'without a finite, nonnegative value'
   );
-  useDataWarning(props['aria-label'] ?? 'Ranking', warning);
+  useDataWarning(
+    props['aria-label'] ?? 'Ranking',
+    warning,
+    suppliedItems.length - items.length
+  );
   const max = Math.max(0, ...items.map(item => item.value));
 
   return (

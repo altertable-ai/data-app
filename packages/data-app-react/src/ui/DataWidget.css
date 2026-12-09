@@ -37,6 +37,17 @@
 .altertable-data-widget-help:empty {
   display: none;
 }
+.altertable-data-widget-hidden-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-inline: var(--atbl-space-xs);
+  color: var(--atbl-muted);
+  font: var(--atbl-type-meta-size)/var(--atbl-type-label-leading)
+    var(--atbl-font);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .altertable-widget-heading {
   margin: 0;
   color: var(--atbl-text);

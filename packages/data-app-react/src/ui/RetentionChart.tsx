@@ -162,7 +162,9 @@ function checkRetentionSeries(series: readonly RetentionChartSeries[]) {
     [checked.warning, skippedMessage('points', pointCount, points)]
       .filter(Boolean)
       .join(' ') || undefined;
-  return { items: warning ? items : series, warning };
+  let hidden = series.length - checked.items.length;
+  for (const count of points.values()) hidden += count;
+  return { items: warning ? items : series, warning, hidden };
 }
 
 /** Query-defined retention curves with count inspection and dotted incomplete periods.
@@ -180,7 +182,7 @@ export function RetentionChart({
     () => checkRetentionSeries(suppliedSeries),
     [suppliedSeries]
   );
-  useDataWarning(ariaLabel, checked.warning);
+  useDataWarning(ariaLabel, checked.warning, checked.hidden);
   const series = checked.items;
   const legendFocus = useChartLegendFocus(series.map(item => item.id));
   const { rows, rowsByOffset, cohorts } = createRetentionModel(

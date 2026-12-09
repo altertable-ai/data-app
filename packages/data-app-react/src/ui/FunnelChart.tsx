@@ -143,7 +143,11 @@ export function FunnelChart({
       return id(item.id);
     });
   }, [steps.length, suppliedSeries]);
-  useDataWarning(ariaLabel, checked.warning);
+  useDataWarning(
+    ariaLabel,
+    checked.warning,
+    suppliedSeries.length - checked.items.length
+  );
   const series = checked.warning ? checked.items : suppliedSeries;
   const legendFocus = useChartLegendFocus(series.map(item => item.id));
   const chartId = useSvgId();

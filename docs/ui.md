@@ -170,8 +170,9 @@ Import `<BarChart>`, `<LineChart>`, `<AreaChart>`, `<PieChart>`, or `<ScatterCha
 Compose the visual inside `<VisualizationWidget dataset={dataset} source={result}>`
 so rows, loading state, evidence, and inspection come from that dataset.
 Pass ordered items with unique, nonblank IDs and finite numbers. Bar and pie
-values must be nonnegative. Charts skip other items and report a diagnostic
-warning; fix the query or mapping that produced them. Use `formatValue` for
+values must be nonnegative. Charts skip other items, report a diagnostic
+warning, and their widget tells viewers how many items are not shown; fix the
+query or mapping that produced them. Use `formatValue` for
 domain formatting.
 
 Use `showYAxis` on interactive bar charts when readers need a numeric scale,

@@ -42,7 +42,8 @@ export function Breakdown({
         'Used the sum of items because the total was smaller or not finite.',
     ]
       .filter(Boolean)
-      .join(' ') || undefined
+      .join(' ') || undefined,
+    suppliedItems.length - items.length
   );
   const dominant = total > 0 && items.some(item => item.value / total >= 0.85);
 

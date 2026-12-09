@@ -101,6 +101,12 @@ test('skipped data renders the remaining items and reports warnings without requ
     .poll(() => page.getByLabel('Observed app warnings').textContent())
     .toBe('1');
   expect(await chart.getByLabel(/^South/).count()).toBe(0);
+  const widget = frame.getByRole('region', {
+    name: 'Regional revenue',
+    exact: true,
+  });
+  await expect.poll(() => widget.getByText('1 item not shown').count()).toBe(1);
+  expect(await frame.getByText(/not shown/).count()).toBe(1);
   expect(await frame.getByText('This widget couldn’t render').count()).toBe(0);
   expect(await page.getByLabel('Observed app errors').textContent()).toBe('0');
   expect(await page.getByRole('region', { name: 'App errors' }).count()).toBe(
@@ -128,6 +134,7 @@ test('skipped data renders the remaining items and reports warnings without requ
     .poll(() => page.getByLabel('Observed app warnings').textContent())
     .toBe('0');
   await expect.poll(() => chart.getByLabel('South: 2 orders').count()).toBe(1);
+  expect(await frame.getByText(/not shown/).count()).toBe(0);
 });
 
 test('invalid props fall back to safe defaults and report warnings without requesting repair', async ({

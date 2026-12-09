@@ -80,7 +80,11 @@ export function useValueChartItems<Row extends ChartItem>(
       return id(item.id);
     });
   }, [kind, items]);
-  useDataWarning(ariaLabel, checked.warning);
+  useDataWarning(
+    ariaLabel,
+    checked.warning,
+    items.length - checked.items.length
+  );
   return checked.warning ? checked.items : items;
 }
 
@@ -96,6 +100,10 @@ export function useScatterChartItems(
         : 'with a non-finite value'
     );
   }, [items]);
-  useDataWarning(ariaLabel, checked.warning);
+  useDataWarning(
+    ariaLabel,
+    checked.warning,
+    items.length - checked.items.length
+  );
   return checked.warning ? checked.items : items;
 }

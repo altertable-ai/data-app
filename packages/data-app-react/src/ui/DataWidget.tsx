@@ -24,6 +24,7 @@ import { AboutData } from './AboutData.tsx';
 import { Button } from './Button.tsx';
 import { classNames } from './classNames.ts';
 import { ContentSkeletonBody } from './ContentSkeleton.tsx';
+import { DataWarningsContext, useHiddenItems } from './data-warnings.ts';
 import { EmptyState } from './EmptyState.tsx';
 import { AppIcon } from './icons.ts';
 import { InspectionVisual } from './InspectionProvider.tsx';
@@ -134,22 +135,28 @@ function DataWidgetContent({
   const updating =
     !loading &&
     (suppliedStatus?.kind === 'updating' || sectionStatus?.updating === true);
+  const hiddenItems = useHiddenItems();
   const content = emptyFallback ? <EmptyState {...emptyFallback} /> : children;
   if (!framed) return content;
   const visual = (
-    <WidgetContent
-      bodyPadding={emptyFallback ? 'flush' : bodyPadding}
-      footer={emptyFallback ? undefined : footer}
-      loadingLabel={loading ? 'Loading' : undefined}
-      updating={updating}
-    >
-      <WidgetBoundary
-        name={typeof title === 'string' ? title : 'Widget'}
-        mode="body"
+    <DataWarningsContext value={hiddenItems.report}>
+      <WidgetContent
+        bodyPadding={emptyFallback ? 'flush' : bodyPadding}
+        footer={emptyFallback ? undefined : footer}
+        loadingLabel={loading ? 'Loading' : undefined}
+        updating={updating}
       >
-        {content}
-      </WidgetBoundary>
-    </WidgetContent>
+        <WidgetBoundary
+          name={typeof title === 'string' ? title : 'Widget'}
+          mode="body"
+        >
+          {content}
+        </WidgetBoundary>
+      </WidgetContent>
+    </DataWarningsContext>
+  );
+  const hiddenNote = hiddenItems.hidden > 0 && !loading && (
+    <HiddenItemsNote count={hiddenItems.hidden} />
   );
   const explicitAnnotationId = annotationId ?? props.id;
   const help =
@@ -217,6 +224,7 @@ function DataWidgetContent({
             className="altertable-data-widget-help"
             data-has-action={!!action || undefined}
           >
+            {hiddenNote}
             <WidgetStatusControl status={status} />
             {action}
           </div>
@@ -225,6 +233,18 @@ function DataWidgetContent({
       </header>
       {visual}
     </section>
+  );
+}
+
+type HiddenItemsNoteProps = { count: number };
+
+/** Viewers learn the widget left out data it couldn’t draw; diagnostics name the cause. */
+function HiddenItemsNote({ count }: HiddenItemsNoteProps) {
+  return (
+    <span className="altertable-data-widget-hidden-note">
+      <AppIcon name="info" size={14} />
+      {formatCount(count)} {count === 1 ? 'item' : 'items'} not shown
+    </span>
   );
 }
 

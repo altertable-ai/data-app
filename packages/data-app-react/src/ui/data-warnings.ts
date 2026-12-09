@@ -1,10 +1,43 @@
 import { appDiagnostics, type AppWarning } from '@altertable/data-app/client';
-import { createContext, use, useEffect, useId } from 'react';
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useId,
+  useState,
+} from 'react';
 
-/** The containing widget shows viewers each mounted warning, keyed by its source. */
-const DataWarningsContext = createContext<
-  ((identity: string, warning: string | undefined) => void) | undefined
+type HiddenItems = { name: string; hidden: number };
+
+/** The containing widget collects hidden item counts by mounted source. */
+export const DataWarningsContext = createContext<
+  ((identity: string, items: HiddenItems | undefined) => void) | undefined
 >(undefined);
+
+/** Collect hidden item counts for one widget. A source repeated under the same name, as in
+ * an inspection view, counts once. */
+export function useHiddenItems() {
+  const [sources, setSources] = useState<ReadonlyMap<string, HiddenItems>>(
+    () => new Map()
+  );
+  const report = useCallback(
+    (identity: string, items: HiddenItems | undefined) =>
+      setSources(previous => {
+        const next = new Map(previous);
+        if (items) next.set(identity, items);
+        else next.delete(identity);
+        return next;
+      }),
+    []
+  );
+  const byName = new Map<string, number>();
+  for (const { name, hidden } of sources.values())
+    byName.set(name, Math.max(hidden, byName.get(name) ?? 0));
+  let hidden = 0;
+  for (const count of byName.values()) hidden += count;
+  return { hidden, report };
+}
 
 /** Items kept for display and a summary of the skipped ones, without their values. */
 export type CheckedData<Item> = {
@@ -65,25 +98,31 @@ export function idCheck() {
 function useAppWarning(
   kind: AppWarning['kind'],
   name: string,
-  message: string | undefined,
-  show?: (identity: string, warning: string | undefined) => void
+  message: string | undefined
 ) {
   const identity = useId();
   useEffect(() => {
     if (!message) return;
     appDiagnostics.warn(kind, name, message, identity);
-    show?.(identity, message);
-    return () => {
-      appDiagnostics.clear(kind, name, identity);
-      show?.(identity, undefined);
-    };
-  }, [kind, name, message, identity, show]);
+    return () => appDiagnostics.clear(kind, name, identity);
+  }, [kind, name, message, identity]);
 }
 
-/** Report content that rendered without some of its data, to diagnostics and to the
- * containing widget's viewers. */
-export function useDataWarning(name: string, warning: string | undefined) {
-  useAppWarning('data', name, warning, use(DataWarningsContext));
+/** Report content that rendered without some of its data. Pass `hidden`, the number of
+ * items left out, so the containing widget tells viewers. */
+export function useDataWarning(
+  name: string,
+  warning: string | undefined,
+  hidden?: number
+) {
+  useAppWarning('data', name, warning);
+  const report = use(DataWarningsContext);
+  const identity = useId();
+  useEffect(() => {
+    if (!report || !hidden) return;
+    report(identity, { name, hidden });
+    return () => report(identity, undefined);
+  }, [report, identity, name, hidden]);
 }
 
 /** Report a prop that broke its contract while a safe default replaced it. The message

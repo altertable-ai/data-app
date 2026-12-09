@@ -48,7 +48,11 @@ export function JourneyChart({
       return id(path.id);
     });
   }, [suppliedPaths]);
-  useDataWarning(ariaLabel, checked.warning);
+  useDataWarning(
+    ariaLabel,
+    checked.warning,
+    suppliedPaths.length - checked.items.length
+  );
   const paths = checked.warning ? checked.items : suppliedPaths;
   // A changed displayed result starts a new exploration, including in inspection views.
   return (
