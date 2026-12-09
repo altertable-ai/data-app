@@ -7,5 +7,5 @@
 5. Fix the cause with the smallest change. Remove any guard that only hid the symptom.
 6. If authors could make the same mistake, report it where they make it: a type with a compiler message, or an early runtime error that names the fix ([`public-api`](../../public-api/SKILL.md)).
 7. If the same bug could happen in other components or packages, prevent the class of bug ([`encode-lessons-in-structure`](../principles/encode-lessons-in-structure.md)). Propose larger fixes instead of widening this change.
-8. Show that the reproduction no longer reproduces, then verify through [`project-standards`](../../project-standards/SKILL.md).
+8. Finish with [`verify`](../../verify/SKILL.md): the reproduction no longer reproduces.
 9. Report the cause, the fix, the proof, and any sibling risk you found.
