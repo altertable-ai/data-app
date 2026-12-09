@@ -1,6 +1,7 @@
 import {
   assertAuthoring,
   assertInput,
+  isRecord,
   resolveFilterInput,
   type FilterCollection,
   appUrlKeys,
@@ -170,21 +171,15 @@ const detailsParam = appUrlKeys.details;
 const maxDetailRouteLength = 16_384;
 const maxDetailRouteDepth = 20;
 
-function validateRoute(value: unknown) {
-  assertInput(
-    Array.isArray(value) &&
-      value.every(
-        item => item && typeof item === 'object' && typeof item.id === 'string'
-      ),
-    'Invalid detail route.'
-  );
-  const serialized = JSON.stringify(value);
-  assertInput(
-    value.length <= maxDetailRouteDepth &&
-      serialized.length <= maxDetailRouteLength,
-    'Detail route exceeds its bound.'
-  );
-  return { route: value as RoutedDetail[], serialized };
+/** The routed details in a URL value, or null when it is malformed or past its bounds. */
+function parseRoute(value: unknown): RoutedDetail[] | null {
+  if (!Array.isArray(value) || value.length > maxDetailRouteDepth) return null;
+  const route: RoutedDetail[] = [];
+  for (const item of value as unknown[]) {
+    if (!isRecord(item) || typeof item.id !== 'string') return null;
+    route.push({ id: item.id, input: item.input });
+  }
+  return route;
 }
 
 function readRoute(
@@ -193,32 +188,46 @@ function readRoute(
   const raw = searchParams().get(detailsParam);
   if (!raw) return [];
   if (raw.length > maxDetailRouteLength) return null;
+  let route: RoutedDetail[] | null;
   try {
-    const { route } = validateRoute(JSON.parse(raw));
-    return route.map(item => {
-      const content = details.find(
-        candidate => candidate.target.definition.id === item.id
-      );
-      if (!content) throw new Error('Unknown detail route.');
-      return {
-        content,
-        input: parseDetailInput(content.target, item.input),
-      };
-    });
+    route = parseRoute(JSON.parse(raw));
   } catch {
     return null;
   }
+  if (!route) return null;
+  const entries: DetailEntry[] = [];
+  for (const item of route) {
+    const content = details.find(
+      candidate => candidate.target.definition.id === item.id
+    );
+    if (!content) return null;
+    try {
+      // The destination's own parser rejects input by throwing.
+      entries.push({
+        content,
+        input: parseDetailInput(content.target, item.input),
+      });
+    } catch {
+      return null;
+    }
+  }
+  return entries;
 }
 
 function writeRoute(
   entries: readonly DetailEntry[],
   mode: 'push' | 'replace' = 'push'
 ) {
-  const { serialized } = validateRoute(
+  const serialized = JSON.stringify(
     entries.map(entry => ({
       id: entry.content.target.definition.id,
       input: entry.input,
     }))
+  );
+  assertInput(
+    entries.length <= maxDetailRouteDepth &&
+      serialized.length <= maxDetailRouteLength,
+    'Detail route exceeds its bound.'
   );
   writeSearch(
     {

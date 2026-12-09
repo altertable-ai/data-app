@@ -125,9 +125,7 @@ export function applyFilter(
   for (const [key, value] of Object.entries(patch)) {
     const filter = definition.filters[key];
     assertAuthoring(
-      filter &&
-        filter.presentation?.group !== 'display' &&
-        (filter as AppFilter<unknown>).valid(value),
+      filter && filter.presentation?.group !== 'display' && filter.valid(value),
       'Filter actions can only update scope filters.'
     );
   }
@@ -135,7 +133,7 @@ export function applyFilter(
     const choice = breakdownDefinition(breakdown.target);
     const filter = choice.filters[choice.key];
     assertAuthoring(
-      filter && (filter as AppFilter<unknown>).valid(breakdown.value),
+      filter && filter.valid(breakdown.value),
       'Invalid breakdown.'
     );
     patch = { ...patch, [choice.key]: breakdown.value };

@@ -1,6 +1,5 @@
 import {
   defineAppFilters,
-  type AppFilter,
   type FilterCollection,
   type FilterValues,
 } from './app-filters.ts';
@@ -14,6 +13,7 @@ import {
 } from './date-time-range-contract.ts';
 import { assertAuthoring, assertInput } from './invariant.ts';
 import type { IsUnion } from './queries.ts';
+import { isRecord } from './record.ts';
 
 /** The value an operation receives for one filter: date filters arrive resolved. */
 type FilterInputValue<Filter> = Filter extends DateTimeRangeFilter
@@ -101,11 +101,8 @@ export function parseFilterInput<Filters extends FilterCollection>(
   filters: Filters,
   value: unknown
 ): FilterInput<Filters> {
-  assertInput(
-    value && typeof value === 'object' && !Array.isArray(value),
-    'Expected filter input.'
-  );
-  const fields = value as Record<string, unknown>;
+  assertInput(isRecord(value), 'Expected filter input.');
+  const fields = value;
   for (const name of Object.keys(fields))
     assertInput(Object.hasOwn(filters, name), `Unknown filter input: ${name}.`);
   const input: Record<string, unknown> = {};
@@ -114,10 +111,7 @@ export function parseFilterInput<Filters extends FilterCollection>(
     if (filter.kind === 'dateTimeRange')
       input[name] = filter.parseInput(selected);
     else {
-      assertInput(
-        (filter as AppFilter<unknown>).valid(selected),
-        `Invalid ${filter.label ?? name}.`
-      );
+      assertInput(filter.valid(selected), `Invalid ${filter.label ?? name}.`);
       input[name] = selected;
     }
   }

@@ -202,7 +202,7 @@ export function dateTimeRangeFilter<
       left.comparison === right.comparison && sameRange(left.range, right.range)
     );
   }
-  function valid(value: DateTimeRangeSelection) {
+  function valid(value: unknown): value is DateTimeRangeSelection {
     try {
       parseSelection(value);
       return true;

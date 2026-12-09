@@ -273,12 +273,9 @@ export function parseDimensionSelection<T extends DimensionValue>(
   value: unknown,
   filter: DimensionSelectionFilter<T>
 ): DimensionSelection<T> {
-  assertInput(
-    filter.valid(value as DimensionSelection<T>),
-    `Invalid ${filter.label} selection.`
-  );
+  assertInput(filter.valid(value), `Invalid ${filter.label} selection.`);
 
-  return value as DimensionSelection<T>;
+  return value;
 }
 
 /** Validate bounded facet results before showing them in a picker. */
@@ -294,20 +291,28 @@ export function parseFacetOptions<T extends DimensionValue>(
   const seen = new Set<string>();
   for (const item of value) {
     assertInput(isRecord(item), 'Invalid facet option.');
-    const option = item as DimensionOption<T>;
+    const { value: member, label, count } = item;
+    const selection = {
+      kind: 'include',
+      members: [{ kind: 'value', value: member }],
+    };
     assertInput(
-      typeof option.value === filter.valueType &&
-        filter.valid({
-          kind: 'include',
-          members: [{ kind: 'value', value: option.value }],
-        }) &&
-        typeof option.label === 'string' &&
-        !!option.label.trim() &&
-        option.label.length <= 100 &&
-        (option.count === undefined ||
-          (Number.isSafeInteger(option.count) && option.count >= 0)),
+      filter.valid(selection) &&
+        typeof label === 'string' &&
+        !!label.trim() &&
+        label.length <= 100 &&
+        (count === undefined ||
+          (typeof count === 'number' &&
+            Number.isSafeInteger(count) &&
+            count >= 0)),
       'Invalid facet option.'
     );
+    // Copy only the known fields, so extra result columns never reach the picker.
+    const option: DimensionOption<T> = {
+      value: member as T,
+      label,
+      ...(count === undefined ? {} : { count }),
+    };
     const id = dimensionMemberKey({ kind: 'value', value: option.value });
     assertInput(!seen.has(id), 'Duplicate facet option.');
     seen.add(id);

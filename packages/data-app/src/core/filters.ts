@@ -196,19 +196,13 @@ export function parseNumberSelection(
   value: unknown,
   filter: NumberFilter
 ): NumberSelection {
-  assertInput(
-    filter.valid(value as NumberSelection),
-    `Invalid ${filter.label} selection.`
-  );
-  return value as NumberSelection;
+  assertInput(filter.valid(value), `Invalid ${filter.label} selection.`);
+  return value;
 }
 export function parseBooleanSelection(
   value: unknown,
   filter: BooleanFilter
 ): BooleanSelection {
-  assertInput(
-    filter.valid(value as BooleanSelection),
-    `Invalid ${filter.label} selection.`
-  );
-  return value as BooleanSelection;
+  assertInput(filter.valid(value), `Invalid ${filter.label} selection.`);
+  return value;
 }

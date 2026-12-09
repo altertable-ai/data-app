@@ -37,7 +37,8 @@ export type AppFilter<Value, Kind extends string = string> = {
   history: HistoryMode;
   read: (params: URLSearchParams) => Value;
   write: (value: Value) => Record<string, string | null>;
-  valid: (value: Value) => boolean;
+  /** Narrow an untrusted value, such as a URL, host, or request field, to this filter's value. */
+  valid: (value: unknown) => value is Value;
   same: (left: Value, right: Value) => boolean;
 };
 
@@ -153,7 +154,7 @@ export function searchFilter({
     Number.isSafeInteger(maxLength) && maxLength > 0,
     `Search ${key} needs a positive maxLength.`
   );
-  function valid(value: string) {
+  function valid(value: unknown): value is string {
     return typeof value === 'string' && value.length <= maxLength;
   }
   assertAuthoring(
@@ -236,7 +237,7 @@ function createChoice<Id extends string>({
   options: readonly ChoiceOption[];
 }): ChoiceFilter<Id> {
   validateChoiceOptions(options);
-  function valid(value: string): value is Id {
+  function valid(value: unknown): value is Id {
     return (
       typeof value === 'string' && options.some(option => option.id === value)
     );
@@ -289,12 +290,15 @@ export function multiChoiceFilter<
       maxSelected <= options.length,
     'Invalid choice selection limit.'
   );
-  function valid(value: readonly string[]) {
+  function valid(value: unknown): value is readonly string[] {
     return (
       Array.isArray(value) &&
       value.length <= maxSelected &&
       new Set(value).size === value.length &&
-      value.every(id => options.some(option => option.id === id))
+      value.every(
+        (id: unknown) =>
+          typeof id === 'string' && options.some(option => option.id === id)
+      )
     );
   }
   function same(left: readonly string[], right: readonly string[]) {

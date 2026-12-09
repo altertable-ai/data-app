@@ -26,6 +26,10 @@ test('facet result boundaries retain typed option, count, and uniqueness validat
   expect(
     parseFacetOptions([{ value: 0, label: 'Zero', count: 0 }], filter)
   ).toEqual([{ value: 0, label: 'Zero', count: 0 }]);
+  // Extra result columns do not reach the picker.
+  expect(
+    parseFacetOptions([{ value: 1, label: 'One', secret: 'x' }], filter)
+  ).toEqual([{ value: 1, label: 'One' }]);
   for (const result of [
     null,
     [{ value: '0', label: 'Zero' }],

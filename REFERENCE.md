@@ -99,7 +99,7 @@ AppFilter.describe?: ((value: Value) => string)
 AppFilter.history: HistoryMode
 AppFilter.read: (params: URLSearchParams) => Value
 AppFilter.write: (value: Value) => Record<string, string | null>
-AppFilter.valid: (value: Value) => boolean
+AppFilter.valid: (value: unknown) => value is Value — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 AppFilter.same: (left: Value, right: Value) => boolean
 AppIcon (function, @altertable/data-app-react/ui): (options: AppIconProps): FunctionComponentElement<Omit<LucideProps, 'ref'> & RefAttributes<SVGSVGElement>> — Defaults to the shared control icon size so icons follow density tokens.
 AppIcon.options.name: 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | ... 22 more ... | 'wrap'
@@ -219,7 +219,7 @@ ChoiceFilter.describe?: ((value: Value) => string)
 ChoiceFilter.history: HistoryMode
 ChoiceFilter.read: (params: URLSearchParams) => Value
 ChoiceFilter.write: (value: Value) => Record<string, string | null>
-ChoiceFilter.valid: (value: Value) => boolean
+ChoiceFilter.valid: (value: unknown) => value is Value — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 ChoiceFilter.same: (left: Value, right: Value) => boolean
 ChoiceFilter.options: readonly ChoiceOption[]
 ChoiceOption (type, @altertable/data-app/contract, @altertable/data-app-react/ui)
@@ -591,7 +591,7 @@ DateTimeRangeFilter.describe?: ((value: DateTimeRangeSelection) => string)
 DateTimeRangeFilter.history: HistoryMode
 DateTimeRangeFilter.read: (params: URLSearchParams) => DateTimeRangeSelection
 DateTimeRangeFilter.write: (value: DateTimeRangeSelection) => Record<string, string | null>
-DateTimeRangeFilter.valid: (value: DateTimeRangeSelection) => boolean
+DateTimeRangeFilter.valid: (value: unknown) => value is DateTimeRangeSelection — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 DateTimeRangeFilter.same: (left: DateTimeRangeSelection, right: DateTimeRangeSelection) => boolean
 DateTimeRangeFilter.comparable: Comparable — Whether readers can turn on the previous-period comparison.
 DateTimeRangeFilter.policy: { timeZone: string; bounds: (now?: Date | undefined) => { minDate: string | undefined; maxDate: string; maxRangeDays: number | undefined; timeZone: string; }; parse: (value: unknown, now?: Date | undefined) => DateTimeRange; resolve: (value: unknown, now?: Date | undefined) => ResolvedDateTimeRange…
@@ -729,7 +729,7 @@ DimensionFilter.describe: (selection: DimensionSelection<T>, options?: readonly 
 DimensionFilter.history: HistoryMode
 DimensionFilter.read: (params: URLSearchParams) => DimensionSelection<T>
 DimensionFilter.write: (value: DimensionSelection<T>) => Record<string, string | null>
-DimensionFilter.valid: (value: DimensionSelection<T>) => boolean
+DimensionFilter.valid: (value: unknown) => value is DimensionSelection<T> — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 DimensionFilter.same: (left: DimensionSelection<T>, right: DimensionSelection<T>) => boolean
 DimensionFilter.optionsSource: 'fixed'
 DimensionFilter.selectionMode: 'multiple' | 'single'
@@ -830,7 +830,7 @@ FacetFilter.describe: (selection: DimensionSelection<T>, options?: readonly Dime
 FacetFilter.history: HistoryMode
 FacetFilter.read: (params: URLSearchParams) => DimensionSelection<Value>
 FacetFilter.write: (value: DimensionSelection<Value>) => Record<string, string | null>
-FacetFilter.valid: (value: DimensionSelection<Value>) => boolean
+FacetFilter.valid: (value: unknown) => value is DimensionSelection<Value> — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 FacetFilter.same: (left: DimensionSelection<Value>, right: DimensionSelection<Value>) => boolean
 FacetFilter.optionsSource: 'query'
 FacetFilter.selectionMode: 'multiple' | 'single'
@@ -1116,7 +1116,7 @@ MultiChoiceFilter.describe?: ((value: readonly string[]) => string)
 MultiChoiceFilter.history: HistoryMode
 MultiChoiceFilter.read: (params: URLSearchParams) => readonly string[]
 MultiChoiceFilter.write: (value: readonly string[]) => Record<string, string | null>
-MultiChoiceFilter.valid: (value: readonly string[]) => boolean
+MultiChoiceFilter.valid: (value: unknown) => value is readonly string[] — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 MultiChoiceFilter.same: (left: readonly string[], right: readonly string[]) => boolean
 MultiChoiceFilter.options: readonly ChoiceOption[]
 MultiChoiceFilter.maxSelected: number
@@ -1184,7 +1184,7 @@ parseBooleanSelection.filter.describe?: ((value: BooleanSelection) => string)
 parseBooleanSelection.filter.history: HistoryMode
 parseBooleanSelection.filter.read: (params: URLSearchParams) => BooleanSelection
 parseBooleanSelection.filter.write: (value: BooleanSelection) => Record<string, string | null>
-parseBooleanSelection.filter.valid: (value: BooleanSelection) => boolean
+parseBooleanSelection.filter.valid: (value: unknown) => value is BooleanSelection — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 parseBooleanSelection.filter.same: (left: BooleanSelection, right: BooleanSelection) => boolean
 parseCount (function, @altertable/data-app/contract): (value: unknown): number — Accepts numeric strings from DuckDB; rejects negative, fractional, and unsafe integers.
 parseDateTime (function, @altertable/data-app/format): (value: DateTimeValue): Date | null — Parse only unambiguous instants. String values must include `Z` or an explicit offset.
@@ -1212,7 +1212,7 @@ parseDimensionSelection.filter.describe: (selection: DimensionSelection<T>, opti
 parseDimensionSelection.filter.history: HistoryMode
 parseDimensionSelection.filter.read: (params: URLSearchParams) => DimensionSelection<T>
 parseDimensionSelection.filter.write: (value: DimensionSelection<T>) => Record<string, string | null>
-parseDimensionSelection.filter.valid: (value: DimensionSelection<T>) => boolean
+parseDimensionSelection.filter.valid: (value: unknown) => value is DimensionSelection<T> — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 parseDimensionSelection.filter.same: (left: DimensionSelection<T>, right: DimensionSelection<T>) => boolean
 parseDimensionSelection.filter.optionsSource: 'fixed' | 'query'
 parseDimensionSelection.filter.selectionMode: 'multiple' | 'single'
@@ -1233,7 +1233,7 @@ parseFacetOptions.filter.describe: (selection: DimensionSelection<T>, options?: 
 parseFacetOptions.filter.history: HistoryMode
 parseFacetOptions.filter.read: (params: URLSearchParams) => DimensionSelection<T>
 parseFacetOptions.filter.write: (value: DimensionSelection<T>) => Record<string, string | null>
-parseFacetOptions.filter.valid: (value: DimensionSelection<T>) => boolean
+parseFacetOptions.filter.valid: (value: unknown) => value is DimensionSelection<T> — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 parseFacetOptions.filter.same: (left: DimensionSelection<T>, right: DimensionSelection<T>) => boolean
 parseFacetOptions.filter.optionsSource: 'fixed' | 'query'
 parseFacetOptions.filter.selectionMode: 'multiple' | 'single'
@@ -1254,7 +1254,7 @@ parseNumberSelection.filter.describe?: ((value: NumberSelection) => string)
 parseNumberSelection.filter.history: HistoryMode
 parseNumberSelection.filter.read: (params: URLSearchParams) => NumberSelection
 parseNumberSelection.filter.write: (value: NumberSelection) => Record<string, string | null>
-parseNumberSelection.filter.valid: (value: NumberSelection) => boolean
+parseNumberSelection.filter.valid: (value: unknown) => value is NumberSelection — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 parseNumberSelection.filter.same: (left: NumberSelection, right: NumberSelection) => boolean
 parseNumberSelection.filter.min?: number
 parseNumberSelection.filter.max?: number
@@ -1457,7 +1457,7 @@ SearchFilter.describe?: ((value: string) => string)
 SearchFilter.history: HistoryMode
 SearchFilter.read: (params: URLSearchParams) => string
 SearchFilter.write: (value: string) => Record<string, string | null>
-SearchFilter.valid: (value: string) => boolean
+SearchFilter.valid: (value: unknown) => value is string — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 SearchFilter.same: (left: string, right: string) => boolean
 SearchHit (type, @altertable/data-app-react/ui): <Item>
 SearchHit.item: Item

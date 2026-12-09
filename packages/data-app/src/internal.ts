@@ -37,6 +37,7 @@ export {
   invariant,
   InvariantError,
 } from './core/invariant.ts';
+export { isRecord } from './core/record.ts';
 export { maxAgeMilliseconds, referenceStep } from './core/queries.ts';
 export { floorReference } from './core/date-time-range-contract.ts';
 export { toDataOperationFailure } from './core/operation.ts';
