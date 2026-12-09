@@ -17,6 +17,7 @@ import {
   type ComponentProps,
   type ReactNode,
   type ReactElement,
+  type ComponentRef,
 } from 'react';
 import {
   ComposedChart as RechartsComposedChart,
@@ -53,6 +54,7 @@ import {
 } from './chart-interaction.tsx';
 import {
   ChartLegendInteractionContext,
+  chartLegendIdKey,
   chartLegendSeriesKey,
   reconcileLegendFocus,
   toggleLegendFocus,
@@ -235,18 +237,20 @@ function countNativeSeriesKeys(
   return counts;
 }
 
-function nativeSeriesId(
+function nativeSeriesIdentity(
   props: { id?: string; dataKey?: unknown },
   child: ReactElement,
   index: number,
   path: string,
   keyCounts: ReadonlyMap<string, number>
-) {
-  if (props.id != null) return props.id;
-  const key = chartLegendSeriesKey(undefined, props.dataKey);
-  return !key || (keyCounts.get(key) ?? 0) > 1
-    ? `atbl-native-${path}-${child.key ?? index}`
-    : undefined;
+): { id: string | undefined; key: string } {
+  if (props.id != null)
+    return { id: props.id, key: chartLegendIdKey(props.id) };
+  const dataKey = chartLegendSeriesKey(undefined, props.dataKey);
+  if (dataKey && (keyCounts.get(dataKey) ?? 0) <= 1)
+    return { id: undefined, key: dataKey };
+  const id = `atbl-native-${path}-${child.key ?? index}`;
+  return { id, key: chartLegendIdKey(id) };
 }
 
 function applyNativeLegendInteraction(
@@ -344,8 +348,13 @@ function applyNativeLegendInteraction(
       dot?: unknown;
       activeDot?: unknown;
     }>;
-    const id = nativeSeriesId(series.props, child, index, path, keyCounts);
-    const key = chartLegendSeriesKey(id, series.props.dataKey)!;
+    const { id, key } = nativeSeriesIdentity(
+      series.props,
+      child,
+      index,
+      path,
+      keyCounts
+    );
     const excluded = !!(focusedKeys && !focusedKeys.has(key));
     return cloneElement(series, {
       id,
@@ -399,8 +408,13 @@ function collectVisibleNativeBarAxisIds(
         xAxisId?: string | number;
         yAxisId?: string | number;
       };
-      const id = nativeSeriesId(props, child, index, path, keyCounts);
-      const key = chartLegendSeriesKey(id, props.dataKey)!;
+      const { key } = nativeSeriesIdentity(
+        props,
+        child,
+        index,
+        path,
+        keyCounts
+      );
       if (!props.hide && (!focusedKeys || focusedKeys.has(key))) {
         ids.add(
           valueAxis === 'x' ? (props.xAxisId ?? 0) : (props.yAxisId ?? 0)
@@ -459,11 +473,11 @@ function inspectAxisLayout(
   return layout;
 }
 
-function PlotOffsets({
-  onChange,
-}: {
+type PlotOffsetsProps = {
   onChange: (left: number, right: number) => void;
-}) {
+};
+
+function PlotOffsets({ onChange }: PlotOffsetsProps) {
   const offset = useOffset();
   const margin = useMargin();
   const left = offset?.left;
@@ -672,7 +686,7 @@ function ComposedChartRoot<Row>(props: ComposedChartProps<Row>) {
     setPointerPosition(latestPointerPosition.current);
   }, [points]);
   const inspectedPlot = useRef<{
-    svg: SVGSVGElement;
+    svg: ComponentRef<'svg'>;
     left: number;
     top: number;
   } | null>(null);

@@ -148,6 +148,9 @@ export function attachDataAppConnection({
           });
         break;
       }
+      default:
+        // Other events carry no request timing.
+        break;
     }
     onDiagnostic(event);
   }
@@ -233,7 +236,7 @@ export function attachDataAppConnection({
 
   function setPresentation(value: DataAppPresentation | undefined) {
     if (disposed) return;
-    const identity = JSON.stringify(value);
+    const identity = value === undefined ? undefined : JSON.stringify(value);
     if (identity === presentationIdentity) return;
     presentationIdentity = identity;
     const previousSizing = currentPresentation?.sizing;
@@ -368,6 +371,7 @@ export function attachDataAppConnection({
         onStatusChange?.('connected');
         if (disposed) return;
         send('initialize', { state: hostState() });
+        // oxlint-disable-next-line typescript/no-unnecessary-condition -- send() reports diagnostics to a callback that can dispose the host; narrowing does not see that.
         if (disposed) return;
         contentSizing.connected();
         if (javascript !== undefined) send('scriptLoad', { javascript });

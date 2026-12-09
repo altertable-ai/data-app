@@ -8,9 +8,9 @@ import {
   useId,
   useRef,
   useState,
-  type ComponentPropsWithRef,
   type KeyboardEvent,
   type ReactNode,
+  type ComponentProps,
 } from 'react';
 
 import { AboutData, type AboutEmpty } from './AboutData.tsx';
@@ -48,7 +48,7 @@ export type PresentStoryProps = {
   footer?: ReactNode;
   /** False renders only the presentation, which `?_present=1&_step=` opens. */
   trigger?: boolean;
-} & Omit<ComponentPropsWithRef<'button'>, 'title'>;
+} & Omit<ComponentProps<'button'>, 'title'>;
 
 /** Opens a rendered story at its first finding through the URL, as Back/Forward would. */
 export function openStoryPresentation({
@@ -128,11 +128,11 @@ export function PresentStory({
     function syncFromUrl() {
       const params = searchParams();
       const availableSteps = currentSteps();
-      if (params.get(appUrlKeys.present) === '1' && availableSteps.length) {
+      const [firstStep] = availableSteps;
+      if (params.get(appUrlKeys.present) === '1' && firstStep) {
         const requested = params.get(appUrlKeys.step);
         setStepId(
-          availableSteps.find(item => item.id === requested)?.id ??
-            availableSteps[0]!.id
+          availableSteps.find(item => item.id === requested)?.id ?? firstStep.id
         );
         if (!dialog.current?.open) dialog.current?.showModal();
       } else if (dialog.current?.open) {
@@ -232,7 +232,7 @@ export function PresentStory({
     writePresentation(next.id);
   }
 
-  function handleKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
+  function handleKeyDown(event: KeyboardEvent<ComponentRef<'dialog'>>) {
     if (
       !(event.target instanceof HTMLElement) ||
       event.target.closest('dialog') !== event.currentTarget

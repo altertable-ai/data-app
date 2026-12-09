@@ -41,15 +41,19 @@ export type AppFilter<Value, Kind extends string = string> = {
   same: (left: Value, right: Value) => boolean;
 };
 
+/** Filters are invariant in their value: `read` returns it and `write` takes it. Only
+ * `any` lets one collection hold, say, `ChoiceFilter<'day' | 'week'>` and `ChoiceFilter<'eu'>`. */
+// oxlint-disable-next-line typescript/no-explicit-any -- invariant filter values; see above.
+type AnyFilterValue = any;
 export type FilterCollection = Record<
   string,
   | SearchFilter
-  | ChoiceFilter<any>
+  | ChoiceFilter<AnyFilterValue>
   | MultiChoiceFilter
   | DateTimeRangeFilter
-  | DimensionFilter<any>
-  | FacetFilter<any, string>
-  | SourceDimensionFilter<any>
+  | DimensionFilter<AnyFilterValue>
+  | FacetFilter<AnyFilterValue, string>
+  | SourceDimensionFilter<AnyFilterValue>
   | NumberFilter
   | BooleanFilter
 >;
@@ -81,7 +85,8 @@ export function defineAppFilters<const Collection extends FilterCollection>(
 ): Collection {
   const owners = new Map<string, string>();
   for (const [name, filter] of Object.entries(filters)) {
-    const presentation = filter.presentation;
+    // Declarations from plain JavaScript can carry any presentation.
+    const presentation: unknown = filter.presentation;
     invariant(
       presentation === undefined ||
         (isRecord(presentation) &&
@@ -245,7 +250,8 @@ function createChoice<Id extends string>({
     urlKeys: [key],
     defaultValue,
     history,
-    describe: value => options.find(option => option.id === value)!.label,
+    describe: value =>
+      options.find(option => option.id === value)?.label ?? value,
     read(params) {
       const value = params.get(key);
       return value !== null && valid(value) ? value : defaultValue;
@@ -303,7 +309,7 @@ export function multiChoiceFilter<
     history,
     describe: values =>
       values
-        .map(id => options.find(option => option.id === id)!.label)
+        .map(id => options.find(option => option.id === id)?.label ?? id)
         .join(', ') || 'None',
     read(params) {
       const raw = params.get(key);

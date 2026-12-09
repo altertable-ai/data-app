@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dev:gallery",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": ["-c", "bun run setup && exec bun run dev:gallery"],
+      "port": 27418
+    }
+  ]
+}

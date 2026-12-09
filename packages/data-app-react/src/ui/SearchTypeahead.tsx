@@ -13,7 +13,7 @@ import {
   useId,
   useCallback,
   useState,
-  useContext,
+  use,
   useEffect,
   type ComponentRef,
 } from 'react';
@@ -46,7 +46,7 @@ export function SearchTypeahead({
   const [expanded, setExpanded] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const listId = useId();
-  const portal = useContext(PopoverContainerContext);
+  const portal = use(PopoverContainerContext);
   const open = expanded && !!props.value.trim() && items.length > 0;
   const activeIndex = items.findIndex(item => item.id === activeId);
   const active = open && activeIndex >= 0 ? items[activeIndex] : undefined;
@@ -76,7 +76,7 @@ export function SearchTypeahead({
     ],
   });
   const [anchors] = useState(
-    () => new WeakMap<HTMLInputElement, VirtualElement>()
+    () => new WeakMap<ComponentRef<'input'>, VirtualElement>()
   );
   const anchor = useCallback(
     (element: ComponentRef<'input'> | null) => {
@@ -90,7 +90,9 @@ export function SearchTypeahead({
           contextElement: element,
           getBoundingClientRect() {
             const rect = element.getBoundingClientRect();
-            const field = getComputedStyle(element.parentElement!);
+            const parent = element.parentElement;
+            if (!parent) return rect;
+            const field = getComputedStyle(parent);
             const padding = parseFloat(field.paddingInlineStart);
             const gap = parseFloat(field.columnGap);
             return new DOMRect(
@@ -177,7 +179,7 @@ export function SearchTypeahead({
                   : nextIndex < -1
                     ? items.length - 1
                     : nextIndex;
-              setActiveId(next < 0 ? null : items[next]!.id);
+              setActiveId(items[next]?.id ?? null);
             } else if (event.key === 'Enter') {
               if (active) {
                 event.preventDefault();

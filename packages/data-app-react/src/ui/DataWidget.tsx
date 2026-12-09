@@ -10,10 +10,11 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  useContext,
-  type ComponentPropsWithRef,
+  use,
   type ElementType,
   type ReactNode,
+  type ComponentProps,
+  type ComponentRef,
 } from 'react';
 
 import { getAnnotationProps } from '../annotations/getAnnotationProps.ts';
@@ -52,7 +53,7 @@ type DataWidgetBaseProps = {
   status?: WidgetStatus;
   footer?: ReactNode;
   bodyPadding?: 'inset' | 'flush';
-} & Omit<ComponentPropsWithRef<'section'>, 'about' | 'title' | 'children'>;
+} & Omit<ComponentProps<'section'>, 'about' | 'title' | 'children'>;
 
 /** Owns loading, empty content, actions, and inspection. Page and sheet mount the same
  * body and footer; hold interactive child state above the widget to share it across mounts.
@@ -118,15 +119,15 @@ function DataWidgetContent({
   emptyFallback?: EmptyContent;
   children: ReactNode;
 }) {
-  const framed = useContext(WidgetFrameContext);
+  const framed = use(WidgetFrameContext);
   const titleId = useId();
-  const sectionStatus = useContext(WidgetStatusContext);
+  const sectionStatus = use(WidgetStatusContext);
   const status =
     suppliedStatus ??
     (sectionStatus && {
       kind: sectionStatus.showUpdating ? 'updating' : 'idle',
     });
-  const inspectionVisual = useContext(InspectionVisual);
+  const inspectionVisual = use(InspectionVisual);
   const Heading = `h${headingLevel}` as ElementType;
   const loading = props['aria-busy'] === true || props['aria-busy'] === 'true';
   const updating =
@@ -226,6 +227,14 @@ function DataWidgetContent({
   );
 }
 
+type WidgetContentProps = {
+  bodyPadding: 'inset' | 'flush';
+  footer?: ReactNode;
+  updating: boolean;
+  loadingLabel?: string;
+  children: ReactNode;
+};
+
 /** The page and inspection sheet render the same body and footer, with the same spacing. */
 function WidgetContent({
   bodyPadding,
@@ -233,13 +242,7 @@ function WidgetContent({
   updating,
   loadingLabel,
   children,
-}: {
-  bodyPadding: 'inset' | 'flush';
-  footer?: ReactNode;
-  updating: boolean;
-  loadingLabel?: string;
-  children: ReactNode;
-}) {
+}: WidgetContentProps) {
   return (
     <>
       <div
@@ -258,7 +261,9 @@ function WidgetContent({
   );
 }
 
-function WidgetRender({ render }: { render: () => ReactNode }) {
+type WidgetRenderProps = { render: () => ReactNode };
+
+function WidgetRender({ render }: WidgetRenderProps) {
   return render();
 }
 
@@ -385,30 +390,36 @@ class RenderBoundary extends Component<
   }
 }
 
+type WidgetBoundaryProps = {
+  name: string;
+  children: ReactNode;
+  mode?: 'widget' | 'body';
+  shell?: DataWidgetBaseProps;
+};
+
 function WidgetBoundary({
   name,
   children,
   mode = 'widget',
   shell,
-}: {
-  name: string;
-  children: ReactNode;
-  mode?: 'widget' | 'body';
-  shell?: DataWidgetBaseProps;
-}) {
-  const framed = useContext(WidgetFrameContext);
+}: WidgetBoundaryProps) {
+  const framed = use(WidgetFrameContext);
   const identity = useId();
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<ComponentRef<'div'>>(null);
   const dimensions = useRef({ height: 0, width: 0 });
   useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element || !framed) return;
-    const frame =
+    const boundary = ref.current;
+    if (!boundary || !framed) return;
+    const frameElement =
       mode === 'body'
-        ? element.parentElement!
-        : (element.querySelector('.altertable-data-widget') ?? element);
+        ? boundary.parentElement
+        : (boundary.querySelector('.altertable-data-widget') ?? boundary);
+    if (!frameElement) return;
+    // Hoisted callbacks below do not see narrowing, so keep the narrowed values.
+    const element = boundary;
+    const frame = frameElement;
     function measure() {
-      if (element!.querySelector('.altertable-widget-error')) return;
+      if (element.querySelector('.altertable-widget-error')) return;
       const bounds = frame.getBoundingClientRect();
       const style = getComputedStyle(frame);
       dimensions.current.height =
@@ -441,11 +452,31 @@ function WidgetBoundary({
   );
 }
 
+/** The props the boundary reads to label its shell; each widget has a subset. */
+type BoundaryShellProps = Partial<
+  Pick<
+    DataWidgetBaseProps,
+    | 'title'
+    | 'headingLevel'
+    | 'description'
+    | 'footer'
+    | 'action'
+    | 'className'
+    | 'style'
+  >
+> & {
+  label?: string;
+  metric?: { definition?: { label?: string }; label?: string };
+  dataset?: { name?: string };
+};
+
 /** Keep generic widget props intact while isolating selectors and render callbacks. */
-export function withWidgetBoundary<Widget extends (props: any) => ReactNode>(
+export function withWidgetBoundary<Widget extends (props: never) => ReactNode>(
   Widget: Widget
 ): Widget {
-  return ((props: Parameters<Widget>[0]) => {
+  // The wrapper forwards the widget's own props; it reads only the shell's.
+  const Inner = Widget as unknown as (props: BoundaryShellProps) => ReactNode;
+  return ((props: BoundaryShellProps) => {
     const label =
       props.label ??
       props.metric?.definition?.label ??
@@ -467,8 +498,8 @@ export function withWidgetBoundary<Widget extends (props: any) => ReactNode>(
         }}
         name={typeof title === 'string' ? title : label}
       >
-        <Widget {...props} />
+        <Inner {...props} />
       </WidgetBoundary>
     );
-  }) as Widget;
+  }) as unknown as Widget;
 }

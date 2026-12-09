@@ -177,7 +177,9 @@ activity.content(
   }
 );
 
-function DeferredChart({ total }: { total: number }) {
+type DeferredChartProps = { total: number };
+
+function DeferredChart({ total }: DeferredChartProps) {
   const [drawn, setDrawn] = useState(false);
   useEffect(() => {
     function finish() {
@@ -233,7 +235,9 @@ function SuspendingChart() {
   return reload ? <ReloadedChart reload={reload} /> : <p>Chart drawn</p>;
 }
 
-function ReloadedChart({ reload }: { reload: Promise<void> }) {
+type ReloadedChartProps = { reload: Promise<void> };
+
+function ReloadedChart({ reload }: ReloadedChartProps) {
   use(reload);
   return <p>Chart reloaded</p>;
 }

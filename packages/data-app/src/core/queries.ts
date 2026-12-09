@@ -201,28 +201,29 @@ function serializeSelection(
   valueType: 'string' | 'number',
   value: unknown
 ): string {
-  const selection = (
-    typeof value === 'string' ? JSON.parse(value) : value
-  ) as DimensionSelection;
+  const parsed: unknown = typeof value === 'string' ? JSON.parse(value) : value;
+  const members = isRecord(parsed) ? parsed.members : undefined;
   const valid =
-    isRecord(selection) &&
-    (selection.kind === 'all' ||
-      ((selection.kind === 'include' || selection.kind === 'exclude') &&
-        Array.isArray(selection.members) &&
-        selection.members.length > 0 &&
-        selection.members.every(
+    isRecord(parsed) &&
+    (parsed.kind === 'all' ||
+      ((parsed.kind === 'include' || parsed.kind === 'exclude') &&
+        Array.isArray(members) &&
+        members.length > 0 &&
+        members.every(
           member =>
-            member?.kind === 'missing' ||
-            (member?.kind === 'value' &&
-              (valueType === 'number'
-                ? typeof member.value === 'number' &&
-                  Number.isFinite(member.value)
-                : typeof member.value === 'string'))
+            isRecord(member) &&
+            (member.kind === 'missing' ||
+              (member.kind === 'value' &&
+                (valueType === 'number'
+                  ? typeof member.value === 'number' &&
+                    Number.isFinite(member.value)
+                  : typeof member.value === 'string')))
         )));
   if (!valid)
     throw new Error(
       `Parameter ${key} is not a ${valueType} dimension selection.`
     );
+  const selection = parsed as DimensionSelection;
   if (selection.kind === 'all') return JSON.stringify({ kind: 'all' });
   return JSON.stringify({
     kind: selection.kind,
@@ -268,13 +269,16 @@ export function referenceStep(queries: QueryDefinitions): number {
 function snapshotField<Field extends QueryField>(
   field: Field
 ): Readonly<Field> {
+  // Declarations from plain JavaScript can carry any field shape.
+  const candidate: unknown = field;
   invariant(
-    isRecord(field) &&
-      (field.type === 'string' ||
-        field.type === 'number' ||
-        field.type === 'boolean' ||
-        field.type === 'null') &&
-      (field.nullable === undefined || typeof field.nullable === 'boolean'),
+    isRecord(candidate) &&
+      (candidate.type === 'string' ||
+        candidate.type === 'number' ||
+        candidate.type === 'boolean' ||
+        candidate.type === 'null') &&
+      (candidate.nullable === undefined ||
+        typeof candidate.nullable === 'boolean'),
     'Query fields need a supported type and a boolean nullable flag.'
   );
   return Object.freeze({ ...field });
@@ -310,9 +314,10 @@ export function snapshotQueries<const Queries extends QueryDefinitions>(
                   'Range and dimension parameters require a SQL parameter name and cannot be nullable.'
                 );
               if (declaration.type === 'dimension') {
+                // Declarations from plain JavaScript can carry any valueType.
+                const valueType: unknown = declaration.valueType;
                 invariant(
-                  (declaration.valueType === 'string' ||
-                    declaration.valueType === 'number') &&
+                  (valueType === 'string' || valueType === 'number') &&
                     !Object.hasOwn(declaration, 'defaultValue'),
                   `Dimension parameter ${key} in query ${name} needs a string or number valueType and no default.`
                 );
@@ -372,19 +377,25 @@ export function snapshotQueries<const Queries extends QueryDefinitions>(
 
 /** Decode each returned cell once, matching aliases independently of result order. */
 export function decodeQueryResult<Projections extends QueryProjections>(
-  result: QueryResult,
+  /** The lakehouse adapter's response, untrusted until decoded here. */
+  result: unknown,
   projections: Projections
 ): QueryResult<QueryRow<Projections>> {
+  const {
+    columns,
+    rows: resultRows,
+    queryId,
+    cachedAt,
+  } = isRecord(result) ? result : {};
   if (
-    !result ||
-    !Array.isArray(result.columns) ||
-    !Array.isArray(result.rows) ||
-    (result.queryId !== undefined && typeof result.queryId !== 'string') ||
-    (result.cachedAt !== undefined && typeof result.cachedAt !== 'string')
+    !Array.isArray(columns) ||
+    !Array.isArray(resultRows) ||
+    (queryId !== undefined && typeof queryId !== 'string') ||
+    (cachedAt !== undefined && typeof cachedAt !== 'string')
   ) {
     throw new Error('Query result must contain columns and rows.');
   }
-  const returnedColumns = Array.from(result.columns, column => {
+  const returnedColumns = Array.from(columns, column => {
     if (
       !column ||
       typeof column !== 'object' ||
@@ -402,7 +413,7 @@ export function decodeQueryResult<Projections extends QueryProjections>(
     };
   });
   const names = returnedColumns.map(column => column.name);
-  const rows = Array.from(result.rows, row => {
+  const rows = Array.from(resultRows, row => {
     if (!Array.isArray(row) || row.length !== names.length) {
       throw new Error('Query result row has the wrong width.');
     }
@@ -416,8 +427,8 @@ export function decodeQueryResult<Projections extends QueryProjections>(
   return {
     columns: returnedColumns,
     rows,
-    ...(result.queryId === undefined ? {} : { queryId: result.queryId }),
-    ...(result.cachedAt === undefined ? {} : { cachedAt: result.cachedAt }),
+    ...(queryId === undefined ? {} : { queryId }),
+    ...(cachedAt === undefined ? {} : { cachedAt }),
   };
 }
 
@@ -463,7 +474,9 @@ export function resolveQueryParameters(
   >,
   context: QueryParameters
 ): QueryParameters {
-  if (!values || typeof values !== 'object' || Array.isArray(values))
+  // Operations written in plain JavaScript can pass anything here.
+  const supplied: unknown = values;
+  if (!isRecord(supplied))
     throw new Error('Supply query parameter values as an object.');
   for (const key of Object.keys(values)) {
     if (!Object.hasOwn(declarations, key))

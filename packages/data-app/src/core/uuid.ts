@@ -2,8 +2,9 @@
 export function randomUuid(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
   const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6]! & 15) | 64;
-  bytes[8] = (bytes[8]! & 63) | 128;
+  const view = new DataView(bytes.buffer);
+  view.setUint8(6, (view.getUint8(6) & 15) | 64);
+  view.setUint8(8, (view.getUint8(8) & 63) | 128);
   const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0'));
   return [
     hex.slice(0, 4),

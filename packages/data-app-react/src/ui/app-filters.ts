@@ -116,8 +116,11 @@ function useFiltersFromSearch<const Collection extends FilterCollection>(
       const filter = definitions[name] as unknown as AppFilter<
         FilterValues<Collection>[typeof name]
       >;
-      const value = next[name]!;
-      invariant(filter.valid(value), `Invalid value for filter ${name}.`);
+      const value = next[name];
+      invariant(
+        value !== undefined && filter.valid(value),
+        `Invalid value for filter ${name}.`
+      );
       Object.assign(changes, filter.write(value));
       if (!history && filter.history === 'push') mode = 'push';
     }

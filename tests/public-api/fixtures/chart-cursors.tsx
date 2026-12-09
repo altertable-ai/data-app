@@ -177,7 +177,9 @@ function Example() {
   );
 }
 
-function IndependentPeer({ cursorGroup }: { cursorGroup: ChartCursorGroup }) {
+type IndependentPeerProps = { cursorGroup: ChartCursorGroup };
+
+function IndependentPeer({ cursorGroup }: IndependentPeerProps) {
   return (
     <LineChart
       cursorGroup={cursorGroup}

@@ -1,8 +1,4 @@
-import {
-  type ComponentPropsWithRef,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { type ReactNode, type RefObject, type ComponentProps } from 'react';
 
 import { Button, type ButtonProps } from './Button.tsx';
 import { AppIcon, type AppIconName } from './icons.ts';
@@ -11,7 +7,7 @@ import { ariaKeyShortcuts, type Shortcut } from './shortcuts.ts';
 import { Tooltip } from './Tooltip.tsx';
 
 export type IconButtonProps = Omit<
-  ComponentPropsWithRef<'button'>,
+  ComponentProps<'button'>,
   'children' | 'aria-label'
 > & {
   icon: AppIconName;

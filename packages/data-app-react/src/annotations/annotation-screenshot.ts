@@ -53,9 +53,10 @@ export async function captureAnnotationScreenshot(
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(source.width * outputScale));
     canvas.height = Math.max(1, Math.round(source.height * outputScale));
-    canvas
-      .getContext('2d')!
-      .drawImage(source, 0, 0, canvas.width, canvas.height);
+    const context = canvas.getContext('2d');
+    if (!context)
+      throw new Error('The browser cannot draw the annotation image.');
+    context.drawImage(source, 0, 0, canvas.width, canvas.height);
     const dataUrl = canvas.toDataURL('image/png');
     if (dataUrl.length <= 349_550)
       return {

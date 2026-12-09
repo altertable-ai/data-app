@@ -6,7 +6,7 @@ import {
 } from '@altertable/data-app/internal';
 import {
   createContext,
-  useContext,
+  use,
   useMemo,
   useRef,
   useState,
@@ -59,8 +59,8 @@ export class DetailView<Data, Input, Own = Input> {
   /** The destination input: each filter it reads as displayed (or as currently
    * selected when the source does not read it), then the interaction's own fields
    * and narrowed filters. */
-  static inputFrom(
-    target: DetailView<any, any, any>,
+  static inputFrom<Data, Input, Own>(
+    target: DetailView<Data, Input, Own>,
     own: object,
     displayedInput: unknown
   ): unknown {
@@ -92,7 +92,7 @@ export class DetailView<Data, Input, Own = Input> {
     return content;
   }
 
-  static content<Data, Input>(target: DetailView<Data, Input, any>) {
+  static content<Data, Input>(target: DetailView<Data, Input, unknown>) {
     invariant(
       target.#content,
       'A detail destination needs content before it can be opened.'
@@ -103,7 +103,7 @@ export class DetailView<Data, Input, Own = Input> {
 
 /** Validate destination input before it enters either navigation or a lazy records query. */
 export function parseDetailInput<Data, Input>(
-  target: DetailView<Data, Input, any>,
+  target: DetailView<Data, Input, unknown>,
   value: unknown
 ): Input {
   const input = target.definition.parseInput(value);
@@ -142,10 +142,19 @@ export function parseDetailInput<Data, Input>(
 /** A destination’s rendered body. Pass these to DataApp.details. */
 export class DetailContent<Data, Input> {
   constructor(
-    readonly target: DetailView<Data, Input, any>,
+    readonly target: DetailView<Data, Input, AnyDetailType>,
     readonly render: (state: DataContentState<Data, Input>) => ReactNode
   ) {}
 }
+
+/** Stands for any destination's data or input. A detail view returns and receives
+ * both, so it is invariant in them: only `any` lets a constraint admit every one. */
+// oxlint-disable-next-line typescript/no-explicit-any -- invariant destination types; see above.
+export type AnyDetailType = any;
+/** Any destination's content, whatever its data and input. */
+export type AnyDetailContent = DetailContent<AnyDetailType, AnyDetailType>;
+/** Any detail destination, whatever its data and input. */
+export type AnyDetailView = DetailView<AnyDetailType, AnyDetailType, unknown>;
 
 type DetailEntry = {
   content: DetailContent<unknown, unknown>;
@@ -220,7 +229,7 @@ function writeRoute(
 
 export type DetailNavigation = {
   open<Data, Input>(
-    target: DetailView<Data, Input, any>,
+    target: DetailView<Data, Input, unknown>,
     input: Input,
     trigger?: HTMLElement | SVGElement | null
   ): void;
@@ -230,8 +239,8 @@ const DetailNavigationContext = createContext<DetailNavigation | null>(null);
 
 /** Resolve a detail target from an interaction. The destination validates input before fetching. */
 export function useDetailNavigation(): DetailNavigation {
-  const navigation = useContext(DetailNavigationContext);
-  const inspection = useContext(InspectionOwner);
+  const navigation = use(DetailNavigationContext);
+  const inspection = use(InspectionOwner);
   return navigation
     ? {
         open(target, input, trigger) {
@@ -302,15 +311,13 @@ function DetailBody<Data, Input>({
   const result = content.target.useResult(input);
   return <DetailContentBody content={content} result={result} />;
 }
-function DetailSheet({
-  entry,
-  returnFocus,
-  onClose,
-}: {
+type DetailSheetProps = {
   entry: DetailEntry;
   returnFocus: RefObject<HTMLElement | SVGElement | null>;
   onClose: () => void;
-}) {
+};
+
+function DetailSheet({ entry, returnFocus, onClose }: DetailSheetProps) {
   const result = entry.content.target.useResult(entry.input);
   return (
     <Sheet
@@ -329,14 +336,13 @@ function DetailSheet({
   );
 }
 
-/** Mounts one replacement sheet for a stack of detail destinations. */
-export function DetailRoutes({
-  details,
-  children,
-}: {
-  details: readonly DetailContent<any, any>[];
+type DetailRoutesProps = {
+  details: readonly AnyDetailContent[];
   children: ReactNode;
-}) {
+};
+
+/** Mounts one replacement sheet for a stack of detail destinations. */
+export function DetailRoutes({ details, children }: DetailRoutesProps) {
   const [stack, setStack] = useState<readonly DetailEntry[]>([]);
   const stackRef = useRef(stack);
   const focusOrigin = useRef<HTMLElement | SVGElement | null>(null);
@@ -355,7 +361,7 @@ export function DetailRoutes({
     () => ({
       open(target, input, trigger) {
         const content = targets.get(
-          target as DetailView<unknown, unknown, any>
+          target as DetailView<unknown, unknown, unknown>
         );
         invariant(
           content,
@@ -417,16 +423,18 @@ export function DetailRoutes({
   );
 }
 
+type DetailRecordsProps = {
+  content: AnyDetailContent;
+  input: AnyDetailType;
+  navigation?: DetailNavigation;
+};
+
 /** Render a destination in an inspection tab. The query starts only when that tab mounts. */
 export function DetailRecords({
   content,
   input,
   navigation,
-}: {
-  content: DetailContent<any, any>;
-  input: any;
-  navigation?: DetailNavigation;
-}) {
+}: DetailRecordsProps) {
   const parsed = parseDetailInput(content.target, input);
   return (
     <DetailNavigationContext value={navigation ?? null}>

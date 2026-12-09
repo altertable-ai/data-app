@@ -24,6 +24,7 @@ import {
   useState,
   type FocusEvent,
   type MouseEvent,
+  type ComponentRef,
 } from 'react';
 
 import { classNames } from './classNames.ts';
@@ -47,7 +48,9 @@ export function HintTooltip({
 }: TooltipProps & { timing: TooltipTiming }) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [dialogRoot, setDialogRoot] = useState<HTMLDialogElement | null>(null);
+  const [dialogRoot, setDialogRoot] = useState<ComponentRef<'dialog'> | null>(
+    null
+  );
   const hasContent = content != null && content !== false && content !== '';
   const visible = open && hasContent;
   const notifyOpenChange = useEffectEvent((value: boolean) =>
@@ -112,7 +115,7 @@ export function HintTooltip({
     useDismiss(context, { referencePress: true }),
   ]);
   const setTrigger = useCallback(
-    (element: HTMLSpanElement | null) => {
+    (element: ComponentRef<'span'> | null) => {
       refs.setReference(element);
       setDialogRoot(element?.closest('dialog') ?? null);
     },
@@ -120,7 +123,7 @@ export function HintTooltip({
   );
   const triggerRef = useMergeRefs([setTrigger, ref]);
   const setFloating = useCallback(
-    (element: HTMLSpanElement | null) => {
+    (element: ComponentRef<'span'> | null) => {
       refs.setFloating(element);
     },
     [refs]
@@ -137,7 +140,7 @@ export function HintTooltip({
           ...props,
           'aria-describedby': describedBy,
           // The focused element is a descendant, not Floating UI's span reference.
-          onFocus(event: FocusEvent<HTMLSpanElement>) {
+          onFocus(event: FocusEvent<ComponentRef<'span'>>) {
             props.onFocus?.(event);
             if (
               !event.defaultPrevented &&
@@ -147,7 +150,7 @@ export function HintTooltip({
               context.onOpenChange(true, event.nativeEvent, 'focus');
             }
           },
-          onBlur(event: FocusEvent<HTMLSpanElement>) {
+          onBlur(event: FocusEvent<ComponentRef<'span'>>) {
             props.onBlur?.(event);
             if (
               event.defaultPrevented ||
@@ -186,7 +189,7 @@ export function HintTooltip({
           <TooltipSurface
             {...getFloatingProps({
               tabIndex: undefined,
-              onMouseDown(event: MouseEvent<HTMLSpanElement>) {
+              onMouseDown(event: MouseEvent<ComponentRef<'span'>>) {
                 // Passive hints must not move focus or the keyboard navigation start point.
                 event.preventDefault();
               },

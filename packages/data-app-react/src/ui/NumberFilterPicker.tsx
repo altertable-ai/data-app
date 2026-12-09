@@ -84,17 +84,19 @@ export function NumberFilterPicker({
     </PickerField>
   );
 }
+type NumberFilterEditorProps = {
+  filter: NumberFilter;
+  value: NumberSelection;
+  onApply: (value: NumberSelection) => void;
+  onCancel: () => void;
+};
+
 function NumberFilterEditor({
   filter,
   value,
   onApply,
   onCancel,
-}: {
-  filter: NumberFilter;
-  value: NumberSelection;
-  onApply: (value: NumberSelection) => void;
-  onCancel: () => void;
-}) {
+}: NumberFilterEditorProps) {
   const [condition, setCondition] = useState<NumberCondition>(
     value.kind === 'comparison' ? value.operator : value.kind
   );

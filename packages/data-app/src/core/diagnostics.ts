@@ -1,4 +1,5 @@
 import { DataSourceError } from './contract.ts';
+import { isRecord } from './record.ts';
 
 /** Failures observed during the checks and interactions actually exercised. */
 export type AppFailure = {
@@ -124,7 +125,7 @@ function sourceLocation(stack?: string): AppFailure['source'] {
         column < 1
       )
         continue;
-      const file = token.slice(0, lineSeparator).split(/[/\\]/).at(-1)!;
+      const file = baseName(token.slice(0, lineSeparator));
 
       return { file: diagnosticText(file, 200), line, column };
     }
@@ -132,6 +133,17 @@ function sourceLocation(stack?: string): AppFailure['source'] {
 
   return undefined;
 }
+function withoutQuery(path: string): string {
+  const end = path.search(/[?#]/);
+  return end === -1 ? path : path.slice(0, end);
+}
+
+function baseName(path: string): string {
+  return path.slice(
+    Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1
+  );
+}
+
 function parseSource(value: unknown): AppFailure['source'] {
   if (!value || typeof value !== 'object')
     throw new Error('Invalid source location');
@@ -145,10 +157,7 @@ function parseSource(value: unknown): AppFailure['source'] {
   )
     throw new Error('Invalid source location');
   return {
-    file: diagnosticText(
-      source.file.split(/[?#]/, 1)[0]!.split(/[/\\]/).at(-1)!,
-      200
-    ),
+    file: diagnosticText(baseName(withoutQuery(source.file)), 200),
     line: source.line,
     column: source.column,
   };
@@ -156,20 +165,21 @@ function parseSource(value: unknown): AppFailure['source'] {
 
 /** Validate and project iframe reports. Unknown fields (including query inputs) never cross this boundary. */
 export function parseAppDiagnosticReport(value: unknown): AppDiagnosticReport {
-  if (!value || typeof value !== 'object')
-    throw new Error('Invalid diagnostic report');
-  const report = value as AppDiagnosticReport;
+  if (!isRecord(value)) throw new Error('Invalid diagnostic report');
+  const { failures, pending, truncated } = value;
   if (
-    !Array.isArray(report.failures) ||
-    report.failures.length > 30 ||
-    !Number.isSafeInteger(report.pending) ||
-    report.pending < 0 ||
-    !Number.isSafeInteger(report.truncated) ||
-    report.truncated < 0
+    !Array.isArray(failures) ||
+    failures.length > 30 ||
+    typeof pending !== 'number' ||
+    !Number.isSafeInteger(pending) ||
+    pending < 0 ||
+    typeof truncated !== 'number' ||
+    !Number.isSafeInteger(truncated) ||
+    truncated < 0
   )
     throw new Error('Invalid diagnostic report');
   return {
-    failures: report.failures.map(failure => {
+    failures: failures.map(failure => {
       if (
         !failure ||
         !['query', 'operation', 'render'].includes(failure.kind) ||
@@ -190,7 +200,7 @@ export function parseAppDiagnosticReport(value: unknown): AppDiagnosticReport {
         ...(failure.source ? { source: parseSource(failure.source) } : {}),
       };
     }),
-    pending: report.pending,
-    truncated: report.truncated,
+    pending,
+    truncated,
   };
 }

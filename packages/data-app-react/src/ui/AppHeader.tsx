@@ -1,4 +1,4 @@
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { type ReactNode, type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
 
@@ -8,7 +8,7 @@ export type AppHeaderProps = {
   description?: ReactNode;
   toolbar?: ReactNode;
   children?: ReactNode;
-} & Omit<ComponentPropsWithRef<'header'>, 'children' | 'title'>;
+} & Omit<ComponentProps<'header'>, 'children' | 'title'>;
 
 /** Page identity and actions; on narrow screens the scope shares a row with actions. */
 export function AppHeader({

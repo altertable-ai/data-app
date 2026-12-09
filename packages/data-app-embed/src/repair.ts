@@ -52,6 +52,10 @@ export function createDataAppRepairSession(options: DataAppRepairOptions) {
   let active: object | undefined;
   let revision = '';
   let report: AppDiagnosticReport | undefined;
+  /** Re-read the report after an await: newer reports replace or clear it meanwhile. */
+  function latestReport() {
+    return report;
+  }
   let status: DataAppRepairStatus = options.onRepairRequest
     ? 'idle'
     : 'unsupported';
@@ -117,22 +121,25 @@ export function createDataAppRepairSession(options: DataAppRepairOptions) {
       }
       // New work may have started while persistence was in flight. Keep this
       // reservation and serialization lock until the latest report settles.
+      let latest = latestReport();
       while (
         automatic &&
         owner === active &&
-        report?.pending &&
-        report.failures.length
-      )
+        latest?.pending &&
+        latest.failures.length
+      ) {
         await new Promise<void>(resolve => {
           reportChanged = resolve;
         });
+        latest = latestReport();
+      }
       if (owner !== active) return;
-      if (!report?.failures.length || (automatic && onlyTransient(report))) {
+      if (!latest?.failures.length || (automatic && onlyTransient(latest))) {
         status = 'idle';
 
         return;
       }
-      await options.onRepairRequest(report!, {
+      await options.onRepairRequest(latest, {
         revision: currentRevision,
         automatic,
       });

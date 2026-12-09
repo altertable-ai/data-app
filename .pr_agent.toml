@@ -1,0 +1,50 @@
+# The review model comes from the PR_AGENT_MODEL repository variable; see
+# .github/workflows/pr-agent.yml.
+[config]
+# Newer Claude models reject `temperature`; adaptive thinking is the path that strips it.
+enable_claude_adaptive_thinking = true
+ai_timeout = 300
+max_model_tokens = 200000
+# Skip inline comments already posted by an earlier run on the same PR.
+persistent_inline_comments = true
+# Review against the conventions contributors and agents follow. Read from the default branch.
+repo_context_files = [
+  ".agents/skills/data-app-mode/principles/*.md",
+  ".agents/skills/data-app-mode/surfaces.md",
+  ".agents/skills/public-api/SKILL.md",
+  ".agents/skills/package-boundaries/SKILL.md",
+  ".agents/skills/sdk-ui/SKILL.md",
+  ".agents/skills/testing/SKILL.md",
+  ".agents/skills/authoring-docs/SKILL.md",
+]
+repo_context_max_lines = 600
+
+[github_action_config]
+auto_describe = false
+auto_improve = false
+# Re-review after each push so fixes get fresh feedback.
+handle_push_trigger = true
+push_commands = ["/review"]
+
+[pr_reviewer]
+# Post findings as inline threads that authors and agents can answer and resolve.
+inline_key_issues = true
+publish_output_no_suggestions = false
+# Edit the review comment in place on re-review instead of also posting an update notice.
+final_update_message = false
+require_estimate_effort_to_review = false
+enable_intro_text = false
+enable_large_pr_chunking = true
+
+[litellm]
+drop_params = true
+
+[ignore]
+# Generated, vendored, or release files. Review the source that produces them;
+# REFERENCE.md stays in review as the public API diff.
+glob = [
+  "bun.lock",
+  "CHANGELOG.md",
+  "packages/*/CHANGELOG.md",
+  "tests/vendor/**",
+]

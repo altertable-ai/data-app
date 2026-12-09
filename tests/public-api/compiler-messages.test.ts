@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { globSync } from 'node:fs';
 import {
   mkdtemp,
   readFile,
@@ -104,3 +105,20 @@ test.each([
   },
   60_000
 );
+
+test('every message the SDK declares has a case here', async () => {
+  const declared = new Set<string>();
+  for (const path of globSync('packages/*/src/**/*.{ts,tsx}'))
+    for (const [, message] of (await readFile(path, 'utf8')).matchAll(
+      /readonly\s+'([^']+)'\??\s*:\s*never/g
+    ))
+      declared.add(message!);
+
+  expect(declared.size).toBeGreaterThan(0);
+  expect(
+    [...declared].filter(
+      message => !expected.some(fixture => fixture.message.includes(message))
+    ),
+    'Add a case for each message to tests/public-api/compiler-messages.types.ts'
+  ).toEqual([]);
+});

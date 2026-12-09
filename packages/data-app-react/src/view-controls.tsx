@@ -19,11 +19,14 @@ import {
   type SourceDimensionFilter,
 } from '@altertable/data-app/internal';
 import type { AppFilter } from '@altertable/data-app/internal';
-import { type DimensionSelectionFilter } from '@altertable/data-app/internal';
+import {
+  type DimensionSelectionFilter,
+  type DimensionValue,
+} from '@altertable/data-app/internal';
 import { hashKey, useQueries, useQueryClient } from '@tanstack/react-query';
 import {
   startTransition,
-  useContext,
+  use,
   useEffectEvent,
   useLayoutEffect,
   useOptimistic,
@@ -72,7 +75,7 @@ export function useFilterValues<Collection extends FilterCollection>(
   refresh?: PageRefresh
 ) {
   const filters = useAppFiltersInTransition(definitions);
-  const queries = useContext(DataAppContext)?.queries;
+  const queries = use(DataAppContext)?.queries;
   const step = queries ? referenceStep(queries) : 0;
   const [referenceRevision, refreshReference] = useReducer(
     value => value + 1,
@@ -145,7 +148,9 @@ export function useFilterControls<Collection extends FilterCollection>(
     loadId,
   }: {
     name: string;
-    filter: FacetFilter<any, string> | SourceDimensionFilter<any>;
+    filter:
+      | FacetFilter<DimensionValue, string>
+      | SourceDimensionFilter<DimensionValue>;
     operation: string;
     input: unknown;
     queryKey: readonly unknown[];
@@ -172,13 +177,13 @@ export function useFilterControls<Collection extends FilterCollection>(
     };
   }
   const facets = Object.entries(definitions).filter(
-    (entry): entry is [string, FacetFilter<any, string>] =>
+    (entry): entry is [string, FacetFilter<DimensionValue, string>] =>
       entry[1].kind === 'dimension' &&
       entry[1].optionsSource === 'query' &&
       facetSource in entry[1]
   );
   const sourceDimensions = Object.entries(definitions).filter(
-    (entry): entry is [string, SourceDimensionFilter<any>] =>
+    (entry): entry is [string, SourceDimensionFilter<DimensionValue>] =>
       entry[1].kind === 'dimension' && dimensionSource in entry[1]
   );
   const optionLoads = [
@@ -254,17 +259,23 @@ export function useFilterControls<Collection extends FilterCollection>(
   const optionQueries = useQueries({
     queries: optionLoads.map(({ query }) => query),
   });
-  const facetState = new Map(
-    optionLoads.map(({ name }, index) => [name, optionQueries[index]!])
-  );
+  const facetState = new Map<string, (typeof optionQueries)[number]>();
+  for (const [index, { name }] of optionLoads.entries()) {
+    const query = optionQueries[index];
+    if (query) facetState.set(name, query);
+  }
   const lookupQueries = useQueries({
     queries: lookupLoads.map(({ query }) => query),
   });
-  function dimensionState(name: string, filter: DimensionSelectionFilter<any>) {
+  function dimensionState(
+    name: string,
+    filter: DimensionSelectionFilter<DimensionValue>
+  ) {
     const facet = facetState.get(name);
-    const selected = lookupLoads.flatMap((item, index) =>
-      item.name === name ? [lookupQueries[index]!] : []
-    );
+    const selected = lookupLoads.flatMap((item, index) => {
+      const lookup = lookupQueries[index];
+      return item.name === name && lookup ? [lookup] : [];
+    });
     const options = [...(facet?.data ?? filter.options)];
     for (const lookup of selected)
       for (const option of lookup.data ?? []) {
@@ -300,11 +311,12 @@ export function useFilterControls<Collection extends FilterCollection>(
   let hasActiveFilters = false;
   const clearedFilters: Partial<FilterValues<Collection>> = {};
   const searchControls: ReactNode[] = [];
-  for (const name of Object.keys(definitions) as (keyof Collection &
-    string)[]) {
-    const definition = definitions[name]!;
+  for (const [key, definition] of Object.entries(definitions)) {
+    const name = key as keyof Collection & string;
     const value = filters.values[name];
-    const filter = definition as AppFilter<any>;
+    const filter = definition as AppFilter<
+      FilterValues<Collection>[typeof name]
+    >;
     const widgetControl = definition.presentation?.control === 'widget';
     const group = definition.presentation?.group ?? 'scope';
     const prominence = definition.presentation?.prominence ?? 'primary';
@@ -581,7 +593,7 @@ function ViewSearchField({
   primary,
   ...props
 }: SearchFieldProps & { primary: boolean }) {
-  const suggestions = useContext(SearchSuggestionsContext);
+  const suggestions = use(SearchSuggestionsContext);
   return suggestions && primary ? (
     <SearchTypeahead
       {...props}

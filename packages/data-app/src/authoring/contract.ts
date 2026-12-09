@@ -240,7 +240,7 @@ export function defineOperation(
     | FilterOperationDefinition<FilterCollection, unknown, QueryDefinitions>
     | InputOperationDefinition<unknown, unknown, QueryDefinitions>
   ) & { queries: QueryDefinitions }
-): any {
+): unknown {
   const policy: ResolvedOperationPolicy = {
     ...operation.policy,
     maxDurationMs: operation.policy.maxDurationMs ?? DEFAULT_MAX_DURATION_MS,
@@ -281,8 +281,10 @@ export function defineOperation(
         > = {},
         options?: { limit?: number }
       ) {
-        invariant(Object.hasOwn(queries, name), `Unknown query name: ${name}.`);
-        const definition = queries[name]!;
+        const definition = Object.hasOwn(queries, name)
+          ? queries[name]
+          : undefined;
+        invariant(definition, `Unknown query name: ${name}.`);
         const params = resolveQueryParameters(
           definition.params,
           values,

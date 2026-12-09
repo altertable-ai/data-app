@@ -66,6 +66,14 @@ export type AnnotationBarProps = {
   onClose: () => void;
 };
 
+/** Arrow keys move the bar by ten pixels. */
+const keyboardMoves: Partial<Record<string, readonly [number, number]>> = {
+  ArrowLeft: [-10, 0],
+  ArrowRight: [10, 0],
+  ArrowUp: [0, -10],
+  ArrowDown: [0, 10],
+};
+
 type AnnotationBarState = {
   position?: { left: number; top: number };
   reviewOpen: boolean;
@@ -322,16 +330,12 @@ export function AnnotationBar({
               drag.current = undefined;
             }}
             onKeyDown={event => {
-              const delta = {
-                ArrowLeft: [-10, 0],
-                ArrowRight: [10, 0],
-                ArrowUp: [0, -10],
-                ArrowDown: [0, 10],
-              }[event.key];
+              const delta = keyboardMoves[event.key];
               const rect = barRef.current?.getBoundingClientRect();
               if (!delta || !rect) return;
               event.preventDefault();
-              move(rect.left + delta[0]!, rect.top + delta[1]!);
+              const [x, y] = delta;
+              move(rect.left + x, rect.top + y);
             }}
           >
             <GripVertical size={16} aria-hidden />

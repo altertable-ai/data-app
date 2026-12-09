@@ -66,6 +66,7 @@ export type BarChartItem = ChartItem & {
   time?: number;
 };
 
+const longestTimeTickInterval = 14 * 24 * 60 * 60_000;
 const timeTickIntervals = [
   60_000,
   2 * 60_000,
@@ -80,19 +81,34 @@ const timeTickIntervals = [
   24 * 60 * 60_000,
   2 * 24 * 60 * 60_000,
   7 * 24 * 60 * 60_000,
-  14 * 24 * 60 * 60_000,
+  longestTimeTickInterval,
 ];
+
+/** Whether every item has a finite time, strictly increasing in order. */
+function hasIncreasingTimes(items: readonly BarChartItem[]) {
+  let previous = -Infinity;
+  for (const { time } of items) {
+    if (time === undefined || !Number.isFinite(time) || time <= previous)
+      return false;
+    previous = time;
+  }
+  return items.length > 0;
+}
 
 function timeTickIndices(items: readonly BarChartItem[], width: number) {
   if (items.length === 1) return new Set([0]);
   if (items.length < 2 || width <= 0) return new Set<number>();
+  const firstTime = items[0]?.time;
+  const lastTime = items.at(-1)?.time;
+  if (firstTime === undefined || lastTime === undefined)
+    return new Set<number>();
   const slotWidth = width / items.length;
-  const cadence = (items.at(-1)!.time! - items[0]!.time!) / (items.length - 1);
+  const cadence = (lastTime - firstTime) / (items.length - 1);
   const minimumInterval = Math.max(cadence, (100 / slotWidth) * cadence);
   const interval =
     timeTickIntervals.find(candidate => candidate >= minimumInterval) ??
-    Math.ceil(minimumInterval / timeTickIntervals.at(-1)!) *
-      timeTickIntervals.at(-1)!;
+    Math.ceil(minimumInterval / longestTimeTickInterval) *
+      longestTimeTickInterval;
   const indices = new Set<number>();
   const stride = Math.max(1, Math.ceil(interval / cadence));
   const count = Math.max(
@@ -121,11 +137,11 @@ export type BarChartProps<Row extends BarChartItem = BarChartItem> =
     valueFormat?: MetricFormat;
   };
 
-function PlotBoundsObserver({
-  overlayRef,
-}: {
-  overlayRef: RefObject<HTMLDivElement | null>;
-}) {
+type PlotBoundsObserverProps = {
+  overlayRef: RefObject<ComponentRef<'div'> | null>;
+};
+
+function PlotBoundsObserver({ overlayRef }: PlotBoundsObserverProps) {
   const plot = usePlotArea();
   const left = plot?.x;
   const top = plot?.y;
@@ -173,6 +189,15 @@ function minimumBarSize(value: number | null | undefined) {
   return (value ?? 0) > 0 ? 7 : 0;
 }
 
+type LinkedBarBackgroundProps = {
+  cursor: LinkedChartCursor;
+  time: number | undefined;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
 /** Subscribes per bar, so a peer cursor repaints two backgrounds instead of the chart. */
 function LinkedBarBackground({
   cursor,
@@ -181,14 +206,7 @@ function LinkedBarBackground({
   y,
   width,
   height,
-}: {
-  cursor: LinkedChartCursor;
-  time: number | undefined;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}) {
+}: LinkedBarBackgroundProps) {
   const linked = useLinkedCursorValue(
     cursor,
     peerTime => time != null && peerTime === time
@@ -224,7 +242,7 @@ type BarChartItemsProps<Row extends BarChartItem> = {
   actions: ReturnType<typeof useChartActions>['actions'];
   cursor: LinkedChartCursor;
   ticks: ReadonlySet<number> | null;
-  overlayRef: RefObject<HTMLDivElement | null>;
+  overlayRef: RefObject<ComponentRef<'div'> | null>;
 };
 
 /** Hit targets stay mounted while the plot highlights a bar. */
@@ -378,9 +396,9 @@ export function BarChart<Row extends BarChartItem>({
   const cursor = useLinkedChartCursor(cursorGroup);
   const [activeIndex, setActiveIndex] = useState<number>();
   const [viewportWidth, setViewportWidth] = useState(0);
-  const plotRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLDivElement>(null);
-  const itemOverlayRef = useRef<HTMLDivElement>(null);
+  const plotRef = useRef<ComponentRef<'div'>>(null);
+  const canvasRef = useRef<ComponentRef<'div'>>(null);
+  const itemOverlayRef = useRef<ComponentRef<'div'>>(null);
 
   const data = useMemo(() => {
     if (showYAxis) return items;
@@ -388,14 +406,7 @@ export function BarChart<Row extends BarChartItem>({
       items.reduce((max, item) => Math.max(max, item.value), 0) || 1;
     return items.map(item => ({ ...item, plotValue: item.value / maximum }));
   }, [items, showYAxis]);
-  const hasTimeAxis =
-    items.length > 0 &&
-    items.every(
-      (item, index) =>
-        typeof item.time === 'number' &&
-        Number.isFinite(item.time) &&
-        (index === 0 || item.time > items[index - 1]!.time!)
-    );
+  const hasTimeAxis = hasIncreasingTimes(items);
   const scrollport = useChartScrollToEnd(items, scrollToEnd);
   const range = useVisibleSamples(scrollport, items.length);
   const compactTimeAxis = hasTimeAxis && !itemActions;
@@ -491,17 +502,19 @@ export function BarChart<Row extends BarChartItem>({
   }, [items, activeIndex, plot]);
 
   useLayoutEffect(() => {
-    const element = scrollport.current;
-    if (!element) return;
+    const scrollElement = scrollport.current;
+    if (!scrollElement) return;
+    // Hoisted callbacks below do not see narrowing, so keep the narrowed value.
+    const element = scrollElement;
     function updateWidth() {
       // clientWidth rounds up fractional grid widths, which can create a
       // scrollbar and feed a different width back into this observer. The
       // plot fills the content box, inside the padding kept for focus rings.
-      const style = getComputedStyle(element!);
+      const style = getComputedStyle(element);
       const padding =
         parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
       setViewportWidth(
-        Math.floor(element!.getBoundingClientRect().width - padding)
+        Math.floor(element.getBoundingClientRect().width - padding)
       );
     }
     updateWidth();

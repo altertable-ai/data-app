@@ -43,18 +43,22 @@ export function validateAuthoredStyles(
   for (const match of source.matchAll(
     /\bclass(?:Name)?\s*=\s*(?:["']([^"']*)["']|\{([^}]*)\})/g
   )) {
+    const [, quoted, expression = ''] = match;
     const values =
-      match[1] !== undefined
-        ? [match[1]]
-        : [...match[2]!.matchAll(/['"`]([^'"`]+)['"`]/g)].map(
-            literal => literal[1]!
+      quoted !== undefined
+        ? [quoted]
+        : Array.from(
+            expression.matchAll(/['"`]([^'"`]+)['"`]/g),
+            ([, literal]) => literal
           );
     for (const value of values) {
+      if (value === undefined) continue;
       for (const name of value
         .split(/\s+/)
         .filter(name => name.startsWith('altertable-'))) {
-        const hook =
-          dataAppStyleClasses[name as keyof typeof dataAppStyleClasses];
+        const hook = Object.hasOwn(dataAppStyleClasses, name)
+          ? dataAppStyleClasses[name as keyof typeof dataAppStyleClasses]
+          : undefined;
         if (!hook || hook.kind !== 'utility')
           diagnostics.add(
             `Do not copy ${name} onto markup. Render its package component and use className for app-owned styling.`
@@ -74,7 +78,7 @@ export function validateAuthoredStyles(
       'g'
     );
     for (const [, value] of source.matchAll(pattern)) {
-      if (!(values as readonly string[]).includes(value!))
+      if (value !== undefined && !(values as readonly string[]).includes(value))
         diagnostics.add(
           `Unsupported ${attribute} value ${value}. Expected ${values.join(', ')}.`
         );
