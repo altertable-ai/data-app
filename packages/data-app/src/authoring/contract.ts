@@ -48,8 +48,10 @@ export type {
 import type {
   QueryResult,
   DataOperation,
+  HostedLakehouse,
   OperationContext,
 } from '../core/operation-types.ts';
+import { inputCheckLakehouse } from '../core/operation.ts';
 export type {
   QueryResult,
   DisclosedQuery,
@@ -270,35 +272,42 @@ export function defineOperation(
     queries,
     queryNames,
     async run(context, input) {
-      async function query(
-        name: string,
-        values: Record<
-          string,
-          | import('../core/queries.ts').QueryParameterValue
-          | import('../core/date-time-range.ts').DateTimeRange
-          | import('../core/dimension.ts').DimensionSelection
-          | undefined
-        > = {},
-        options?: { limit?: number }
-      ) {
-        const definition = Object.hasOwn(queries, name)
-          ? queries[name]
-          : undefined;
-        invariant(definition, `Unknown query name: ${name}.`);
-        const params = resolveQueryParameters(
-          definition.params,
-          values,
-          context.queryParams ?? {}
-        );
-        const result = await context.lakehouse.queryAllById(name, {
-          params,
-          limit: options?.limit ?? policy.maxQueryRows,
-          signal: context.signal,
-        });
-        return decodeQueryResult(result, definition.projections);
+      function queryFrom(lakehouse: HostedLakehouse) {
+        return async (
+          name: string,
+          values: Record<
+            string,
+            | import('../core/queries.ts').QueryParameterValue
+            | import('../core/date-time-range.ts').DateTimeRange
+            | import('../core/dimension.ts').DimensionSelection
+            | undefined
+          > = {},
+          options?: { limit?: number }
+        ) => {
+          const definition = Object.hasOwn(queries, name)
+            ? queries[name]
+            : undefined;
+          invariant(definition, `Unknown query name: ${name}.`);
+          const params = resolveQueryParameters(
+            definition.params,
+            values,
+            context.queryParams ?? {}
+          );
+          const result = await lakehouse.queryAllById(name, {
+            params,
+            limit: options?.limit ?? policy.maxQueryRows,
+            signal: context.signal,
+          });
+          return decodeQueryResult(result, definition.projections);
+        };
       }
+      const query = queryFrom(context.lakehouse);
       if (contract.filters)
-        await validateSourceMembers(contract.filters, input, query);
+        await validateSourceMembers(
+          contract.filters,
+          input,
+          queryFrom(inputCheckLakehouse(context.lakehouse))
+        );
       context.signal.throwIfAborted();
       return operation.run(
         { signal: context.signal, query: query as never },

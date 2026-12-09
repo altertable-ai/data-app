@@ -252,3 +252,27 @@ test('operations sharing a client share one source dimension declaration', () =>
     createDataClient({ operations: { ...operations, renamed }, lakehouse })
   ).toThrow('Dimension source keys must be unique across the app.');
 });
+
+test('a cached membership lookup does not date the shown data', async () => {
+  const { operations, input } = sourceApp();
+  const client = createDataClient({
+    operations,
+    lakehouse: {
+      async queryAllById(queryId, { params }) {
+        if (queryId === 'customers')
+          return {
+            columns: [{ name: 'value' }, { name: 'label' }],
+            rows: [[params!.member, 'Customer']],
+            cachedAt: '2026-12-01T12:00:00.000Z',
+          };
+        return {
+          columns: [{ name: 'sales' }],
+          rows: [[10]],
+          cachedAt: '2026-12-02T10:30:00.000Z',
+        };
+      },
+    },
+  });
+  const response = await client.query('sales', input);
+  expect(response.queriedAt).toBe('2026-12-02T10:30:00.000Z');
+});
