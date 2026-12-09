@@ -314,3 +314,57 @@ test('live diagnostics tolerate large malformed stacks and retain normal frame l
     appDiagnostics.clear('render', 'Located stack');
   }
 });
+
+test('operation timeouts report their code and time limit', async () => {
+  const operations = {
+    slow: {
+      input: () => ({}),
+      checks: [{}] as const,
+      queries: { slow: { statement: 'SELECT 1' } },
+      policy: { maxQueryRows: 10, maxDurationMs: 20 },
+      run: ({ lakehouse, signal }) =>
+        lakehouse.queryAllById('slow', { limit: 1, signal }),
+    },
+  } satisfies DataOperations;
+  const client = createDataClient({
+    operations,
+    lakehouse: {
+      queryAllById: (_queryId, { signal }) =>
+        new Promise<never>((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason), {
+            once: true,
+          });
+        }),
+    },
+  });
+  try {
+    await expect(client.query('slow', {})).rejects.toMatchObject({
+      code: 'timeout',
+    });
+    expect(
+      appDiagnostics.snapshot().failures.find(({ name }) => name === 'slow')
+    ).toMatchObject({
+      kind: 'operation',
+      code: 'timeout',
+      message: 'The operation exceeded its 20 ms time limit.',
+    });
+  } finally {
+    appDiagnostics.clear('operation', 'slow');
+  }
+});
+
+test('repair reports keep failure codes', () => {
+  const session = createDataAppRepairSession({
+    state: { automaticRequests: 0, attemptedRevisions: [] },
+    onStateChange() {},
+  });
+  session.connect('one').report({
+    ...report(),
+    failures: [
+      { kind: 'operation', name: 'slow', code: 'timeout', message: 'Slow' },
+    ],
+  });
+  expect(session.snapshot().report!.failures[0]).toMatchObject({
+    code: 'timeout',
+  });
+});

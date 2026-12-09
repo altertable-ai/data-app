@@ -4,6 +4,8 @@ export type AppFailure = {
   id?: string;
   kind: 'query' | 'operation' | 'render';
   name: string;
+  /** Machine-readable error code, such as `timeout`, when the failure has one. */
+  code?: string;
   message: string;
   /** Sanitized filename and one-based line/column. Source contents are never included. */
   source?: { file: string; line: number; column: number };
@@ -46,22 +48,38 @@ function diagnosticText(value: string, limit = 800) {
   return text.length > limit ? `${text.slice(0, limit)}… [truncated]` : text;
 }
 
+/** A wrapped error reports its cause's detail and location under the wrapper's code. */
 export function appFailure(
   kind: AppFailure['kind'],
   name: string,
   error: unknown
 ): AppFailure {
-  const source =
-    error instanceof Error ? sourceLocation(error.stack) : undefined;
+  if (!(error instanceof Error))
+    return {
+      kind,
+      name: diagnosticText(name, 120),
+      message: 'Unknown failure',
+    };
+  const cause = error.cause instanceof Error ? error.cause : undefined;
+  const code = errorCode(error);
+  const source = sourceLocation(cause?.stack) ?? sourceLocation(error.stack);
 
   return {
     kind,
     name: diagnosticText(name, 120),
+    ...(code ? { code } : {}),
     message: diagnosticText(
-      error instanceof Error ? error.message : 'Unknown failure'
+      cause?.message || error.message || 'Unknown failure'
     ),
     ...(source ? { source } : {}),
   };
+}
+
+function errorCode(error: Error) {
+  const code: unknown = (error as { code?: unknown }).code;
+  return typeof code === 'string' && code
+    ? diagnosticText(code, 60)
+    : undefined;
 }
 
 const MAX_STACK_LENGTH = 16_384;
@@ -147,6 +165,9 @@ export function parseAppDiagnosticReport(value: unknown): AppDiagnosticReport {
           ? { id: diagnosticText(failure.id, 120) }
           : {}),
         name: diagnosticText(failure.name, 120),
+        ...(typeof failure.code === 'string' && failure.code
+          ? { code: diagnosticText(failure.code, 60) }
+          : {}),
         message: diagnosticText(failure.message),
         ...(failure.source ? { source: parseSource(failure.source) } : {}),
       };

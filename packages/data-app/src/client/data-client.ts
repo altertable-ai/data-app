@@ -77,13 +77,7 @@ function typedClient<Operations extends DataOperations>(
       return result;
     } catch (error) {
       if (!options?.signal?.aborted)
-        appDiagnostics.record(
-          'operation',
-          name,
-          error instanceof Error && error.cause instanceof Error
-            ? error.cause
-            : error
-        );
+        appDiagnostics.record('operation', name, error);
       throw error;
     } finally {
       end();
