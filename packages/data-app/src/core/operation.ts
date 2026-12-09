@@ -84,6 +84,15 @@ export async function executeDataOperation(
   }
 }
 
+const inputCheckLakehouses = new WeakMap<HostedLakehouse, HostedLakehouse>();
+
+/** The lakehouse for queries that check an operation's input, such as filter
+ * members. They run and are disclosed like any query, but their results are not
+ * shown, so their cache age does not date the response. */
+export function inputCheckLakehouse(lakehouse: HostedLakehouse) {
+  return inputCheckLakehouses.get(lakehouse) ?? lakehouse;
+}
+
 /** Query evidence follows statement invocation order; query IDs retain completion order. */
 function createOperationLakehouse(
   operation: Operation,
@@ -95,55 +104,63 @@ function createOperationLakehouse(
   const queryIds: string[] = [];
   const queries: DisclosedQuery[] = [];
   let oldestCachedAt: number | undefined;
-  const lakehouse: HostedLakehouse = {
-    async queryAllById(name, options) {
-      signal.throwIfAborted();
-      if (!Number.isInteger(options.limit) || options.limit < 1)
-        throw new Error('Query needs a positive row limit.');
-      const registered = operation.queries ?? {};
-      const definition = Object.hasOwn(registered, name)
-        ? registered[name]
-        : undefined;
-      if (!definition)
-        throw new Error(
-          `Query name is not registered for operation ${operationName}.`
-        );
-      const query: DisclosedQuery = {
-        name,
-        statement: definition.statement,
-        ...(options.params === undefined ? {} : { params: options.params }),
-      };
-      queries.push(query);
-      const limit = Math.min(options.limit, operation.policy.maxQueryRows);
-      const querySignal = AbortSignal.any([signal, options.signal]);
-      let result;
-      try {
-        result = await source.queryAllById(name, {
-          ...options,
-          limit,
-          signal: querySignal,
-        });
-      } catch (error) {
-        if (!querySignal.aborted) onQuery?.(query.name, error);
-        if (error instanceof DataSourceError) error.queryName = query.name;
-        throw error;
-      }
-      onQuery?.(query.name);
-      if (result.rows.length > limit)
-        throw new Error('Result exceeds row limit.');
-      if (result.queryId) {
-        query.queryId = result.queryId;
-        queryIds.push(result.queryId);
-      }
-      if (result.cachedAt !== undefined) {
-        const cachedAt = Date.parse(result.cachedAt);
-        if (Number.isFinite(cachedAt))
-          oldestCachedAt = Math.min(oldestCachedAt ?? cachedAt, cachedAt);
-      }
+  async function queryAllById(
+    name: string,
+    options: Parameters<HostedLakehouse['queryAllById']>[1],
+    datesResponse: boolean
+  ) {
+    signal.throwIfAborted();
+    if (!Number.isInteger(options.limit) || options.limit < 1)
+      throw new Error('Query needs a positive row limit.');
+    const registered = operation.queries ?? {};
+    const definition = Object.hasOwn(registered, name)
+      ? registered[name]
+      : undefined;
+    if (!definition)
+      throw new Error(
+        `Query name is not registered for operation ${operationName}.`
+      );
+    const query: DisclosedQuery = {
+      name,
+      statement: definition.statement,
+      ...(options.params === undefined ? {} : { params: options.params }),
+    };
+    queries.push(query);
+    const limit = Math.min(options.limit, operation.policy.maxQueryRows);
+    const querySignal = AbortSignal.any([signal, options.signal]);
+    let result;
+    try {
+      result = await source.queryAllById(name, {
+        ...options,
+        limit,
+        signal: querySignal,
+      });
+    } catch (error) {
+      if (!querySignal.aborted) onQuery?.(query.name, error);
+      if (error instanceof DataSourceError) error.queryName = query.name;
+      throw error;
+    }
+    onQuery?.(query.name);
+    if (result.rows.length > limit)
+      throw new Error('Result exceeds row limit.');
+    if (result.queryId) {
+      query.queryId = result.queryId;
+      queryIds.push(result.queryId);
+    }
+    if (datesResponse && result.cachedAt !== undefined) {
+      const cachedAt = Date.parse(result.cachedAt);
+      if (Number.isFinite(cachedAt))
+        oldestCachedAt = Math.min(oldestCachedAt ?? cachedAt, cachedAt);
+    }
 
-      return result;
-    },
+    return result;
+  }
+  const lakehouse: HostedLakehouse = {
+    queryAllById: (name, options) => queryAllById(name, options, true),
   };
+  inputCheckLakehouses.set(lakehouse, {
+    queryAllById: (name, options) => queryAllById(name, options, false),
+  });
 
   return {
     lakehouse,
