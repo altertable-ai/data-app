@@ -60,9 +60,7 @@ test('page loads within the shortest maxAge share windows, cached results, and t
   const host = await serveCachedQueries(page);
   await page.goto('/freshness-app');
   const updated = page.getByRole('group', { name: 'Page actions' });
-  await expect
-    .poll(() => updated.textContent())
-    .toContain('Updated 47 minutes ago');
+  await expect.poll(() => updated.textContent()).toContain('As of 10:00');
   // Both periods end on the hour and cover a full day each.
   expect(host.take()).toEqual([
     '2026-12-01T10:00:00.000 → 2026-12-02T10:00:00.000',
@@ -74,9 +72,7 @@ test('page loads within the shortest maxAge share windows, cached results, and t
   // A later reader in the same hour gets the host's cached results.
   await host.setTime('2026-12-02T10:59:00Z');
   await page.reload();
-  await expect
-    .poll(() => updated.textContent())
-    .toContain('Updated 59 minutes ago');
+  await expect.poll(() => updated.textContent()).toContain('As of 10:00');
   await expect.poll(() => orders.textContent()).toBe('1,001');
   expect(host.take()).toEqual([
     '2026-12-01T10:00:00.000 → 2026-12-02T10:00:00.000',
@@ -96,9 +92,7 @@ test('page loads within the shortest maxAge share windows, cached results, and t
   // The next hour starts new windows.
   await host.setTime('2026-12-02T11:05:00Z');
   await page.reload();
-  await expect
-    .poll(() => updated.textContent())
-    .toContain('Updated 5 minutes ago');
+  await expect.poll(() => updated.textContent()).toContain('As of 11:00');
   expect(host.take()).toEqual([
     '2026-12-01T11:00:00.000 → 2026-12-02T11:00:00.000',
     '2026-11-30T11:00:00.000 → 2026-12-01T11:00:00.000',
@@ -106,15 +100,22 @@ test('page loads within the shortest maxAge share windows, cached results, and t
 });
 
 test('an embedded app offers its data time to the host', async ({ page }) => {
-  await serveCachedQueries(page);
+  const host = await serveCachedQueries(page);
   await page.goto('/freshness-app-host');
+  const updated = page.getByRole('status', {
+    name: 'Data updated at',
+    exact: true,
+  });
+  // The rounded window, not the read, sets the time of freshly computed results.
   await expect
-    .poll(() =>
-      page
-        .getByRole('status', { name: 'Data updated at', exact: true })
-        .textContent()
-    )
-    .toBe('2026-12-02T10:00:00.000Z');
+    .poll(() => updated.textContent())
+    .toBe('As of 2026-12-02T10:00:00.000Z');
+
+  await host.setTime('2026-12-02T10:59:30Z');
+  await page.getByRole('button', { name: 'Refresh data', exact: true }).click();
+  await expect
+    .poll(() => updated.textContent())
+    .toBe('2026-12-02T10:59:30.000Z');
 });
 
 test('a page that also has a query without maxAge reads up to now', async ({
@@ -137,12 +138,30 @@ test('a page that also has a query without maxAge reads up to now', async ({
 });
 
 test.for([
-  ['the first 1:17 of a fall-back night', '2026-11-01T05:17:00Z', '5m', 2],
-  ['the repeated 1:17 of a fall-back night', '2026-11-01T06:17:00Z', '5m', 2],
-  ['3:10 after a spring-forward jump', '2026-03-08T07:10:00Z', '1h', 10],
+  [
+    'the first 1:17 of a fall-back night',
+    '2026-11-01T05:17:00Z',
+    '5m',
+    '2026-11-01T05:15:00.000Z',
+    '01:15',
+  ],
+  [
+    'the repeated 1:17 of a fall-back night',
+    '2026-11-01T06:17:00Z',
+    '5m',
+    '2026-11-01T06:15:00.000Z',
+    '01:15',
+  ],
+  [
+    '3:10 after a spring-forward jump',
+    '2026-03-08T07:10:00Z',
+    '1h',
+    '2026-03-08T07:00:00.000Z',
+    '03:00',
+  ],
 ] as const)(
   'rounding keeps the clock offset at %s',
-  async ([, time, maxAge, minutes], { page }) => {
+  async ([, time, maxAge, instant, clock], { page }) => {
     await page.addInitScript(
       fixture => {
         (window as { freshnessFixture?: object }).freshnessFixture = fixture;
@@ -151,10 +170,10 @@ test.for([
     );
     await serveCachedQueries(page, time);
     await page.goto('/freshness-app');
-    await expect
-      .poll(() =>
-        page.getByRole('group', { name: 'Page actions' }).textContent()
-      )
-      .toContain(`Updated ${minutes} minutes ago`);
+    const asOf = page
+      .getByRole('group', { name: 'Page actions' })
+      .locator('time');
+    await expect.poll(() => asOf.textContent()).toBe(`As of ${clock}`);
+    expect(await asOf.getAttribute('datetime')).toBe(instant);
   }
 );

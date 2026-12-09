@@ -24,7 +24,7 @@ import { Stack } from './Stack.tsx';
 import { type StoryFinding } from './story.ts';
 import { TextContent } from './TextContent.tsx';
 import { ThemeToggle } from './ThemeToggle.tsx';
-import { UpdatedAt } from './UpdatedAt.tsx';
+import { DataAsOf, UpdatedAt } from './UpdatedAt.tsx';
 import { useAppAppearance } from './useAppAppearance.ts';
 import { useDataAppPresentation } from './useDataAppPresentation.ts';
 import { useDataAppTransport } from './useDataAppTransport.ts';
@@ -55,6 +55,8 @@ type DataAppRequest<Data, Input> = SectionResult<Data, Input> & {
   queries?: DisclosedQuery[];
   /** When the oldest shown result was read, in milliseconds since the epoch. */
   updatedAt?: number;
+  /** `updatedAt` is when the shown date range ends, not when its data was read. */
+  updatedAtIsReference?: boolean;
   cancel?: () => unknown;
   searchControls?: ReactNode;
   filterControls?: ReactNode;
@@ -133,6 +135,7 @@ export function DataAppFrame<Data, Input>(
         onRefresh: () => void request.refresh(),
         onCancel: request.cancel ? () => void request.cancel?.() : undefined,
         updatedAt: request.updatedAt,
+        updatedAtIsReference: request.updatedAtIsReference,
       }
     : undefined;
   const storyProps =
@@ -159,7 +162,11 @@ export function DataAppFrame<Data, Input>(
     <AppToolbar
       updatedAt={
         request?.updatedAt !== undefined && (
-          <UpdatedAt timestamp={request.updatedAt} />
+          <UpdatedAt timestamp={request.updatedAt}>
+            {request.updatedAtIsReference ? (
+              <DataAsOf timestamp={request.updatedAt} />
+            ) : undefined}
+          </UpdatedAt>
         )
       }
       csvExport={csvExport}

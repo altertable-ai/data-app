@@ -4,8 +4,15 @@ import { isRecord } from './record.ts';
  * An absent key means the app does not offer that action. */
 export type DataAppActions = {
   /** Run `refresh`; while `refreshing`, run `cancelRefresh` if `cancellable`.
-   * `updatedAt` is when the shown data was read, as an ISO timestamp. */
-  refresh?: { refreshing: boolean; cancellable: boolean; updatedAt?: string };
+   * `updatedAt` is when the shown data was read, as an ISO timestamp. With
+   * `updatedAtIsReference`, it is instead the time a relative date range was rounded
+   * down to so page loads share cached results: show it as a time, not an age. */
+  refresh?: {
+    refreshing: boolean;
+    cancellable: boolean;
+    updatedAt?: string;
+    updatedAtIsReference?: boolean;
+  };
   /** Run `exportCsv`. `tables` names the datasets an action's `table` may select. */
   exportCsv?: { enabled: boolean; tables: readonly string[] };
   /** Run `presentStory`; while `presenting`, run `closeStory`. */
@@ -37,7 +44,9 @@ export function parseDataAppActions(value: unknown): DataAppActions {
       typeof refresh.cancellable !== 'boolean' ||
       (refresh.updatedAt !== undefined &&
         (typeof refresh.updatedAt !== 'string' ||
-          !Number.isFinite(Date.parse(refresh.updatedAt))))
+          !Number.isFinite(Date.parse(refresh.updatedAt)))) ||
+      (refresh.updatedAtIsReference !== undefined &&
+        typeof refresh.updatedAtIsReference !== 'boolean')
     )
       throw new Error('Invalid refresh action.');
     actions.refresh = {
@@ -45,7 +54,10 @@ export function parseDataAppActions(value: unknown): DataAppActions {
       cancellable: refresh.cancellable,
       ...(refresh.updatedAt === undefined
         ? {}
-        : { updatedAt: refresh.updatedAt }),
+        : {
+            updatedAt: refresh.updatedAt,
+            ...(refresh.updatedAtIsReference && { updatedAtIsReference: true }),
+          }),
     };
   }
   if (exportCsv !== undefined) {

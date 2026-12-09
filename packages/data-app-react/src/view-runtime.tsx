@@ -23,6 +23,9 @@ export type ViewResult<Data, Input> = {
   queries?: DisclosedQuery[];
   /** When the shown data was read from the lakehouse, as an ISO timestamp. */
   queriedAt?: string;
+  /** When the shown relative date range was rounded down to share cached results,
+   * the time it resolved from. It caps `queriedAt`. */
+  roundedReference?: string;
   emptyFallback: EmptyContent;
 };
 
