@@ -652,7 +652,7 @@ DateTimeTooltip (component, @altertable/data-app-react): (props: DateTimeTooltip
 DateTimeTooltip.date: Date
 DateTimeTooltip.timeZone?: string
 DateTimeTooltip.locale?: string
-DateTimeTooltip.children?: ReactNode
+DateTimeTooltip.children?: ReactNode — Visible trigger content, which names the trigger. Defaults to the exact date and time.
 DateTimeTooltip.placement?: Placement
 DateTimeTooltip.portalRoot?: RefObject<HTMLElement | null>
 DateTimeTooltip.triggerProps?: HelpPopoverTriggerProps

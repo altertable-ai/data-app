@@ -7,6 +7,7 @@
  * Applies only to roles named from their content: landmarks, groups, and lists
  * take their name from `aria-label` and never from their text. Popovers render
  * their `trigger` prop in a button named by `triggerLabel`, so the same applies.
+ * `DateTimeTooltip` renders its children as the trigger, which they must name.
  */
 
 const NAMED_FROM_CONTENT_TAGS = new Set(['a', 'button', 'summary']);
@@ -75,9 +76,26 @@ function rendersText(expression) {
       );
     case 'LogicalExpression':
       return rendersText(expression.right);
+    case 'JSXFragment':
+      return expression.children.some(childRendersText);
+    case 'JSXElement':
+      return (
+        !isScreenReaderOnly(expression) &&
+        expression.children.some(childRendersText)
+      );
     default:
       return false;
   }
+}
+
+function childRendersText(child) {
+  if (child.type === 'JSXText') return hasWords(child.value);
+  if (child.type === 'JSXExpressionContainer')
+    return (
+      child.expression.type !== 'JSXEmptyExpression' &&
+      rendersText(child.expression)
+    );
+  return rendersText(child);
 }
 
 /** Symbols such as `›` or `·` are not text that people read or speak. */
@@ -172,6 +190,8 @@ export const rule = {
         "`triggerLabel` replaces the trigger's visible text in its accessible name (WCAG 2.5.3). Remove it and let the text name the trigger.",
       unnamedTrigger:
         'A trigger without visible text needs a name. Add `triggerLabel`.',
+      unnamedChildrenTrigger:
+        "The children are this trigger's name, so they need visible text. Render the date or a label, not only an icon.",
     },
   },
 
@@ -212,6 +232,17 @@ export const rule = {
     return {
       JSXOpeningElement: checkPopoverTrigger,
       JSXElement(node) {
+        const { name } = node.openingElement;
+        if (
+          name.type === 'JSXIdentifier' &&
+          name.name === 'DateTimeTooltip' &&
+          node.children.some(child => child.type !== 'JSXText') &&
+          collectText(node.children, sourceCode, new Map()).length === 0
+        )
+          context.report({
+            node: node.openingElement,
+            messageId: 'unnamedChildrenTrigger',
+          });
         const attribute = node.openingElement.attributes.find(
           attribute => attributeName(attribute) === 'aria-label'
         );

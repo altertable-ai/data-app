@@ -40,11 +40,18 @@ ruleTester.run('visible-text-in-name', rule, {
     {
       code: `const a = <HelpPopover label="Help" triggerLabel="Help" trigger={<AppIcon name="help" />}>x</HelpPopover>;`,
     },
+    {
+      code: `const a = <DateTimeTooltip date={date}><time>{formatDateTime(date)}</time></DateTimeTooltip>;`,
+    },
     // Landmarks and groups are named by aria-label, not by their content.
     { code: `const a = <nav aria-label="Pages">Home</nav>;` },
     { code: `const a = <div role="group" aria-label="Step 2">Signup</div>;` },
   ],
   invalid: [
+    {
+      code: `const a = <DateTimeTooltip date={date}><AppIcon name="clock" /></DateTimeTooltip>;`,
+      errors: [{ messageId: 'unnamedChildrenTrigger' }],
+    },
     {
       code: `const a = <HelpPopover label="Details" triggerLabel="More" trigger={<span>Details</span>}>x</HelpPopover>;`,
       errors: [{ messageId: 'triggerLabelReplacesText' }],

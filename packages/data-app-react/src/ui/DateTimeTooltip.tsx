@@ -10,6 +10,7 @@ export type DateTimeTooltipProps = {
 
   timeZone?: string;
   locale?: string;
+  /** Visible trigger content, which names the trigger. Defaults to the exact date and time. */
   children?: ReactNode;
 } & Omit<HelpPopoverProps, 'trigger' | 'triggerLabel' | 'label' | 'children'>;
 
