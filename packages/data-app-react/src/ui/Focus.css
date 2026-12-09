@@ -30,10 +30,35 @@
 [data-atbl-focus='group'] input:focus-visible {
   outline: none;
 }
+/* Bordered fields darken their own border one step past hover instead of
+   stacking an outline on it. Invalid fields keep their danger border. */
+[data-atbl-internal-surface='field'][data-atbl-focus='group']:is(
+    :focus-within,
+    [data-focus-within],
+    [data-focus-visible]
+  ):not(
+    [data-invalid],
+    [aria-invalid='true'],
+    :has(input[aria-invalid='true'])
+  ) {
+  outline: var(--atbl-focus-outline, none);
+  border-color: var(
+    --atbl-focus-color,
+    color-mix(in srgb, var(--atbl-muted) 70%, var(--atbl-border))
+  );
+}
 
 @media (forced-colors: active) {
   [data-atbl-focus]:is(:focus-visible, :focus-within, [data-focus-visible]),
   [data-atbl-internal-prose] a:focus-visible {
     outline-color: Highlight !important;
+  }
+  /* Forced colors replace border colors, so fields need their outline back. */
+  [data-atbl-internal-surface='field'][data-atbl-focus='group']:is(
+      :focus-within,
+      [data-focus-within],
+      [data-focus-visible]
+    ) {
+    outline: 1px solid Highlight;
   }
 }
