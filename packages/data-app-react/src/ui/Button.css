@@ -4,7 +4,10 @@
   justify-content: center;
   gap: var(--atbl-control-gap);
   min-height: var(--atbl-control-height);
-  padding: var(--atbl-control-padding-block) var(--atbl-control-padding-inline);
+  /* Lowercase labels center below their caps; a slight lift centers them optically. */
+  padding: calc(var(--atbl-control-padding-block) - 0.075em)
+    var(--atbl-control-padding-inline)
+    calc(var(--atbl-control-padding-block) + 0.075em);
   border: 1px solid var(--atbl-border);
   border-radius: var(--atbl-radius-control);
   background: var(--atbl-surface);
@@ -69,8 +72,9 @@
 
 .altertable-button[data-size='compact'] {
   min-height: var(--atbl-control-compact-height);
-  padding: calc(var(--atbl-control-padding-block) * 2 / 3)
-    calc(var(--atbl-control-padding-inline) * 2 / 3);
+  padding: calc(var(--atbl-control-padding-block) * 2 / 3 - 0.075em)
+    calc(var(--atbl-control-padding-inline) * 2 / 3)
+    calc(var(--atbl-control-padding-block) * 2 / 3 + 0.075em);
   font-size: var(--atbl-type-meta-size);
 }
 .altertable-button[data-size='icon-compact'] {
@@ -112,6 +116,10 @@
 @media (any-pointer: coarse) {
   .altertable-button:not([data-variant='inline']) {
     min-height: max(44px, var(--atbl-control-height));
+  }
+  /* Taller buttons widen too, keeping the desktop proportions. */
+  .altertable-button:not([data-variant='inline'], [data-size^='icon']) {
+    padding-inline: max(0.875rem, var(--atbl-control-padding-inline));
   }
   .altertable-button:is([data-size='icon'], [data-size='icon-compact']) {
     width: max(44px, var(--atbl-control-height));
