@@ -28,7 +28,7 @@ const EXACT_VERSION = /^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/;
 const IGNORED_ENTRIES = /^(?:dist|node_modules|\..*)$/;
 // `scripts/build.ts` copies authoring material into this package; it is output.
 const GENERATED_PATHS = new Set(
-  ['docs', 'CONTRIBUTING.md', 'REFERENCE.md'].map(name =>
+  ['docs', 'AGENTS.md', 'CONTRIBUTING.md', 'REFERENCE.md'].map(name =>
     join('packages', 'data-app', name)
   )
 );

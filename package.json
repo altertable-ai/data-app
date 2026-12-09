@@ -23,7 +23,7 @@
     "test": "vitest run",
     "test:flaky": "bun run scripts/test-flaky.ts",
     "check": "bun run check:static && bun run test && bun run check:package && bun run check:starter",
-    "check:static": "bun run build && bun run check:size && bun run check:boundaries && bun run typecheck && bun run lint && bun run knip && bun run check:styles && bun run lint:md && bun run lint:skills && bun run check:links && bun run format:check && bun run check:reference",
+    "check:static": "bun run check:links && bun run build && bun run check:size && bun run check:boundaries && bun run typecheck && bun run lint && bun run knip && bun run check:styles && bun run lint:md && bun run lint:skills && bun run format:check && bun run check:reference",
     "check:package": "bun run scripts/check-package.ts",
     "check:workflows": "bash scripts/check-workflows.sh",
     "lint:fix": "bun run lint --fix",

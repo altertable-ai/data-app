@@ -1,6 +1,6 @@
 # Altertable data-app SDK
 
-This repository builds the Altertable data-app SDK. To build an app with the SDK, follow [app authoring](docs/app-authoring.md) instead; [`packages/data-app/AGENTS.md`](packages/data-app/AGENTS.md) is the guidance that ships to app authors.
+This repository builds the Altertable data-app SDK. To build an app with the SDK, follow [app authoring](docs/app-authoring.md) instead; [`AGENTS.package.md`](AGENTS.package.md) ships as the package's `AGENTS.md` for app authors.
 
 ## Skills
 

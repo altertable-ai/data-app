@@ -54,7 +54,7 @@ GROUP BY day ORDER BY day`,
 });
 ```
 
-See [queries and operations](docs/contract.md) to run them.
+See [queries and operations](https://github.com/altertable-ai/data-app/blob/main/docs/contract.md) to run them.
 
 ## Packages
 
@@ -77,8 +77,8 @@ Add the packages your app needs:
   and develop apps in Altertable.
 - [Interfaces for the next question](https://altertable.ai/blog/2026-11-04-interfaces-for-the-next-question):
   why data apps exist and how they are designed.
-- [App authoring](docs/app-authoring.md): start here to write an app. Guides,
-  [agent instructions](AGENTS.md), and the [API reference](REFERENCE.md) ship with
+- [App authoring](https://github.com/altertable-ai/data-app/blob/main/docs/app-authoring.md): start here to write an app. Guides,
+  [agent instructions](https://github.com/altertable-ai/data-app/blob/main/AGENTS.package.md), and the [API reference](https://github.com/altertable-ai/data-app/blob/main/REFERENCE.md) ship with
   this package.
 
 ## License

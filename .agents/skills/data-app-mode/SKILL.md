@@ -58,7 +58,7 @@ Choose from the paths, imports, and APIs the diff actually touches. Prefer readi
 | Published exports, props, types, JSDoc, `REFERENCE.md`, compiler messages | [`public-api`](../public-api/SKILL.md)                 |
 | New or moved files, imports across packages, `package.json` dependencies  | [`package-boundaries`](../package-boundaries/SKILL.md) |
 | `data-app-react` components, `*.css`, tokens, appearance, style contract  | [`sdk-ui`](../sdk-ui/SKILL.md)                         |
-| `docs/`, `packages/data-app/AGENTS.md`, starter guidance, examples        | [`authoring-docs`](../authoring-docs/SKILL.md)         |
+| `docs/`, `AGENTS.package.md`, starter guidance, examples                  | [`authoring-docs`](../authoring-docs/SKILL.md)         |
 | Tests, fixtures, test projects                                            | [`testing`](../testing/SKILL.md)                       |
 | A commit or PR is requested                                               | [`commit`](../commit/SKILL.md)                         |
 | A PR changes what an app renders                                          | [`pr-media`](../pr-media/SKILL.md)                     |
