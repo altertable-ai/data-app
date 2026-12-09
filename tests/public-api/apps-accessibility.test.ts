@@ -68,7 +68,8 @@ async function inApp<T>(
     if (!String(error).includes('interrupted by another navigation'))
       throw error;
   });
-  for (let attempt = 1; ; attempt++) {
+  // Under load a host can remount its frame several times before it settles.
+  for (const deadline = Date.now() + 20000; ;) {
     try {
       const target = await appDocument(page, apps.includes(route));
       await target
@@ -82,7 +83,7 @@ async function inApp<T>(
       return await check(target);
     } catch (error) {
       const lostDocument = /detached|context was destroyed/.test(String(error));
-      if (!lostDocument || attempt === 5) throw error;
+      if (!lostDocument || Date.now() > deadline) throw error;
       await page.waitForTimeout(250);
     }
   }
