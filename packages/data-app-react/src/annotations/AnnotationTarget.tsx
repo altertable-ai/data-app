@@ -1,9 +1,9 @@
-import { type ComponentPropsWithRef } from 'react';
+import { type ComponentProps } from 'react';
 
 import { type WidgetEvidence } from '../ui/WidgetEvidence.ts';
 import { getAnnotationProps } from './getAnnotationProps.ts';
 
-export type AnnotationTargetProps = ComponentPropsWithRef<'div'> & {
+export type AnnotationTargetProps = ComponentProps<'div'> & {
   annotationId: string;
   label: string;
   evidence?: WidgetEvidence;

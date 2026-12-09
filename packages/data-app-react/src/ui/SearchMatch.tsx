@@ -1,12 +1,12 @@
 import { KEY_SEPARATOR } from '@altertable/data-app/internal';
-import type { ComponentPropsWithRef } from 'react';
+import type { ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
 import type { SearchMatchValue } from './searchItems.ts';
 
 export type SearchMatchProps = {
   match: SearchMatchValue;
-} & Omit<ComponentPropsWithRef<'span'>, 'children'>;
+} & Omit<ComponentProps<'span'>, 'children'>;
 
 export function SearchMatch({ match, className, ...props }: SearchMatchProps) {
   const { text, ranges } = match;

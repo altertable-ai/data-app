@@ -1,5 +1,5 @@
 import { invariant } from '@altertable/data-app/internal';
-import { createContext, useContext, useId, type ReactNode } from 'react';
+import { createContext, use, useId, type ReactNode } from 'react';
 
 import { classNames } from './classNames.ts';
 import { SelectionMark } from './SelectionMark.tsx';
@@ -27,7 +27,7 @@ export function Checkbox({
   disabled,
   className,
 }: CheckboxProps) {
-  const group = useContext(CheckboxGroupContext);
+  const group = use(CheckboxGroupContext);
   const descriptionId = useId();
   invariant(
     value === undefined || group,

@@ -26,6 +26,7 @@ import {
   useState,
   useReducer,
   type ReactNode,
+  type ComponentRef,
 } from 'react';
 
 import { useDateFormatting } from '../date-formatting.ts';
@@ -158,6 +159,12 @@ function summaryLabel(value: DateTimeRange | null, options: DateFormatOptions) {
         return 'Month to date';
       case 'RELATIVE_ANCHOR_START_OF_YEAR':
         return 'Year to date';
+      case 'RELATIVE_ANCHOR_NOW':
+      case 'RELATIVE_ANCHOR_START_OF_TODAY':
+      case 'RELATIVE_ANCHOR_START_OF_YESTERDAY':
+      case 'RELATIVE_ANCHOR_START_OF_TOMORROW':
+        // The labels below describe these anchors.
+        break;
     }
   }
   if (
@@ -244,8 +251,8 @@ export function DateTimeRangePicker({
 }: DateTimeRangePickerProps) {
   const id = useId();
   const dateFormatting = useDateFormatting();
-  const trigger = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const trigger = useRef<ComponentRef<'div'>>(null);
+  const input = useRef<ComponentRef<'input'>>(null);
   const pending = useRef<{ value: string; start: number; end: number } | null>(
     null
   );
@@ -301,7 +308,7 @@ export function DateTimeRangePicker({
       input.current?.select();
     }
   }, [selectionRevision]);
-  const popup = useRef<HTMLDivElement>(null);
+  const popup = useRef<ComponentRef<'div'>>(null);
   useEffect(() => {
     if (!open) return;
     function dismissOutside(event: Event) {

@@ -1,5 +1,5 @@
 import { type DisclosedQuery } from '@altertable/data-app/contract';
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { type ReactNode, type ComponentProps } from 'react';
 
 import { AboutData, type AboutEmpty } from './AboutData.tsx';
 import { type DataContext, type GlossaryEntry } from './data-context.ts';
@@ -13,7 +13,7 @@ export type GlossaryExplanationProps = {
   visual?: ReactNode;
   queries?: DisclosedQuery[];
   dataContext?: DataContext;
-} & Omit<ComponentPropsWithRef<'button'>, 'children' | 'title'>;
+} & Omit<ComponentProps<'button'>, 'children' | 'title'>;
 
 /** Opens the inspect sheet for one glossary term. Prefer a card's evidence slot
  * when the surface already has a title, description, and visual. */

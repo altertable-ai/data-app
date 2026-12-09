@@ -31,13 +31,12 @@ function useResolvedTheme(theme: ThemeController) {
   return useSyncExternalStore(subscribe, snapshot, () => 'light');
 }
 
-export function ThemeToggle({
-  theme,
-  portalRoot,
-}: {
+type ThemeToggleProps = {
   theme: ThemeController;
   portalRoot?: RefObject<HTMLElement | null>;
-}) {
+};
+
+export function ThemeToggle({ theme, portalRoot }: ThemeToggleProps) {
   const selected = useResolvedTheme(theme);
   const next = selected === 'dark' ? 'light' : 'dark';
   const icon = next === 'dark' ? 'darkTheme' : 'lightTheme';

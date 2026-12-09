@@ -120,16 +120,14 @@ const previewLabels = {
   standalone: 'Preview embedded app',
 };
 
-/** Page actions the embedded app offers, rendered by the host instead of an in-app toolbar. */
-function HostPageActions({
-  actions,
-  run,
-  portalRoot,
-}: {
+type HostPageActionsProps = {
   actions: DataAppActions;
   run: DataAppBridgeHandle['runAction'];
   portalRoot: RefObject<HTMLElement | null>;
-}) {
+};
+
+/** Page actions the embedded app offers, rendered by the host instead of an in-app toolbar. */
+function HostPageActions({ actions, run, portalRoot }: HostPageActionsProps) {
   const { refresh, exportCsv, presentStory, aboutData } = actions;
   const items = [
     refresh && {

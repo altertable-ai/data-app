@@ -96,17 +96,14 @@ const podUsage = Array.from({ length: 12 }, (_, sample) => ({
   ),
 }));
 
-function Example({
-  name,
-  description,
-  children,
-  span = 1,
-}: {
+type ExampleProps = {
   name: string;
   description: string;
   children: ReactNode;
   span?: 1 | 2;
-}) {
+};
+
+function Example({ name, description, children, span = 1 }: ExampleProps) {
   return (
     <GridItem span={span}>
       <section aria-label={`${name} basic example`}>
@@ -193,7 +190,9 @@ const legendKinds = [
 ] as const;
 type LegendKind = (typeof legendKinds)[number];
 
-function LegendNote({ name }: { name: string }) {
+type LegendNoteProps = { name: string };
+
+function LegendNote({ name }: LegendNoteProps) {
   const [note, setNote] = useState('');
   return (
     <label>
@@ -206,7 +205,9 @@ function LegendNote({ name }: { name: string }) {
     </label>
   );
 }
-function LegendIdentityExample({ kind }: { kind: LegendKind }) {
+type LegendIdentityExampleProps = { kind: LegendKind };
+
+function LegendIdentityExample({ kind }: LegendIdentityExampleProps) {
   const [descending, setDescending] = useState(false);
   const [removeAlpha, setRemoveAlpha] = useState(false);
   const [renamed, setRenamed] = useState(false);

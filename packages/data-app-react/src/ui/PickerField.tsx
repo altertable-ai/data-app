@@ -5,16 +5,18 @@ import { AppIcon, type AppIconName } from './icons.ts';
 /** Inline labels sit with the value; above and beside labels have a separate layout slot. */
 export type ControlLabelPlacement = 'inline' | 'above' | 'beside';
 
+type PickerFieldProps = {
+  label: string;
+  labelPlacement?: ControlLabelPlacement;
+  children: ReactNode;
+};
+
 /** Popup triggers retain their accessible names when the visible label moves outside. */
 export function PickerField({
   label,
   labelPlacement,
   children,
-}: {
-  label: string;
-  labelPlacement?: ControlLabelPlacement;
-  children: ReactNode;
-}) {
+}: PickerFieldProps) {
   if (!labelPlacement || labelPlacement === 'inline') return children;
   return (
     <div className="altertable-field" data-label-placement={labelPlacement}>
@@ -26,14 +28,13 @@ export function PickerField({
   );
 }
 
-/** Shared label and value slots for pickers and active-filter summaries. */
-export function ControlLabelValue({
-  label,
-  value,
-}: {
+type ControlLabelValueProps = {
   label?: ReactNode;
   value: ReactNode;
-}) {
+};
+
+/** Shared label and value slots for pickers and active-filter summaries. */
+export function ControlLabelValue({ label, value }: ControlLabelValueProps) {
   return (
     <>
       {label !== undefined && (
@@ -46,6 +47,14 @@ export function ControlLabelValue({
   );
 }
 
+type PickerTriggerContentProps = {
+  label: string;
+  labelPlacement: ControlLabelPlacement;
+  value: ReactNode;
+  icon?: AppIconName;
+  iconSize?: number;
+};
+
 /** Shared label, value, and disclosure layout for selection and predicate controls. */
 export function PickerTriggerContent({
   label,
@@ -53,13 +62,7 @@ export function PickerTriggerContent({
   value,
   icon,
   iconSize = 18,
-}: {
-  label: string;
-  labelPlacement: ControlLabelPlacement;
-  value: ReactNode;
-  icon?: AppIconName;
-  iconSize?: number;
-}) {
+}: PickerTriggerContentProps) {
   return (
     <>
       {icon && <AppIcon name={icon} size={iconSize} />}

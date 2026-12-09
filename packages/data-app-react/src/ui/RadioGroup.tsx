@@ -2,7 +2,7 @@ import {
   validateChoiceOptions,
   type ChoiceOption,
 } from '@altertable/data-app/internal';
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { type ReactNode, type ComponentProps } from 'react';
 import {
   RadioGroup as AriaRadioGroup,
   Radio as AriaRadio,
@@ -12,7 +12,7 @@ import {
 import { classNames } from './classNames.ts';
 
 export type RadioGroupProps = Omit<
-  ComponentPropsWithRef<typeof AriaRadioGroup>,
+  ComponentProps<typeof AriaRadioGroup>,
   'className' | 'children'
 > & { children: ReactNode; label: string; className?: string };
 export function RadioGroup({
@@ -31,10 +31,9 @@ export function RadioGroup({
     </AriaRadioGroup>
   );
 }
-export type RadioProps = Omit<
-  ComponentPropsWithRef<typeof AriaRadio>,
-  'className'
-> & { className?: string };
+export type RadioProps = Omit<ComponentProps<typeof AriaRadio>, 'className'> & {
+  className?: string;
+};
 export function Radio({ className, children, ...props }: RadioProps) {
   return (
     <AriaRadio

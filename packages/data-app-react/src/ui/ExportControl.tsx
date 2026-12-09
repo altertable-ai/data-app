@@ -50,7 +50,9 @@ export function useCsvExport(csv: CsvExportSource | undefined) {
   return { status, download, errorToast };
 }
 
-export function ExportControl({ csv }: { csv?: CsvExportSource }) {
+type ExportControlProps = { csv?: CsvExportSource };
+
+export function ExportControl({ csv }: ExportControlProps) {
   const [open, setOpen] = useState(false);
   const { status, download: runDownload, errorToast } = useCsvExport(csv);
 

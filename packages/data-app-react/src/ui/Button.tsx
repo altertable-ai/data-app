@@ -1,9 +1,9 @@
-import { type ComponentPropsWithRef } from 'react';
+import { type ComponentProps } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 
 import { classNames } from './classNames.ts';
 
-export type ButtonProps = ComponentPropsWithRef<'button'> & {
+export type ButtonProps = ComponentProps<'button'> & {
   /** Inline actions retain button semantics without a padded control surface. */
   variant?: 'primary' | 'elevated' | 'outline' | 'ghost' | 'inline';
   size?: 'default' | 'compact' | 'icon' | 'icon-compact';
@@ -38,7 +38,7 @@ export function PressButton({
   size = 'default',
   className,
   ...props
-}: Omit<ComponentPropsWithRef<typeof AriaButton>, 'className'> &
+}: Omit<ComponentProps<typeof AriaButton>, 'className'> &
   Pick<ButtonProps, 'variant' | 'size'> & { className?: string }) {
   return (
     <AriaButton

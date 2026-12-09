@@ -1,4 +1,4 @@
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { type ReactNode, type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
 
@@ -6,7 +6,7 @@ export type AppScopeProps = {
   organization: string;
   environment: string;
   children?: ReactNode;
-} & Omit<ComponentPropsWithRef<'div'>, 'children'>;
+} & Omit<ComponentProps<'div'>, 'children'>;
 
 export function AppScope({
   organization,

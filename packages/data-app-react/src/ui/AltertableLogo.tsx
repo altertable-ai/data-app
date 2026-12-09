@@ -1,6 +1,6 @@
-import { type SVGProps } from 'react';
+import { type ComponentProps } from 'react';
 
-export type AltertableLogoProps = SVGProps<SVGSVGElement>;
+export type AltertableLogoProps = ComponentProps<'svg'>;
 
 export function AltertableLogo(props: AltertableLogoProps) {
   /* oxlint-disable jsx-a11y/prefer-tag-over-role -- Inline SVG needs an image role and accessible name. */

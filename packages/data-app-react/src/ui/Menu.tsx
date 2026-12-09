@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef } from 'react';
+import type { ComponentProps } from 'react';
 import {
   MenuTrigger,
   Menu as AriaMenu,
@@ -18,7 +18,7 @@ export { MenuTrigger, MenuSection };
 export { PressButton as MenuButton } from './Button.tsx';
 export type { MenuProps, MenuItemProps, MenuTriggerProps };
 
-export type MenuPopoverProps = ComponentPropsWithRef<typeof PopoverSurface>;
+export type MenuPopoverProps = ComponentProps<typeof PopoverSurface>;
 
 /** Anchored popup for a Menu; the surrounding MenuTrigger owns focus and dismissal. */
 export function MenuPopover({
@@ -91,7 +91,7 @@ export function MenuItem<T extends object>({
 export function MenuSeparator({
   className,
   ...props
-}: ComponentPropsWithRef<typeof Separator>) {
+}: ComponentProps<typeof Separator>) {
   return (
     <Separator
       {...props}

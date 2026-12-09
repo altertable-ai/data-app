@@ -22,6 +22,7 @@ import {
   type ReactNode,
   type PointerEvent as ReactPointerEvent,
   type RefObject,
+  type ComponentRef,
 } from 'react';
 
 import { classNames } from './classNames.ts';
@@ -42,7 +43,7 @@ export type ChartTooltipSamples = {
    * The sample a pointer event inspects, or undefined where it inspects none.
    * Called after the trigger's own pointer handler for the same event.
    */
-  at(event: ReactPointerEvent<HTMLSpanElement>): number | undefined;
+  at(event: ReactPointerEvent<ComponentRef<'span'>>): number | undefined;
   /**
    * The element that wraps a sample's control. While the sample is inspected
    * it is marked `data-open` and its first child is described by the tooltip.
@@ -103,7 +104,9 @@ export function ChartTooltip({
   }, [visible, sample]);
   // New data can leave no sample to inspect: close rather than reopen later.
   if (samples && open && !visible) setOpen(false);
-  const [dialogRoot, setDialogRoot] = useState<HTMLDialogElement | null>(null);
+  const [dialogRoot, setDialogRoot] = useState<ComponentRef<'dialog'> | null>(
+    null
+  );
   const suppressed = useRef(false);
   const side = placement ?? 'top';
 
@@ -219,7 +222,7 @@ export function ChartTooltip({
     [refs]
   );
   const attachTrigger = useCallback(
-    (element: HTMLSpanElement | null) => {
+    (element: ComponentRef<'span'> | null) => {
       setDialogRoot(element?.closest('dialog') ?? null);
       refs.setPositionReference(element ? positionReference : null);
     },
@@ -267,7 +270,7 @@ export function ChartTooltip({
     close();
   });
 
-  function inspectPointer(event: ReactPointerEvent<HTMLSpanElement>) {
+  function inspectPointer(event: ReactPointerEvent<ComponentRef<'span'>>) {
     const next = samples ? samples.at(event) : 0;
     if (next === undefined) {
       suppressed.current = false;

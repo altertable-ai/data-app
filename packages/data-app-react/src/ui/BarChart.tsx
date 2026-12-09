@@ -121,11 +121,11 @@ export type BarChartProps<Row extends BarChartItem = BarChartItem> =
     valueFormat?: MetricFormat;
   };
 
-function PlotBoundsObserver({
-  overlayRef,
-}: {
-  overlayRef: RefObject<HTMLDivElement | null>;
-}) {
+type PlotBoundsObserverProps = {
+  overlayRef: RefObject<ComponentRef<'div'> | null>;
+};
+
+function PlotBoundsObserver({ overlayRef }: PlotBoundsObserverProps) {
   const plot = usePlotArea();
   const left = plot?.x;
   const top = plot?.y;
@@ -173,6 +173,15 @@ function minimumBarSize(value: number | null | undefined) {
   return (value ?? 0) > 0 ? 7 : 0;
 }
 
+type LinkedBarBackgroundProps = {
+  cursor: LinkedChartCursor;
+  time: number | undefined;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
 /** Subscribes per bar, so a peer cursor repaints two backgrounds instead of the chart. */
 function LinkedBarBackground({
   cursor,
@@ -181,14 +190,7 @@ function LinkedBarBackground({
   y,
   width,
   height,
-}: {
-  cursor: LinkedChartCursor;
-  time: number | undefined;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}) {
+}: LinkedBarBackgroundProps) {
   const linked = useLinkedCursorValue(
     cursor,
     peerTime => time != null && peerTime === time
@@ -224,7 +226,7 @@ type BarChartItemsProps<Row extends BarChartItem> = {
   actions: ReturnType<typeof useChartActions>['actions'];
   cursor: LinkedChartCursor;
   ticks: ReadonlySet<number> | null;
-  overlayRef: RefObject<HTMLDivElement | null>;
+  overlayRef: RefObject<ComponentRef<'div'> | null>;
 };
 
 /** Hit targets stay mounted while the plot highlights a bar. */
@@ -378,9 +380,9 @@ export function BarChart<Row extends BarChartItem>({
   const cursor = useLinkedChartCursor(cursorGroup);
   const [activeIndex, setActiveIndex] = useState<number>();
   const [viewportWidth, setViewportWidth] = useState(0);
-  const plotRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLDivElement>(null);
-  const itemOverlayRef = useRef<HTMLDivElement>(null);
+  const plotRef = useRef<ComponentRef<'div'>>(null);
+  const canvasRef = useRef<ComponentRef<'div'>>(null);
+  const itemOverlayRef = useRef<ComponentRef<'div'>>(null);
 
   const data = useMemo(() => {
     if (showYAxis) return items;

@@ -358,11 +358,11 @@ const activityContent = activityView.content(result => (
     ]}
   />
 ));
-function WorkspaceTable({
-  result,
-}: {
+type WorkspaceTableProps = {
   result: Parameters<Parameters<typeof workspacesView.content>[0]>[0];
-}) {
+};
+
+function WorkspaceTable({ result }: WorkspaceTableProps) {
   const [query, setQuery] = useState('');
   return (
     <TableWidget

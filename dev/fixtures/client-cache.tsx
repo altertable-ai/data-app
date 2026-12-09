@@ -109,7 +109,9 @@ const viewsByHooks = new Map(
   ])
 );
 
-function Panel({ id, hooks }: { id: string; hooks: typeof hooksA }) {
+type PanelProps = { id: string; hooks: typeof hooksA };
+
+function Panel({ id, hooks }: PanelProps) {
   const view = viewsByHooks.get(hooks)!;
   const result = useDeclaredResult(view);
   const { clientFilters } = getViewDefinition(view) as {

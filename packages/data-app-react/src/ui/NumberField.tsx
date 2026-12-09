@@ -1,4 +1,4 @@
-import { useState, type ComponentPropsWithRef } from 'react';
+import { useState, type ComponentProps } from 'react';
 import {
   NumberField as AriaNumberField,
   Label,
@@ -9,7 +9,7 @@ import {
 import { classNames } from './classNames.ts';
 
 export type NumberFieldProps = Omit<
-  ComponentPropsWithRef<typeof AriaNumberField>,
+  ComponentProps<typeof AriaNumberField>,
   'value' | 'onChange' | 'className'
 > & {
   label: string;

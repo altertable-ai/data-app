@@ -1,4 +1,4 @@
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { type ReactNode, type ComponentProps } from 'react';
 
 import { AppFooter } from './AppFooter.tsx';
 import { classNames } from './classNames.ts';
@@ -8,7 +8,7 @@ export type AppLayoutProps = {
   children: ReactNode;
   footerActions?: ReactNode;
   footer?: ReactNode;
-} & Omit<ComponentPropsWithRef<'main'>, 'children'>;
+} & Omit<ComponentProps<'main'>, 'children'>;
 
 /**
  * Native props target `<main>`. The shell owns its wrapper and tooltip defaults.

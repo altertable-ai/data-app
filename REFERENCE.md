@@ -503,8 +503,9 @@ DataTableSearch.placeholder?: string
 DataTableSearch.resetValue?: string
 DataTableSearch.inputProps?: Omit<DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>, 'children' | 'type' | 'value'>
 DataTableSearch.itemCount: number — Number of available records before filtering or a display limit.
-DataTableShare (component, @altertable/data-app-react/ui): (props: {…}) — Accepts a fraction of the stated whole, using `formatPercent` semantics.
+DataTableShare (component, @altertable/data-app-react/ui): (props: DataTableShareProps) — Accepts a fraction of the stated whole, using `formatPercent` semantics.
 DataTableShare.value: number
+DataTableShareProps (type, @altertable/data-app-react/ui): = props listed as DataTableShare.*
 DataTableTimestamp (component, @altertable/data-app-react/ui): (props: DataTableTimestampProps)
 DataTableTimestamp.value: string | number | Date
 DataTableTimestamp.children?: ReactNode
@@ -927,9 +928,10 @@ FunnelChartSeries.values: readonly number[] — Finite, nonnegative counts align
 FunnelChartStep (type, @altertable/data-app-react/ui): Ordered step with a unique, nonblank ID.
 FunnelChartStep.id: string
 FunnelChartStep.label: string
-GettingStarted (component, @altertable/data-app-react/ui): (props: {…}) — Query-backed connection state and next steps for a newly created app. Mount within `DataAppProvider` and supply the app's registered connection operation.
+GettingStarted (component, @altertable/data-app-react/ui): (props: GettingStartedProps) — Query-backed connection state and next steps for a newly created app. Mount within `DataAppProvider` and supply the app's registered connection operation.
 GettingStarted.dataContext: DataContext
 GettingStarted.client: DataClient<{ connection: ConnectionOperation; }>
+GettingStartedProps (type, @altertable/data-app-react/ui): = props listed as GettingStarted.*
 GlossaryDefinition (component, @altertable/data-app-react/ui): (props: GlossaryDefinitionProps)
 GlossaryDefinition.entry: GlossaryEntry
 GlossaryDefinition.children?: ReactNode
@@ -1042,7 +1044,7 @@ LiveIntervalSeconds (type, @altertable/data-app-react/ui): = 30 | 60 | 300
 matchSearchText (function, @altertable/data-app-react/ui): (text: string, query: string): SearchMatchValue — Highlight literal query terms in supplied text without filtering or reordering results.
 Menu (component, @altertable/data-app-react/ui): <T extends object>(props: MenuProps<T>) — Actions by default; single selection creates radio items, multiple creates checkbox items.
 Menu.…: plus props inherited from @react-types/shared, react-aria, react-aria-components
-MenuButton (component, @altertable/data-app-react/ui): (props: Omit<ComponentPropsWithRef<typeof import('react-aria-components').Button>, 'className'> & Pick<ButtonProps, 'variant' | 'size'> & { className?: string; }) — React Aria trigger behavior with the same presentation as the native Button.
+MenuButton (component, @altertable/data-app-react/ui): (props: Omit<ComponentProps<typeof import('react-aria-components').Button>, 'className'> & Pick<ButtonProps, 'variant' | 'size'> & { className?: string; }) — React Aria trigger behavior with the same presentation as the native Button.
 MenuButton.variant?: 'elevated' | 'ghost' | 'inline' | 'outline' | 'primary' — Inline actions retain button semantics without a padded control surface.
 MenuButton.size?: 'compact' | 'default' | 'icon' | 'icon-compact'
 MenuButton.className?: string
@@ -1057,7 +1059,7 @@ MenuPopoverProps.…: plus props inherited from @react-types/shared, React, reac
 MenuProps (type, @altertable/data-app-react/ui): <T> = props listed as Menu.*
 MenuSection (function, @altertable/data-app-react/ui): <T>(props: MenuSectionProps<T> & React.RefAttributes<HTMLElement>): ReactElement<unknown, string | JSXElementConstructor<any>> | null — A MenuSection represents a section within a Menu.
 MenuSection.props.…: plus props inherited from @react-types/shared, React, react-aria-components
-MenuSeparator (component, @altertable/data-app-react/ui): (props: ComponentPropsWithRef<typeof import('react-aria-components').Separator>)
+MenuSeparator (component, @altertable/data-app-react/ui): (props: ComponentProps<typeof import('react-aria-components').Separator>)
 MenuSeparator.…: plus props inherited from @react-types/shared, React, react-aria, react-aria-components
 MenuTrigger (component, @altertable/data-app-react/ui): (props: MenuTriggerProps)
 MenuTrigger.…: plus props inherited from react-aria-components, react-stately
@@ -1563,7 +1565,7 @@ StoryFinding.context?: string
 StoryFinding.visual: ReactNode
 StoryFinding.visualKind?: 'chart' | 'metric'
 StoryFinding.evidence: MetricDefinition | WidgetEvidence
-Tab (component, @altertable/data-app-react/ui): (props: ComponentPropsWithRef<typeof import('react-aria-components/Tabs').Tab>)
+Tab (component, @altertable/data-app-react/ui): (props: ComponentProps<typeof import('react-aria-components/Tabs').Tab>)
 Tab.…: plus props inherited from @react-types/shared, React, react-aria-components
 TableIdentifier (type, @altertable/data-app-react)
 TableIdentifier.catalog: string
@@ -1604,13 +1606,13 @@ TableWidgetSearch.inputProps?: Omit<DetailedHTMLProps<InputHTMLAttributes<HTMLIn
 TableWidgetSearch.attributes: readonly [SearchAttribute<Row>, ...SearchAttribute<Row>[]]
 TableWidgetSearch.mode?: 'fuzzy' | 'literal' — Literal filtering preserves source order; fuzzy search ranks discovery results.
 TableWidgetSearch.fuzzyThreshold?: number
-TabList (component, @altertable/data-app-react/ui): <T>(props: TabListProps<T> & RefAttributes<HTMLDivElement>)
+TabList (component, @altertable/data-app-react/ui): <T>(props: TabListProps<T> & RefAttributes<ComponentRef<'div'>>)
 TabList.…: plus props inherited from @react-types/shared, React, react-aria-components
-TabPanel (component, @altertable/data-app-react/ui): (props: ComponentPropsWithRef<typeof import('react-aria-components/Tabs').TabPanel>)
+TabPanel (component, @altertable/data-app-react/ui): (props: ComponentProps<typeof import('react-aria-components/Tabs').TabPanel>)
 TabPanel.…: plus props inherited from @react-types/shared, React, react-aria, react-aria-components
 TabPanels (function, @altertable/data-app-react/ui): <T>(props: TabPanelsProps<T> & React.RefAttributes<HTMLDivElement>): ReactElement<unknown, string | JSXElementConstructor<any>> | null — Groups multiple `<TabPanel>` elements, and provides CSS variables for animated transitions.
 TabPanels.props.…: plus props inherited from @react-types/shared, React, react-aria-components
-Tabs (component, @altertable/data-app-react/ui): (props: ComponentPropsWithRef<typeof import('react-aria-components/Tabs').Tabs>)
+Tabs (component, @altertable/data-app-react/ui): (props: ComponentProps<typeof import('react-aria-components/Tabs').Tabs>)
 Tabs.…: plus props inherited from @react-types/shared, React, react-aria, react-aria-components, react-stately
 TextContent (component, @altertable/data-app-react): (props: TextContentProps) — Prose typography for page introductions, widget bodies, and inspection content.
 TextContent.…: plus props inherited from React

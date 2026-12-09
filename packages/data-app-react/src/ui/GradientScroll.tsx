@@ -3,12 +3,13 @@ import {
   useCallback,
   useEffect,
   useState,
-  type ComponentPropsWithRef,
+  type ComponentProps,
+  type ComponentRef,
 } from 'react';
 
 import { classNames } from './classNames.ts';
 
-export type GradientScrollProps = ComponentPropsWithRef<'div'> & {
+export type GradientScrollProps = ComponentProps<'div'> & {
   axis?: 'vertical' | 'horizontal';
   /** Disable the start fade when sticky controls share the scrollport. */
   fadeStart?: boolean;
@@ -40,7 +41,7 @@ function scrollFadeEdges(
 
 /** Track overflow on the element that owns scrolling. */
 export function useScrollFade(axis: 'vertical' | 'horizontal') {
-  const [element, setElement] = useState<HTMLDivElement | null>(null);
+  const [element, setElement] = useState<ComponentRef<'div'> | null>(null);
   const [edges, setEdges] = useState({ start: false, end: false });
 
   const measure = useCallback(() => {

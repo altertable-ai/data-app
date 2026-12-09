@@ -3,18 +3,20 @@ import { type ReactNode } from 'react';
 import { Button } from './Button.tsx';
 import { AppIcon } from './icons.ts';
 
+type ToastProps = {
+  state: 'updating' | 'error' | 'notice';
+  children: ReactNode;
+  onRetry?: () => void;
+  position?: 'top' | 'bottom';
+};
+
 /** Shared page-level feedback for requests and toolbar actions. */
 export function Toast({
   state,
   children,
   onRetry,
   position = 'bottom',
-}: {
-  state: 'updating' | 'error' | 'notice';
-  children: ReactNode;
-  onRetry?: () => void;
-  position?: 'top' | 'bottom';
-}) {
+}: ToastProps) {
   const failed = state === 'error';
   const updating = state === 'updating';
   return (
