@@ -1,11 +1,11 @@
 ---
 name: authoring-docs
-description: Write or change the app authoring material shipped with the SDK: AGENTS.md, docs/, starter guidance, and examples.
+description: Write or change the app authoring material shipped with the SDK: packages/data-app/AGENTS.md, docs/, starter guidance, and examples.
 ---
 
 # Authoring docs
 
-`AGENTS.md`, `CONTRIBUTING.md`, `REFERENCE.md`, and `docs/` ship inside `@altertable/data-app`, and agents building customer apps read them. Write them for app authors.
+`packages/data-app/AGENTS.md`, and the root `CONTRIBUTING.md`, `REFERENCE.md`, and `docs/`, ship inside `@altertable/data-app`, and agents building customer apps read them. Write them for app authors.
 
 ## What belongs in a guide
 

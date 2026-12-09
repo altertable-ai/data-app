@@ -2,7 +2,8 @@
   "globs": ["**/*.md"],
   "gitignore": true,
   // GitHub puts the PR template under the PR title, so it starts at level 2.
-  "ignores": ["CHANGELOG.md", ".github/pull_request_template.md"],
+  // CLAUDE.md starts with an import of AGENTS.md, not a heading.
+  "ignores": ["CHANGELOG.md", ".github/pull_request_template.md", "CLAUDE.md"],
   "config": {
     "default": true,
     // Oxfmt owns whitespace, wrapping, and marker styles.

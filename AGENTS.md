@@ -1,18 +1,20 @@
-# Build Altertable data apps
+# Altertable data-app SDK
 
-Use [app authoring](docs/app-authoring.md) for SDK mechanics and available starters.
-The calling app brief chooses the use case, content structure,
-and starter; examples demonstrate APIs rather than a required app layout.
-For an existing app, start from its current source. Open another guide only when the
-task needs a pattern that source does not cover. Search [REFERENCE.md](REFERENCE.md) for the exact export or prop.
+This repository builds the Altertable data-app SDK. To build an app with the SDK, follow [app authoring](docs/app-authoring.md) instead; [`packages/data-app/AGENTS.md`](packages/data-app/AGENTS.md) is the guidance that ships to app authors.
 
-## Contribute to this repository
+## Skills
 
-Read [Contributing](CONTRIBUTING.md) before changing packages or contributor
-tooling. App authoring guides teach agents how to build apps with the SDK.
-For every breaking SDK change, include the migration in the same PR.
-Follow [SDK migrations](https://github.com/altertable-ai/data-app/blob/main/.github/RELEASING.md#sdk-migrations).
+Contributor skills live in `.agents/skills/` and do not ship. Start with [`data-app-mode`](.agents/skills/data-app-mode/SKILL.md), which picks the playbook, principles, and domain skills for the task, and finish with [`verify`](.agents/skills/verify/SKILL.md).
 
-Keep reusable behavior in components, defaults, types, and tests. Add authoring
-documentation only when an app author must make a decision or take an action;
-do not restate patterns already handled by the SDK.
+## Commands
+
+```sh
+bun run setup          # First in a fresh clone or worktree: install and build stale packages
+bun run doctor         # Check the checkout without changing it (--json for structured output)
+bun run build          # Build every package and regenerate REFERENCE.md
+bun run test <file>    # Focused tests; build first, because tests consume built packages
+bun run check          # Final verification for package changes
+bun run lint:skills    # Check skill links, line budgets, and (lint: ...) tags
+bun run dev:gallery    # Preview starters and fixtures on port 27418; needs Docker
+bun run perf           # Measure the heavy-charts workload; --output and --baseline compare builds
+```

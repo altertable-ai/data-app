@@ -109,12 +109,7 @@ for (const { directory, manifest } of packages) {
     !development &&
     manifest.name === '@altertable/data-app'
   ) {
-    for (const name of [
-      'docs',
-      'AGENTS.md',
-      'CONTRIBUTING.md',
-      'REFERENCE.md',
-    ]) {
+    for (const name of ['docs', 'CONTRIBUTING.md', 'REFERENCE.md']) {
       await rm(`${directory}/${name}`, { recursive: true, force: true });
       await cp(name, `${directory}/${name}`, {
         recursive: true,
