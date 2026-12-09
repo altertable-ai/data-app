@@ -114,7 +114,7 @@ for (const { directory, manifest } of packages) {
       ['AGENTS.package.md', 'AGENTS.md'],
       ['CONTRIBUTING.md', 'CONTRIBUTING.md'],
       ['REFERENCE.md', 'REFERENCE.md'],
-    ]) {
+    ] as const) {
       await rm(`${directory}/${name}`, { recursive: true, force: true });
       await cp(source, `${directory}/${name}`, {
         recursive: true,
