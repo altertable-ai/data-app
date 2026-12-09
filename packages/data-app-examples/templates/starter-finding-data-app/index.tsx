@@ -50,6 +50,8 @@ export const dataApp = defineDataApp({
   queries: {
     sampleTotals: {
       projections: { sample_count: { type: 'number' } },
+      // How old a cached result may be: match how often the source data loads.
+      maxAge: '1h',
       statement: `
 SELECT SUM(sample_count) AS sample_count
 FROM starter_demo.daily_samples
@@ -67,6 +69,7 @@ HAVING COUNT(*) > 0`,
         period_start: { type: 'string' },
         sample_count: { type: 'number' },
       },
+      maxAge: '1h',
       statement: `
 SELECT strftime(date_trunc($grain, sample_date), '%Y-%m-%d') AS period_start,
   SUM(sample_count) AS sample_count
@@ -86,6 +89,7 @@ GROUP BY ALL ORDER BY period_start LIMIT 200`,
         member: { type: 'string' },
         sample_count: { type: 'number' },
       },
+      maxAge: '1h',
       statement: `
 SELECT CASE WHEN $breakdown = 'group' THEN group_name ELSE segment_name END AS member,
   SUM(sample_count) AS sample_count
@@ -106,6 +110,7 @@ GROUP BY ALL ORDER BY sample_count DESC LIMIT 50`,
         member: { type: 'string' },
         sample_count: { type: 'number' },
       },
+      maxAge: '1h',
       statement: `
 SELECT strftime(date_trunc($grain, sample_date), '%Y-%m-%d') AS period_start,
   CASE WHEN $breakdown = 'group' THEN group_name ELSE segment_name END AS member,

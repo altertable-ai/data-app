@@ -98,12 +98,13 @@ Use `dataApp.queryNames` for context and evidence.
 
 ### Declare how fresh results must be
 
-When readers can accept data that is minutes or hours old, set `maxAge` on every
-query to the shortest age they accept, from `'1m'` to `'1d'`: for example `'5m'`
-for operations monitoring, `'1h'` for a table loaded hourly, or `'1d'` for a
-daily batch. The host then serves cached results up to that age, and readers can
-use Refresh for current data. Omit `maxAge` on every query when readers need
-current data on each load.
+Decide `maxAge` for every query you declare. Set it to how often its source data
+changes, from `'1m'` to `'1d'`: for example `'5m'` for operations monitoring,
+`'1h'` for a table loaded hourly, or `'1d'` for a daily batch. Find the load
+schedule when you inspect the data; a table's latest timestamps usually show it.
+The host then serves cached results up to that age, pages load faster, and
+readers can use Refresh for current data. Omit `maxAge` on every query only when
+readers need current data on each load.
 
 ```ts
 const dataApp = defineDataApp({
