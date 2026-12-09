@@ -62,6 +62,6 @@ export function useDataWarning(name: string, warning: string | undefined) {
   useEffect(() => {
     if (!warning) return;
     appDiagnostics.warn(name, warning, identity);
-    return () => appDiagnostics.clearWarning(name, identity);
+    return () => appDiagnostics.clear('data', name, identity);
   }, [name, warning, identity]);
 }
