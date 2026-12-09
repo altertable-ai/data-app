@@ -7,7 +7,7 @@ import type {
   DisplayedSnapshot,
 } from '@altertable/data-app/internal';
 import type { DataReading, MetricValues } from '@altertable/data-app/internal';
-import { invariant } from '@altertable/data-app/internal';
+import { assertAuthoring } from '@altertable/data-app/internal';
 import { createElement, type ReactNode } from 'react';
 
 import {
@@ -150,7 +150,7 @@ export class RegisteredBinding {
     if (this.#owner) assertSourceOwner(this.#owner, source);
   }
   static evidence(binding: RegisteredBinding, owner: object): WidgetEvidence {
-    invariant(
+    assertAuthoring(
       binding instanceof RegisteredBinding &&
         binding.#owner === owner &&
         binding.#evidence,
@@ -199,9 +199,9 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
     owner?: object,
     timeZone?: string
   ) {
-    invariant(!!definition.name.trim(), 'A dataset needs a name.');
+    assertAuthoring(!!definition.name.trim(), 'A dataset needs a name.');
     const ids = Object.keys(definition.columns);
-    invariant(
+    assertAuthoring(
       ids.length > 0 && ids.every(id => !!id.trim()),
       'A dataset needs nonempty column IDs.'
     );
@@ -209,7 +209,7 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
     const select =
       definition.select ??
       ((data: Data) => {
-        invariant(
+        assertAuthoring(
           Array.isArray(data),
           `Dataset ${definition.name} needs \`select\` because its operation does not return rows.`
         );
@@ -356,7 +356,7 @@ export class Metric<Data, Input> extends RegisteredBinding {
       Source
     >(source, (data, input) => {
       const values = this.#select(data, input);
-      invariant(
+      assertAuthoring(
         values.previous === undefined || this.#date,
         'Metric comparisons require a view date binding.'
       );
@@ -421,7 +421,7 @@ export class MetricRecords<Data, Input, DetailData, DetailInput> {
     source: ViewSource<Data, Input>,
     navigation?: DetailNavigation
   ) {
-    invariant(
+    assertAuthoring(
       records.#metric === metric,
       'Metric records must belong to the metric rendered by this widget.'
     );
@@ -466,7 +466,7 @@ export function exportDatasets({
   appTitle: string;
 }): CsvExportSource {
   const [first, ...rest] = tables;
-  invariant(first, 'An export needs at least one dataset.');
+  assertAuthoring(first, 'An export needs at least one dataset.');
   const name = rest.length ? appTitle : first.dataset.name;
   const filename =
     `${name}-${scope}`

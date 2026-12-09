@@ -1,4 +1,4 @@
-import { invariant } from '@altertable/data-app/internal';
+import { assertAuthoring } from '@altertable/data-app/internal';
 import { createContext, use, useId, type ReactNode } from 'react';
 
 import { classNames } from './classNames.ts';
@@ -28,7 +28,10 @@ export function Checkbox(props: CheckboxProps) {
     selected = props.checked;
     change = props.onChange;
   } else {
-    invariant(group, 'A checkbox with value must belong to a CheckboxGroup.');
+    assertAuthoring(
+      group,
+      'A checkbox with value must belong to a CheckboxGroup.'
+    );
     const member = props.value;
     selected = group.values.includes(member);
     change = checked => group.onChange(member, checked);

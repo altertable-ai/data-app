@@ -1,7 +1,7 @@
 import { numberFormat } from '@altertable/data-app/internal';
 import { useRef, type ComponentRef } from 'react';
 
-import { validateScatterChartItems } from './chart-data.ts';
+import { useScatterChartItems } from './chart-data.ts';
 import type { ScatterChartItem, HorizontalGridProps } from './chart-data.ts';
 import {
   sampleAt,
@@ -51,7 +51,7 @@ function scale(values: readonly number[]) {
  * tooltips as well as the plot; formatX/formatY format ticks and tooltip values.
  * Compose inside VisualizationWidget; hover/touch tooltips need no caller state. */
 export function ScatterChart({
-  items,
+  items: suppliedItems,
   xLabel,
   yLabel,
   xUnit,
@@ -61,7 +61,7 @@ export function ScatterChart({
   formatY = formatNumber,
   horizontalGrid = true,
 }: ScatterChartProps) {
-  validateScatterChartItems(items);
+  const items = useScatterChartItems(ariaLabel, suppliedItems);
   const xScale = scale(items.map(item => item.x));
   const yScale = scale(items.map(item => item.y));
   const plotRef = useRef<ComponentRef<'div'>>(null);

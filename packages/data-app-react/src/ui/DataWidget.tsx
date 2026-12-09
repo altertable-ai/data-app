@@ -3,6 +3,7 @@ import {
   getDataAppTransport,
 } from '@altertable/data-app/client';
 import { formatCount } from '@altertable/data-app/format';
+import { isInvariantError } from '@altertable/data-app/internal';
 import {
   useId,
   Component,
@@ -23,6 +24,7 @@ import { AboutData } from './AboutData.tsx';
 import { Button } from './Button.tsx';
 import { classNames } from './classNames.ts';
 import { ContentSkeletonBody } from './ContentSkeleton.tsx';
+import { HiddenItemsContext, useHiddenItemCount } from './data-warnings.ts';
 import { EmptyState } from './EmptyState.tsx';
 import { AppIcon } from './icons.ts';
 import { InspectionVisual } from './InspectionProvider.tsx';
@@ -133,22 +135,28 @@ function DataWidgetContent({
   const updating =
     !loading &&
     (suppliedStatus?.kind === 'updating' || sectionStatus?.updating === true);
+  const hiddenItems = useHiddenItemCount();
   const content = emptyFallback ? <EmptyState {...emptyFallback} /> : children;
   if (!framed) return content;
   const visual = (
-    <WidgetContent
-      bodyPadding={emptyFallback ? 'flush' : bodyPadding}
-      footer={emptyFallback ? undefined : footer}
-      loadingLabel={loading ? 'Loading' : undefined}
-      updating={updating}
-    >
-      <WidgetBoundary
-        name={typeof title === 'string' ? title : 'Widget'}
-        mode="body"
+    <HiddenItemsContext value={hiddenItems.report}>
+      <WidgetContent
+        bodyPadding={emptyFallback ? 'flush' : bodyPadding}
+        footer={emptyFallback ? undefined : footer}
+        loadingLabel={loading ? 'Loading' : undefined}
+        updating={updating}
       >
-        {content}
-      </WidgetBoundary>
-    </WidgetContent>
+        <WidgetBoundary
+          name={typeof title === 'string' ? title : 'Widget'}
+          mode="body"
+        >
+          {content}
+        </WidgetBoundary>
+      </WidgetContent>
+    </HiddenItemsContext>
+  );
+  const hiddenNote = hiddenItems.hidden > 0 && !loading && (
+    <HiddenItemsNote count={hiddenItems.hidden} />
   );
   const explicitAnnotationId = annotationId ?? props.id;
   const help =
@@ -216,6 +224,7 @@ function DataWidgetContent({
             className="altertable-data-widget-help"
             data-has-action={!!action || undefined}
           >
+            {hiddenNote}
             <WidgetStatusControl status={status} />
             {action}
           </div>
@@ -224,6 +233,18 @@ function DataWidgetContent({
       </header>
       {visual}
     </section>
+  );
+}
+
+type HiddenItemsNoteProps = { count: number };
+
+/** Viewers learn the widget left out data it couldn’t draw; diagnostics name the cause. */
+function HiddenItemsNote({ count }: HiddenItemsNoteProps) {
+  return (
+    <span className="altertable-data-widget-hidden-note">
+      <AppIcon name="info" size={14} />
+      {formatCount(count)} {count === 1 ? 'item' : 'items'} not shown
+    </span>
   );
 }
 
@@ -312,12 +333,15 @@ class RenderBoundary extends Component<
     mode: 'widget' | 'body' | 'plain';
     shell?: DataWidgetBaseProps;
   },
-  { failed: boolean; message?: string }
+  { failed: boolean; message?: string; error?: unknown }
 > {
-  override state: { failed: boolean; message?: string } = { failed: false };
+  override state: { failed: boolean; message?: string; error?: unknown } = {
+    failed: false,
+  };
   static getDerivedStateFromError(error: unknown) {
     return {
       failed: true,
+      error,
       message:
         error instanceof Error
           ? error.message.slice(0, 240)
@@ -325,6 +349,7 @@ class RenderBoundary extends Component<
     };
   }
   override componentDidCatch(error: unknown) {
+    if (isInvariantError(error)) return;
     appDiagnostics.record(
       'render',
       this.props.name,
@@ -337,6 +362,8 @@ class RenderBoundary extends Component<
   }
   override render() {
     if (!this.state.failed) return this.props.children;
+    // An SDK bug leaves no state worth showing; the app root fails instead.
+    if (isInvariantError(this.state.error)) throw this.state.error;
     const { height, width } = this.props.getDimensions();
     const error = (
       <section

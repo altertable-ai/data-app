@@ -4,7 +4,7 @@ import {
 } from './date-time-range-value.ts';
 import type { DateTimeRange } from './date-time-range.ts';
 import type { DimensionSelection } from './dimension.ts';
-import { invariant } from './invariant.ts';
+import { assertAuthoring } from './invariant.ts';
 import type { QueryResult } from './operation-types.ts';
 import { unsupportedParameterReference } from './parameter-sql.ts';
 import { isRecord } from './record.ts';
@@ -271,7 +271,7 @@ function snapshotField<Field extends QueryField>(
 ): Readonly<Field> {
   // Declarations from plain JavaScript can carry any field shape.
   const candidate: unknown = field;
-  invariant(
+  assertAuthoring(
     isRecord(candidate) &&
       (candidate.type === 'string' ||
         candidate.type === 'number' ||
@@ -291,13 +291,16 @@ export function snapshotQueries<const Queries extends QueryDefinitions>(
   return Object.freeze(
     Object.fromEntries(
       Object.entries(definitions).map(([name, query]) => {
-        invariant(
+        assertAuthoring(
           REGISTERED_QUERY_ID_PATTERN.test(name),
           `Invalid query name ${name}. Use 1–64 letters, digits, underscores, or hyphens, starting with a letter or digit.`
         );
-        invariant(!!query.statement.trim(), 'Queries need a SQL statement.');
+        assertAuthoring(
+          !!query.statement.trim(),
+          'Queries need a SQL statement.'
+        );
         const unsupported = unsupportedParameterReference(query.statement);
-        invariant(
+        assertAuthoring(
           !unsupported,
           `Query ${name} uses SDK-only SQL syntax ${unsupported}. Write DuckDB SQL with bound parameters instead.`
         );
@@ -308,7 +311,7 @@ export function snapshotQueries<const Queries extends QueryDefinitions>(
                 declaration.type === 'dateTimeRange' ||
                 declaration.type === 'dimension'
               )
-                invariant(
+                assertAuthoring(
                   /^[A-Za-z_][A-Za-z0-9_]*$/.test(key) &&
                     (declaration as { nullable?: boolean }).nullable !== true,
                   'Range and dimension parameters require a SQL parameter name and cannot be nullable.'
@@ -316,14 +319,14 @@ export function snapshotQueries<const Queries extends QueryDefinitions>(
               if (declaration.type === 'dimension') {
                 // Declarations from plain JavaScript can carry any valueType.
                 const valueType: unknown = declaration.valueType;
-                invariant(
+                assertAuthoring(
                   (valueType === 'string' || valueType === 'number') &&
                     !Object.hasOwn(declaration, 'defaultValue'),
                   `Dimension parameter ${key} in query ${name} needs a string or number valueType and no default.`
                 );
                 return [key, Object.freeze({ ...declaration })];
               }
-              invariant(
+              assertAuthoring(
                 !Object.hasOwn(declaration, 'defaultValue') ||
                   (declaration.type === 'dateTimeRange'
                     ? !!parseDateTimeRange(declaration.defaultValue)
@@ -349,7 +352,7 @@ export function snapshotQueries<const Queries extends QueryDefinitions>(
           )
         );
         const projectionEntries = Object.entries(query.projections);
-        invariant(
+        assertAuthoring(
           projectionEntries.length > 0 &&
             projectionEntries.every(([alias]) => !!alias.trim()),
           'Queries need at least one named projection.'

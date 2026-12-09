@@ -101,7 +101,7 @@ AppFilter.describe?: ((value: Value) => string)
 AppFilter.history: HistoryMode
 AppFilter.read: (params: URLSearchParams) => Value
 AppFilter.write: (value: Value) => Record<string, string | null>
-AppFilter.valid: (value: Value) => boolean
+AppFilter.valid: (value: unknown) => value is Value — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 AppFilter.same: (left: Value, right: Value) => boolean
 AppIcon (function, @altertable/data-app-react/ui): (options: AppIconProps): FunctionComponentElement<Omit<LucideProps, 'ref'> & RefAttributes<SVGSVGElement>> — Defaults to the shared control icon size so icons follow density tokens.
 AppIcon.options.name: AppIconName
@@ -110,7 +110,7 @@ AppIcon.options.…: plus props inherited from lucide-react, React
 AppIconName (type, @altertable/data-app-react/ui): = 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | 'export' | 'filters' | 'info' | 'inspect' | 'lightTheme' | 'live' | 'loading' | 'moreActions' | 'next' | 'nextMonth' | 'openDetails' | 'present' | 'previous' | 'previousMonth' | 'refresh' | 'reset' | 'search' | 'sortAscending' | 'sortDescending' | 'sql' | 'stop' | 'trendDown' | 'trendFlat' | 'trendUp' | 'wrap'
 AppIconProps (type, @altertable/data-app-react/ui): = props listed as AppIcon.options.*
 AreaChart (component, @altertable/data-app-react/ui): <Row extends AreaChartItem>(props: AreaChartProps<Row>) — Ordered finite samples filled to a zero baseline, including negative values. Samples are equally spaced; supply missing periods explicitly.
-AreaChart.items: readonly Row[] — Ordered samples; the chart validates IDs and values when rendering.
+AreaChart.items: readonly Row[] — Ordered samples. Items with blank or repeated IDs or values the chart cannot draw are skipped and reported as diagnostic warnings.
 AreaChart.itemActions?: ItemActions<Row> — Actions available for each displayed item. Domain fields remain available to this callback.
 AreaChart.unit: string
 AreaChart.ariaLabel: string
@@ -124,7 +124,7 @@ AreaChartItem.value: number
 AreaChartItem.time?: number — Optional timestamp in epoch milliseconds for cursor linking. Omit for category samples.
 AreaChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as AreaChart.*
 BarChart (component, @altertable/data-app-react/ui): <Row extends BarChartItem>(props: BarChartProps<Row>) — Nonnegative category values. Compose inside VisualizationWidget for a titled panel. Owns hover/touch tooltips; no selection state or keyboard navigation.
-BarChart.items: readonly Row[] — Ordered samples; the chart validates IDs and values when rendering.
+BarChart.items: readonly Row[] — Ordered samples. Items with blank or repeated IDs or values the chart cannot draw are skipped and reported as diagnostic warnings.
 BarChart.itemActions?: ItemActions<Row> — Actions available for each displayed item. Domain fields remain available to this callback.
 BarChart.unit: string
 BarChart.ariaLabel: string
@@ -221,7 +221,7 @@ ChoiceFilter.describe?: ((value: Value) => string)
 ChoiceFilter.history: HistoryMode
 ChoiceFilter.read: (params: URLSearchParams) => Value
 ChoiceFilter.write: (value: Value) => Record<string, string | null>
-ChoiceFilter.valid: (value: Value) => boolean
+ChoiceFilter.valid: (value: unknown) => value is Value — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 ChoiceFilter.same: (left: Value, right: Value) => boolean
 ChoiceFilter.options: readonly ChoiceOption[]
 ChoiceOption (type, @altertable/data-app/contract, @altertable/data-app-react/ui)
@@ -243,7 +243,7 @@ ChoicePicker.onRetry?: (() => void)
 ChoicePicker.selectionMode: 'multiple' [variant 1 of 2]
 ChoicePicker.values: readonly string[] [variant 1 of 2]
 ChoicePicker.onChange: (values: string[]) => void [variant 1 of 2]
-ChoicePicker.maxSelected: number [variant 1 of 2] — Positive integer; at capacity, only unselected options are disabled.
+ChoicePicker.maxSelected: number [variant 1 of 2] — Positive integer; at capacity, only unselected options are disabled. Other values allow every option and report an authoring warning.
 ChoicePicker.emptySelectionLabel: string [variant 1 of 2] — Meaning of an empty selection belongs to the caller, e.g. All or Select a value.
 ChoicePicker.selectionMode: 'single' [variant 2 of 2]
 ChoicePicker.value: string [variant 2 of 2]
@@ -587,7 +587,7 @@ DateTimeRangeFilter.describe?: ((value: DateTimeRangeSelection) => string)
 DateTimeRangeFilter.history: HistoryMode
 DateTimeRangeFilter.read: (params: URLSearchParams) => DateTimeRangeSelection
 DateTimeRangeFilter.write: (value: DateTimeRangeSelection) => Record<string, string | null>
-DateTimeRangeFilter.valid: (value: DateTimeRangeSelection) => boolean
+DateTimeRangeFilter.valid: (value: unknown) => value is DateTimeRangeSelection — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 DateTimeRangeFilter.same: (left: DateTimeRangeSelection, right: DateTimeRangeSelection) => boolean
 DateTimeRangeFilter.comparable: Comparable — Whether readers can turn on the previous-period comparison.
 DateTimeRangeFilter.policy: DateTimeRangePolicy
@@ -725,7 +725,7 @@ DimensionFilter.describe: (selection: DimensionSelection<T>, options?: readonly 
 DimensionFilter.history: HistoryMode
 DimensionFilter.read: (params: URLSearchParams) => DimensionSelection<T>
 DimensionFilter.write: (value: DimensionSelection<T>) => Record<string, string | null>
-DimensionFilter.valid: (value: DimensionSelection<T>) => boolean
+DimensionFilter.valid: (value: unknown) => value is DimensionSelection<T> — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 DimensionFilter.same: (left: DimensionSelection<T>, right: DimensionSelection<T>) => boolean
 DimensionFilter.optionsSource: 'fixed'
 DimensionFilter.selectionMode: 'multiple' | 'single'
@@ -826,7 +826,7 @@ FacetFilter.describe: (selection: DimensionSelection<T>, options?: readonly Dime
 FacetFilter.history: HistoryMode
 FacetFilter.read: (params: URLSearchParams) => DimensionSelection<Value>
 FacetFilter.write: (value: DimensionSelection<Value>) => Record<string, string | null>
-FacetFilter.valid: (value: DimensionSelection<Value>) => boolean
+FacetFilter.valid: (value: unknown) => value is DimensionSelection<Value> — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 FacetFilter.same: (left: DimensionSelection<Value>, right: DimensionSelection<Value>) => boolean
 FacetFilter.optionsSource: 'query'
 FacetFilter.selectionMode: 'multiple' | 'single'
@@ -920,7 +920,7 @@ FunnelChartProps (type, @altertable/data-app-react/ui): = props listed as Funnel
 FunnelChartSeries (type, @altertable/data-app-react/ui)
 FunnelChartSeries.id: string — Unique, nonblank population ID.
 FunnelChartSeries.label: string
-FunnelChartSeries.values: readonly number[] — Finite, nonnegative counts aligned with steps and nonincreasing.
+FunnelChartSeries.values: readonly number[] — Finite, nonnegative counts aligned with steps and nonincreasing. Other series are skipped and reported as diagnostic warnings.
 FunnelChartStep (type, @altertable/data-app-react/ui): Ordered step with a unique, nonblank ID.
 FunnelChartStep.id: string
 FunnelChartStep.label: string
@@ -1016,7 +1016,7 @@ JourneyChartPath.converted: boolean | null — True: converted; false: dropped o
 JourneyChartPath.truncated: boolean — Stops at the last loaded event, without adding an outcome or expand control.
 JourneyChartProps (type, @altertable/data-app-react/ui): = props listed as JourneyChart.*
 LineChart (component, @altertable/data-app-react/ui): <Row extends LineChartItem>(props: LineChartProps<Row>) — Equally spaced finite samples in supplied order; fill missing periods explicitly. Supports negative values, single points, and horizontal scrolling for long series.
-LineChart.items: readonly Row[] — Ordered samples; the chart validates IDs and values when rendering.
+LineChart.items: readonly Row[] — Ordered samples. Items with blank or repeated IDs or values the chart cannot draw are skipped and reported as diagnostic warnings.
 LineChart.itemActions?: ItemActions<Row> — Actions available for each displayed item. Domain fields remain available to this callback.
 LineChart.unit: string
 LineChart.ariaLabel: string
@@ -1112,7 +1112,7 @@ MultiChoiceFilter.describe?: ((value: readonly string[]) => string)
 MultiChoiceFilter.history: HistoryMode
 MultiChoiceFilter.read: (params: URLSearchParams) => readonly string[]
 MultiChoiceFilter.write: (value: readonly string[]) => Record<string, string | null>
-MultiChoiceFilter.valid: (value: readonly string[]) => boolean
+MultiChoiceFilter.valid: (value: unknown) => value is readonly string[] — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 MultiChoiceFilter.same: (left: readonly string[], right: readonly string[]) => boolean
 MultiChoiceFilter.options: readonly ChoiceOption[]
 MultiChoiceFilter.maxSelected: number
@@ -1181,7 +1181,7 @@ parseBooleanSelection.filter.describe?: ((value: BooleanSelection) => string)
 parseBooleanSelection.filter.history: HistoryMode
 parseBooleanSelection.filter.read: (params: URLSearchParams) => BooleanSelection
 parseBooleanSelection.filter.write: (value: BooleanSelection) => Record<string, string | null>
-parseBooleanSelection.filter.valid: (value: BooleanSelection) => boolean
+parseBooleanSelection.filter.valid: (value: unknown) => value is BooleanSelection — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 parseBooleanSelection.filter.same: (left: BooleanSelection, right: BooleanSelection) => boolean
 parseCount (function, @altertable/data-app/contract): (value: unknown): number — Accepts numeric strings from DuckDB; rejects negative, fractional, and unsafe integers.
 parseDateTime (function, @altertable/data-app/format): (value: DateTimeValue): Date | null — Parse only unambiguous instants. String values must include `Z` or an explicit offset.
@@ -1209,7 +1209,7 @@ parseDimensionSelection.filter.describe: (selection: DimensionSelection<T>, opti
 parseDimensionSelection.filter.history: HistoryMode
 parseDimensionSelection.filter.read: (params: URLSearchParams) => DimensionSelection<T>
 parseDimensionSelection.filter.write: (value: DimensionSelection<T>) => Record<string, string | null>
-parseDimensionSelection.filter.valid: (value: DimensionSelection<T>) => boolean
+parseDimensionSelection.filter.valid: (value: unknown) => value is DimensionSelection<T> — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 parseDimensionSelection.filter.same: (left: DimensionSelection<T>, right: DimensionSelection<T>) => boolean
 parseDimensionSelection.filter.optionsSource: 'fixed' | 'query'
 parseDimensionSelection.filter.selectionMode: 'multiple' | 'single'
@@ -1230,7 +1230,7 @@ parseFacetOptions.filter.describe: (selection: DimensionSelection<T>, options?: 
 parseFacetOptions.filter.history: HistoryMode
 parseFacetOptions.filter.read: (params: URLSearchParams) => DimensionSelection<T>
 parseFacetOptions.filter.write: (value: DimensionSelection<T>) => Record<string, string | null>
-parseFacetOptions.filter.valid: (value: DimensionSelection<T>) => boolean
+parseFacetOptions.filter.valid: (value: unknown) => value is DimensionSelection<T> — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 parseFacetOptions.filter.same: (left: DimensionSelection<T>, right: DimensionSelection<T>) => boolean
 parseFacetOptions.filter.optionsSource: 'fixed' | 'query'
 parseFacetOptions.filter.selectionMode: 'multiple' | 'single'
@@ -1251,7 +1251,7 @@ parseNumberSelection.filter.describe?: ((value: NumberSelection) => string)
 parseNumberSelection.filter.history: HistoryMode
 parseNumberSelection.filter.read: (params: URLSearchParams) => NumberSelection
 parseNumberSelection.filter.write: (value: NumberSelection) => Record<string, string | null>
-parseNumberSelection.filter.valid: (value: NumberSelection) => boolean
+parseNumberSelection.filter.valid: (value: unknown) => value is NumberSelection — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 parseNumberSelection.filter.same: (left: NumberSelection, right: NumberSelection) => boolean
 parseNumberSelection.filter.min?: number
 parseNumberSelection.filter.max?: number
@@ -1266,7 +1266,7 @@ PeriodSummary.comparison?: PeriodComparison
 PeriodSummary.className?: string
 PeriodSummaryProps (type, @altertable/data-app-react): = props listed as PeriodSummary.*
 PieChart (component, @altertable/data-app-react/ui): <Row extends PieChartItem>(props: PieChartProps<Row>) — Nonnegative, mutually exclusive parts; shares use the sum of supplied items. Include Other to represent the whole. Zero values remain in the legend; all-zero data shows an empty circle.
-PieChart.items: readonly Row[] — Ordered samples; the chart validates IDs and values when rendering.
+PieChart.items: readonly Row[] — Ordered samples. Items with blank or repeated IDs or values the chart cannot draw are skipped and reported as diagnostic warnings.
 PieChart.itemActions?: ItemActions<Row> — Actions available for each displayed item. Domain fields remain available to this callback.
 PieChart.unit: string
 PieChart.ariaLabel: string
@@ -1345,7 +1345,7 @@ RadioGroup.className?: string
 RadioGroup.…: plus props inherited from @react-types/shared, React, react-aria-components, react-stately
 RadioGroupProps (type, @altertable/data-app-react/ui): = props listed as RadioGroup.*
 RadioProps (type, @altertable/data-app-react/ui): = props listed as Radio.*
-Ranking (component, @altertable/data-app-react): (props: RankingProps) — Ordered values scaled to the largest visible item, not shares of a whole.
+Ranking (component, @altertable/data-app-react): (props: RankingProps) — Ordered values scaled to the largest visible item, not shares of a whole. Items without a finite, nonnegative value are skipped and reported as diagnostic warnings.
 Ranking.items: readonly RankingItem[]
 Ranking.formatValue?: ((value: number) => ReactNode)
 Ranking.…: plus props inherited from React
@@ -1399,7 +1399,7 @@ RetentionChartSeries (type, @altertable/data-app-react/ui)
 RetentionChartSeries.id: string — Unique, nonblank cohort or segment ID.
 RetentionChartSeries.label: string
 RetentionChartSeries.cohortSize: number — Finite, nonnegative starting population.
-RetentionChartSeries.points: readonly RetentionChartPoint[]
+RetentionChartSeries.points: readonly RetentionChartPoint[] — Points that break these contracts are skipped and reported as diagnostic warnings.
 ScatterChart (component, @altertable/data-app-react/ui): (props: ScatterChartProps) — Independent finite X/Y observations on linear axes that include zero. Negative and constant coordinates are supported.
 ScatterChart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
 ScatterChart.items: readonly ScatterChartItem[]
@@ -1454,7 +1454,7 @@ SearchFilter.describe?: ((value: string) => string)
 SearchFilter.history: HistoryMode
 SearchFilter.read: (params: URLSearchParams) => string
 SearchFilter.write: (value: string) => Record<string, string | null>
-SearchFilter.valid: (value: string) => boolean
+SearchFilter.valid: (value: unknown) => value is string — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 SearchFilter.same: (left: string, right: string) => boolean
 SearchHit (type, @altertable/data-app-react/ui): <Item>
 SearchHit.item: Item
@@ -1603,7 +1603,7 @@ TableWidget.action?: ReactNode
 TableWidget.search?: TableWidgetSearch<Row>
 TableWidget.noMatchesFallback?: EmptyContent — No local search or column filter matches, or explicitly filtered results. Defaults to “No matching results” with recovery guidance.
 TableWidget.skeletonRows?: number
-TableWidget.limit: number [variant 1 of 2] — Positive integer preview cap after search, filters, and sorting; disables pagination.
+TableWidget.limit: number [variant 1 of 2] — Positive integer preview cap after search, filters, and sorting; disables pagination. Other values fall back to pages of 10 rows and report an authoring warning.
 TableWidget.dataset: Dataset<Data, Input, Row>
 TableWidget.source: ViewSource<NoInfer<Data>, NoInfer<Input>>
 TableWidget.title?: ReactNode

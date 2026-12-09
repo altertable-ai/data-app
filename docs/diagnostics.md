@@ -1,7 +1,12 @@
 # App diagnostics and repair
 
 Live capture reports observed query, operation, and widget failures together.
-Repair actions send the complete observed report. Unvisited views and interactions
+Reports also list warnings for content that rendered with a fallback: `data`
+warnings for skipped items, such as non-finite chart values, and `authoring`
+warnings for props that broke a contract their types cannot express, such as a
+zero `maxSelected`. Warnings never start a repair; repair actions send the
+complete observed report, warnings included. A failed SDK guarantee fails the
+whole app instead of one widget. Unvisited views and interactions
 remain unverified. Reports include unfinished checks and omitted failure counts.
 
 ## Host integration
@@ -33,9 +38,10 @@ const viewer = (
 The host owns authorization, delivery, and state retention. `onStateChange` is
 awaited before automatic delivery; reject if state cannot be retained. Three automatic
 requests are allowed per session; manual requests and healthy revisions do not
-reset the allowance. Reports whose failures all have transient codes, such as
-`timeout`, `source_rate_limited`, or `source_unavailable`, never start an automatic
-request: offer retry first, and let people request a fix if the failure persists.
+reset the allowance. Only failures an app edit can fix start an automatic
+request. Retry settles `timeout`, `source_rate_limited`, and `source_unavailable`;
+the app owner settles `source_unauthorized` and `source_forbidden`. People can
+still request a fix for any failure.
 Callback resolution means acceptance, not agent execution.
 Omit `onRepairRequest` when delivery or reliable state retention is unavailable,
 and offer the diagnostics to copy instead. Avoid sensitive values in errors.

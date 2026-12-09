@@ -1,5 +1,5 @@
 import {
-  invariant,
+  assertAuthoring,
   type DataReading,
   type DisplayedSnapshot,
 } from '@altertable/data-app/internal';
@@ -266,7 +266,7 @@ function PrimaryDataApp<
   ]);
   assertAppFilters(view, clientFilters);
   for (const summary of summaries) {
-    invariant(
+    assertAuthoring(
       summary.result.dataContext === primary.dataContext,
       'Summary views must share the app view’s data context.'
     );
@@ -274,7 +274,7 @@ function PrimaryDataApp<
   }
   function ownerOf(binding: RegisteredBinding, label: string) {
     const owner = RegisteredBinding.owner(binding);
-    invariant(
+    assertAuthoring(
       owner && results.has(owner),
       `${label} must belong to the app view or one of its summary views.`
     );

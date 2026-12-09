@@ -1,8 +1,4 @@
-import {
-  validateChoiceOptions,
-  type ChoiceOption,
-} from '@altertable/data-app/internal';
-import { invariant } from '@altertable/data-app/internal';
+import { type ChoiceOption } from '@altertable/data-app/internal';
 import {
   Select as AriaSelect,
   Label,
@@ -13,6 +9,7 @@ import {
 
 import { PressButton } from './Button.tsx';
 import { classNames } from './classNames.ts';
+import { useAuthoringWarning, useShownOptions } from './data-warnings.ts';
 import type { AppIconName } from './icons.ts';
 import {
   PickerTriggerContent,
@@ -42,7 +39,7 @@ export type SelectProps = {
 /** Labeled single selection with keyboard navigation and a styled listbox. */
 export function Select({
   label,
-  options,
+  options: suppliedOptions,
   value,
   onChange,
   disabled,
@@ -55,9 +52,14 @@ export function Select({
   ...props
 }: SelectProps) {
   const inline = labelPlacement === 'inline';
-  validateChoiceOptions(options);
+  const options = useShownOptions(`${label} select`, suppliedOptions);
   const selected = options.find(option => option.id === value);
-  invariant(selected, 'Select value must refer to an available option.');
+  useAuthoringWarning(
+    `${label} select`,
+    selected
+      ? undefined
+      : `Select value ${value} is not an available option; showing the raw value.`
+  );
   const trigger = (
     <PressButton
       size={size}
@@ -69,7 +71,7 @@ export function Select({
       <PickerTriggerContent
         label={label}
         labelPlacement={labelPlacement}
-        value={<SelectValue>{selected.label}</SelectValue>}
+        value={<SelectValue>{selected?.label ?? value}</SelectValue>}
         icon={icon}
         iconSize={size === 'compact' ? 14 : undefined}
       />

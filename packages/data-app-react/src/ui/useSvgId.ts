@@ -1,4 +1,3 @@
-import { invariant } from '@altertable/data-app/internal';
 import { useId } from 'react';
 
 const svgIdCharacterPattern = /[a-zA-Z0-9-]/;
@@ -8,8 +7,8 @@ export function useSvgId(): string {
   const id = useId();
   const encodedId = Array.from(id, character => {
     if (svgIdCharacterPattern.test(character)) return character;
-    const codePoint = character.codePointAt(0);
-    invariant(codePoint !== undefined, 'String iteration yields characters.');
+    // String iteration yields whole characters, so a code point always exists.
+    const codePoint = character.codePointAt(0) ?? 0;
     return `_${codePoint.toString(16)}_`;
   }).join('');
   return ['svg', encodedId].join('-');

@@ -118,3 +118,43 @@ usage.dataset({
   columns: { value: { value: row => row.value } },
   evidence: { id: 'usage', queryNames: ['usage'] },
 });
+
+// A filter's `valid` narrows untrusted values, so parsers need no casts.
+function narrowsUntrustedValues(raw: unknown) {
+  const amount = numberFilter({ key: 'amount', label: 'Amount' });
+  const active = booleanFilter({ key: 'active', label: 'Active' });
+  const period = choiceFilter({
+    key: 'period',
+    options: [
+      { id: 'day', label: 'Day' },
+      { id: 'week', label: 'Week' },
+    ],
+    defaultValue: 'day',
+  });
+  const regions = multiChoiceFilter({
+    key: 'regions',
+    options: [{ id: 'eu', label: 'EU' }],
+  });
+  const query = searchFilter({ key: 'q' });
+  if (amount.valid(raw)) {
+    const selection: NumberSelection = raw;
+    void selection;
+  }
+  if (active.valid(raw)) {
+    const selection: BooleanSelection = raw;
+    void selection;
+  }
+  if (period.valid(raw)) {
+    const id: 'day' | 'week' = raw;
+    void id;
+  }
+  if (regions.valid(raw)) {
+    const ids: readonly string[] = raw;
+    void ids;
+  }
+  if (query.valid(raw)) {
+    const text: string = raw;
+    void text;
+  }
+}
+void narrowsUntrustedValues;

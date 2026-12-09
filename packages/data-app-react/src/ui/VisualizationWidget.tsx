@@ -3,7 +3,7 @@ import { useState, type ReactNode, type ComponentProps } from 'react';
 import { ContentSkeletonBody } from './ContentSkeleton.tsx';
 import { DataWidget, type DataWidgetProps } from './DataWidget.tsx';
 import { type BoundWidgetReading } from './presentation.ts';
-import { validateWidgetViews } from './widget-views.ts';
+import { useSelectedWidgetView } from './widget-views.ts';
 import { WidgetViewTabs } from './WidgetViewTabs.tsx';
 
 type VisualizationWidgetBaseProps = Pick<
@@ -126,8 +126,8 @@ function VisualizationWidgetWithViews<Data>({
   viewLabel: string;
   initialView?: string;
 }) {
-  const [selected, setSelected] = useState(initialView ?? views[0]?.id ?? '');
-  validateWidgetViews(views, selected);
+  const [chosen, setSelected] = useState(initialView ?? views[0]?.id ?? '');
+  const selected = useSelectedWidgetView(viewLabel, views, chosen);
 
   return (
     <DataWidget

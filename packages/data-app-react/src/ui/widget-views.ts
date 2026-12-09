@@ -1,15 +1,23 @@
-import { invariant } from '@altertable/data-app/internal';
+import { assertAuthoring } from '@altertable/data-app/internal';
 
-export function validateWidgetViews(
+import { useAuthoringWarning } from './data-warnings.ts';
+
+/** The selected tab, or the first one when the selection names no tab. */
+export function useSelectedWidgetView(
+  label: string,
   views: readonly { id: string }[],
   selected: string
 ) {
   const ids = new Set(views.map(view => view.id));
-  invariant(
-    views.length > 0 &&
-      ids.size === views.length &&
-      views.every(view => !!view.id.trim()),
+  const [first] = views;
+  assertAuthoring(
+    first && ids.size === views.length && views.every(view => !!view.id.trim()),
     'Widget tab IDs must be nonempty and unique.'
   );
-  invariant(ids.has(selected), `Unknown widget tab: ${selected}.`);
+  const known = ids.has(selected);
+  useAuthoringWarning(
+    `${label} tabs`,
+    known ? undefined : `Unknown widget tab ${selected}; showing ${first.id}.`
+  );
+  return known ? selected : first.id;
 }

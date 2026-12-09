@@ -104,14 +104,23 @@ test('funnel preserves frontend conversion and previous-step drop-off for indepe
     [100, Infinity],
     [100, 101],
   ])
-    expect(() =>
+    expect(
       renderToStaticMarkup(
         <FunnelChart
           {...funnel}
-          series={[{ id: 'x', label: 'Invalid', values }]}
+          series={[...funnel.series, { id: 'x', label: 'Invalid', values }]}
         />
       )
-    ).toThrow();
+    ).not.toContain('Invalid');
+  expect(
+    renderToStaticMarkup(
+      <FunnelChart
+        {...funnel}
+        series={[funnel.series[0]!, { ...funnel.series[0]!, label: 'Copy' }]}
+      />
+    )
+  ).not.toContain('Copy');
+  // Steps are the chart's declared structure, not query data.
   expect(() =>
     renderToStaticMarkup(
       <FunnelChart {...funnel} steps={[funnel.steps[0]!, funnel.steps[0]!]} />
@@ -136,7 +145,7 @@ test('retention preserves query rates, counts, unobserved periods, and incomplet
     { offset: -1, label: 'Day -1', rate: 0, retainedCount: 0 },
     { offset: 0, label: 'Day 0', rate: NaN, retainedCount: 0 },
   ])
-    expect(() =>
+    expect(
       renderToStaticMarkup(
         <RetentionChart
           {...shared}
@@ -145,15 +154,18 @@ test('retention preserves query rates, counts, unobserved periods, and incomplet
           ]}
         />
       )
-    ).toThrow();
-  expect(() =>
+    ).toContain('No data');
+  expect(
     renderToStaticMarkup(
       <RetentionChart
         {...retention}
-        series={[retention.series[0]!, retention.series[0]!]}
+        series={[
+          retention.series[0]!,
+          { ...retention.series[0]!, label: 'Copy' },
+        ]}
       />
     )
-  ).toThrow(/unique/);
+  ).not.toContain('Copy');
 });
 
 test('journey starts with two prefix-aware steps and derives population counts and shares', () => {
@@ -186,18 +198,13 @@ test('journey starts with two prefix-aware steps and derives population counts a
     { ...journey.paths[0]!, count: -1 },
     { ...journey.paths[0]!, count: Infinity },
     { ...journey.paths[0]!, steps: [] },
+    { ...journey.paths[0]!, count: 1 },
   ])
-    expect(() =>
-      renderToStaticMarkup(<JourneyChart {...journey} paths={[path]} />)
-    ).toThrow();
-  expect(() =>
-    renderToStaticMarkup(
-      <JourneyChart
-        {...journey}
-        paths={[journey.paths[0]!, journey.paths[0]!]}
-      />
-    )
-  ).toThrow(/unique/);
+    expect(
+      renderToStaticMarkup(
+        <JourneyChart {...journey} paths={[...journey.paths, path]} />
+      )
+    ).toBe(html);
 });
 
 test('SVG definition IDs are distinct and preserve different React identifier prefixes', () => {

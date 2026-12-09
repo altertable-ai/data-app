@@ -1,6 +1,6 @@
 import { defineQueryNames } from '@altertable/data-app/contract';
 import { type MetricFormat } from '@altertable/data-app/format';
-import { invariant } from '@altertable/data-app/internal';
+import { assertAuthoring } from '@altertable/data-app/internal';
 import { type ReactNode } from 'react';
 
 import { type DataIdentifierDefinition } from './data-identifiers.tsx';
@@ -53,11 +53,11 @@ function evidenceFor<
     queryNames?: readonly Names[keyof Names][];
   }) {
     for (const id of evidence.glossaryIds ?? []) {
-      invariant(context.glossary[id], `Unknown glossary entry: ${id}.`);
+      assertAuthoring(context.glossary[id], `Unknown glossary entry: ${id}.`);
     }
     if (names)
       for (const name of evidence.queryNames ?? []) {
-        invariant(
+        assertAuthoring(
           Object.values(names).includes(name),
           `Unknown query name: ${name}.`
         );
@@ -92,7 +92,7 @@ export function createDataContext<const Names extends Record<string, string>>(
     const known = new Set(Object.values(queryNames));
     for (const [id, entry] of Object.entries(context.glossary)) {
       for (const query of entry.queryNames ?? []) {
-        invariant(
+        assertAuthoring(
           known.has(query),
           `Unknown query ${query} for glossary entry ${id}.`
         );
@@ -114,11 +114,7 @@ export function createDataContext<const Names extends Record<string, string>>(
           }
       )
     ): WidgetEvidence {
-      invariant(!!input.id.trim(), 'Evidence needs a nonempty ID.');
-      invariant(
-        !!input.glossaryIds?.length || !!input.queryNames?.length,
-        `Evidence ${input.id} needs a glossary entry or query name.`
-      );
+      assertAuthoring(!!input.id.trim(), 'Evidence needs a nonempty ID.');
       const validated = references(input);
       const [firstGlossaryId, ...otherGlossaryIds] =
         validated.glossaryIds ?? [];
@@ -129,7 +125,8 @@ export function createDataContext<const Names extends Record<string, string>>(
         };
 
       const [firstQueryName, ...otherQueryNames] = validated.queryNames ?? [];
-      invariant(
+      // The input type requires one; untyped callers can still omit both.
+      assertAuthoring(
         firstQueryName !== undefined,
         `Evidence ${input.id} needs a glossary entry or query name.`
       );
@@ -153,7 +150,10 @@ export function createDataContext<const Names extends Record<string, string>>(
         glossaryIds: [definition.glossaryId],
         queryNames: definition.queryNames ?? entry?.queryNames,
       });
-      invariant(entry, `Unknown glossary entry: ${definition.glossaryId}.`);
+      assertAuthoring(
+        entry,
+        `Unknown glossary entry: ${definition.glossaryId}.`
+      );
 
       return {
         id: definition.id,

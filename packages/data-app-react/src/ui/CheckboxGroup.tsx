@@ -1,8 +1,8 @@
-import { invariant } from '@altertable/data-app/internal';
 import { type ComponentProps } from 'react';
 
 import { CheckboxGroupContext } from './Checkbox.tsx';
 import { classNames } from './classNames.ts';
+import { useAuthoringWarning } from './data-warnings.ts';
 
 export type CheckboxGroupProps = Omit<
   ComponentProps<'fieldset'>,
@@ -14,16 +14,19 @@ export type CheckboxGroupProps = Omit<
 };
 export function CheckboxGroup({
   label,
-  values,
+  values: suppliedValues,
   onChange,
   className,
   children,
   disabled,
   ...props
 }: CheckboxGroupProps) {
-  invariant(
-    new Set(values).size === values.length,
-    'Checkbox group values must be unique.'
+  const values = [...new Set(suppliedValues)];
+  useAuthoringWarning(
+    `${label} group`,
+    values.length === suppliedValues.length
+      ? undefined
+      : 'Checkbox group values must be unique; treating repeats as one.'
   );
   return (
     <fieldset

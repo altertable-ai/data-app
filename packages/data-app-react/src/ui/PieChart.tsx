@@ -3,7 +3,7 @@ import { numberFormat } from '@altertable/data-app/internal';
 import { useRef, useState, type ComponentRef, type RefObject } from 'react';
 
 import type { ChartItem, ValueChartProps } from './chart-data.ts';
-import { validateValueChartItems } from './chart-data.ts';
+import { useValueChartItems } from './chart-data.ts';
 import { chartItemColor } from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
 import {
@@ -29,14 +29,14 @@ export type PieChartProps<Row extends PieChartItem = PieChartItem> =
  * data shows an empty circle. Colors follow item order. Compose inside VisualizationWidget;
  * hover/touch tooltips coordinate slice and legend emphasis without caller state. */
 export function PieChart<Row extends PieChartItem>({
-  items,
+  items: suppliedItems,
   unit,
   ariaLabel,
   showLegend = true,
   formatValue = formatNumber,
   itemActions,
 }: PieChartProps<Row>) {
-  validateValueChartItems('pie', items);
+  const items = useValueChartItems('pie', ariaLabel, suppliedItems);
   const chartActions = useChartActions();
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [plotOpen, setPlotOpen] = useState(false);

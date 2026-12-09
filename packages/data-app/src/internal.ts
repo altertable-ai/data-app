@@ -31,7 +31,13 @@ export {
   dimensionMemberKey,
 } from './core/dimension.ts';
 export { numberOperatorLabels } from './core/filters.ts';
-export { invariant } from './core/invariant.ts';
+export {
+  assertAuthoring,
+  assertInput,
+  invariant,
+  isInvariantError,
+} from './core/invariant.ts';
+export { isRecord } from './core/record.ts';
 export { maxAgeMilliseconds, referenceStep } from './core/queries.ts';
 export { floorReference } from './core/date-time-range-contract.ts';
 export { toDataOperationFailure } from './core/operation.ts';
@@ -90,10 +96,7 @@ export {
   dimensionSource,
   type SourceDimensionFilter,
 } from './core/dimension-source.ts';
-export {
-  isTransientFailure,
-  parseAppDiagnosticReport,
-} from './core/diagnostics.ts';
+export { failureAction, parseAppDiagnosticReport } from './core/diagnostics.ts';
 
 export {
   dateTimeRangeFilter,
@@ -131,3 +134,4 @@ export {
 } from './core/widget-capture.ts';
 
 export { appUrlKeys } from './core/app-url-keys.ts';
+export { hostHasLogger, getDataAppLogger } from './client/iframe.ts';

@@ -1,4 +1,4 @@
-import { invariant } from '@altertable/data-app/internal';
+import { assertAuthoring } from '@altertable/data-app/internal';
 import {
   useImperativeHandle,
   useRef,
@@ -146,10 +146,13 @@ function SourceBridge(props: SourceBridgeProps) {
 
     let bridgeSource: DataAppSource;
     if (type === 'url') {
-      invariant(url !== undefined, 'A URL source needs a URL.');
+      assertAuthoring(url !== undefined, 'A URL source needs a URL.');
       bridgeSource = { type, url };
     } else {
-      invariant(javascript !== undefined, 'A bundle source needs JavaScript.');
+      assertAuthoring(
+        javascript !== undefined,
+        'A bundle source needs JavaScript.'
+      );
       bridgeSource = { type, bootstrapUrl: url, javascript };
     }
     const bridge = attachDataAppBridge({

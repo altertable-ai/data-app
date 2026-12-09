@@ -1,6 +1,6 @@
 import { type DisclosedQuery } from '@altertable/data-app/contract';
 import {
-  invariant,
+  assertAuthoring,
   type DataView,
   type DisplayedSnapshot,
   type FilterCollection,
@@ -106,7 +106,7 @@ export function assertAppFilters(
   const definition = getViewDefinition(view) as {
     clientFilters?: ClientFilters;
   };
-  invariant(
+  assertAuthoring(
     !definition.clientFilters || definition.clientFilters === clientFilters,
     'Views inside <DataApp> must come from the same createDataHooks() client, which owns their filter controls.'
   );
