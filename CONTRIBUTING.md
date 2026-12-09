@@ -3,30 +3,33 @@
 Use the versions in `.bun-version` and `.node-version`.
 
 ```sh
-bun install --frozen-lockfile
+bun run setup
 bash scripts/install-test-browser.sh
 ```
+
+Run `setup` again in every new worktree. It installs dependencies and builds
+stale packages, and prints, but does not run, fixes that change anything outside
+the checkout. `bun run doctor` checks the checkout without changing it.
 
 Docker must be running for the SQL-backed business-evidence browser tests. They
 start an isolated Altertable mock using the same pinned image as the gallery.
 
 ## Workflow
 
-1. **Locate the owner.** Use the code map below. Read additional guidance only
-   for the kind of change being made.
-2. **Change source and consumers.** Keep the public API focused on concrete app
-   needs. Preserve package boundaries and explicit exports. Update affected
-   callers when public behavior changes. Update starters and guides only when
-   app authoring must change; apply the documentation boundary below.
-3. **Run focused checks.** Build with `bun run build` before consumer tests.
-   Select the test file or `-t "workflow name"` matching the change. For example,
-   CSV export changes use `bun run test tests/public-api/apps-export.test.ts`.
-   Docs-only edits use `bun run lint:md`, `bun run check:links`, and
-   `bun run format:check`.
-4. **Run final verification.** Use `bun run check` for package changes. Run
-   `bun run check:workflows` when changing workflows or shell scripts. Fix failures;
-   report checks that could not run.
-5. **Commit the change.** Use Conventional Commits. Describe behavior and
+Conventions live in skills under `.agents/skills/` in this repository. They do
+not ship with the package. Start with
+[`data-app-mode`](https://github.com/altertable-ai/data-app/blob/main/.agents/skills/data-app-mode/SKILL.md):
+it picks the playbook for the task, the principles that apply, and the skills
+for the files you touch.
+
+1. **Locate the owner.** Use the code map below.
+2. **Change source and consumers.** Preserve package boundaries and update
+   affected callers, starters, and guides when public behavior changes.
+3. **Verify.** Build with `bun run build` before consumer tests, run the focused
+   test, then run `bun run check`. The
+   [`project-standards`](https://github.com/altertable-ai/data-app/blob/main/.agents/skills/project-standards/SKILL.md)
+   skill lists the checks for each kind of change.
+4. **Commit the change.** Use Conventional Commits. Describe behavior and
    verification in PRs and flag breaking changes.
 
 ## Find the code
@@ -42,85 +45,6 @@ start an isolated Altertable mock using the same pinned image as the gallery.
 | Starter templates               | `packages/data-app-examples/templates`                |
 | App authoring guides            | `docs`                                                |
 | Build and release tooling       | `scripts`                                             |
-
-## Package boundaries
-
-Keep server implementations and credentials out of browser entries. Core,
-client, server, and embed remain independent of React. Import focused modules
-internally and declare public exports explicitly. Use relative `.ts`/`.tsx`
-imports within packages and declared exports across packages; root tooling and
-fixtures may use `@/`.
-
-Declare dependencies and peers in their owning package. Keep runtime packages
-free of compiler dependencies. Edit source, not generated `dist`.
-
-## Public API changes
-
-Write consumer-visible workflows in `tests/public-api` using published exports.
-Supply data and failures through public dependency injection. Avoid private
-imports, fabricated internal state, and implementation assertions. Prefer
-accessible role/name or label queries scoped to the relevant region. Keep browser
-workflows self-contained in `apps-*.test.ts`.
-
-When a change requires new app code or an authoring decision, update the relevant
-guide and starter. Keep SDK mechanics and shared component guidance in `docs/`;
-use-case composition belongs to the app brief and selected starter.
-Document current usage with one focused example, `<Component>` and
-`functionName()` notation.
-Show complete enclosing calls and components; use `// ...` for unrelated setup.
-Name the app declaration `dataApp`; keep the API's `app` prop name.
-Leave prop inventories to TypeScript and JSDoc. Generate `REFERENCE.md` with
-`bun run build` and stage it before `bun run check:reference`; improve entries
-through types and JSDoc, never generated output.
-
-### Report authoring mistakes
-
-1. Prefer an API that rules the mistake out: derive the value, or use a union or
-   a non-empty tuple. Keep built-in errors that already name the fix, such as a
-   missing property.
-2. When types catch the mistake but the error does not explain it, name the fix in
-   a property key on the value that is wrong:
-   `Value & { readonly 'Declare at least one column.': never }`. For an optional
-   property that must be absent, use `property?: { readonly 'How to fix it.': never }`.
-   - Keep the message type inline; naming it can hide the message in the error.
-     To keep the message out of `REFERENCE.md`, name the type that contains it, such
-     as the whole object or conditional type.
-   - Never use a message string as the type where a string is accepted, because the
-     message becomes a valid value.
-   - When nothing is wrong or the type is too general to check, add no restriction.
-   - Keep `never` to filter types, mark impossible cases, or tell union members
-     apart.
-3. When the types hold the contract for app code, add no runtime check. Keep an
-   invariant only where types cannot reach: parsed JSON, bridge or network messages,
-   and other untrusted input. Run it as early as possible, and name the item and the
-   fix.
-
-Add each new message to `tests/public-api/compiler-messages.types.ts`. Its test
-checks the line and text of each error in TypeScript 7 and 5.9.
-
-## Documentation boundary
-
-App authoring guides teach agents what to decide, supply, or change in app code.
-Keep automatic behavior and reusable patterns in components, defaults, types,
-and regression tests. Do not document them as authoring steps or end-user
-instructions.
-
-## UI platform principles
-
-- Express intent through small typed props and simple data structures.
-- Derive values from the displayed source; configure only meaning the platform
-  cannot infer, such as which filters affect a dataset.
-- Compose existing primitives. Let components own loading, keyboard behavior,
-  focus recovery, sizing, and responsive layout.
-- Verify loading, empty, updating, and ready behavior through public APIs.
-- Own standard theme, responsive, and containment behavior in SDK tests, plus
-  keyboard/focus behavior for controls. Exercise both themes and narrow/wide
-  widths, including long labels.
-
-For CSS changes, keep defaults in `tokens.css` and `appearance.css`, with optional
-native `var()` fallbacks. Reuse focus/state rules and keep geometry local. Add
-styles through `styles.css` with explicit injection; imports must not modify the
-DOM. Update `style-contract.ts` for public hooks.
 
 ## Develop linked packages
 
