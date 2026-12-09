@@ -269,7 +269,7 @@ function TableWidgetContent<Row>({
     (row, unique) => {
       const key = rowKey(row);
       return typeof key === 'number' && !Number.isFinite(key)
-        ? 'with a blank key'
+        ? 'with a non-finite key'
         : unique(String(key));
     }
   );
