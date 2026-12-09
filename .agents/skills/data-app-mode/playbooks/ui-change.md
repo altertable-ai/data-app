@@ -9,4 +9,4 @@ Every app inherits a component's look and behavior, so change the component, not
 5. Test the behavior authors and users rely on through a public API workflow: focus, keyboard, hover, and what is visible ([`testing`](../../testing/SKILL.md)).
 6. Check it in both themes, at 320px and wide widths, with long labels and crowded data, and with the keyboard.
 7. If guides tell authors to build what the component now does, update them ([`authoring-docs`](../../authoring-docs/SKILL.md)).
-8. Verify through [`project-standards`](../../project-standards/SKILL.md), and include before and after screenshots, at a narrow width and in dark mode where they differ. Use fixture data, never customer data.
+8. Verify through [`project-standards`](../../project-standards/SKILL.md), and include before and after screenshots, at a narrow width and in dark mode where they differ ([`pr-media`](../../pr-media/SKILL.md)). Use fixture data, never customer data.

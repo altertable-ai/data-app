@@ -54,12 +54,17 @@ export default {
         'tests/public-api/fixtures/{bundle-app,annotations-app,annotation-state-app,content-sizing-app,diagnostics-app}.tsx',
         'tests/public-api/fixtures/bridge-frame.ts',
         ...browserEntries,
+        // Agents run skill scripts directly.
+        '.agents/skills/*/scripts/*.ts',
       ],
       project: [
         'scripts/**/*.ts',
         'dev/**/*.{ts,tsx}',
         'tests/**/*.{ts,tsx,js}',
+        '.agents/skills/**/*.ts',
       ],
+      // A system tool the pr-media tests probe for, not an npm package.
+      ignoreBinaries: ['ffprobe'],
       ignoreUnresolved: [
         // A child-process argument, not an imported module specifier.
         'tests/public-api/fixtures/server.ts',
