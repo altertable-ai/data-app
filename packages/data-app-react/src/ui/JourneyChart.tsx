@@ -1,16 +1,10 @@
 import { formatNumber, formatPercent } from '@altertable/data-app/format';
-import {
-  type ComponentRef,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type ComponentRef, useLayoutEffect, useRef, useState } from 'react';
 
 import { Button } from './Button.tsx';
 import type { CountChartProps } from './chart-data.ts';
 import { classNames } from './classNames.ts';
-import { checkData, idCheck, useDataWarning } from './data-warnings.ts';
+import { useCheckedData } from './data-warnings.ts';
 import {
   buildJourneyFlow,
   limitJourneyFlow,
@@ -35,25 +29,18 @@ export function JourneyChart({
   className,
   formatValue = formatNumber,
 }: JourneyChartProps) {
-  const checked = useMemo(() => {
-    const id = idCheck();
-    return checkData('paths', suppliedPaths, path => {
+  const paths = useCheckedData(
+    ariaLabel,
+    'paths',
+    suppliedPaths,
+    (path, unique) => {
       if (!Number.isFinite(path.count) || path.count < 0)
         return 'without a finite, nonnegative count';
-      if (
-        !path.steps.length ||
-        path.steps.some(step => !step.event.trim().length)
-      )
+      if (!path.steps.length || path.steps.some(step => !step.event.trim()))
         return 'with a blank event';
-      return id(path.id);
-    });
-  }, [suppliedPaths]);
-  useDataWarning(
-    ariaLabel,
-    checked.warning,
-    suppliedPaths.length - checked.items.length
+      return unique(path.id);
+    }
   );
-  const paths = checked.warning ? checked.items : suppliedPaths;
   // A changed displayed result starts a new exploration, including in inspection views.
   return (
     <section

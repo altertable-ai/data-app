@@ -1,6 +1,4 @@
-import { useMemo } from 'react';
-
-import { checkData, idCheck, useDataWarning } from './data-warnings.ts';
+import { useCheckedData } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import type { ChartCursorGroup } from './use-chart-cursor-group.tsx';
 
@@ -71,39 +69,21 @@ export function useValueChartItems<Row extends ChartItem>(
   ariaLabel: string,
   items: readonly Row[]
 ): readonly Row[] {
-  const checked = useMemo(() => {
-    const id = idCheck();
-    return checkData('items', items, item => {
-      if (!Number.isFinite(item.value)) return 'with a non-finite value';
-      if ((kind === 'bar' || kind === 'pie') && item.value < 0)
-        return 'with a negative value';
-      return id(item.id);
-    });
-  }, [kind, items]);
-  useDataWarning(
-    ariaLabel,
-    checked.warning,
-    items.length - checked.items.length
-  );
-  return checked.warning ? checked.items : items;
+  return useCheckedData(ariaLabel, 'items', items, (item, unique) => {
+    if (!Number.isFinite(item.value)) return 'with a non-finite value';
+    if ((kind === 'bar' || kind === 'pie') && item.value < 0)
+      return 'with a negative value';
+    return unique(item.id);
+  });
 }
 
 export function useScatterChartItems(
   ariaLabel: string,
   items: readonly ScatterChartItem[]
 ): readonly ScatterChartItem[] {
-  const checked = useMemo(() => {
-    const id = idCheck();
-    return checkData('items', items, item =>
-      Number.isFinite(item.x) && Number.isFinite(item.y)
-        ? id(item.id)
-        : 'with a non-finite value'
-    );
-  }, [items]);
-  useDataWarning(
-    ariaLabel,
-    checked.warning,
-    items.length - checked.items.length
+  return useCheckedData(ariaLabel, 'items', items, (item, unique) =>
+    Number.isFinite(item.x) && Number.isFinite(item.y)
+      ? unique(item.id)
+      : 'with a non-finite value'
   );
-  return checked.warning ? checked.items : items;
 }

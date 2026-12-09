@@ -1,7 +1,7 @@
 import { formatNumber, formatPercent } from '@altertable/data-app/format';
 import { KEY_SEPARATOR } from '@altertable/data-app/internal';
 import { assertAuthoring, invariant } from '@altertable/data-app/internal';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 
 import {
   type CountChartProps,
@@ -13,7 +13,7 @@ import { chartItemColor } from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
 import { ComposedChart } from './ComposedChart.tsx';
-import { checkData, idCheck, useDataWarning } from './data-warnings.ts';
+import { useCheckedData } from './data-warnings.ts';
 import { useSvgId } from './useSvgId.ts';
 
 /** Ordered step with a unique, nonblank ID. */
@@ -127,9 +127,11 @@ export function FunnelChart({
   horizontalGrid = true,
   interactiveLegend = true,
 }: FunnelChartProps) {
-  const checked = useMemo(() => {
-    const id = idCheck();
-    return checkData('series', suppliedSeries, item => {
+  const series = useCheckedData(
+    ariaLabel,
+    'series',
+    suppliedSeries,
+    (item, unique) => {
       if (item.values.length !== steps.length)
         return 'with counts that do not match the steps';
       if (item.values.some(value => !Number.isFinite(value) || value < 0))
@@ -140,15 +142,9 @@ export function FunnelChart({
         )
       )
         return 'with counts that increase between steps';
-      return id(item.id);
-    });
-  }, [steps.length, suppliedSeries]);
-  useDataWarning(
-    ariaLabel,
-    checked.warning,
-    suppliedSeries.length - checked.items.length
+      return unique(item.id);
+    }
   );
-  const series = checked.warning ? checked.items : suppliedSeries;
   const legendFocus = useChartLegendFocus(series.map(item => item.id));
   const chartId = useSvgId();
   const [highlighted, setHighlighted] = useState<{

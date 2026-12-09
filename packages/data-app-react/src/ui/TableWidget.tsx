@@ -15,11 +15,7 @@ import {
 
 import { Button } from './Button.tsx';
 import { classNames } from './classNames.ts';
-import {
-  checkData,
-  useAuthoringWarning,
-  useDataWarning,
-} from './data-warnings.ts';
+import { useAuthoringWarning, useCheckedData } from './data-warnings.ts';
 import {
   DataTable,
   DataTableEmptyRow,
@@ -180,26 +176,20 @@ function TableWidgetContent<Row>({
   loading?: boolean;
   skeletonRows?: number;
 }) {
-  const { rows, rowKeys, warning } = useMemo(() => {
-    const keys = new Set<string>();
-    const checked = checkData('rows', suppliedRows, row => {
-      const key = rowKey(row);
-      if (typeof key === 'string' ? !key.trim() : !Number.isFinite(key))
-        return 'with a blank key';
-      if (keys.has(String(key))) return 'with a duplicate key';
-      keys.add(String(key));
-      return undefined;
-    });
-    return {
-      rows: checked.warning ? checked.items : suppliedRows,
-      rowKeys: JSON.stringify([...keys]),
-      warning: checked.warning,
-    };
-  }, [suppliedRows, rowKey]);
-  useDataWarning(
+  const rows = useCheckedData(
     typeof title === 'string' ? title : 'Table',
-    warning,
-    suppliedRows.length - rows.length
+    'rows',
+    suppliedRows,
+    (row, unique) => {
+      const key = rowKey(row);
+      return typeof key === 'number' && !Number.isFinite(key)
+        ? 'with a blank key'
+        : unique(String(key));
+    }
+  );
+  const rowKeys = useMemo(
+    () => JSON.stringify(rows.map(row => String(rowKey(row)))),
+    [rows, rowKey]
   );
   const attributes = search?.attributes;
   const searchRows = useMemo(() => createSearchItems(rows), [rows]);

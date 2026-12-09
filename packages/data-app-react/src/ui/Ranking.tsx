@@ -2,7 +2,7 @@ import { formatCount } from '@altertable/data-app/format';
 import { type ReactNode, type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
-import { checkData, useDataWarning } from './data-warnings.ts';
+import { useCheckedData } from './data-warnings.ts';
 
 export type RankingItem = {
   id: string;
@@ -23,15 +23,14 @@ export function Ranking({
   className,
   ...props
 }: RankingProps) {
-  const { items, warning } = checkData('items', suppliedItems, item =>
-    Number.isFinite(item.value) && item.value >= 0
-      ? undefined
-      : 'without a finite, nonnegative value'
-  );
-  useDataWarning(
+  const items = useCheckedData(
     props['aria-label'] ?? 'Ranking',
-    warning,
-    suppliedItems.length - items.length
+    'items',
+    suppliedItems,
+    item =>
+      Number.isFinite(item.value) && item.value >= 0
+        ? undefined
+        : 'without a finite, nonnegative value'
   );
   const max = Math.max(0, ...items.map(item => item.value));
 

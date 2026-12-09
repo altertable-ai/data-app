@@ -3,7 +3,7 @@ import { type CSSProperties, type ReactNode, type ComponentProps } from 'react';
 
 import { chartColor } from './chartColor.ts';
 import { classNames } from './classNames.ts';
-import { checkData, useDataWarning } from './data-warnings.ts';
+import { useCheckedData, useDataWarning } from './data-warnings.ts';
 
 export type BreakdownItem = { id: string; label: ReactNode; value: number };
 export type BreakdownProps = {
@@ -22,12 +22,12 @@ export function Breakdown({
   className,
   ...props
 }: BreakdownProps) {
-  const checked = checkData('items', suppliedItems, item =>
+  const name = props['aria-label'] ?? 'Breakdown';
+  const items = useCheckedData(name, 'items', suppliedItems, item =>
     Number.isFinite(item.value) && item.value >= 0
       ? undefined
       : 'without a finite, nonnegative value'
   );
-  const { items } = checked;
   const sum = items.reduce((sum, item) => sum + item.value, 0);
   // A total smaller than its parts cannot be the observed whole.
   const total =
@@ -35,15 +35,10 @@ export function Breakdown({
       ? suppliedTotal
       : sum;
   useDataWarning(
-    props['aria-label'] ?? 'Breakdown',
-    [
-      checked.warning,
-      total !== suppliedTotal &&
-        'Used the sum of items because the total was smaller or not finite.',
-    ]
-      .filter(Boolean)
-      .join(' ') || undefined,
-    suppliedItems.length - items.length
+    name,
+    total === suppliedTotal
+      ? undefined
+      : 'Used the sum of items because the total was smaller or not finite.'
   );
   const dominant = total > 0 && items.some(item => item.value / total >= 0.85);
 

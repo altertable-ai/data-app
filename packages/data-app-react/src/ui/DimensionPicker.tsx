@@ -10,7 +10,7 @@ import type {
 import { dimensionMemberKey } from '@altertable/data-app/internal';
 
 import { ChoicePicker, type ChoiceOption } from './ChoicePicker.tsx';
-import { checkData, useDataWarning } from './data-warnings.ts';
+import { useCheckedData } from './data-warnings.ts';
 import { FilterBar } from './FilterBar.tsx';
 import type { ControlLabelPlacement } from './PickerField.tsx';
 import { Select } from './Select.tsx';
@@ -53,16 +53,20 @@ export function DimensionPicker<T extends DimensionValue>({
         label: String(member.value),
       });
 
-  const byKey = new Map<string, DimensionMember<T>>();
-  const unique = checkData('options', available, option => {
-    const member = { kind: 'value' as const, value: option.value };
-    const id = dimensionMemberKey(member);
-    if (byKey.has(id)) return 'with a duplicate value';
-    byKey.set(id, member);
-    return undefined;
-  });
-  useDataWarning(`${filter.label} filter`, unique.warning);
-  const choices: ChoiceOption[] = unique.items.map(option => ({
+  const options = useCheckedData(
+    `${filter.label} filter`,
+    'options',
+    available,
+    (option, unique) =>
+      unique(dimensionMemberKey({ kind: 'value', value: option.value }))
+  );
+  const byKey = new Map<string, DimensionMember<T>>(
+    options.map(option => {
+      const member = { kind: 'value' as const, value: option.value };
+      return [dimensionMemberKey(member), member];
+    })
+  );
+  const choices: ChoiceOption[] = options.map(option => ({
     id: dimensionMemberKey({ kind: 'value', value: option.value }),
     label: option.label,
     description:

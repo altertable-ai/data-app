@@ -130,3 +130,21 @@ export function useDataWarning(
 export function useAuthoringWarning(name: string, warning: string | undefined) {
   useAppWarning('authoring', name, warning);
 }
+
+/** Keep the items a component can draw and report the rest, so viewers see how many were
+ * left out. `check` returns why an item is skipped; `unique` rejects blank and repeated IDs.
+ * Returns `items` itself when nothing is skipped, so memoized consumers keep their inputs. */
+export function useCheckedData<Item>(
+  name: string,
+  noun: string,
+  items: readonly Item[],
+  check: (
+    item: Item,
+    unique: (id: string) => string | undefined
+  ) => string | undefined
+): readonly Item[] {
+  const unique = idCheck();
+  const checked = checkData(noun, items, item => check(item, unique));
+  useDataWarning(name, checked.warning, items.length - checked.items.length);
+  return checked.warning ? checked.items : items;
+}
