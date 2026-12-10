@@ -3,10 +3,24 @@ import {
   Button,
   IconButton,
 } from '@altertable/data-app-react';
-import { Tooltip, TooltipProvider } from '@altertable/data-app-react/ui';
+import {
+  HelpPopover,
+  Tooltip,
+  TooltipProvider,
+} from '@altertable/data-app-react/ui';
 import { applyAppearance } from '@altertable/data-app/appearance';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { createRoot } from 'react-dom/client';
+
+/** Text that renders after mount from its own state, without a new trigger. */
+function LateText() {
+  const [text, setText] = useState('');
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setText('Late help'), 100);
+    return () => window.clearTimeout(timeout);
+  }, []);
+  return <span>{text}</span>;
+}
 
 function App() {
   const dialog = useRef<ComponentRef<'dialog'>>(null);
@@ -113,6 +127,19 @@ function App() {
       <Tooltip content="Standalone hint">
         <Button>Standalone</Button>
       </Tooltip>
+      {/* oxlint-disable-next-line data-app/visible-text-in-name -- checks the runtime default name */}
+      <HelpPopover trigger={<span aria-hidden="true">?</span>} label="Details">
+        More details
+      </HelpPopover>
+      {/* Text that changes mid-audit would fail the accessibility gate, so only its test renders it. */}
+      {new URLSearchParams(location.search).has('late-text') && (
+        <>
+          {/* oxlint-disable-next-line data-app/visible-text-in-name -- its text arrives after mount */}
+          <HelpPopover trigger={<LateText />} label="Late details">
+            Late panel
+          </HelpPopover>
+        </>
+      )}
     </main>
   );
 }

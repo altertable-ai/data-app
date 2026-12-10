@@ -180,10 +180,7 @@ function QueryNotebook({ queries, className }: QueryNotebookProps) {
         <span>
           {queries.length} {queries.length === 1 ? 'SQL query' : 'SQL queries'}
         </span>
-        <Button
-          aria-label={copyState === 'copied' ? 'Copied all' : 'Copy all'}
-          onClick={() => void copyAll()}
-        >
+        <Button onClick={() => void copyAll()}>
           <AppIcon name={copyState === 'copied' ? 'check' : 'copy'} size={16} />
           {copyState === 'copied' ? 'Copied' : 'Copy all'}
         </Button>

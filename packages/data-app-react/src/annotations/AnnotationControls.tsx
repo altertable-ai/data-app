@@ -26,6 +26,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
+import { scrollBehavior } from '../ui/motion.ts';
 import { shortcuts, useShortcut } from '../ui/shortcuts.ts';
 import {
   annotationControlsReducer,
@@ -321,7 +322,7 @@ export function AnnotationControls({
     if (pointY < 0 || pointY > window.innerHeight) {
       window.scrollBy({
         top: pointY - window.innerHeight / 2,
-        behavior: 'smooth',
+        behavior: scrollBehavior(),
       });
     }
     openEditor({
@@ -379,7 +380,10 @@ export function AnnotationControls({
       rootRef.current,
       presentation.selectedTargetId
     );
-    target?.element.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    target?.element.scrollIntoView({
+      block: 'center',
+      behavior: scrollBehavior(),
+    });
     dispatch({ type: 'targetHovered', target });
   }, [
     presentation.selectedTargetId,

@@ -1,12 +1,18 @@
 // `compiler-messages.test.ts` checks that each error reports the text after its directive.
 import { defineDataApp } from '@altertable/data-app';
-import { createDataContext, createDataHooks } from '@altertable/data-app-react';
+import {
+  Button,
+  createDataContext,
+  createDataHooks,
+} from '@altertable/data-app-react';
+import { AboutData, HelpPopover } from '@altertable/data-app-react/ui';
 import { createDataClient } from '@altertable/data-app/client';
 import {
   choiceFilter,
   displayChoice,
   multiChoiceFilter,
 } from '@altertable/data-app/contract';
+import type { ReactElement } from 'react';
 
 // @ts-expect-error Declare at least one option.
 choiceFilter({ key: 'region', options: [], defaultValue: 'all' });
@@ -103,3 +109,36 @@ const orderView = defineDetailView({
 });
 // @ts-expect-error Omit `previous`, or use a view whose operation has a date filter with comparison.
 orderView.metric(metric, rows => ({ current: rows.length, previous: 1 }));
+
+// An icon is not text, so an icon button names itself explicitly.
+// @ts-expect-error Name an icon button with aria-label or aria-labelledby.
+Button({ size: 'icon', children: null });
+
+// A text trigger is its own name, so a separate label would replace what users see.
+declare const maybeText: string | ReactElement;
+HelpPopover({
+  trigger: maybeText,
+  // @ts-expect-error Omit triggerLabel: a text trigger is named by its text.
+  triggerLabel: 'More',
+  label: 'Details',
+  children: null,
+});
+
+HelpPopover({
+  trigger: 'Details',
+  // @ts-expect-error Omit triggerLabel: a text trigger is named by its text.
+  triggerLabel: 'More',
+  label: 'Details',
+  children: null,
+});
+
+declare const richTitle: ReactElement;
+// Icon-only triggers need distinct names, which a non-text title cannot give.
+// @ts-expect-error Name an icon-only trigger with a non-text title using aria-label.
+AboutData({ iconOnly: true, title: richTitle });
+AboutData({
+  iconOnly: true,
+  title: richTitle,
+  'aria-label': 'Explore revenue',
+});
+AboutData({ iconOnly: true, title: 'Revenue' });

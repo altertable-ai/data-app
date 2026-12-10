@@ -119,7 +119,9 @@ describe('authoring', () => {
       )
     ).toBe(true);
     await detail
-      .getByRole('button', { name: 'Explore Cost by customer', exact: true })
+      .getByRole('button', {
+        name: /^Explore Cost by customer( [\d,.]+[KMB]?)?$/,
+      })
       .click();
     const evidence = app.getByRole('dialog', {
       name: 'Cost by customer',

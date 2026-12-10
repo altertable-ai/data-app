@@ -78,6 +78,12 @@ export const migrationsByVersion: Readonly<
   ],
   '0.84.0': [
     {
+      id: 'visible-text-names',
+      pattern: /getByRole\(\s*['"](?:region|button)['"]/,
+      message:
+        'Controls are now named by their visible text and charts are figures: update test queries by role and name.',
+    },
+    {
       id: 'search-suggests-filter-values',
       pattern: /\bsuggestions\s*:\s*\{|\bDatasetSuggestionOptions\b/,
       message:

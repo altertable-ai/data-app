@@ -270,6 +270,8 @@ let controller: AbortController;
 for (const action of ['Concurrent queries', 'Wait for query', 'Cancel query']) {
   const button = document.createElement('button');
   button.textContent = action;
+  // Test controls wrap on a phone, so they keep the 24px minimum target themselves.
+  button.style.minBlockSize = '24px';
   button.addEventListener('click', () => {
     const result = document.getElementById('transport-result')!;
     if (action === 'Cancel query') {

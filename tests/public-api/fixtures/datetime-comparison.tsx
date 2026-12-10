@@ -110,7 +110,10 @@ const content = view.content(source => (
   <>
     <MetricWidget source={source} metric={metric} />
     {!source.loading && (
-      <output aria-label="Applied comparison">
+      <output
+        aria-label="Applied comparison"
+        style={{ overflowWrap: 'anywhere' }}
+      >
         {JSON.stringify(source.input.period)}
       </output>
     )}

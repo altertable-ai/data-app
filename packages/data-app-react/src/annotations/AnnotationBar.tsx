@@ -345,13 +345,13 @@ export function AnnotationBar({
             className="altertable-annotation-bar-count"
             variant="ghost"
             size="compact"
-            aria-label="Review annotations"
             aria-expanded={reviewOpen && annotations.length > 0}
             aria-haspopup="dialog"
             disabled={locked || !annotations.length}
             onClick={() => dispatch({ type: 'reviewToggled' })}
           >
             Annotating · {annotations.length}
+            <span className="altertable-sr-only">, review annotations</span>
           </Button>
           <AnnotationTooltip
             content={
@@ -505,7 +505,6 @@ export function AnnotationBar({
                   <Button
                     variant="ghost"
                     className="altertable-annotation-bar-open"
-                    aria-label={`Open annotation ${index + 1}`}
                     disabled={locked}
                     onClick={() => {
                       onPinsVisibleChange(true);
@@ -513,7 +512,10 @@ export function AnnotationBar({
                       dispatch({ type: 'reviewClosed' });
                     }}
                   >
-                    <strong>{annotation.target.label}</strong>
+                    <span className="altertable-sr-only">
+                      Open annotation {index + 1}:{' '}
+                    </span>
+                    <strong>{annotation.target.label}</strong>{' '}
                     <span>{annotation.comment}</span>
                   </Button>
                   <Button

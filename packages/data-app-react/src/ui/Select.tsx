@@ -1,4 +1,5 @@
 import { type ChoiceOption } from '@altertable/data-app/internal';
+import { useId } from 'react';
 import {
   Select as AriaSelect,
   Label,
@@ -52,6 +53,8 @@ export function Select({
   ...props
 }: SelectProps) {
   const inline = labelPlacement === 'inline';
+  const labelId = useId();
+  const valueId = useId();
   const options = useShownOptions(`${label} select`, suppliedOptions);
   const selected = options.find(option => option.id === value);
   useAuthoringWarning(
@@ -67,11 +70,15 @@ export function Select({
         'altertable-select-trigger',
         inline && 'altertable-picker-trigger'
       )}
+      // React Aria names the trigger value first; visible order reads label first (WCAG 2.5.3).
+      aria-labelledby={`${labelId} ${valueId}`}
     >
       <PickerTriggerContent
         label={label}
         labelPlacement={labelPlacement}
-        value={<SelectValue>{selected?.label ?? value}</SelectValue>}
+        value={
+          <SelectValue id={valueId}>{selected?.label ?? value}</SelectValue>
+        }
         icon={icon}
         iconSize={size === 'compact' ? 14 : undefined}
       />
@@ -89,7 +96,7 @@ export function Select({
       className={classNames('altertable-select', 'altertable-field', className)}
       data-label-placement={labelPlacement}
     >
-      <Label className={inline ? 'altertable-sr-only' : undefined}>
+      <Label id={labelId} className={inline ? 'altertable-sr-only' : undefined}>
         {label}
       </Label>
       {icon && inline ? <Tooltip content={label}>{trigger}</Tooltip> : trigger}

@@ -47,7 +47,7 @@ test('product analytics charts preserve frontend funnel stacks, numeric retentio
     await current.emulateMedia({ reducedMotion: 'reduce' });
     await current.setViewportSize({ width: 320, height: 900 });
     await current.goto('/chart-legends');
-    const funnel = current.getByRole('region', {
+    const funnel = current.getByRole('figure', {
       name: 'Activation funnel plot',
       exact: true,
     });
@@ -59,7 +59,7 @@ test('product analytics charts preserve frontend funnel stacks, numeric retentio
     await expect
       .poll(() => funnel.getByRole('tooltip').textContent())
       .toContain('600 of 1,000 users');
-    const retention = current.getByRole('region', {
+    const retention = current.getByRole('figure', {
       name: 'Weekly retention plot',
       exact: true,
     });
@@ -79,7 +79,7 @@ test('product analytics charts preserve frontend funnel stacks, numeric retentio
     await expect
       .poll(() => retention.getByRole('tooltip').textContent())
       .toContain('Week 7');
-    const journey = current.getByRole('region', {
+    const journey = current.getByRole('figure', {
       name: 'Onboarding journey',
       exact: true,
     });
@@ -91,9 +91,8 @@ test('product analytics charts preserve frontend funnel stacks, numeric retentio
     await expect
       .poll(() =>
         journey
-          .getByRole('region', {
-            name: 'Signed up, step 1, 1,060 users',
-            exact: true,
+          .locator('.altertable-journey-label', {
+            hasText: /^Step 1: Signed up\s*1,060 users /,
           })
           .count()
       )
@@ -115,9 +114,8 @@ test('product analytics charts preserve frontend funnel stacks, numeric retentio
     await expect
       .poll(() =>
         journey
-          .getByRole('region', {
-            name: 'Report created, step 3, 460 users',
-            exact: true,
+          .locator('.altertable-journey-label', {
+            hasText: /^Step 3: Report created\s*460 users /,
           })
           .count()
       )
@@ -125,9 +123,8 @@ test('product analytics charts preserve frontend funnel stacks, numeric retentio
     await expect
       .poll(() =>
         journey
-          .getByRole('region', {
-            name: 'Drop-off, step 3, 180 users',
-            exact: true,
+          .locator('.altertable-journey-label', {
+            hasText: /^Step 3: Drop-off\s*180 users /,
           })
           .count()
       )
@@ -137,9 +134,8 @@ test('product analytics charts preserve frontend funnel stacks, numeric retentio
     await expect
       .poll(() =>
         journey
-          .getByRole('region', {
-            name: 'Converted, step 5, 460 users',
-            exact: true,
+          .locator('.altertable-journey-label', {
+            hasText: /^Step 5: Converted\s*460 users /,
           })
           .count()
       )
@@ -154,9 +150,8 @@ test('product analytics charts preserve frontend funnel stacks, numeric retentio
     await expect
       .poll(() =>
         journey
-          .getByRole('region', {
-            name: 'Settings, step 2, 20 users',
-            exact: true,
+          .locator('.altertable-journey-label', {
+            hasText: /^Step 2: Settings\s*20 users /,
           })
           .count()
       )
@@ -173,9 +168,8 @@ test('product analytics charts preserve frontend funnel stacks, numeric retentio
     await expect
       .poll(() =>
         journey
-          .getByRole('region', {
-            name: 'Signed up, step 3, 30 users',
-            exact: true,
+          .locator('.altertable-journey-label', {
+            hasText: /^Step 3: Signed up\s*30 users /,
           })
           .count()
       )
@@ -213,7 +207,7 @@ test('chart frames suppress pointer focus outlines and restore keyboard focus', 
   await page.goto('/chart-legends');
   for (const name of ['Activation funnel plot', 'Weekly retention plot']) {
     const plot = page
-      .getByRole('region', { name, exact: true })
+      .getByRole('figure', { name, exact: true })
       .getByRole('application');
     await plot.focus();
     await page.keyboard.press('ArrowRight');
@@ -275,7 +269,7 @@ test('funnel and composed bars render the configured palette independently of th
 }) => {
   await page.goto('/chart-legends?palette');
   for (const name of ['Activation funnel plot', 'Hover bars']) {
-    const chart = page.getByRole('region', { name, exact: true });
+    const chart = page.getByRole('figure', { name, exact: true });
     const image = await readChartImage(chart.getByRole('application'));
     expect(
       image.pixels.filter(color => color === 0x8040c0).length
@@ -290,7 +284,7 @@ test('funnel summaries truncate long names, reserve a more cell, and separate th
 }) => {
   for (const current of [page, mobilePage]) {
     await current.goto('/chart-legends');
-    const funnel = current.getByRole('region', {
+    const funnel = current.getByRole('figure', {
       name: 'Many populations funnel',
       exact: true,
     });
@@ -324,7 +318,7 @@ test('funnel summaries truncate long names, reserve a more cell, and separate th
       .getByText('Started onboarding → Completed onboarding', { exact: true })
       .boundingBox();
     const plotBox = await funnel
-      .getByRole('region', {
+      .getByRole('figure', {
         name: 'Many populations funnel plot',
         exact: true,
       })

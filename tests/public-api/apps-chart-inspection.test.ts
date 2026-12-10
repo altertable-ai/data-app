@@ -17,7 +17,7 @@ test('mixed chart series describe their measures and inspect the same monthly va
   page,
 }) => {
   await page.goto('/chart-legends');
-  const chart = page.getByRole('region', {
+  const chart = page.getByRole('figure', {
     name: 'Monthly revenue, forecast, and conversion',
     exact: true,
   });
@@ -125,7 +125,7 @@ test('standalone charts retain formatted hover and tap inspection, zero values, 
       exact: true,
     });
     const slice = pie.getByRole('button', {
-      name: 'Wed: 8.0 ms, 66.7%',
+      name: 'Wed 8.0 ms, 66.7%',
       exact: true,
     });
     if (touch) await slice.tap();
@@ -249,7 +249,7 @@ test('long trends render the samples in view and inspect samples at both ends', 
   page,
 }) => {
   await page.goto('/chart-cursors?long');
-  const chart = page.getByRole('region', { name: 'Long line', exact: true });
+  const chart = page.getByRole('figure', { name: 'Long line', exact: true });
   const samples = chart.getByRole('button', { name: /^Minute \d+/ });
   await expect.poll(() => samples.count()).toBeGreaterThan(0);
   expect(await samples.count()).toBeLessThan(200);
@@ -274,7 +274,7 @@ test('long bar charts render the bars in view and inspect and highlight bars at 
   page,
 }) => {
   await page.goto('/chart-cursors?long');
-  const chart = page.getByRole('region', { name: 'Long bars', exact: true });
+  const chart = page.getByRole('figure', { name: 'Long bars', exact: true });
   const bars = chart.getByRole('button', { name: /^Minute \d+/ });
   await expect.poll(() => bars.count()).toBeGreaterThan(0);
   expect(await bars.count()).toBeLessThan(500);
@@ -309,7 +309,7 @@ test('trend actions follow the highlighted dot when it differs from the pointer 
 }) => {
   await page.goto('/chart-cursors?actions');
   for (const kind of ['line', 'area']) {
-    const chart = page.getByRole('region', {
+    const chart = page.getByRole('figure', {
       name: `Action ${kind}`,
       exact: true,
     });
@@ -434,7 +434,7 @@ test('funnel inspection follows the hovered or tapped conversion and drop-off po
   ] as const) {
     await current.setViewportSize({ width: 1280, height: 900 });
     await current.goto('/chart-legends');
-    const plot = current.getByRole('region', {
+    const plot = current.getByRole('figure', {
       name: 'Activation funnel plot',
       exact: true,
     });
@@ -481,7 +481,7 @@ test('default composed inspection formats the hovered measure and restores compl
   page,
 }) => {
   await page.goto('/chart-legends');
-  const bars = page.getByRole('region', { name: 'Hover bars', exact: true });
+  const bars = page.getByRole('figure', { name: 'Hover bars', exact: true });
   const barPlot = bars.getByRole('application');
   await barPlot.scrollIntoViewIfNeeded();
   const label = await barPlot.getByText('One', { exact: true }).boundingBox();
@@ -495,7 +495,7 @@ test('default composed inspection formats the hovered measure and restores compl
     .poll(() => bars.getByRole('tooltip').textContent())
     .toContain('Green : 1,234.568');
   expect(await bars.getByRole('tooltip').textContent()).not.toContain('Purple');
-  const lines = page.getByRole('region', { name: 'Hover lines', exact: true });
+  const lines = page.getByRole('figure', { name: 'Hover lines', exact: true });
   const plot = lines.getByRole('application');
   await plot.scrollIntoViewIfNeeded();
   const bounds = await plot.boundingBox();
@@ -673,7 +673,7 @@ test('brushed stacked bars inspect nested values and authored shapes after data 
     .poll(() => tooltip.textContent())
     .toContain('Organization B : 9');
 
-  await chart.locator('section.altertable-composed-chart').evaluate(element => {
+  await chart.locator('figure.altertable-composed-chart').evaluate(element => {
     (element as HTMLElement).style.width = '70%';
   });
   await expect
@@ -780,7 +780,7 @@ test('touch inspection retains only the tapped series after releasing the screen
   mobilePage: page,
 }) => {
   await page.goto('/chart-legends');
-  const chart = page.getByRole('region', { name: 'Hover bars', exact: true });
+  const chart = page.getByRole('figure', { name: 'Hover bars', exact: true });
   const plot = chart.getByRole('application');
   await plot.scrollIntoViewIfNeeded();
   const label = await plot.getByText('One', { exact: true }).boundingBox();
@@ -915,10 +915,13 @@ for (const name of ['Hover bars', 'Inspection lines', 'Inspection areas']) {
       page,
     }) => {
       await page.goto('/chart-legends');
-      const chart = page.getByRole('region', {
-        name: name === 'Hover bars' ? name : `${name} basic example`,
-        exact: true,
-      });
+      const chart = page.getByRole(
+        name === 'Hover bars' ? 'figure' : 'region',
+        {
+          name: name === 'Hover bars' ? name : `${name} basic example`,
+          exact: true,
+        }
+      );
       const plot = chart.getByRole('application');
       const tooltip = chart.getByRole('tooltip');
       if (exit === 'blur') {
@@ -1095,7 +1098,7 @@ test('scatter inspection follows the hovered or tapped point and describes it', 
     [mobilePage, true],
   ] as const) {
     await current.goto('/chart-grids');
-    const chart = current.getByRole('region', {
+    const chart = current.getByRole('figure', {
       name: 'Grid scatter',
       exact: true,
     });

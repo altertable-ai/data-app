@@ -98,15 +98,13 @@ test('value, range, and day filters narrow rows and show removable chips', async
     expect.stringContaining('(Empty)'),
   ]);
   await plan.getByRole('searchbox').fill('gro');
-  expect(await options.count()).toBe(1);
+  await expect.poll(() => options.count()).toBe(1);
   await plan.getByRole('option', { name: /Growth/ }).click();
   await page.keyboard.press('Escape');
   await expect.poll(() => bodyRowCount(page)).toBe(4);
   const chips = page.getByRole('list', { name: 'Column filters' });
   expect(await chips.innerText()).toContain('Plan Growth');
-  expect(await columnMenu(page, 'Plan').getAttribute('aria-label')).toBe(
-    'Plan, filtered'
-  );
+  expect(await columnMenu(page, 'Plan').textContent()).toBe('Plan, filtered');
 
   const seats = await openFilter(page, 'Seats');
   await seats.getByRole('textbox', { name: 'Minimum' }).fill('50');

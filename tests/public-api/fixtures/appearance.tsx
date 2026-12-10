@@ -32,6 +32,8 @@ function App() {
     '--atbl-type-body-size': '20px',
     '--atbl-danger': '#0000ff',
     '--atbl-surface': '#000000',
+    // A dark local surface keeps readable text, as an author's override must.
+    '--atbl-text': '#ffffff',
     ...(explicitLocalTokens
       ? { '--atbl-control-text-size': '24px', '--atbl-negative': '#8040c0' }
       : {}),

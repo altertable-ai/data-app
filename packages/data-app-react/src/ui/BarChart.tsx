@@ -524,7 +524,7 @@ export function BarChart<Row extends BarChartItem>({
   }, [scrollport]);
 
   return (
-    <section
+    <figure
       className="altertable-selectable-bars"
       aria-label={ariaLabel}
       onPointerLeave={cursor.reset}
@@ -600,6 +600,6 @@ export function BarChart<Row extends BarChartItem>({
         </div>
       </div>
       {chartActions.feedback}
-    </section>
+    </figure>
   );
 }

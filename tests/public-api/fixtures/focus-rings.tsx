@@ -88,7 +88,7 @@ function App() {
   const [interval, setInterval] = useState<LiveIntervalSeconds>(60);
   const [grouping, setGrouping] = useState('daily');
   return (
-    <main>
+    <div style={{ padding: 16 }}>
       <Tabs>
         <TabList aria-label="Sections">
           <Tab id="first">First</Tab>
@@ -117,7 +117,7 @@ function App() {
       <DataApp view={activityView}>
         <DataSection content={activityContent} />
       </DataApp>
-    </main>
+    </div>
   );
 }
 injectDataAppStyles();

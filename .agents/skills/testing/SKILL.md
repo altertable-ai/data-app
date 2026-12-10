@@ -24,7 +24,7 @@ Follow [`test-the-contract`](../data-app-mode/principles/test-the-contract.md).
 
 - Import through published exports, `@altertable/data-app/<entry>`, never private modules (lint: `no-restricted-imports`).
 - Supply data and failures through public dependency injection. Avoid fabricated internal state and implementation assertions.
-- Prefer accessible role and name, or label, queries scoped to the relevant region.
+- Query by accessible role and name, or label, scoped to the relevant region. When a control has no usable role or name, fix the component, not the query.
 - Keep browser workflows self-contained in `apps-*.test.ts`. A workflow that needs its own app adds a fixture app in `tests/public-api/fixtures/`, serves its HTML from `fixtures/server.ts`, and registers bundled apps in `fixtures/bundles.ts`.
 - Fake the host or the query API with Playwright routes, as `apps-freshness.test.ts` does, rather than with private modules.
 - Extend an existing workflow before adding a file. Add the fewest cases that protect distinct outcomes.
@@ -34,5 +34,5 @@ Follow [`test-the-contract`](../data-app-mode/principles/test-the-contract.md).
 - One file: `bun run test tests/public-api/apps-export.test.ts`.
 - One workflow: `bun run test -t "workflow name"`.
 - One project: `bun run test --project public-api`.
-- Changed test files, five times each, as CI's flaky job does: `bun run test:flaky`. A test that fails on some runs is flaky; fix its cause, usually acting or asserting before the UI settles, instead of retrying it.
+- Changed test files, five times each (twice when more than 12 change in one project), as CI's flaky job does: `bun run test:flaky`. A test that fails on some runs is flaky; fix its cause, usually acting or asserting before the UI settles, instead of retrying it.
 - The SQL-backed browser tests need Docker; they start an isolated Altertable mock from the image the gallery uses. `bun run doctor` reports whether Docker and the test browser are ready.

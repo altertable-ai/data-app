@@ -144,3 +144,11 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* A 44px touch target that keeps the legend row's height. */
+@media (any-pointer: coarse) {
+  .altertable-chart-legend-action {
+    min-block-size: 44px;
+    margin-block: calc((1lh - 44px) / 2);
+  }
+}

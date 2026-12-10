@@ -255,3 +255,12 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* A 44px touch target that overflows the header text line, as the button does. */
+@media (any-pointer: coarse) {
+  .altertable-table-header-button {
+    height: 44px;
+    min-inline-size: 44px;
+    margin-block: calc((1lh - 44px) / 2);
+  }
+}

@@ -11,6 +11,7 @@ import {
   type JourneyChartPath,
   type JourneyNode,
 } from './journey-flow.ts';
+import { scrollBehavior } from './motion.ts';
 
 export type { JourneyChartPath } from './journey-flow.ts';
 export type JourneyChartProps = CountChartProps & {
@@ -43,7 +44,7 @@ export function JourneyChart({
   );
   // A changed displayed result starts a new exploration, including in inspection views.
   return (
-    <section
+    <figure
       className={classNames('altertable-journey-chart', className)}
       aria-label={ariaLabel}
     >
@@ -57,7 +58,7 @@ export function JourneyChart({
           formatValue={formatValue}
         />
       )}
-    </section>
+    </figure>
   );
 }
 
@@ -110,9 +111,7 @@ function JourneyFlow({
     if (nextLeft !== container.scrollLeft)
       container.scrollTo({
         left: Math.max(0, nextLeft),
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-          ? 'instant'
-          : 'smooth',
+        behavior: scrollBehavior(),
       });
   });
   const columns = Array.from({ length: depthCount }, (_, depth) =>
@@ -242,10 +241,10 @@ function JourneyFlow({
               aria-hidden="true"
               style={{ width: barWidth }}
             />
-            <section
-              aria-label={`${node.label}, step ${node.depth + 1}, ${formatValue(node.count)} ${unit}`}
-              className="altertable-journey-label"
-            >
+            <div className="altertable-journey-label">
+              <span className="altertable-sr-only">
+                Step {node.depth + 1}:{' '}
+              </span>
               <span className="altertable-journey-name" title={node.label}>
                 {node.label}
               </span>
@@ -258,7 +257,7 @@ function JourneyFlow({
                   {node.hiddenBranchCount === 1 ? 'event' : 'events'}
                 </span>
               ) : null}
-            </section>
+            </div>
             {node.expandable && (
               <Button
                 variant="outline"

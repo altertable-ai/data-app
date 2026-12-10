@@ -930,7 +930,6 @@ export function GalleryCases({ category }: GalleryCasesProps) {
             </Tooltip>
             <HelpPopover
               trigger="What does this mean?"
-              triggerLabel="Explain fixture"
               label="Fixture explanation"
             >
               <p>

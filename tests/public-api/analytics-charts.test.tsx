@@ -168,12 +168,20 @@ test('retention preserves query rates, counts, unobserved periods, and incomplet
   ).not.toContain('Copy');
 });
 
+/** The text a reader gets from markup, including screen-reader-only text. */
+function readText(html: string) {
+  return html
+    .replace(/<!-- -->/g, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ');
+}
+
 test('journey starts with two prefix-aware steps and derives population counts and shares', () => {
   const html = renderToStaticMarkup(<JourneyChart {...journey} />);
-  expect(html).toContain('Home, step 1, 100.0 users');
-  expect(html).toContain('Signup, step 2, 40.0 users');
+  expect(readText(html)).toContain('Step 1: Home 100.0 users');
+  expect(readText(html)).toContain('Step 2: Signup 40.0 users');
   expect(html).toContain('40%');
-  expect(html).not.toContain('Home, step 3');
+  expect(readText(html)).not.toContain('Step 3: Home');
   expect(html).toContain('More after Signup, step 2');
   expect(
     renderToStaticMarkup(<JourneyChart {...journey} paths={[]} />)
@@ -192,7 +200,7 @@ test('journey starts with two prefix-aware steps and derives population counts a
       ]}
     />
   );
-  expect(truncated).toContain('Start, step 1, 0.0 users');
+  expect(readText(truncated)).toContain('Step 1: Start 0.0 users');
   expect(truncated).not.toMatch(/NaN|Infinity|Drop-off|More after/);
   for (const path of [
     { ...journey.paths[0]!, count: -1 },
@@ -260,6 +268,6 @@ test('journey terminal labels follow their conversion outcome', () => {
         ]}
       />
     );
-    expect(html).toContain(`${label}, step 2, 10.0 users`);
+    expect(readText(html)).toContain(`Step 2: ${label} 10.0 users`);
   }
 });

@@ -38,10 +38,10 @@ export function ControlLabelValue({ label, value }: ControlLabelValueProps) {
   return (
     <>
       {label !== undefined && (
-        <span className="altertable-picker-label" aria-hidden="true">
-          {label}
-        </span>
+        <span className="altertable-picker-label">{label}</span>
       )}
+      {/* Separate words for anything that reads the text, such as speech input. */}
+      {label !== undefined && ' '}
       <strong className="altertable-picker-value">{value}</strong>
     </>
   );
@@ -55,7 +55,11 @@ type PickerTriggerContentProps = {
   iconSize?: number;
 };
 
-/** Shared label, value, and disclosure layout for selection and predicate controls. */
+/**
+ * Shared label, value, and disclosure layout for selection and predicate controls.
+ * The content names the trigger "Label Value", like a select: a label shown outside
+ * or replaced by an icon stays in the name as screen-reader-only text.
+ */
 export function PickerTriggerContent({
   label,
   labelPlacement,
@@ -63,11 +67,13 @@ export function PickerTriggerContent({
   icon,
   iconSize = 18,
 }: PickerTriggerContentProps) {
+  const visibleLabel = !icon && labelPlacement === 'inline';
   return (
     <>
       {icon && <AppIcon name={icon} size={iconSize} />}
+      {!visibleLabel && <span className="altertable-sr-only">{label} </span>}
       <ControlLabelValue
-        label={!icon && labelPlacement === 'inline' ? label : undefined}
+        label={visibleLabel ? label : undefined}
         value={value}
       />
       <AppIcon name="disclosure" size={14} />

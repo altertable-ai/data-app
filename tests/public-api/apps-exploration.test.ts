@@ -56,7 +56,7 @@ test('chart breakdowns are independent and an explicit drill updates filter and 
   await expect
     .poll(() => displayed.textContent())
     .toContain('"revenue":"region"');
-  const bars = page.getByRole('region', { name: 'Revenue bars', exact: true });
+  const bars = page.getByRole('figure', { name: 'Revenue bars', exact: true });
   await bars
     .getByRole('button', { name: 'Europe: 10 USD. Drill down', exact: true })
     .click();
@@ -96,7 +96,7 @@ test('dimension controls resolve selected labels outside a failed options page',
     .poll(() =>
       page
         .getByRole('button', {
-          name: 'Country: Far beyond first page',
+          name: 'Country Far beyond first page',
           exact: true,
         })
         .count()
@@ -108,7 +108,7 @@ test('dimension controls resolve selected labels outside a failed options page',
     .poll(() =>
       filters
         .getByRole('button', {
-          name: 'Country: Far beyond first page',
+          name: 'Country Far beyond first page',
           exact: true,
         })
         .count()
@@ -142,7 +142,7 @@ test('selected-label failures are visible and retry recovers the picker and summ
   await page.getByRole('button', { name: /^Filters/ }).click();
   const filters = page.getByRole('dialog', { name: 'Filters', exact: true });
   await filters
-    .getByRole('button', { name: 'Country: far', exact: true })
+    .getByRole('button', { name: 'Country far', exact: true })
     .click();
   await expect
     .poll(() => page.getByRole('alert').allTextContents())
@@ -164,7 +164,7 @@ test('selected-label failures are visible and retry recovers the picker and summ
     .poll(() =>
       page
         .getByRole('button', {
-          name: 'Country: Far beyond first page',
+          name: 'Country Far beyond first page',
           exact: true,
         })
         .count()
@@ -224,24 +224,24 @@ test('country filters apply independently and survive changing or clearing regio
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
   const filters = page.getByRole('dialog', { name: 'Filters', exact: true });
   await filters
-    .getByRole('button', { name: 'Country: All', exact: true })
+    .getByRole('button', { name: 'Country All', exact: true })
     .click();
   await page.getByRole('option', { name: 'France', exact: true }).click();
   expect(readFilters(page.url())).toEqual(scope(null, 'fr'));
   await filters
-    .getByRole('button', { name: 'Region: All', exact: true })
+    .getByRole('button', { name: 'Region All', exact: true })
     .click();
   await page.getByRole('option', { name: 'America', exact: true }).click();
   expect(readFilters(page.url())).toEqual(scope('us', 'fr'));
   await filters
-    .getByRole('button', { name: 'Region: America', exact: true })
+    .getByRole('button', { name: 'Region America', exact: true })
     .click();
   await page.getByRole('option', { name: 'All', exact: true }).click();
   expect(readFilters(page.url())).toEqual(scope(null, 'fr'));
   await filters.getByRole('button', { name: 'Done', exact: true }).click();
   await page.reload();
   await expect
-    .poll(() => page.getByRole('button', { name: /Country: France/ }).count())
+    .poll(() => page.getByRole('button', { name: /Country France/ }).count())
     .toBe(1);
 });
 
@@ -394,7 +394,7 @@ test('nested details replace one sheet and close to the original dashboard trigg
 }) => {
   await page.goto('/exploration');
   const trigger = page.getByRole('button', {
-    name: 'Europe: 10 orders, 66.7%. Actions',
+    name: 'Europe 10 orders, 66.7%',
     exact: true,
   });
   await trigger.click();
@@ -465,9 +465,9 @@ for (const widget of ['chart', 'table'] as const) {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('/exploration?widget-actions=1&menus=1&primary=1');
     const title = widget === 'chart' ? 'Revenue' : 'Places table';
+    // A table's trigger also reads its visible row count.
     const trigger = page.getByRole('button', {
-      name: `Explore ${title}`,
-      exact: true,
+      name: new RegExp(`^Explore ${title}( \\d+)?$`),
     });
     await trigger.press('Enter');
     const inspection = page.getByRole('dialog', { name: title, exact: true });
@@ -503,7 +503,7 @@ test('browser Back closes a detail and recovers its mounted dashboard trigger', 
 }) => {
   await page.goto('/exploration');
   const trigger = page.getByRole('button', {
-    name: 'Europe: 10 orders, 66.7%. Actions',
+    name: 'Europe 10 orders, 66.7%',
     exact: true,
   });
   await trigger.click();
@@ -555,7 +555,7 @@ test('bar and pie hit targets open menus with multiple actions and restore stabl
   page,
 }) => {
   await page.goto('/exploration?menus=1');
-  const bars = page.getByRole('region', { name: 'Revenue bars', exact: true });
+  const bars = page.getByRole('figure', { name: 'Revenue bars', exact: true });
   const bar = bars.getByRole('button', {
     name: 'Europe: 10 USD. Actions',
     exact: true,
@@ -583,7 +583,7 @@ test('bar and pie hit targets open menus with multiple actions and restore stabl
     .click();
   await sheet.getByRole('button', { name: 'Close panel', exact: true }).click();
   const legend = page.getByRole('button', {
-    name: 'Europe: 10 orders, 66.7%. Actions',
+    name: 'Europe 10 orders, 66.7%',
     exact: true,
   });
   await expect
@@ -603,7 +603,7 @@ test('line and area day actions pass the selected calendar day', async ({
 }) => {
   await page.goto('/exploration?days=1');
   for (const name of ['Daily revenue', 'Daily magnitude']) {
-    const chart = page.getByRole('region', { name, exact: true });
+    const chart = page.getByRole('figure', { name, exact: true });
     const trigger = chart.getByRole('button', {
       name: 'March 1: 10 USD. View day',
       exact: true,
@@ -653,7 +653,7 @@ test('pie ellipsis, slice context menu, and legend keyboard menu share actions a
     exact: true,
   });
   const legend = page.getByRole('button', {
-    name: 'Europe: 10 orders, 66.7%. Actions',
+    name: 'Europe 10 orders, 66.7%',
     exact: true,
   });
   const more = legend;
@@ -726,7 +726,7 @@ test('single-action pie slices and legend labels retain pointer menus and return
   await page.goto('/exploration');
   for (const name of [
     'Europe: 10 orders. View orders',
-    'Europe: 10 orders, 66.7%. Actions',
+    'Europe 10 orders, 66.7%',
   ]) {
     const target = page.getByRole('button', { name, exact: true });
     await target.click({ button: 'right' });
@@ -778,7 +778,7 @@ test('action menus and breakdown dropdowns share public spacing overrides', asyn
     content:
       ':root { --atbl-dropdown-padding: 7px; --atbl-dropdown-item-padding-block: 3px; --atbl-dropdown-item-padding-inline: 13px; }',
   });
-  const chart = page.getByRole('region', { name: 'Revenue bars', exact: true });
+  const chart = page.getByRole('figure', { name: 'Revenue bars', exact: true });
   await chart
     .getByRole('button', { name: 'Europe: Actions', exact: true })
     .click();
@@ -811,7 +811,7 @@ test('bar marks open records while label menus retain explicit drill-down', asyn
   page,
 }) => {
   await page.goto('/exploration?menus=1&primary=orders');
-  const chart = page.getByRole('region', { name: 'Revenue bars', exact: true });
+  const chart = page.getByRole('figure', { name: 'Revenue bars', exact: true });
   const bar = chart.getByRole('button', {
     name: 'Europe: 10 USD. View orders',
     exact: true,
@@ -841,7 +841,7 @@ test('bar labels open menus with a small aligned chevron and preserve scope unti
   page,
 }) => {
   await page.goto('/exploration?menus=1&primary=1');
-  const chart = page.getByRole('region', { name: 'Revenue bars', exact: true });
+  const chart = page.getByRole('figure', { name: 'Revenue bars', exact: true });
   const label = chart.getByRole('button', {
     name: 'Europe: Actions',
     exact: true,
@@ -874,7 +874,7 @@ test('the entire legend row copies displayed values without success notification
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/exploration');
   const legend = page.getByRole('button', {
-    name: 'Europe: 10 orders, 66.7%. Actions',
+    name: 'Europe 10 orders, 66.7%',
     exact: true,
   });
   await legend.waitFor();
@@ -915,7 +915,7 @@ test('copy failures show feedback instead of reporting success', async ({
   await page.goto('/exploration');
   await page
     .getByRole('button', {
-      name: 'Europe: 10 orders, 66.7%. Actions',
+      name: 'Europe 10 orders, 66.7%',
       exact: true,
     })
     .click();
@@ -932,7 +932,7 @@ test('alternate visualization views retain detail and atomic filter actions', as
 }) => {
   await page.goto('/exploration?alternate-views=1&menus=1');
   await page.getByRole('tab', { name: 'Shares', exact: true }).click();
-  const chart = page.getByRole('region', {
+  const chart = page.getByRole('figure', {
     name: 'Alternate shares',
     exact: true,
   });
@@ -955,7 +955,7 @@ test('alternate visualization views retain detail and atomic filter actions', as
     .getByRole('button', { name: 'Close panel', exact: true })
     .click();
   const legend = chart.getByRole('button', {
-    name: 'Europe: 10 USD, 66.7%. Actions',
+    name: 'Europe 10 USD, 66.7%',
     exact: true,
   });
   await expect
@@ -1081,7 +1081,7 @@ test('widget placement preserves active filter counts, editing, and clearing', a
   });
   await expect.poll(() => toolbarFilters.innerText()).toContain('France');
   await page
-    .getByRole('button', { name: 'Filters (1 active)', exact: true })
+    .getByRole('button', { name: 'Filters 1 active', exact: true })
     .click();
   const panel = page.getByRole('dialog', { name: 'Filters', exact: true });
   await expect.poll(() => panel.innerText()).toContain('Country');
@@ -1151,7 +1151,7 @@ test('mapped scope choices keep actions available only for the displayed selecti
   page,
 }) => {
   await page.goto('/exploration?menus=1');
-  const bars = page.getByRole('region', { name: 'Revenue bars', exact: true });
+  const bars = page.getByRole('figure', { name: 'Revenue bars', exact: true });
   const mark = bars.getByRole('button', {
     name: /^Europe: 10 USD\./,
   });

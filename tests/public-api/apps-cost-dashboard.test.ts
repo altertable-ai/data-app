@@ -23,7 +23,7 @@ describe('infrastructure cost dashboard', () => {
     await page.goto('/cost-dashboard');
     const app = page.frameLocator('iframe');
 
-    const trend = app.getByRole('region', {
+    const trend = app.getByRole('figure', {
       name: 'Costs over time',
       exact: true,
     });
@@ -37,17 +37,17 @@ describe('infrastructure cost dashboard', () => {
     await expect.poll(() => mix.isVisible()).toBe(true);
     await expect
       .poll(() =>
-        app.getByRole('button', { name: 'September 2026 Month' }).isVisible()
+        app.getByRole('button', { name: 'Month September 2026' }).isVisible()
       )
       .toBe(true);
     await expect
       .poll(() =>
-        app.getByRole('button', { name: 'All customers Customer' }).isVisible()
+        app.getByRole('button', { name: 'Customer All customers' }).isVisible()
       )
       .toBe(true);
     await expect
       .poll(() =>
-        app.getByRole('button', { name: 'Service Breakdown' }).isVisible()
+        app.getByRole('button', { name: 'Breakdown Service' }).isVisible()
       )
       .toBe(true);
     await expect
@@ -76,7 +76,7 @@ describe('infrastructure cost dashboard', () => {
       .toBe(true);
 
     await app
-      .getByRole('button', { name: 'All customers Customer', exact: true })
+      .getByRole('button', { name: 'Customer All customers', exact: true })
       .click();
     await app.getByRole('option', { name: 'Atlas', exact: true }).click();
     await expect
@@ -127,7 +127,7 @@ describe('infrastructure cost dashboard', () => {
     expect(scopedTotal?.params).not.toHaveProperty('limit');
 
     await app
-      .getByRole('button', { name: 'September 2026 Month', exact: true })
+      .getByRole('button', { name: 'Month September 2026', exact: true })
       .click();
     await app.getByRole('option', { name: 'August 2026', exact: true }).click();
     await expect
@@ -154,7 +154,7 @@ describe('infrastructure cost dashboard', () => {
       ])
     );
     await app
-      .getByRole('button', { name: 'Service Breakdown', exact: true })
+      .getByRole('button', { name: 'Breakdown Service', exact: true })
       .click();
     await app.getByRole('option', { name: 'Customer', exact: true }).click();
     const customers = app.getByLabel('Costs by customer', { exact: true });
@@ -175,7 +175,7 @@ describe('infrastructure cost dashboard', () => {
     }
 
     await app
-      .getByRole('button', { name: 'Customer Breakdown', exact: true })
+      .getByRole('button', { name: 'Breakdown Customer', exact: true })
       .click();
     await app.getByRole('option', { name: 'Service', exact: true }).click();
     await expect.poll(() => breakdown.isVisible()).toBe(true);
@@ -213,7 +213,7 @@ describe('infrastructure cost dashboard', () => {
     await expect
       .poll(() =>
         page
-          .getByRole('region', { name: 'Costs over time', exact: true })
+          .getByRole('figure', { name: 'Costs over time', exact: true })
           .isVisible()
       )
       .toBe(true);
@@ -236,7 +236,7 @@ describe('infrastructure cost dashboard', () => {
       )
       .toBe(true);
     await page
-      .getByRole('button', { name: 'September 2026 Month', exact: true })
+      .getByRole('button', { name: 'Month September 2026', exact: true })
       .click();
     await page
       .getByRole('option', { name: 'August 2026', exact: true })

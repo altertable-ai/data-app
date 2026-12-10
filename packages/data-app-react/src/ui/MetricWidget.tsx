@@ -5,7 +5,6 @@ import type { ReactNode, ComponentProps } from 'react';
 import { useDateFormatting } from '../date-formatting.ts';
 import type { InspectionRecords } from './AboutData.tsx';
 import { classNames } from './classNames.ts';
-import { AppIcon } from './icons.ts';
 import {
   comparisonChange,
   type MetricComparison,
@@ -13,6 +12,7 @@ import {
 import { metricComparison, type MetricDefinition } from './metric.ts';
 import type { WidgetStatus } from './RequestHint.tsx';
 import { Skeleton } from './Skeleton.tsx';
+import { TrendChange } from './TrendChange.tsx';
 import { VisualizationWidget } from './VisualizationWidget.tsx';
 import type { WidgetEvidence } from './WidgetEvidence.ts';
 
@@ -150,9 +150,15 @@ function MetricVisual({
   const shownTrend =
     change?.percent != null ? (
       <span className="altertable-metric-change" data-tone={change.tone}>
-        <AppIcon name={change.icon} size={14} />
-        {Math.abs(change.percent).toFixed(1)}% vs{' '}
-        {comparison?.previous?.periodLabel?.toLowerCase() ?? 'previous period'}
+        <TrendChange
+          change={change}
+          percent={change.percent}
+          periodLabel={
+            comparison?.previous?.periodLabel?.toLowerCase() ??
+            'previous period'
+          }
+          iconSize={14}
+        />
       </span>
     ) : comparison?.previous?.value === null ? (
       <span className="altertable-metric-change" data-tone="neutral">

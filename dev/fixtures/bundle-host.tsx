@@ -490,7 +490,6 @@ function Host() {
                 portalRoot={hostRef}
               >
                 <button
-                  aria-label="Annotate"
                   aria-keyshortcuts={ariaKeyShortcuts(shortcuts.annotate)}
                   className="playground-annotate altertable-annotation-trigger"
                   aria-pressed={annotating}
@@ -500,6 +499,7 @@ function Host() {
                   onClick={() => setAnnotating(value => !value)}
                 >
                   <AppIcon name="annotate" size={16} />
+                  <span className="altertable-sr-only">Annotate</span>
                   {annotations.length > 0 && (
                     <span
                       className="playground-annotation-count"

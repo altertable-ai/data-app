@@ -38,7 +38,9 @@ function Example() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(2, 360px)',
+          // Two 360px charts side by side; one column when the page is narrower.
+          gridTemplateColumns: 'repeat(auto-fill, min(360px, 100%))',
+          maxWidth: 744,
           gap: 24,
         }}
       >
@@ -116,7 +118,7 @@ function Example() {
 
       <BarChart items={items} unit="requests" ariaLabel="Outside group" />
       {new URLSearchParams(location.search).has('long') && (
-        <div style={{ width: 360 }}>
+        <div style={{ width: 'min(360px, 100%)' }}>
           <LineChart
             ariaLabel="Long line"
             items={Array.from({ length: 2000 }, (_, index) => ({

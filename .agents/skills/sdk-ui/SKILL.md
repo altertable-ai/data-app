@@ -28,6 +28,18 @@ Readers lose their place when content moves under them. Anything that arrives, u
 - Long charts keep their full width with spacers for the samples they do not render.
 - Prove it in a browser workflow: `recordLayoutShifts` from `tests/public-api/layout-shift.ts` measures the shift score while data arrives without user input, as `apps-widget-loading.test.ts` does. Keep it below 0.01.
 
+## Accessibility and input
+
+Components meet WCAG 2.2 AA for mouse, touch, keyboard, screen reader, and speech users. Types, lint, and `tests/public-api/apps-accessibility.test.ts` enforce names, roles, contrast, 44px touch targets outside charts, reflow at 320px, and reduced motion on every fixture. They cannot see the rest:
+
+- Never carry meaning by color alone. Give a trend icon or tone words for assistive technology, as `TrendChange` does, and tell series apart by a marker or label too.
+- Keep information reachable without hover: tooltips open on focus, and touch users get the value from a label, legend, or tap. Gate hover-only affordances behind `(hover: hover)` and reveal them on `:focus-within` too.
+- Announce changes where they happen: `aria-busy` while a region refreshes, `role="status"` for results, and `role="alert"` only for failures that need action. Mount the live region before its message.
+- Return focus to the trigger when a popover, menu, or sheet closes. Never move focus on load.
+- Size in-flow components from their container, not the viewport, as `ChartLegend` does with `@container`: a widget may sit in a narrow column of a wide screen. Viewport queries fit page chrome and overlays.
+- Let wide data, such as tables and long charts, scroll inside its own region with its headers in view.
+- Survive 200% zoom and long translated labels: wrap, or truncate with the full text in a tooltip and the accessible name.
+
 ## CSS
 
 - Keep defaults in `tokens.css` and `appearance.css`, with optional native `var()` fallbacks.

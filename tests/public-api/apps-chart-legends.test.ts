@@ -6,7 +6,7 @@ test('automatic legend previews, focuses, and adds series', async ({
   page,
 }) => {
   await page.goto('/chart-legends');
-  const chart = page.getByRole('region', {
+  const chart = page.getByRole('figure', {
     name: 'Response time across twelve services',
     exact: true,
   });
@@ -77,7 +77,7 @@ test('automatic legend previews, focuses, and adds series', async ({
 
 test('focus removes dots from excluded line series', async ({ page }) => {
   await page.goto('/chart-legends');
-  const chart = page.getByRole('region', {
+  const chart = page.getByRole('figure', {
     name: 'Series dot plot',
     exact: true,
   });
@@ -94,7 +94,7 @@ test('focus rescales the value axis while preserving category positions', async 
   page,
 }) => {
   await page.goto('/chart-legends');
-  const chart = page.getByRole('region', {
+  const chart = page.getByRole('figure', {
     name: 'Response time across twelve services',
     exact: true,
   });
@@ -129,7 +129,7 @@ test('mixed charts use a zero baseline only while a bar is visible', async ({
   page,
 }) => {
   await page.goto('/chart-legends');
-  const chart = page.getByRole('region', {
+  const chart = page.getByRole('figure', {
     name: 'Mixed value-axis plot',
     exact: true,
   });
@@ -156,7 +156,7 @@ test('horizontal bars rescale X and retain category positions', async ({
   page,
 }) => {
   await page.goto('/chart-legends');
-  const chart = page.getByRole('region', {
+  const chart = page.getByRole('figure', {
     name: 'Horizontal value-axis plot',
     exact: true,
   });
@@ -198,7 +198,7 @@ test('focus keeps category coordinates with an auto-width value axis', async ({
   page,
 }) => {
   await page.goto('/chart-legends');
-  const chart = page.getByRole('region', {
+  const chart = page.getByRole('figure', {
     name: 'Dynamic legend plot',
     exact: true,
   });
@@ -220,7 +220,7 @@ test('first legend click does not activate a plot tooltip', async ({
   page,
 }) => {
   await page.goto('/chart-legends');
-  const chart = page.getByRole('region', {
+  const chart = page.getByRole('figure', {
     name: 'Response time across twelve services',
     exact: true,
   });
@@ -240,7 +240,7 @@ test('first legend click does not activate a plot tooltip', async ({
 
 test('legend keyboard controls focus and restore series', async ({ page }) => {
   await page.goto('/chart-legends');
-  const chart = page.getByRole('region', {
+  const chart = page.getByRole('figure', {
     name: 'Four series plot',
     exact: true,
   });
@@ -262,7 +262,7 @@ test('automatic legend keeps long labels accessible without layout shift', async
 }) => {
   await page.setViewportSize({ width: 320, height: 900 });
   await page.goto('/chart-legends');
-  const chart = page.getByRole('region', {
+  const chart = page.getByRole('figure', {
     name: 'Long series labels plot',
     exact: true,
   });
@@ -296,7 +296,7 @@ test('automatic legend keeps long labels accessible without layout shift', async
 test('four series exit focus when all are re-enabled', async ({ page }) => {
   await page.setViewportSize({ width: 915, height: 968 });
   await page.goto('/chart-legends');
-  const chart = page.getByRole('region', {
+  const chart = page.getByRole('figure', {
     name: 'Four series plot',
     exact: true,
   });
@@ -342,7 +342,7 @@ test('removing a focused series reconciles focus with current series', async ({
     name: 'Dynamic legend focus basic example',
     exact: true,
   });
-  const chart = example.getByRole('region', {
+  const chart = example.getByRole('figure', {
     name: 'Dynamic legend plot',
     exact: true,
   });
@@ -372,7 +372,7 @@ test('custom tooltip content receives only focused series', async ({
   page,
 }) => {
   await page.goto('/chart-legends');
-  const chart = page.getByRole('region', {
+  const chart = page.getByRole('figure', {
     name: 'Dynamic legend plot',
     exact: true,
   });
@@ -393,7 +393,7 @@ test('funnel focus follows changing populations', async ({ page }) => {
     name: 'Dynamic funnel focus basic example',
     exact: true,
   });
-  const chart = example.getByRole('region', {
+  const chart = example.getByRole('figure', {
     name: 'Dynamic funnel plot',
     exact: true,
   });
@@ -460,7 +460,7 @@ test('native function-key series respond to the automatic legend', async ({
   page,
 }) => {
   await page.goto('/chart-legends');
-  const chart = page.getByRole('region', {
+  const chart = page.getByRole('figure', {
     name: 'Native accessor plot',
     exact: true,
   });
@@ -480,7 +480,7 @@ test('native series sharing a data key focus without explicit IDs', async ({
   page,
 }) => {
   await page.goto('/chart-legends');
-  const chart = page.getByRole('region', {
+  const chart = page.getByRole('figure', {
     name: 'Native shared data key plot',
     exact: true,
   });
@@ -503,7 +503,7 @@ test('crowded automatic legends reserve a cell for expansion and restore their c
 }) => {
   await page.setViewportSize({ width: 960, height: 900 });
   await page.goto('/chart-legends');
-  const chart = page.getByRole('region', {
+  const chart = page.getByRole('figure', {
     name: 'Response time across twelve services',
     exact: true,
   });
@@ -576,7 +576,7 @@ test('crowded legends fill two rows and keep overflow in the final column on res
 }) => {
   await page.goto('/chart-legends');
   const legend = page
-    .getByRole('region', {
+    .getByRole('figure', {
       name: 'Response time across twelve services',
       exact: true,
     })
@@ -643,7 +643,7 @@ test('authored legends describe measures without controls and pie legends can be
   expect(await categories.count()).toBe(0);
   expect(
     await pie
-      .getByRole('region', { name: 'Standalone pie plot', exact: true })
+      .getByRole('figure', { name: 'Standalone pie plot', exact: true })
       .isVisible()
   ).toBe(true);
   await pie

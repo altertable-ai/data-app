@@ -51,7 +51,6 @@ export function NumberFilterPicker({
       <DialogTrigger isOpen={open} onOpenChange={setOpen}>
         <PressButton
           className="altertable-picker-trigger"
-          aria-label={`${filter.label}: ${summary}`}
           isDisabled={disabled}
         >
           <PickerTriggerContent

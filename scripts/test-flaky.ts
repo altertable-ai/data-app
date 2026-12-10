@@ -3,6 +3,9 @@
 // unrelated ones.
 //
 // Usage: bun run test:flaky [--base <ref>] [--runs <count>]
+//
+// Without --runs, a project with many changed files runs fewer times, so a wide
+// change still fits CI's time limit.
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,13 +14,22 @@ import { parseArgs } from 'node:util';
 const { values } = parseArgs({
   options: {
     base: { type: 'string' },
-    runs: { type: 'string', default: '5' },
+    runs: { type: 'string' },
   },
 });
 
-const runs = Number(values.runs);
-if (!Number.isInteger(runs) || runs < 1) {
+const requestedRuns = values.runs === undefined ? null : Number(values.runs);
+if (
+  requestedRuns !== null &&
+  (!Number.isInteger(requestedRuns) || requestedRuns < 1)
+) {
   throw new Error(`--runs must be a positive integer, got ${values.runs}`);
+}
+
+/** One CI run of about 12 browser files takes 2–3 minutes; five fit the 20-minute job. */
+const WIDE_CHANGE_FILES = 12;
+function runsFor(fileCount: number): number {
+  return requestedRuns ?? (fileCount > WIDE_CHANGE_FILES ? 2 : 5);
 }
 
 // Custom lint rule cases (`rules/*.test.mjs`) run through
@@ -51,7 +63,7 @@ if (testFiles.length === 0) {
 }
 
 console.log(
-  `test:flaky: running ${testFiles.length} changed test file(s) ${runs} times:\n${testFiles
+  `test:flaky: running ${testFiles.length} changed test file(s):\n${testFiles
     .map(path => `  ${path}`)
     .join('\n')}`
 );
@@ -86,8 +98,11 @@ const filesByProject = Map.groupBy(listedFiles, ({ projectName }) =>
 // One project at a time, as in CI's separate jobs: running browser projects
 // side by side in one process slows them into timeouts CI never sees.
 for (const [project, files] of filesByProject) {
+  const runs = runsFor(files.length);
   for (let run = 1; run <= runs; run++) {
-    console.log(`\ntest:flaky: ${project} run ${run}/${runs}`);
+    console.log(
+      `\ntest:flaky: ${project} run ${run}/${runs}${runs < 5 && requestedRuns === null ? ` (${files.length} files, more than ${WIDE_CHANGE_FILES})` : ''}`
+    );
     const result = Bun.spawnSync(
       [
         'node_modules/.bin/vitest',
@@ -107,4 +122,4 @@ for (const [project, files] of filesByProject) {
   }
 }
 
-console.log(`\ntest:flaky: all ${runs} runs passed`);
+console.log('\ntest:flaky: all runs passed');

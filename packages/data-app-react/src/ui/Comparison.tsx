@@ -2,12 +2,12 @@ import { type MetricReading } from '@altertable/data-app/internal';
 
 import { useDateFormatting } from '../date-formatting.ts';
 import { ContentSkeleton } from './ContentSkeleton.tsx';
-import { AppIcon } from './icons.ts';
 import {
   comparisonChange,
   type MetricComparison,
 } from './metric-comparison.ts';
 import { type MetricDefinition, metricComparison } from './metric.ts';
+import { TrendChange } from './TrendChange.tsx';
 
 type UnboundComparisonProps = MetricComparison & {
   label: string;
@@ -54,11 +54,8 @@ function ComparisonContent({
 }: UnboundComparisonProps) {
   const max =
     Math.max(Math.abs(current.value), Math.abs(previous?.value ?? 0)) || 1;
-  const { percent, tone, icon } = comparisonChange({
-    current,
-    previous,
-    favorableDirection,
-  });
+  const change = comparisonChange({ current, previous, favorableDirection });
+  const { percent, tone } = change;
 
   return (
     <figure
@@ -91,11 +88,12 @@ function ComparisonContent({
         {percent === null ? (
           'No comparable previous value'
         ) : (
-          <>
-            <AppIcon name={icon} size={17} />
-            {Math.abs(percent).toFixed(1)}% vs{' '}
-            {previous?.periodLabel ?? 'previous period'}
-          </>
+          <TrendChange
+            change={change}
+            percent={percent}
+            periodLabel={previous?.periodLabel ?? 'previous period'}
+            iconSize={17}
+          />
         )}
       </p>
     </figure>

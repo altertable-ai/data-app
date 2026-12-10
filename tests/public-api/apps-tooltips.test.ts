@@ -324,3 +324,24 @@ test('touch activation performs the action without leaving a hover hint', async 
   await page.clock.runFor(1000);
   expect(await page.getByRole('tooltip').count()).toBe(0);
 });
+
+test('an icon help trigger without triggerLabel is named by its panel label', async ({
+  page,
+}) => {
+  await page.goto('/tooltips');
+  const trigger = page.getByRole('button', { name: 'Details', exact: true });
+  await trigger.click();
+  await expect
+    .poll(() => page.getByRole('dialog', { name: 'Details' }).textContent())
+    .toContain('More details');
+});
+
+test('a help trigger whose text arrives after mount is named by that text', async ({
+  page,
+}) => {
+  await page.goto('/tooltips?late-text');
+  await page.getByRole('button', { name: 'Late help', exact: true }).waitFor();
+  expect(await page.getByRole('button', { name: 'Late details' }).count()).toBe(
+    0
+  );
+});

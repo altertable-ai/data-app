@@ -373,7 +373,7 @@ test('filter options and selected labels refresh when their filter opens', async
   page,
 }) => {
   const { host, refresh } = await openSections(page);
-  const region = page.getByRole('button', { name: /^Region:/ });
+  const region = page.getByRole('button', { name: /^Region / });
   await region.click();
   await page.getByRole('option', { name: /^Option/ }).click();
   await page.keyboard.press('Escape');
@@ -402,7 +402,7 @@ test('a failed options refresh stays in its filter and its retry stays forced', 
   host.take();
 
   host.failing.add('teams');
-  await page.getByRole('button', { name: /^Team:/ }).click();
+  await page.getByRole('button', { name: /^Team / }).click();
   const retry = page
     .getByRole('dialog', { name: 'Team options', exact: true })
     .getByRole('button', { name: 'Try again', exact: true });

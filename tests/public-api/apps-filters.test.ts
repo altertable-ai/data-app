@@ -11,7 +11,7 @@ async function choose(
   label: string,
   option: string
 ) {
-  await scope.getByRole('button', { name: new RegExp(` ${label}$`) }).click();
+  await scope.getByRole('button', { name: new RegExp(`^${label} `) }).click();
   await page.getByRole('option', { name: option, exact: true }).click();
 }
 function decode(text: string | null) {
@@ -28,17 +28,17 @@ test('presentation groups disclose secondary restrictions and preserve them acro
     exact: true,
   });
   const more = scope.getByRole('button', {
-    name: 'Filters (1 active)',
+    name: 'Filters 1 active',
     exact: true,
   });
   expect(await more.locator('svg').count()).toBe(1);
   const table = page.getByRole('table', { includeHidden: true });
   await expect.poll(() => table.getByRole('row').count()).toBe(8);
   expect(
-    await scope.getByRole('button', { name: 'Monthly spend Sort by' }).count()
+    await scope.getByRole('button', { name: 'Sort by Monthly spend' }).count()
   ).toBe(0);
   expect(
-    await page.getByRole('button', { name: 'Monthly spend Sort by' }).count()
+    await page.getByRole('button', { name: 'Sort by Monthly spend' }).count()
   ).toBe(0);
   expect(
     await page
@@ -51,7 +51,7 @@ test('presentation groups disclose secondary restrictions and preserve them acro
   ).toBe(0);
   expect(visibleLines).not.toContain('Display options');
   expect(
-    await scope.getByRole('button', { name: 'Any Active account' }).count()
+    await scope.getByRole('button', { name: 'Active account Any' }).count()
   ).toBe(0);
   await more.focus();
   await more.press('Space');
@@ -66,13 +66,18 @@ test('presentation groups disclose secondary restrictions and preserve them acro
     exact: true,
   });
   expect(
-    await secondary.getByText('Active account', { exact: true }).count()
+    await secondary
+      .getByText('Active account', { exact: true })
+      // The trigger repeats the label as hidden text in its name.
+      .and(page.locator(':not(.altertable-sr-only)'))
+      .count()
   ).toBe(1);
   const labelBox = await secondary
     .getByText('Active account', { exact: true })
+    .and(page.locator(':not(.altertable-sr-only)'))
     .boundingBox();
   const inputBox = await secondary
-    .getByRole('button', { name: 'Any Active account', exact: true })
+    .getByRole('button', { name: 'Active account Any', exact: true })
     .boundingBox();
   expect(labelBox!.y + labelBox!.height).toBeLessThan(inputBox!.y);
   await choose(page, secondary, 'Active account', 'Yes');
@@ -91,7 +96,7 @@ test('presentation groups disclose secondary restrictions and preserve them acro
   await expect.poll(() => table.getByRole('row').count()).toBe(6);
   expect(
     await scope
-      .getByRole('button', { name: 'Filters (2 active)', exact: true })
+      .getByRole('button', { name: 'Filters 2 active', exact: true })
       .count()
   ).toBe(1);
   await scope.getByRole('button', { name: 'Clear', exact: true }).click();
@@ -138,9 +143,9 @@ test('presentation groups disclose secondary restrictions and preserve them acro
         .count()
     )
     .toBe(1);
-  await display.getByRole('button', { name: 'Customer name Sort by' }).click();
+  await display.getByRole('button', { name: 'Sort by Customer name' }).click();
   const selectionButton = await display
-    .getByRole('button', { name: 'Customer name Sort by' })
+    .getByRole('button', { name: 'Sort by Customer name' })
     .boundingBox();
   await expect
     .poll(async () => {
@@ -175,7 +180,7 @@ test('presentation groups disclose secondary restrictions and preserve them acro
     .getByRole('button', { name: 'Display options, 2 changed', exact: true })
     .click();
   expect(
-    await display.getByRole('button', { name: 'Customer name Sort by' }).count()
+    await display.getByRole('button', { name: 'Sort by Customer name' }).count()
   ).toBe(1);
   await page.mouse.click(
     heading!.x + heading!.width / 2,
@@ -191,11 +196,11 @@ test('filters sheet and display options fit a phone viewport', async ({
 }) => {
   await page.goto('/filter-presentation');
   await page
-    .getByRole('button', { name: 'Filters (1 active)', exact: true })
+    .getByRole('button', { name: 'Filters 1 active', exact: true })
     .click();
   const sheet = page.getByRole('dialog', { name: 'Filters', exact: true });
   expect(
-    await sheet.getByRole('button', { name: 'Any Active account' }).isVisible()
+    await sheet.getByRole('button', { name: 'Active account Any' }).isVisible()
   ).toBe(true);
   await page.addStyleTag({ content: ':root { font-size: 20px; }' });
   for (const width of [375, 320]) {
@@ -204,9 +209,7 @@ test('filters sheet and display options fit a phone viewport', async ({
       await sheet.evaluate(element => element.scrollWidth <= window.innerWidth)
     ).toBe(true);
   }
-  await sheet
-    .getByRole('button', { name: 'Country: All', exact: true })
-    .click();
+  await sheet.getByRole('button', { name: 'Country All', exact: true }).click();
   await page.getByRole('option', { name: 'France', exact: true }).click();
   await page.keyboard.press('Escape');
   expect(await sheet.isVisible()).toBe(true);
@@ -216,7 +219,7 @@ test('filters sheet and display options fit a phone viewport', async ({
     .getByRole('button', { name: 'Display options', exact: true })
     .click();
   expect(
-    await page.getByRole('button', { name: 'Descending Order' }).isVisible()
+    await page.getByRole('button', { name: 'Order Descending' }).isVisible()
   ).toBe(true);
 });
 
@@ -225,7 +228,7 @@ test('secondary filter fields remain ordered and clear closes the panel', async 
 }) => {
   await page.goto('/filter-presentation');
   const toggle = page.getByRole('button', {
-    name: 'Filters (1 active)',
+    name: 'Filters 1 active',
     exact: true,
   });
   await toggle.click();
@@ -236,7 +239,11 @@ test('secondary filter fields remain ordered and clear closes the panel', async 
   const labels = await secondary
     .getByRole('button')
     .evaluateAll(elements =>
-      elements.map(element => (element as HTMLElement).innerText)
+      elements.map(
+        element =>
+          element.querySelector<HTMLElement>('.altertable-picker-value')
+            ?.innerText ?? (element as HTMLElement).innerText
+      )
     );
   expect(labels).toEqual([
     'All',
@@ -248,11 +255,11 @@ test('secondary filter fields remain ordered and clear closes the panel', async 
     'Any',
   ]);
   await secondary
-    .getByRole('button', { name: 'Billing status: All', exact: true })
+    .getByRole('button', { name: 'Billing status All', exact: true })
     .click();
   await page.getByRole('option', { name: 'Overdue', exact: true }).click();
   await secondary
-    .getByRole('button', { name: 'Account owner: All', exact: true })
+    .getByRole('button', { name: 'Account owner All', exact: true })
     .click();
   await page.getByRole('option', { name: 'Amira', exact: true }).click();
   await page.getByRole('option', { name: 'Jonas', exact: true }).click();
@@ -269,7 +276,7 @@ test('secondary filter fields remain ordered and clear closes the panel', async 
   expect(
     await page
       .getByRole('button', {
-        name: 'Filters (3 active)',
+        name: 'Filters 3 active',
         exact: true,
         includeHidden: true,
       })
@@ -294,12 +301,12 @@ test('secondary filter fields remain ordered and clear closes the panel', async 
   await closed.click();
   expect(
     await secondary
-      .getByRole('button', { name: 'Billing status: All', exact: true })
+      .getByRole('button', { name: 'Billing status All', exact: true })
       .count()
   ).toBe(1);
   expect(
     await secondary
-      .getByRole('button', { name: 'Account owner: All', exact: true })
+      .getByRole('button', { name: 'Account owner All', exact: true })
       .count()
   ).toBe(1);
 });
@@ -350,7 +357,7 @@ test('hidden control regions leave no empty row between the header and content',
   expect(result!.y - header!.y - header!.height).toBeCloseTo(gap, 0);
   expect(await page.getByRole('combobox').count()).toBe(0);
   expect(
-    await page.getByRole('button', { name: 'Alpha Display' }).count()
+    await page.getByRole('button', { name: 'Display Alpha' }).count()
   ).toBe(0);
 });
 
@@ -368,7 +375,7 @@ test('automatic filters retain separate search controls and URL state', async ({
   ).toBe(1);
   expect(await filters.getByRole('combobox').count()).toBe(0);
   expect(
-    await search.getByRole('button', { name: 'Alpha Display' }).count()
+    await search.getByRole('button', { name: 'Display Alpha' }).count()
   ).toBe(0);
   const displayed = page.getByRole('status', { name: 'Displayed filters' });
   await search.getByRole('combobox').fill('France');
@@ -444,9 +451,9 @@ test('generated search has its own row above filters with consistent hover borde
   await page.goto('/filters');
   const search = page.getByRole('group', { name: 'Search filters' });
   const field = search.getByRole('combobox').locator('..');
-  const display = page.getByRole('button', { name: 'Alpha Display' });
+  const display = page.getByRole('button', { name: 'Display Alpha' });
   const country = page.getByRole('button', {
-    name: 'Country: All',
+    name: 'Country All',
     exact: true,
   });
   for (const width of [1280, 375]) {
@@ -482,7 +489,7 @@ test('visible single choices, independent choices, and numeric fields preserve t
       .getByRole('status', { name: 'Primitive values' })
       .textContent();
   }
-  const currency = region.getByRole('button', { name: / Currency$/ });
+  const currency = region.getByRole('button', { name: /^Currency / });
   await currency.focus();
   await currency.press('ArrowDown');
   await page.keyboard.press('End');
@@ -494,7 +501,7 @@ test('visible single choices, independent choices, and numeric fields preserve t
     )
     .toBe(true);
   const controlHeight = await region
-    .getByRole('button', { name: 'US dollar Currency', exact: true })
+    .getByRole('button', { name: 'Currency US dollar', exact: true })
     .evaluate(element => element.getBoundingClientRect().height);
   for (const name of ['Cancel', 'Apply filters'])
     expect(
@@ -556,7 +563,7 @@ test('generated filters apply typed predicates and clear restrictions atomically
     .poll(async () => decode(await displayed.textContent()).active)
     .toEqual({ kind: 'is', value: false });
   await choose(page, page, 'Display', 'Beta');
-  await page.getByRole('button', { name: 'Tags: None', exact: true }).click();
+  await page.getByRole('button', { name: 'Tags None', exact: true }).click();
   await page
     .getByRole('listbox', { name: 'Tags values' })
     .getByRole('option', { name: 'Alpha', exact: true })
@@ -565,7 +572,7 @@ test('generated filters apply typed predicates and clear restrictions atomically
   await page.keyboard.press('Escape');
   const beforeNumberEdit = page.url();
   await page
-    .getByRole('button', { name: 'Amount: At least 10', exact: true })
+    .getByRole('button', { name: 'Amount At least 10', exact: true })
     .click();
   const panel = page.getByRole('dialog', {
     name: 'Amount filter',
@@ -582,7 +589,7 @@ test('generated filters apply typed predicates and clear restrictions atomically
   });
   await panel.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page
-    .getByRole('button', { name: 'Amount: At least 10', exact: true })
+    .getByRole('button', { name: 'Amount At least 10', exact: true })
     .click();
   await choose(page, panel, 'Condition', 'At least');
   await amount.fill('0');
@@ -592,7 +599,7 @@ test('generated filters apply typed predicates and clear restrictions atomically
     .poll(async () => decode(await displayed.textContent()).amount)
     .toEqual({ kind: 'comparison', operator: 'gte', value: 0 });
   await page
-    .getByRole('button', { name: 'Amount: At least 0', exact: true })
+    .getByRole('button', { name: 'Amount At least 0', exact: true })
     .click();
   await choose(page, panel, 'Condition', 'Between');
   await panel.getByLabel('Minimum', { exact: true }).fill('10');
@@ -609,7 +616,7 @@ test('generated filters apply typed predicates and clear restrictions atomically
     operator: 'gte',
     value: 0,
   });
-  await page.getByRole('button', { name: 'Country: All', exact: true }).click();
+  await page.getByRole('button', { name: 'Country All', exact: true }).click();
   await page.getByRole('option', { name: 'France', exact: true }).click();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
@@ -618,7 +625,7 @@ test('generated filters apply typed predicates and clear restrictions atomically
     .poll(async () => decode(await displayed.textContent()).country.kind)
     .toBe('exclude');
   const countryButton = page.getByRole('button', {
-    name: 'Country: France',
+    name: 'Country France',
     exact: true,
   });
   const clear = page.getByRole('button', {
@@ -679,7 +686,7 @@ test('generated filters apply typed predicates and clear restrictions atomically
     .poll(async () => decode(await displayed.textContent()).amount)
     .toEqual({ kind: 'range', min: 10 });
   await page.getByRole('button', { name: 'Clear', exact: true }).click();
-  await page.getByRole('button', { name: 'Amount: Any', exact: true }).click();
+  await page.getByRole('button', { name: 'Amount Any', exact: true }).click();
   await choose(page, panel, 'Condition', 'Between');
   await panel.getByRole('button', { name: 'Apply', exact: true }).click();
   expect(await panel.getByRole('alert').textContent()).toBe(
@@ -712,7 +719,7 @@ test('mobile numeric entry and compact selects enforce the shared 16px minimum',
   await page.goto('/controls');
   const region = page.getByRole('region', { name: 'Filter primitives' });
   for (const field of [
-    region.getByRole('button', { name: / Currency$/ }),
+    region.getByRole('button', { name: /^Currency / }),
     region.getByLabel('Threshold'),
   ])
     expect(
@@ -775,7 +782,7 @@ test('automatic search shortcuts select queries, preserve typing and restore foc
   await search.press('Escape');
   await display.click();
   const sort = page.getByRole('button', {
-    name: 'Monthly spend Sort by',
+    name: 'Sort by Monthly spend',
     exact: true,
   });
   await sort.focus();
@@ -882,21 +889,19 @@ test('Filters button opens the complete sheet and Escape restores focus', async 
   await expect.poll(() => sheet.isVisible()).toBe(true);
   expect(
     await sheet
-      .getByRole('button', { name: 'Country: All', exact: true })
+      .getByRole('button', { name: 'Country All', exact: true })
       .isVisible()
   ).toBe(true);
   expect(
-    await sheet.getByRole('button', { name: 'Monthly spend Sort by' }).count()
+    await sheet.getByRole('button', { name: 'Sort by Monthly spend' }).count()
   ).toBe(0);
-  await sheet
-    .getByRole('button', { name: 'Country: All', exact: true })
-    .click();
+  await sheet.getByRole('button', { name: 'Country All', exact: true }).click();
   await page.getByRole('option', { name: 'France', exact: true }).click();
   await page.keyboard.press('Escape');
   await expect.poll(() => page.getByRole('listbox').count()).toBe(0);
   expect(await sheet.isVisible()).toBe(true);
   await sheet
-    .getByRole('button', { name: 'Monthly spend (€): Any', exact: true })
+    .getByRole('button', { name: 'Monthly spend (€) Any', exact: true })
     .click();
   const number = page.getByRole('dialog', {
     name: 'Monthly spend (€) filter',
@@ -915,7 +920,7 @@ test('Filters button opens the complete sheet and Escape restores focus', async 
     .toBe(true);
   expect(
     await page
-      .getByRole('button', { name: 'Country: France', exact: true })
+      .getByRole('button', { name: 'Country France', exact: true })
       .isVisible()
   ).toBe(true);
 });
@@ -932,14 +937,14 @@ test('filter actions stay balanced with long selections and Done preserves filte
     exact: true,
   });
   await controls
-    .getByRole('button', { name: 'Country: All', exact: true })
+    .getByRole('button', { name: 'Country All', exact: true })
     .click();
   for (const country of ['France', 'Germany', 'United Kingdom']) {
     await page.getByRole('option', { name: country, exact: true }).click();
   }
   await page.keyboard.press('Escape');
   await controls
-    .getByRole('button', { name: 'Segment: All', exact: true })
+    .getByRole('button', { name: 'Segment All', exact: true })
     .click();
   await page.getByRole('option', { name: 'Enterprise', exact: true }).click();
   const filtersButton = controls.getByRole('button', { name: /^Filters/ });
@@ -956,7 +961,7 @@ test('filter actions stay balanced with long selections and Done preserves filte
       .getByRole('button', { name: 'Clear', exact: true })
       .boundingBox();
     const lastFilterBox = await controls
-      .getByRole('button', { name: 'Segment: Enterprise', exact: true })
+      .getByRole('button', { name: 'Segment Enterprise', exact: true })
       .boundingBox();
     expect(clearBox!.y).toBeGreaterThanOrEqual(lastFilterBox!.y);
     if (Math.abs(clearBox!.y - lastFilterBox!.y) < 1)
@@ -969,7 +974,7 @@ test('filter actions stay balanced with long selections and Done preserves filte
       )
     ).toBe(true);
   }
-  await controls.getByRole('button', { name: /^Filters(?: \(|$)/ }).click();
+  await controls.getByRole('button', { name: /^Filters(?: \d|$)/ }).click();
   const sheet = page.getByRole('dialog', { name: /^Filters(?: \(|$)/ });
   const clear = sheet.getByRole('button', { name: 'Clear', exact: true });
   const show = sheet.getByRole('button', { name: 'Done', exact: true });
@@ -991,7 +996,7 @@ test('filter actions stay balanced with long selections and Done preserves filte
   await expect.poll(() => sheet.count()).toBe(0);
   expect(page.url()).toBe(selectedURL);
   await controls.getByRole('button', { name: 'Clear', exact: true }).click();
-  await controls.getByRole('button', { name: /^Filters(?: \(|$)/ }).click();
+  await controls.getByRole('button', { name: /^Filters(?: \d|$)/ }).click();
   expect(await clear.isDisabled()).toBe(true);
   expect(await show.isEnabled()).toBe(true);
 });
@@ -1013,11 +1018,11 @@ test('filter bar leads with the sheet and summarizes active secondary filters', 
     await controls.getByRole('button', { name: 'Filters', exact: true }).count()
   ).toBe(1);
   await controls
-    .getByRole('button', { name: 'Segment: All', exact: true })
+    .getByRole('button', { name: 'Segment All', exact: true })
     .click();
   await page.getByRole('option', { name: 'Enterprise', exact: true }).click();
   await controls
-    .getByRole('button', { name: 'Filters (1 active)', exact: true })
+    .getByRole('button', { name: 'Filters 1 active', exact: true })
     .click();
   const sheet = page.getByRole('dialog', { name: 'Filters', exact: true });
   await choose(page, sheet, 'Active account', 'No');
@@ -1025,7 +1030,7 @@ test('filter bar leads with the sheet and summarizes active secondary filters', 
   await expect.poll(() => sheet.count()).toBe(0);
   expect(
     await controls
-      .getByRole('button', { name: 'Filters (2 active)', exact: true })
+      .getByRole('button', { name: 'Filters 2 active', exact: true })
       .count()
   ).toBe(1);
   expect(
@@ -1034,18 +1039,18 @@ test('filter bar leads with the sheet and summarizes active secondary filters', 
   expect(
     await page
       .getByRole('button', {
-        name: 'No Active account',
+        name: 'Active account No',
         exact: true,
       })
       .count()
   ).toBe(1);
   await controls
-    .getByRole('button', { name: 'Filters (2 active)', exact: true })
+    .getByRole('button', { name: 'Filters 2 active', exact: true })
     .click();
   await expect
     .poll(() =>
       sheet
-        .getByRole('button', { name: 'No Active account', exact: true })
+        .getByRole('button', { name: 'Active account No', exact: true })
         .isVisible()
     )
     .toBe(true);
@@ -1057,12 +1062,12 @@ test('filter bar leads with the sheet and summarizes active secondary filters', 
   await sheet.getByRole('button', { name: 'Done', exact: true }).click();
   expect(
     await controls
-      .getByRole('button', { name: 'Filters (1 active)', exact: true })
+      .getByRole('button', { name: 'Filters 1 active', exact: true })
       .count()
   ).toBe(1);
   expect(
     await controls
-      .getByRole('button', { name: 'Segment: Enterprise', exact: true })
+      .getByRole('button', { name: 'Segment Enterprise', exact: true })
       .isVisible()
   ).toBe(true);
 });
@@ -1109,7 +1114,7 @@ test('left filter sheet clears predicates while preserving search and display se
     exact: true,
   });
   await controls
-    .getByRole('button', { name: 'Filters (1 active)', exact: true })
+    .getByRole('button', { name: 'Filters 1 active', exact: true })
     .click();
   const sheet = page.getByRole('dialog', { name: 'Filters', exact: true });
   await expect.poll(() => sheet.boundingBox().then(box => box?.x)).toBe(0);
@@ -1117,7 +1122,7 @@ test('left filter sheet clears predicates while preserving search and display se
   await page.mouse.click(700, 400);
   await expect.poll(() => sheet.count()).toBe(0);
   await controls
-    .getByRole('button', { name: 'Filters (1 active)', exact: true })
+    .getByRole('button', { name: 'Filters 1 active', exact: true })
     .click();
   await sheet.getByRole('button', { name: 'Clear', exact: true }).click();
   await expect.poll(() => sheet.count()).toBe(0);
@@ -1150,7 +1155,7 @@ test('floating summaries open the Filters sheet and preserve unrelated variables
   });
   await summaries
     .getByRole('button', {
-      name: 'Open filters: Active account: No',
+      name: 'Open filters: Active account No',
       exact: true,
     })
     .click();
@@ -1200,14 +1205,14 @@ test('floating summaries scroll within their bar and reopen the same sheet for m
   });
   await summaries
     .getByRole('button', {
-      name: 'Open filters: Account owner: Amira, Jonas, Lea',
+      name: 'Open filters: Account owner Amira, Jonas, Lea',
       exact: true,
     })
     .click();
   const sheet = page.getByRole('dialog', { name: 'Filters', exact: true });
   await sheet
     .getByRole('button', {
-      name: 'Account owner: Amira, Jonas, Lea',
+      name: 'Account owner Amira, Jonas, Lea',
       exact: true,
     })
     .click();

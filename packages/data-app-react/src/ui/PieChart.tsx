@@ -96,7 +96,7 @@ export function PieChart<Row extends PieChartItem>({
   }
   const preview = slices.find(slice => slice.row.id === previewId);
   return (
-    <section className="altertable-pie-chart" aria-label={ariaLabel}>
+    <figure className="altertable-pie-chart" aria-label={ariaLabel}>
       {items.length === 0 && <span>No data</span>}
       {items.length > 0 && (
         <>
@@ -243,7 +243,6 @@ export function PieChart<Row extends PieChartItem>({
                     return menuTriggers.current.get(item.id) ?? null;
                   },
                 };
-                const label = `${item.label}: ${formatValue(item.value)} ${unit}, ${percent(slice.share)}${actions.length ? '. Actions' : ''}`;
                 const contents = (
                   <>
                     <ChartLegend.Marker kind="square" color={slice.color} />
@@ -259,6 +258,7 @@ export function PieChart<Row extends PieChartItem>({
                     )}
                     <strong className="altertable-pie-value">
                       {formatValue(item.value)}
+                      <span className="altertable-sr-only"> {unit},</span>
                     </strong>
                     <span className="altertable-pie-share">
                       {percent(slice.share)}
@@ -285,7 +285,6 @@ export function PieChart<Row extends PieChartItem>({
                                 menuTriggers.current.set(item.id, element);
                               else menuTriggers.current.delete(item.id);
                             }}
-                            aria-label={label}
                           >
                             {contents}
                           </MenuButton>
@@ -302,7 +301,6 @@ export function PieChart<Row extends PieChartItem>({
                           data-atbl-focus="ring"
                           data-atbl-control="default"
                           tabIndex={-1}
-                          aria-label={label}
                         >
                           {contents}
                         </button>
@@ -316,6 +314,6 @@ export function PieChart<Row extends PieChartItem>({
         </>
       )}
       {chartActions.feedback}
-    </section>
+    </figure>
   );
 }

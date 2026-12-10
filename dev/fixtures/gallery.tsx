@@ -400,7 +400,6 @@ function Overview() {
             />
             <HelpPopover
               trigger="Build this pattern"
-              triggerLabel="How to compose this dashboard"
               label="Dashboard composition"
             >
               <p>

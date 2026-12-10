@@ -7,6 +7,10 @@
 :where([class^='altertable-'], [class*=' altertable-']) button {
   font: inherit;
 }
+/* Charts are figures, not landmarks; they keep no browser margin. */
+figure:where([class^='altertable-'], [class*=' altertable-']) {
+  margin: 0;
+}
 /* Only the document UI owner enables the page baseline. Portals share its theme. */
 :root[data-atbl-appearance] {
   scrollbar-gutter: stable;

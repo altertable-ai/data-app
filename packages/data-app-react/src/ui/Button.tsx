@@ -3,11 +3,23 @@ import { Button as AriaButton } from 'react-aria-components';
 
 import { classNames } from './classNames.ts';
 
-export type ButtonProps = ComponentProps<'button'> & {
+/** An icon has no text to name the button, so icon sizes require a name. */
+type ButtonNameProps =
+  | { 'aria-label': string; 'aria-labelledby'?: string }
+  | { 'aria-label'?: string; 'aria-labelledby': string }
+  | {
+      readonly 'Name an icon button with aria-label or aria-labelledby.': never;
+    };
+
+/** Sizes with text content, which names the button, or icon sizes with an explicit name. */
+export type ButtonSizeProps =
+  | { size?: 'default' | 'compact' }
+  | ({ size: 'icon' | 'icon-compact' } & ButtonNameProps);
+
+export type ButtonProps = Omit<ComponentProps<'button'>, 'size'> & {
   /** Inline actions retain button semantics without a padded control surface. */
   variant?: 'primary' | 'elevated' | 'outline' | 'ghost' | 'inline';
-  size?: 'default' | 'compact' | 'icon' | 'icon-compact';
-};
+} & ButtonSizeProps;
 
 export function Button({
   className,
@@ -39,7 +51,8 @@ export function PressButton({
   className,
   ...props
 }: Omit<ComponentProps<typeof AriaButton>, 'className'> &
-  Pick<ButtonProps, 'variant' | 'size'> & { className?: string }) {
+  Pick<ButtonProps, 'variant'> &
+  ButtonSizeProps & { className?: string }) {
   return (
     <AriaButton
       data-atbl-focus="ring"

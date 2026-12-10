@@ -156,7 +156,7 @@
   }
 }
 
-@media (max-width: 360px) {
+@media (max-width: 360px) and (any-pointer: fine) {
   .altertable-annotation-bar .altertable-button[data-size='icon-compact'] {
     width: 26px;
     min-width: 26px;
