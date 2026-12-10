@@ -17,7 +17,6 @@ import {
 } from '@floating-ui/react';
 import {
   useLayoutEffect,
-  useRef,
   useState,
   type ReactNode,
   type RefObject,
@@ -60,13 +59,23 @@ export type HelpPopoverProps<Trigger extends ReactNode = ReactNode> = {
   onOpenChange?: (open: boolean) => void;
 };
 
+/** Whether a node is inside an `aria-hidden` element within `root`; ancestors outside it,
+ * such as a loading container, hide the whole trigger rather than its text. */
+function hiddenWithin(node: Element | null, root: Element): boolean {
+  for (let current = node; current; current = current.parentElement) {
+    if (current.getAttribute('aria-hidden') === 'true') return true;
+    if (current === root) return false;
+  }
+  return false;
+}
+
 /** Whether an element shows or speaks words outside `aria-hidden` subtrees. */
 function hasReadableText(element: Element): boolean {
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode())
     if (
       /[\p{L}\p{N}]/u.test(node.textContent ?? '') &&
-      !node.parentElement?.closest('[aria-hidden="true"]')
+      !hiddenWithin(node.parentElement, element)
     )
       return true;
   return false;
@@ -116,14 +125,28 @@ export function HelpPopover<Trigger extends ReactNode>({
     useRole(context, { role: 'dialog' }),
   ]);
   // A trigger without readable text, such as an icon, falls back to the panel's label.
-  const triggerRef = useRef<ComponentRef<'button'>>(null);
+  const [triggerElement, setTriggerElement] =
+    useState<ComponentRef<'button'> | null>(null);
   const [textless, setTextless] = useState(false);
   useLayoutEffect(() => {
-    const button = triggerRef.current;
-    if (button) setTextless(!hasReadableText(button));
-  }, [trigger]);
+    if (!triggerElement) return;
+    const button = triggerElement;
+    function update() {
+      setTextless(!hasReadableText(button));
+    }
+    update();
+    // Text can arrive later from a child's own state, without a new trigger.
+    const observer = new MutationObserver(update);
+    observer.observe(button, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributeFilter: ['aria-hidden'],
+    });
+    return () => observer.disconnect();
+  }, [triggerElement]);
   const mergedTriggerRef = useMergeRefs([
-    triggerRef,
+    setTriggerElement,
     refs.setReference,
     triggerProps?.ref,
     (element: ComponentRef<'button'> | null) =>

@@ -12,6 +12,16 @@ import { applyAppearance } from '@altertable/data-app/appearance';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { createRoot } from 'react-dom/client';
 
+/** Text that renders after mount from its own state, without a new trigger. */
+function LateText() {
+  const [text, setText] = useState('');
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setText('Late help'), 100);
+    return () => window.clearTimeout(timeout);
+  }, []);
+  return <span>{text}</span>;
+}
+
 function App() {
   const dialog = useRef<ComponentRef<'dialog'>>(null);
   const portal = useRef<ComponentRef<'div'>>(null);
@@ -120,6 +130,10 @@ function App() {
       {/* oxlint-disable-next-line data-app/visible-text-in-name -- checks the runtime default name */}
       <HelpPopover trigger={<span aria-hidden="true">?</span>} label="Details">
         More details
+      </HelpPopover>
+      {/* oxlint-disable-next-line data-app/visible-text-in-name -- its text arrives after mount */}
+      <HelpPopover trigger={<LateText />} label="Late details">
+        Late panel
       </HelpPopover>
     </main>
   );

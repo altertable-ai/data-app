@@ -260,6 +260,7 @@
 @media (any-pointer: coarse) {
   .altertable-table-header-button {
     height: 44px;
+    min-inline-size: 44px;
     margin-block: calc((1lh - 44px) / 2);
   }
 }

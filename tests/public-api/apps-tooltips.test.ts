@@ -335,3 +335,13 @@ test('an icon help trigger without triggerLabel is named by its panel label', as
     .poll(() => page.getByRole('dialog', { name: 'Details' }).textContent())
     .toContain('More details');
 });
+
+test('a help trigger whose text arrives after mount is named by that text', async ({
+  page,
+}) => {
+  await page.goto('/tooltips');
+  await page.getByRole('button', { name: 'Late help', exact: true }).waitFor();
+  expect(await page.getByRole('button', { name: 'Late details' }).count()).toBe(
+    0
+  );
+});
