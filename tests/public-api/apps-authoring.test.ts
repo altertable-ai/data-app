@@ -246,6 +246,9 @@ describe('authoring', () => {
     await app
       .getByRole('searchbox', { name: 'Group', exact: true })
       .fill('Beta');
+    await app
+      .getByRole('searchbox', { name: 'Group', exact: true })
+      .press('Enter');
     await expect
       .poll(() => app.getByRole('row', { name: 'Beta 0' }).isVisible())
       .toBe(true);
@@ -269,6 +272,9 @@ describe('authoring', () => {
     await app
       .getByRole('searchbox', { name: 'Group', exact: true })
       .fill('Alpha');
+    await app
+      .getByRole('searchbox', { name: 'Group', exact: true })
+      .press('Enter');
     await expect
       .poll(() =>
         app

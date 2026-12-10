@@ -45,16 +45,31 @@
   align-items: baseline;
   gap: var(--atbl-space-sm);
   padding: var(--atbl-space-sm);
-  /* The popup starts one field padding before the input text. */
+  /* The popup starts at the field's edge: row icons sit under its search icon
+     and labels under its text. */
+  --atbl-internal-field-padding: var(--atbl-control-padding-inline);
+  /* The popup's border matches the field's, so only its padding offsets rows. */
   padding-inline-start: calc(
-    var(--atbl-control-padding-inline) - var(--atbl-space-xs) - 1px
+    var(--atbl-internal-field-padding) - var(--atbl-space-xs)
   );
   border-radius: var(--atbl-radius-control);
 }
 .altertable-search-suggestions[data-size='compact'] li {
-  padding-inline-start: calc(
-    var(--atbl-control-padding-inline) * 5 / 6 - var(--atbl-space-xs) - 1px
+  --atbl-internal-field-padding: calc(
+    var(--atbl-control-padding-inline) * 5 / 6
   );
+}
+.altertable-search-suggestions li:not(:has(> svg)) {
+  padding-inline-start: calc(
+    var(--atbl-internal-field-padding) - var(--atbl-space-xs) +
+      var(--atbl-control-icon-size) + 9px
+  );
+}
+.altertable-search-suggestions li > svg {
+  align-self: center;
+  /* The field's 9px icon gap, inside the row's wider gap to its detail. */
+  margin-inline-end: calc(9px - var(--atbl-space-sm));
+  color: var(--atbl-muted);
 }
 .altertable-search-suggestions li > span,
 .altertable-search-suggestions small {

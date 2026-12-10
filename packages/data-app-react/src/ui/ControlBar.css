@@ -49,6 +49,15 @@
   flex: 1;
   width: auto;
 }
+.altertable-search-scope {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .altertable-sheet-filters {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

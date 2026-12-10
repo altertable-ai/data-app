@@ -34,6 +34,7 @@ import { dataApp as metricStarterApp } from '@/packages/data-app-examples/templa
 import metricStarterPage from '@/packages/data-app-examples/templates/starter-local-metric-data-app/src/index.html';
 import { dataApp as hostedMetricStarterApp } from '@/packages/data-app-examples/templates/starter-metric-data-app/index';
 import { dataApp as costDashboardApp } from '@/tests/public-api/fixtures/cost-dashboard';
+import customerExplorer from '@/tests/public-api/fixtures/filter-presentation.html';
 
 const defaultRegisteredQueries: QueryDefinitions = {
   connection: {
@@ -216,6 +217,12 @@ Bun.serve({
   development: isDevelopment && { hmr: true },
   routes: {
     '/inspection-app': inspectionApp,
+    '/filter-presentation': customerExplorer,
+    '/customer-explorer': request =>
+      Response.redirect(
+        new URL('/filter-presentation?overview&spend=all', request.url),
+        302
+      ),
     '/gallery': gallery,
     '/chart-legends': chartLegends,
     '/heavy-charts': heavyCharts,

@@ -52,6 +52,9 @@ test('loaded sections follow shared filters while unseen sections stay idle', as
   await page
     .getByRole('searchbox', { name: 'Region', exact: true })
     .fill('west');
+  await page
+    .getByRole('searchbox', { name: 'Region', exact: true })
+    .press('Enter');
 
   await expect.poll(() => sectionResult(page, 'Trend')).toBe('Trend for west');
   expect(await requestedOperations(page)).toEqual([
@@ -89,6 +92,9 @@ test('summary views load with the app and feed its story and export', async ({
   await page
     .getByRole('searchbox', { name: 'Region', exact: true })
     .fill('west');
+  await page
+    .getByRole('searchbox', { name: 'Region', exact: true })
+    .press('Enter');
   await page
     .getByRole('button', { name: 'Present story', exact: true })
     .click();

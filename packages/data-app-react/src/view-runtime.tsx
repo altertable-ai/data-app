@@ -77,6 +77,8 @@ export function useDeclaredResult<View extends DeclaredView<unknown, unknown>>(
 }
 
 export type FilterControls = {
+  /** The first declared search, which suggests filter values and marks table text. */
+  searchName?: string;
   searchControls: ReactNode;
   filterControls: ReactNode;
 };

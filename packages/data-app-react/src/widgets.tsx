@@ -1,7 +1,7 @@
 import { formatMetric } from '@altertable/data-app/format';
 import type { MetricValues } from '@altertable/data-app/internal';
 import type { DataReading } from '@altertable/data-app/internal';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { use, useEffect, useRef, useState, type ComponentRef } from 'react';
 import type { ReactNode } from 'react';
 
 import { resolveActions, type ExplorationActions } from './actions.ts';
@@ -15,6 +15,7 @@ import {
 import { MetricRecords } from './bindings.ts';
 import { useDetailNavigation, type AnyDetailType } from './details.tsx';
 import { breakdownState, type BreakdownTarget } from './exploration.ts';
+import { DisplayedSearchContext } from './search-suggestions.ts';
 import {
   DataValue as DisplayValue,
   type DataValueProps as DisplayValueProps,
@@ -29,6 +30,8 @@ import {
   MetricWidget as DisplayMetric,
   type MetricWidgetProps as DisplayMetricProps,
 } from './ui/MetricWidget.tsx';
+import { matchSearchText, type SearchHit } from './ui/searchItems.ts';
+import { SearchMatch } from './ui/SearchMatch.tsx';
 import { Select } from './ui/Select.tsx';
 import { Skeleton } from './ui/Skeleton.tsx';
 import {
@@ -146,6 +149,29 @@ function TableWidgetContent<Row, Data, Input>({
     actions &&
     (data.reading.loading ||
       data.reading.value.some(row => itemActions(row).length > 0));
+  // Text cells of the searched view mark the query that found their rows.
+  const search = use(DisplayedSearchContext);
+  const query =
+    search && search.owner === RegisteredBinding.owner(dataset)
+      ? search.query
+      : '';
+  const columns: typeof data.columns = query
+    ? (data.columns.map(column =>
+        column.type
+          ? column
+          : {
+              ...column,
+              cell(row: Row, hit?: SearchHit<Row>) {
+                const content = column.cell(row, hit);
+                return typeof content === 'string' ? (
+                  <SearchMatch match={matchSearchText(content, query)} />
+                ) : (
+                  content
+                );
+              },
+            }
+      ) as typeof data.columns)
+    : data.columns;
   return (
     <DisplayTable
       {...presentation}
@@ -154,7 +180,7 @@ function TableWidgetContent<Row, Data, Input>({
       columns={
         hasRowActions
           ? [
-              ...data.columns,
+              ...columns,
               {
                 id: '$exploration-actions',
                 header: 'Actions',
@@ -166,7 +192,7 @@ function TableWidgetContent<Row, Data, Input>({
                 ),
               },
             ]
-          : data.columns
+          : columns
       }
     />
   );

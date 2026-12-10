@@ -85,6 +85,9 @@ for (const { name, path, embedded } of surfaces) {
     await app
       .getByRole('searchbox', { name: 'Search', exact: true })
       .fill('west');
+    await app
+      .getByRole('searchbox', { name: 'Search', exact: true })
+      .press('Enter');
     await expect.poll(host.count).toBe(2);
     await expect.poll(() => refresh.isVisible()).toBe(true);
     expect(host.take()).toEqual(['dated', 'plain']);
@@ -236,8 +239,11 @@ test('a loaded section out of view keeps its data until it nears the viewport', 
 
   // A filter change leaves the waiting section marked.
   await page
-    .getByRole('searchbox', { name: 'Search', exact: true })
+    .getByRole('combobox', { name: 'Search', exact: true })
     .fill('west');
+  await page
+    .getByRole('combobox', { name: 'Search', exact: true })
+    .press('Enter');
   await expect.poll(host.count).toBe(3);
   await settle(page);
   expect(host.take()).toEqual(['main', 'near', 'teams forced']);
@@ -249,7 +255,7 @@ test('a loaded section out of view keeps its data until it nears the viewport', 
   expect(new Set(farLoads)).toEqual(new Set(['far forced']));
 
   // Once refreshed, the section's filter changes are ordinary loads again.
-  await page.getByRole('searchbox', { name: 'Search', exact: true }).fill('');
+  await page.getByRole('combobox', { name: 'Search', exact: true }).fill('');
   await settle(page);
   expect(host.take()).not.toContain('far forced');
   expect(await refresh.isVisible()).toBe(true);
@@ -297,8 +303,11 @@ test('a filter change during a refresh keeps the new load forced', async ({
   await expect.poll(host.count).toBe(2);
   host.take();
   await page
-    .getByRole('searchbox', { name: 'Search', exact: true })
+    .getByRole('combobox', { name: 'Search', exact: true })
     .fill('west');
+  await page
+    .getByRole('combobox', { name: 'Search', exact: true })
+    .press('Enter');
   await expect.poll(host.count).toBe(3);
   expect(host.take()).toEqual(['main', 'near forced', 'teams forced']);
 });

@@ -83,5 +83,11 @@ export const migrationsByVersion: Readonly<
       message:
         'Controls are now named by their visible text and charts are figures: update test queries by role and name.',
     },
+    {
+      id: 'search-suggests-filter-values',
+      pattern: /\bsuggestions\s*:\s*\{|\bDatasetSuggestionOptions\b/,
+      message:
+        'Remove `suggestions` from datasets: search now suggests filter values. Open records from a row detail action.',
+    },
   ],
 };
