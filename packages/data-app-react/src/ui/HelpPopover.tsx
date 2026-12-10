@@ -16,6 +16,8 @@ import {
   type Placement,
 } from '@floating-ui/react';
 import {
+  useLayoutEffect,
+  useRef,
   useState,
   type ReactNode,
   type RefObject,
@@ -39,8 +41,8 @@ type HelpPopoverPanelProps = Omit<
 export type HelpPopoverProps<Trigger extends ReactNode = ReactNode> = {
   trigger: Trigger;
   /**
-   * Names a trigger without visible text, such as an icon. A text trigger is named by its
-   * text, so speech users can say what they see (WCAG 2.5.3). A trigger that may be text,
+   * Names a trigger without visible text, such as an icon; it defaults to `label`. A text
+   * trigger is named by its text, so speech users can say what they see (WCAG 2.5.3). A trigger that may be text,
    * such as one typed `ReactNode`, counts as text; type icons as elements.
    */
   triggerLabel?: [Extract<Trigger, string | number>] extends [never]
@@ -57,6 +59,18 @@ export type HelpPopoverProps<Trigger extends ReactNode = ReactNode> = {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 };
+
+/** Whether an element shows or speaks words outside `aria-hidden` subtrees. */
+function hasReadableText(element: Element): boolean {
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode())
+    if (
+      /[\p{L}\p{N}]/u.test(node.textContent ?? '') &&
+      !node.parentElement?.closest('[aria-hidden="true"]')
+    )
+      return true;
+  return false;
+}
 
 /** A supplemental explanation that opens on click, Enter, or a deliberate mouse hover. Tabbing
  * past the trigger does not open it, and a click keeps a hover-opened panel in place.
@@ -101,7 +115,15 @@ export function HelpPopover<Trigger extends ReactNode>({
     useDismiss(context),
     useRole(context, { role: 'dialog' }),
   ]);
+  // A trigger without readable text, such as an icon, falls back to the panel's label.
+  const triggerRef = useRef<ComponentRef<'button'>>(null);
+  const [textless, setTextless] = useState(false);
+  useLayoutEffect(() => {
+    const button = triggerRef.current;
+    if (button) setTextless(!hasReadableText(button));
+  }, [trigger]);
   const mergedTriggerRef = useMergeRefs([
+    triggerRef,
     refs.setReference,
     triggerProps?.ref,
     (element: ComponentRef<'button'> | null) =>
@@ -121,7 +143,10 @@ export function HelpPopover<Trigger extends ReactNode>({
           ...triggerProps,
           'aria-label':
             triggerProps?.['aria-label'] ??
-            (typeof triggerLabel === 'string' ? triggerLabel : undefined),
+            (typeof triggerLabel === 'string' ? triggerLabel : undefined) ??
+            (textless && !triggerProps?.['aria-labelledby']
+              ? label
+              : undefined),
         })}
         ref={mergedTriggerRef}
         type="button"

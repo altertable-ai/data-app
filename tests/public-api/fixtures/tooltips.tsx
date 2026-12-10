@@ -3,7 +3,11 @@ import {
   Button,
   IconButton,
 } from '@altertable/data-app-react';
-import { Tooltip, TooltipProvider } from '@altertable/data-app-react/ui';
+import {
+  HelpPopover,
+  Tooltip,
+  TooltipProvider,
+} from '@altertable/data-app-react/ui';
 import { applyAppearance } from '@altertable/data-app/appearance';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -113,6 +117,10 @@ function App() {
       <Tooltip content="Standalone hint">
         <Button>Standalone</Button>
       </Tooltip>
+      {/* oxlint-disable-next-line data-app/visible-text-in-name -- checks the runtime default name */}
+      <HelpPopover trigger={<span aria-hidden="true">?</span>} label="Details">
+        More details
+      </HelpPopover>
     </main>
   );
 }
