@@ -40,7 +40,6 @@ export {
 } from './authoring/index.ts';
 export type {
   DatasetColumn,
-  DatasetSuggestionOptions,
   DatasetDefinition,
   Dataset,
   Finding,

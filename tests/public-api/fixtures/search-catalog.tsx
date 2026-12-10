@@ -34,18 +34,6 @@ const catalog = {
     { id: 3, name: 'Budget', status: 'Complete' },
   ],
 };
-if (new URLSearchParams(location.search).has('manyPeople')) {
-  catalog.people.push(
-    ...['Ada', 'Alan', 'Amina', 'Anya', 'Asa'].map((name, index) => ({
-      id: index + 4,
-      name,
-      team: 'Design',
-    }))
-  );
-}
-const relatedSearch = new URLSearchParams(location.search).has('relatedSearch');
-if (relatedSearch)
-  catalog.people.push({ id: 99, name: 'Alpha person', team: 'Design' });
 function increment(id: string) {
   const output = document.getElementById(id)!;
   output.textContent = String(Number(output.textContent) + 1);
@@ -73,21 +61,14 @@ const client = createTransportFixtureClient<{
     increment('requests');
     const { q = '' } = value as FilterInput<typeof searchFilters>;
     function matches(row: { name: string }) {
-      return relatedSearch || row.name.toLowerCase().includes(q.toLowerCase());
+      return row.name.toLowerCase().includes(q.toLowerCase());
     }
     return {
       status: 200,
       body: {
         data: {
           people: catalog.people.filter(matches),
-          projects: new URLSearchParams(location.search).has('noProjects')
-            ? []
-            : catalog.projects.filter(
-                row =>
-                  matches(row) &&
-                  (!new URLSearchParams(location.search).has('singleProject') ||
-                    row.name === 'Alpha')
-              ),
+          projects: catalog.projects.filter(matches),
         },
         requestId: 'catalog',
         queriedAt: '2026-10-11T00:00:00Z',
@@ -126,16 +107,6 @@ const view = defineView({
 const people = view.dataset({
   name: 'People',
   select: data => data.people,
-  suggestions: {
-    title: row => {
-      if (new URLSearchParams(location.search).has('invalidSuggestions')) {
-        increment('suggestion-reads');
-        return '';
-      }
-      return row.name;
-    },
-    description: row => `${relatedSearch ? 'Alpha' : 'Person'} · ${row.team}`,
-  },
   rowKey: row => row.id,
   columns: {
     name: { value: row => row.name },
@@ -146,10 +117,6 @@ const people = view.dataset({
 const projects = view.dataset({
   name: 'Projects',
   select: data => data.projects,
-  suggestions: {
-    title: row => row.name,
-    description: row => `Project · ${row.status}`,
-  },
   rowKey: row => row.id,
   columns: {
     name: { value: row => row.name },

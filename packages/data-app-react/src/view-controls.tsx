@@ -42,8 +42,10 @@ import {
   type PageRefresh,
 } from './page-refresh.tsx';
 import {
+  DisplayedSearchContext,
   SearchSuggestionsContext,
-  balanceSearchSuggestions,
+  suggestRefinements,
+  type SearchRefinement,
 } from './search-suggestions.ts';
 import {
   useAppFiltersInTransition,
@@ -56,7 +58,10 @@ import { DimensionPicker } from './ui/DimensionPicker.tsx';
 import { NumberFilterPicker } from './ui/NumberFilterPicker.tsx';
 import type { ControlLabelPlacement } from './ui/PickerField.tsx';
 import { SearchField, type SearchFieldProps } from './ui/SearchField.tsx';
-import { SearchTypeahead } from './ui/SearchTypeahead.tsx';
+import {
+  SearchTypeahead,
+  type SearchSuggestion,
+} from './ui/SearchTypeahead.tsx';
 import { Select } from './ui/Select.tsx';
 import {
   ViewControlBar,
@@ -313,6 +318,76 @@ export function useFilterControls<Collection extends FilterCollection>(
   let hasActiveFilters = false;
   const clearedFilters: Partial<FilterValues<Collection>> = {};
   const searchControls: ReactNode[] = [];
+  let searchName: string | undefined;
+  const refinements: SearchRefinement[] = [];
+  // Whether any filter can be suggested, whatever its current value, so the field
+  // keeps its role while values are selected.
+  let refinable = false;
+  for (const [key, definition] of Object.entries(definitions)) {
+    if ((definition.presentation?.group ?? 'scope') !== 'scope') continue;
+    if (['dimension', 'choice', 'multiChoice'].includes(definition.kind))
+      refinable = true;
+    const value = filters.values[key as keyof Collection & string];
+    if (definition.kind === 'dimension') {
+      const dimension = definition as DimensionSelectionFilter;
+      const selection = value as DimensionSelection;
+      // A multiple selection gains the value; otherwise the value replaces it.
+      const kept =
+        dimension.selectionMode === 'multiple' && selection.kind === 'include'
+          ? selection.members
+          : [];
+      if (kept.length >= dimension.maxSelected) continue;
+      refinements.push({
+        name: key,
+        label: dimension.label,
+        options: dimensionState(key, dimension).options.flatMap(option =>
+          selection.kind === 'include' &&
+          selection.members.some(
+            member => member.kind === 'value' && member.value === option.value
+          )
+            ? []
+            : [
+                {
+                  id: String(option.value),
+                  label: option.label,
+                  value: {
+                    kind: 'include',
+                    members: [...kept, { kind: 'value', value: option.value }],
+                  } satisfies DimensionSelection,
+                },
+              ]
+        ),
+      });
+    } else if (definition.kind === 'choice') {
+      refinements.push({
+        name: key,
+        label: definition.label ?? key,
+        options: definition.options.flatMap(option =>
+          option.id === value || option.id === definition.clearValue
+            ? []
+            : [{ id: option.id, label: option.label, value: option.id }]
+        ),
+      });
+    } else if (definition.kind === 'multiChoice') {
+      const selected = value as readonly string[];
+      if (selected.length >= definition.maxSelected) continue;
+      refinements.push({
+        name: key,
+        label: definition.label ?? key,
+        options: definition.options.flatMap(option =>
+          selected.includes(option.id)
+            ? []
+            : [
+                {
+                  id: option.id,
+                  label: option.label,
+                  value: [...selected, option.id],
+                },
+              ]
+        ),
+      });
+    }
+  }
   for (const [key, definition] of Object.entries(definitions)) {
     const name = key as keyof Collection & string;
     const value = filters.values[name];
@@ -331,24 +406,34 @@ export function useFilterControls<Collection extends FilterCollection>(
     if (definition.kind === 'search') {
       if (widgetControl) continue;
       const primary = searchControls.length === 0;
+      if (primary) searchName = name;
       searchControls.push(
-        <OptimisticValue
+        <ViewSearchField
           key={name}
-          value={value as string}
-          onChange={next =>
+          label={definition.label ?? name}
+          placeholder={
+            /^search\b/i.test(definition.label ?? '')
+              ? definition.label
+              : undefined
+          }
+          primary={primary}
+          suggest={
+            refinable &&
+            (query =>
+              suggestRefinements(refinements, query, (filter, next) =>
+                // Selecting a value replaces the text that found it.
+                filters.update({
+                  [filter]: next,
+                  [name]: '',
+                } as Partial<FilterValues<Collection>>)
+              ))
+          }
+          committed={value as string}
+          resetValue={definition.defaultValue}
+          onCommit={next =>
             filters.set(name, next as FilterValues<Collection>[typeof name])
           }
-        >
-          {(value, onChange) => (
-            <ViewSearchField
-              label={definition.label ?? name}
-              primary={primary}
-              value={value}
-              resetValue={definition.defaultValue}
-              onChange={onChange}
-            />
-          )}
-        </OptimisticValue>
+        />
       );
       continue;
     }
@@ -553,6 +638,7 @@ export function useFilterControls<Collection extends FilterCollection>(
   const hasControls = allFilters.length > 0 || orderedDisplayOptions.length > 0;
 
   return {
+    searchName,
     searchControls: searchControls.length ? searchControls : null,
     filterControls:
       hasControls || hasActiveFilters ? (
@@ -591,19 +677,98 @@ function OptimisticValue<Value>({
   );
 }
 
+/** Says the field also finds filter values: "Search customers" becomes
+ * "Search or filter customers". */
+function filterPlaceholder(label: string | undefined) {
+  const rest = label?.match(/^search\b\s*(.*)$/i)?.[1];
+  return ['Search or filter', rest].filter(Boolean).join(' ');
+}
+
+/** Typing edits a draft; Enter or a suggestion narrows the page, and emptying the field
+ * removes the search, so the page changes only when people commit to a query. */
 function ViewSearchField({
   primary,
+  suggest,
+  committed,
+  onCommit,
+  resetValue = '',
   ...props
-}: SearchFieldProps & { primary: boolean }) {
+}: Omit<SearchFieldProps, 'value' | 'onChange' | 'onSubmit'> & {
+  primary: boolean;
+  /** False when no declared filter has values to suggest. */
+  suggest: false | ((query: string) => SearchSuggestion[]);
+  committed: string;
+  onCommit: (value: string) => void;
+}) {
   const suggestions = use(SearchSuggestionsContext);
-  return suggestions && primary ? (
-    <SearchTypeahead
-      {...props}
-      focusShortcut={primary}
-      items={balanceSearchSuggestions(suggestions.groups, props.value)}
-      busy={suggestions.busy}
-    />
-  ) : (
-    <SearchField {...props} focusShortcut={primary} />
+  const scope = primary ? use(DisplayedSearchContext)?.scope : undefined;
+  const [draft, setDraft] = useState(committed);
+  // The text last sent to the page, ahead of the displayed filter while it loads.
+  const [applied, setApplied] = useState(committed);
+  const [seen, setSeen] = useState(committed);
+  if (seen !== committed) {
+    setSeen(committed);
+    // Only an outside change, such as back navigation or Clear filters, replaces
+    // the draft; this field's own commit may land while people keep typing.
+    if (committed !== applied) {
+      setApplied(committed);
+      setDraft(committed);
+    }
+  }
+  function commit(value: string) {
+    setDraft(value);
+    if (value.trim() === applied) return;
+    setApplied(value.trim());
+    onCommit(value.trim());
+  }
+  const field = {
+    ...props,
+    focusShortcut: primary,
+    resetValue,
+    value: draft,
+    onChange(value: string) {
+      // Emptying the field, Escape, or Clear removes the search at once.
+      if (!value.trim() || value === resetValue) commit(value);
+      else setDraft(value);
+    },
+    onSubmit: commit,
+  };
+  const query = draft.trim();
+  return (
+    <>
+      {suggestions && suggest && primary ? (
+        <SearchTypeahead
+          {...field}
+          placeholder={filterPlaceholder(props.placeholder)}
+          items={[
+            ...suggest(draft).map(item => ({
+              ...item,
+              icon: 'filters' as const,
+              onSelect() {
+                // A selected value replaces the text that found it.
+                setDraft('');
+                setApplied('');
+                item.onSelect?.();
+              },
+            })),
+            ...(query && query !== applied
+              ? [
+                  {
+                    id: 'search-text',
+                    title: `Search “${query}”`,
+                    highlight: false,
+                    icon: 'search' as const,
+                    onSelect: () => commit(query),
+                  },
+                ]
+              : []),
+          ]}
+        />
+      ) : (
+        <SearchField {...field} />
+      )}
+      {/* Beside the field, so starting or clearing a search does not move the page. */}
+      {scope && <output className="altertable-search-scope">{scope}</output>}
+    </>
   );
 }

@@ -294,8 +294,11 @@ test('pie slice details retain displayed input while a refresh completes and res
   });
   await trigger.waitFor();
   await page
-    .getByRole('searchbox', { name: 'Search', exact: true })
+    .getByRole('combobox', { name: 'Search', exact: true })
     .fill('delay');
+  await page
+    .getByRole('combobox', { name: 'Search', exact: true })
+    .press('Enter');
   await expect
     .poll(() => new URL(page.url()).searchParams.get('q'))
     .toBe('delay');

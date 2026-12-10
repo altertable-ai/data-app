@@ -176,6 +176,15 @@ export function SearchField({
               if (
                 !event.defaultPrevented &&
                 !event.nativeEvent.isComposing &&
+                event.key === 'Enter' &&
+                onSubmit
+              ) {
+                // Sandboxed frames without `allow-forms` never fire submit.
+                event.preventDefault();
+                onSubmit(value);
+              } else if (
+                !event.defaultPrevented &&
+                !event.nativeEvent.isComposing &&
                 event.key === 'Escape'
               ) {
                 if (value !== resetValue) {

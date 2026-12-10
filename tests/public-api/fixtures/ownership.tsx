@@ -58,7 +58,6 @@ function declareView() {
   const dataset = view.dataset({
     name: 'Rows',
     select: count => [{ count }],
-    suggestions: { title: row => String(row.count) },
     rowKey: () => 'count',
     columns: { count: { value: row => row.count } },
     evidence: { id: 'rows', glossaryIds: ['count'] },
@@ -145,11 +144,7 @@ function Report() {
   return (
     <DataApp
       view={own.view}
-      datasets={[
-        ['export', 'search-suggestions'].includes(binding ?? '')
-          ? other.dataset
-          : own.dataset,
-      ]}
+      datasets={[binding === 'export' ? other.dataset : own.dataset]}
       story={story}
     >
       <DataSection content={content} />

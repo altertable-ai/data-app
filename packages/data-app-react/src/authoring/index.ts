@@ -1,7 +1,6 @@
 /** Declared views, bound widgets, and layouts for data-app authoring. */
 export type {
   DatasetColumn,
-  DatasetSuggestionOptions,
   DatasetDeclaration as DatasetDefinition,
 } from '../bindings.ts';
 export type { Dataset, MetricRecords, ViewSource } from '../bindings.ts';

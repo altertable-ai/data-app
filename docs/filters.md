@@ -63,8 +63,7 @@ function App() {
   `filters` for the scope and adds `input` and `checks` for those fields only.
 - The view's scope reads like “Mar 1–7, 2026 UTC · group Alpha” or “all data”.
   Pass `describeInput` only for different copy.
-- Use `searchFilter()` to query the server; use a table's `search` prop to filter
-  rows already loaded.
+- For free-text search, follow [Search](#search).
 
 ## Read filter values
 
@@ -99,6 +98,66 @@ revenueByCampaign: {
 Dimension selections bind as JSON. Express multiple values, missing values, and
 exclusion in DuckDB SQL. Dimension, number, and boolean selections support
 `{ kind: 'all' }`. Offer only predicates the registered query supports.
+
+## Search
+
+Declare one `searchFilter()` to find records by name, such as customers or
+campaigns. Start its `label` with “Search”, such as “Search customers”; the
+field shows it as a placeholder. Narrow by attributes with choice or dimension
+filters, not more searches.
+
+```ts
+import { searchFilter } from '@altertable/data-app/contract';
+
+const search = searchFilter({ key: 'q', label: 'Search customers' });
+
+// ... in defineDataApp({ queries })
+customers: {
+  statement: `SELECT id, name, plan, arr FROM crm.customers
+    WHERE $search = ''
+      OR contains(lower(name), lower($search))
+      OR id = $search
+    ORDER BY arr DESC
+    LIMIT 200`,
+  params: { search: { type: 'string', defaultValue: '' } },
+  projections: {
+    id: { type: 'string' },
+    name: { type: 'string' },
+    plan: { type: 'string' },
+    arr: { type: 'number' },
+  },
+},
+```
+
+Read the search in the operation that every widget of the view reads, so
+metrics, charts, and the table describe the same records. Put a widget that
+ignores the search, such as a company-wide total, in another view.
+
+The page updates when people press Enter or empty the field, not while they
+type. Meanwhile, the first search suggests matching values of the app's
+choice, multi-choice, and dimension filters, such as a country; picking one
+applies that filter. Its placeholder then reads “Search or filter customers”.
+Pass `showSearchSuggestions={false}` to `<DataApp>` to turn suggestions off.
+
+Name the matches in `describeInput`; the field shows it alongside. Suggest
+checking the spelling in `emptyFallback`:
+
+```ts
+// ... defineView from createDataHooks(), and dataContext
+const customersView = defineView({
+  operation: 'customers',
+  dataContext,
+  describeInput: input =>
+    input.search ? `Customers matching “${input.search}”` : 'All customers',
+  emptyFallback: {
+    title: 'No matching customers',
+    description: 'Check the spelling or clear the search.',
+  },
+});
+```
+
+Open a record from its table row with a detail action. When a table already
+holds every row, use its `search` prop instead of a filter.
 
 ## Categorical dimensions
 
