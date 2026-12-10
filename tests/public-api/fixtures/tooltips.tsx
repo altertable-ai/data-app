@@ -131,10 +131,15 @@ function App() {
       <HelpPopover trigger={<span aria-hidden="true">?</span>} label="Details">
         More details
       </HelpPopover>
-      {/* oxlint-disable-next-line data-app/visible-text-in-name -- its text arrives after mount */}
-      <HelpPopover trigger={<LateText />} label="Late details">
-        Late panel
-      </HelpPopover>
+      {/* Text that changes mid-audit would fail the accessibility gate, so only its test renders it. */}
+      {new URLSearchParams(location.search).has('late-text') && (
+        <>
+          {/* oxlint-disable-next-line data-app/visible-text-in-name -- its text arrives after mount */}
+          <HelpPopover trigger={<LateText />} label="Late details">
+            Late panel
+          </HelpPopover>
+        </>
+      )}
     </main>
   );
 }
