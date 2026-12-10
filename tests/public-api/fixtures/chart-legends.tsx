@@ -25,7 +25,8 @@ import { Line as NativeLine, Rectangle } from 'recharts';
 
 const search = new URLSearchParams(location.search);
 // Each `example` parameter selects one example, so a test renders only the
-// charts it uses. Without any, the page renders every example.
+// charts it uses. Without any, the page renders every example except Minute
+// bars, which renders only when selected.
 const selectedExamples = search.getAll('example');
 
 injectDataAppStyles();
