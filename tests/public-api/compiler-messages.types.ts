@@ -5,7 +5,7 @@ import {
   createDataContext,
   createDataHooks,
 } from '@altertable/data-app-react';
-import { HelpPopover } from '@altertable/data-app-react/ui';
+import { AboutData, HelpPopover } from '@altertable/data-app-react/ui';
 import { createDataClient } from '@altertable/data-app/client';
 import {
   choiceFilter,
@@ -131,3 +131,14 @@ HelpPopover({
   label: 'Details',
   children: null,
 });
+
+declare const richTitle: ReactElement;
+// Icon-only triggers need distinct names, which a non-text title cannot give.
+// @ts-expect-error Name an icon-only trigger with a non-text title using aria-label.
+AboutData({ iconOnly: true, title: richTitle });
+AboutData({
+  iconOnly: true,
+  title: richTitle,
+  'aria-label': 'Explore revenue',
+});
+AboutData({ iconOnly: true, title: 'Revenue' });

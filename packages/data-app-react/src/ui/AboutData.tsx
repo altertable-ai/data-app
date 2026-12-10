@@ -80,8 +80,6 @@ export type AboutSubject = {
 
 export type AboutDataProps = AboutSubject & {
   variant?: ButtonProps['variant'];
-  /** Show only an icon, named "Explore" and the title. Pass `aria-label` when the title is not text. */
-  iconOnly?: boolean;
   /**
    * Register the global inspect shortcut. Defaults on for existing toolbar triggers; local
    * triggers set false.
@@ -98,7 +96,27 @@ export type AboutDataProps = AboutSubject & {
   /** Initial inspect tab. While open, the URL's `tab` parameter tracks selection. */
   tab?: AboutTab;
   trigger?: boolean;
-} & Omit<ComponentProps<'button'>, 'children' | 'title'>;
+} & Omit<ComponentProps<'button'>, 'children' | 'title'> &
+  AboutDataIconName;
+
+/**
+ * An icon-only trigger is named "Explore" and its title, so a title that is not text needs
+ * an `aria-label`; otherwise every such trigger would share one name.
+ */
+type AboutDataIconName =
+  | { iconOnly?: false }
+  | { iconOnly: true; title?: string }
+  | {
+      iconOnly: true;
+      title: Exclude<ReactNode, string>;
+      'aria-label': string;
+    }
+  | {
+      iconOnly: true;
+      title: Exclude<ReactNode, string>;
+      'aria-label'?: undefined;
+      readonly 'Name an icon-only trigger with a non-text title using aria-label.': never;
+    };
 
 function namedGlossaryEntries(
   dataContext: DataContext | undefined,

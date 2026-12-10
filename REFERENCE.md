@@ -19,7 +19,7 @@ Methods are listed under the function that returns them, such as
 AboutData (component, @altertable/data-app-react/ui): (props: AboutDataProps)
 AboutData.empty?: AboutEmpty
 AboutData.id?: string
-AboutData.title?: ReactNode
+AboutData.title?: ReactNode [variant 1 of 4]
 AboutData.description?: ReactNode
 AboutData.visual?: ReactNode
 AboutData.visualKind?: 'chart' | 'metric' | 'widget'
@@ -28,7 +28,6 @@ AboutData.references?: { kind: 'ids'; glossaryIds?: readonly string[] | undefine
 AboutData.queries?: DisclosedQuery[]
 AboutData.records?: InspectionRecords
 AboutData.variant?: 'elevated' | 'ghost' | 'inline' | 'outline' | 'primary'
-AboutData.iconOnly?: boolean — Show only an icon, named "Explore" and the title. Pass `aria-label` when the title is not text.
 AboutData.shortcut?: boolean — Register the global inspect shortcut. Defaults on for existing toolbar triggers; local triggers set false.
 AboutData.tooltip?: ReactNode
 AboutData.children?: ReactNode
@@ -40,6 +39,11 @@ AboutData.open?: boolean
 AboutData.onOpenChange?: ((open: boolean) => void)
 AboutData.tab?: AboutTab — Initial inspect tab. While open, the URL's `tab` parameter tracks selection.
 AboutData.trigger?: boolean
+AboutData.iconOnly?: false [variant 1 of 4]
+AboutData.title?: string | (Iterable<ReactNode> & string) | (Promise<AwaitedReactNode> & string) | (ReactElement<unknown, string | JSXElementConstructor<any>> & string) | (ReactPortal & string) [variant 2 of 4]
+AboutData.iconOnly: true [variants 2, 3, 4 of 4]
+AboutData.title: ((string | number | bigint | boolean | Iterable<ReactNode> | Promise<AwaitedReactNode> | ReactElement<unknown, string | JSXElementConstructor<any>> | ReactPortal) & (number | ... 5 more ... | ReactPortal)) | null | undefined [variants 3, 4 of 4]
+AboutData.aria-label: string [variant 3 of 4] — Defines a string value that labels the current element.
 AboutData.…: plus props inherited from React
 AboutDataProps (type, @altertable/data-app-react/ui): = props listed as AboutData.*
 AboutEmpty (type, @altertable/data-app-react/ui)
