@@ -1,5 +1,11 @@
 import { createDataAppRepairSession } from '@altertable/data-app-embed';
-import { appDiagnostics, createDataClient } from '@altertable/data-app/client';
+import {
+  appDiagnostics,
+  createDataClient,
+  failureAction,
+  type FailureAction,
+  type AppFailure,
+} from '@altertable/data-app/client';
 import {
   DataSourceError,
   type DataOperations,
@@ -370,6 +376,30 @@ test('repair reports keep failure codes', () => {
   expect(session.snapshot().report!.failures[0]).toMatchObject({
     code: 'timeout',
   });
+});
+
+test.each<[string | undefined, AppFailure['kind'], FailureAction]>([
+  ['timeout', 'operation', 'retry'],
+  ['source_rate_limited', 'query', 'retry'],
+  ['source_unavailable', 'query', 'retry'],
+  ['bridge_busy', 'query', 'retry'],
+  ['bridge_closed', 'operation', 'retry'],
+  ['bridge_reset', 'query', 'retry'],
+  ['bridge_unavailable', 'operation', 'retry'],
+  ['source_unauthorized', 'query', 'ask-owner'],
+  ['source_forbidden', 'operation', 'ask-owner'],
+  ['source_invalid_request', 'query', 'repair'],
+  ['invalid_input', 'operation', 'repair'],
+  [undefined, 'render', 'repair'],
+])('a %s %s failure is settled by %s', (code, kind, action) => {
+  expect(
+    failureAction({
+      kind,
+      name: 'revenue',
+      message: 'Failed',
+      ...(code ? { code } : {}),
+    })
+  ).toBe(action);
 });
 
 test.each([

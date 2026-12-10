@@ -35,9 +35,11 @@ export { type DataAppAction, type DataAppActions } from '../core/actions.ts';
 export { createAnnotationClient } from './annotations.ts';
 export { appDiagnostics } from './diagnostics.ts';
 export {
+  failureAction,
   type AppFailure,
   type AppWarning,
   type AppDiagnosticReport,
+  type FailureAction,
 } from '../core/diagnostics.ts';
 
 export {

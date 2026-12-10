@@ -1,8 +1,8 @@
-import { type AppDiagnosticReport } from '@altertable/data-app/client';
 import {
   failureAction,
-  parseAppDiagnosticReport,
-} from '@altertable/data-app/internal';
+  type AppDiagnosticReport,
+} from '@altertable/data-app/client';
+import { parseAppDiagnosticReport } from '@altertable/data-app/internal';
 
 const AUTOMATIC_REPAIR_LIMIT = 3;
 

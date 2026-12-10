@@ -126,8 +126,10 @@ function codeProperty(error: Error) {
     : undefined;
 }
 
-/** What settles a failure: repairing the app, retrying, or asking the app owner. */
-type FailureAction = 'repair' | 'retry' | 'ask-owner';
+/** What settles a failure. `repair`: an edit to the app's code. `retry`: running the
+ * check again, after a transient timeout, rate limit, outage, or host bridge interruption.
+ * `ask-owner`: the app owner, who controls the app's data connections and access. */
+export type FailureAction = 'repair' | 'retry' | 'ask-owner';
 
 const actions: Readonly<Record<string, FailureAction>> = {
   timeout: 'retry',
@@ -142,6 +144,12 @@ const actions: Readonly<Record<string, FailureAction>> = {
   source_forbidden: 'ask-owner',
 };
 
+/** The action that settles a reported failure, from its `code`. Retry `timeout`,
+ * `source_rate_limited`, `source_unavailable`, and `bridge_*` failures; ask the app owner
+ * about `source_unauthorized` and `source_forbidden`; repair the app for any other
+ * failure, including render failures and failures without a code. Hosts can use it to
+ * choose the action they offer for each failure, and to limit a repair request to the
+ * failures an app edit can fix. Automatic repair requests start only for `repair` failures. */
 export function failureAction(failure: AppFailure): FailureAction {
   return (failure.code && actions[failure.code]) || 'repair';
 }

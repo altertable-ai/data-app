@@ -96,7 +96,7 @@ export {
   dimensionSource,
   type SourceDimensionFilter,
 } from './core/dimension-source.ts';
-export { failureAction, parseAppDiagnosticReport } from './core/diagnostics.ts';
+export { parseAppDiagnosticReport } from './core/diagnostics.ts';
 
 export {
   dateTimeRangeFilter,
