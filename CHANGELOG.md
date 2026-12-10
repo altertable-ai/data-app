@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.84.0](https://github.com/altertable-ai/data-app/compare/v0.83.0...v0.84.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* meet WCAG 2.2 AA in every SDK control, chart, and starter ([#224](https://github.com/altertable-ai/data-app/issues/224))
+* make search narrow the page and suggest filter values ([#223](https://github.com/altertable-ai/data-app/issues/223))
+
+### Features
+
+* make search narrow the page and suggest filter values ([#223](https://github.com/altertable-ai/data-app/issues/223)) ([31e971c](https://github.com/altertable-ai/data-app/commit/31e971c491dfdd54dff0c21cd7880c732af66f1a))
+* meet WCAG 2.2 AA in every SDK control, chart, and starter ([#224](https://github.com/altertable-ai/data-app/issues/224)) ([4074264](https://github.com/altertable-ai/data-app/commit/40742640eb4221541c2d11580639d5d299bcd5c5))
+* sort and filter table columns ([#219](https://github.com/altertable-ai/data-app/issues/219)) ([8360f65](https://github.com/altertable-ai/data-app/commit/8360f6570191e3a7c80244653be39fd3748cfbe1))
+
+
+### Bug Fixes
+
+* **deps:** patch Vitest mocker and cross-spawn vulnerabilities ([#199](https://github.com/altertable-ai/data-app/issues/199)) ([a7ba9e2](https://github.com/altertable-ai/data-app/commit/a7ba9e23cec601badcfceed617e31e18b96f57e2))
+* keep crowded and time-series charts readable on hover ([#202](https://github.com/altertable-ai/data-app/issues/202)) ([c88e8ba](https://github.com/altertable-ai/data-app/commit/c88e8ba8c57b0aff0239c191b156a6c869f480e6))
+* keep filter member checks from dating the shown data ([#218](https://github.com/altertable-ai/data-app/issues/218)) ([0b30cbb](https://github.com/altertable-ai/data-app/commit/0b30cbb4486276285448451549cc21882edf8405))
+* report the code and time limit of failed operations ([#213](https://github.com/altertable-ai/data-app/issues/213)) ([9fab9bb](https://github.com/altertable-ai/data-app/commit/9fab9bb7c3b860a5dc997854da7bf7d84fd0ce39))
+* show a rounded date range's time as "As of", not an age ([#216](https://github.com/altertable-ai/data-app/issues/216)) ([083919d](https://github.com/altertable-ai/data-app/commit/083919d8d68a82b149b0ce5e0401a7128dd3798a))
+* skip automatic repair for transient failures ([#214](https://github.com/altertable-ai/data-app/issues/214)) ([45115ff](https://github.com/altertable-ai/data-app/commit/45115ffeee645b175921953ea48cccdcc999b91d))
+* soften field focus borders and mark missing number values invalid ([#217](https://github.com/altertable-ai/data-app/issues/217)) ([7dc11d5](https://github.com/altertable-ai/data-app/commit/7dc11d522a80f923f4086eb4a3a8c52f85df485e))
+
+
+### Performance Improvements
+
+* keep data apps responsive with heavy data ([#201](https://github.com/altertable-ai/data-app/issues/201)) ([251900d](https://github.com/altertable-ai/data-app/commit/251900d9b0b3e0b208df26dc9310f7e9eb8876be))
+* measure and budget what every app inherits ([#208](https://github.com/altertable-ai/data-app/issues/208)) ([cbfcedf](https://github.com/altertable-ai/data-app/commit/cbfcedf17aba82fef891114f0a45b8cea4a0ec46))
+* show one tooltip per chart instead of one per sample ([#204](https://github.com/altertable-ai/data-app/issues/204)) ([4d09d5e](https://github.com/altertable-ai/data-app/commit/4d09d5e6acf22739a72758ab1e8f6f3a29126de1))
+
 ## [0.83.0](https://github.com/altertable-ai/data-app/compare/v0.82.1...v0.83.0) (2026-12-04)
 
 

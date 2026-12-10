@@ -17,9 +17,9 @@
     "lint:fix": "oxlint --type-aware --fix src app.ts"
   },
   "dependencies": {
-    "@altertable/data-app": "0.83.0",
-    "@altertable/data-app-bun": "0.83.0",
-    "@altertable/data-app-react": "0.83.0",
+    "@altertable/data-app": "0.84.0",
+    "@altertable/data-app-bun": "0.84.0",
+    "@altertable/data-app-react": "0.84.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
