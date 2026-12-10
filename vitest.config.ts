@@ -17,6 +17,8 @@ export default defineConfig({
         test: {
           name: 'browser',
           include: ['tests/public-api/apps-*.test.ts'],
+          // Concurrent tests share CPU with every other file's browser pages.
+          maxConcurrency: 3,
           globalSetup: ['tests/public-api/fixtures/setup.ts'],
         },
       },

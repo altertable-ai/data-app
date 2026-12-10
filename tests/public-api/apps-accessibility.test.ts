@@ -69,7 +69,8 @@ async function inApp<T>(
       throw error;
   });
   // Under load a host can remount its frame several times before it settles.
-  for (const deadline = Date.now() + 20000; ;) {
+  // Slow checks use up the time, so a lost document also gets a minimum of attempts.
+  for (let attempt = 1, deadline = Date.now() + 20000; ; attempt++) {
     try {
       const target = await appDocument(page, apps.includes(route));
       await target
@@ -83,7 +84,7 @@ async function inApp<T>(
       return await check(target);
     } catch (error) {
       const lostDocument = /detached|context was destroyed/.test(String(error));
-      if (!lostDocument || Date.now() > deadline) throw error;
+      if (!lostDocument || (attempt >= 5 && Date.now() > deadline)) throw error;
       await page.waitForTimeout(250);
     }
   }
