@@ -16,3 +16,8 @@ packages/data-app/REFERENCE.md
 # Temporary declaration configuration for staged development builds.
 packages/*/.tsconfig.dev*.json
 packages/*/.dev-build/
+
+# Claude Code: personal settings, notes, and worktrees
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
