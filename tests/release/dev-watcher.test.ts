@@ -48,11 +48,15 @@ async function checkout() {
 }
 
 // Real builds in an isolated checkout: failures and saves never edit user source.
-test('package watcher publishes current linked output, retains chunks, recovers, and stops', async () => {
+test('package watcher publishes current linked output, retains chunks, recovers, and stops', async ({
+  onTestFailed,
+}) => {
   const root = resolve('.');
   const temporary = await checkout();
   let watcher: ReturnType<typeof spawn> | undefined;
   let log = '';
+  // Unlike a catch block, this also reports the log when the test times out.
+  onTestFailed(() => console.error(`Watcher verification failed.\n${log}`));
   try {
     const core = 'packages/data-app/src/index.ts';
     const css = 'packages/data-app-react/src/styles.css';
@@ -221,8 +225,6 @@ test('package watcher publishes current linked output, retains chunks, recovers,
       await expect(
         readdir(join(temporary, directory, '.dev-build'))
       ).rejects.toMatchObject({ code: 'ENOENT' });
-  } catch (error) {
-    throw new Error(`Watcher verification failed.\n${log}`, { cause: error });
   } finally {
     if (watcher && watcher.exitCode === null) {
       const exited = once(watcher, 'exit');
@@ -233,7 +235,9 @@ test('package watcher publishes current linked output, retains chunks, recovers,
   }
 }, 120000);
 
-test('concurrent clients share one watcher and release it without stopping peers', async () => {
+test('concurrent clients share one watcher and release it without stopping peers', async ({
+  onTestFailed,
+}) => {
   const temporary = await checkout();
   const gatePort =
     30001 +
@@ -257,6 +261,12 @@ test('concurrent clients share one watcher and release it without stopping peers
     )
   );
   const clients: ReturnType<typeof start>[] = [];
+  // Unlike a catch block, this also reports client output when the test times out.
+  onTestFailed(() =>
+    console.error(
+      clients.map(client => client.output()).join('\n--- client ---\n')
+    )
+  );
   let pausedWorker: number | undefined;
   function start() {
     let output = '';
@@ -369,11 +379,6 @@ test('concurrent clients share one watcher and release it without stopping peers
       await expect(
         readdir(join(temporary, directory, '.dev-build'))
       ).rejects.toMatchObject({ code: 'ENOENT' });
-  } catch (error) {
-    throw new Error(
-      clients.map(client => client.output()).join('\n--- client ---\n'),
-      { cause: error }
-    );
   } finally {
     collision.close();
     if (pausedWorker) process.kill(pausedWorker, 'SIGCONT');

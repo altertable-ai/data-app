@@ -76,12 +76,13 @@ const database = new Database(':memory:');
 
 process.env.ALTERTABLE_DATA_PROXY_TOKEN = 'fixture-token';
 process.env.NODE_ENV = 'production';
+// The frame script enables its buttons once it handles their clicks.
 const frameServer = Bun.serve({
   hostname: '127.0.0.1',
   port: 0,
   fetch(): Response {
     return new Response(
-      `<!doctype html><html data-parent-origin="${server.url.origin}"><body><output aria-label="App location" id="location"></output><output aria-label="Query result" id="result"></output><button id="query">Query</button><button id="filter">Last 7 days</button><script>${frame.replaceAll('</script', '<\\/script')}</script></body></html>`,
+      `<!doctype html><html data-parent-origin="${server.url.origin}"><body><output aria-label="App location" id="location"></output><output aria-label="Query result" id="result"></output><button id="query" disabled>Query</button><button id="filter" disabled>Last 7 days</button><script>${frame.replaceAll('</script', '<\\/script')}</script></body></html>`,
       { headers: { 'content-type': 'text/html' } }
     );
   },

@@ -51,6 +51,8 @@ document.getElementById('filter')!.addEventListener('click', () => {
   navigation.publish('push');
   showLocation();
 });
+for (const id of ['query', 'filter'])
+  (document.getElementById(id) as HTMLButtonElement).disabled = false;
 showLocation();
 
 let controller: AbortController;

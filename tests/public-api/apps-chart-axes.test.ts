@@ -1,12 +1,13 @@
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
+import { openChartExamples } from '@/tests/public-api/chart-examples';
 import { readChartImage } from '@/tests/public-api/chart-image';
 
 test('weekly date bars stay clear of Y labels and inside both plot edges', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await openChartExamples(page, ['Weekly cohort bars']);
   const plot = page.getByRole('application', {
     name: 'Weekly cohort bar plot',
     exact: true,
@@ -44,7 +45,7 @@ test('weekly date bars stay clear of Y labels and inside both plot edges', async
 test('shared currency semantics produce compact ticks and precise keyboard readings', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await openChartExamples(page, ['Automatic currency']);
   const chart = page.getByRole('figure', {
     name: 'Automatic currency plot',
     exact: true,
@@ -71,7 +72,12 @@ test('shared currency semantics produce compact ticks and precise keyboard readi
 test('automatic axis precision distinguishes close, fractional, and localized ticks', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await openChartExamples(page, [
+    'Close large ticks',
+    'Small ratios',
+    'Fractional ticks',
+    'German currency',
+  ]);
   for (const [name, labels] of [
     ['Close large ticks', ['1M', '1.0001M', '1.0002M']],
     ['Small ratios', ['0%', '0.01%', '0.02%']],
@@ -93,7 +99,7 @@ test('automatic axis precision distinguishes close, fractional, and localized ti
 test('long currency axis labels fit inside the plot at desktop and phone widths', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await openChartExamples(page, ['Long currency labels']);
   const chart = page.getByRole('region', {
     name: 'Long currency labels basic example',
     exact: true,
@@ -135,7 +141,7 @@ test('standalone charts keep the latest samples visible initially and after data
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 900 });
-  await page.goto('/chart-legends');
+  await openChartExamples(page, ['Recent samples']);
   for (const count of [20, 30]) {
     if (count === 30)
       await page
@@ -193,7 +199,7 @@ test('standalone charts keep the latest samples visible initially and after data
 test('minute bars fit their container and show readable time ticks at wide and narrow widths', async ({
   page,
 }) => {
-  await page.goto('/chart-legends?minute-bars');
+  await openChartExamples(page, ['Minute bars']);
   await page.addStyleTag({
     content: '::-webkit-scrollbar { width: 15px; height: 15px; }',
   });
@@ -263,7 +269,7 @@ test('minute bars fit their container and show readable time ticks at wide and n
 test('retention derives ticks, inspection, and accessible readings from authored periods', async ({
   page,
 }) => {
-  await page.goto('/chart-legends?palette');
+  await openChartExamples(page, ['Sparse retention'], { palette: true });
   const chart = page.getByRole('region', {
     name: 'Sparse retention',
     exact: true,
@@ -322,7 +328,10 @@ test('retention derives ticks, inspection, and accessible readings from authored
 test('long bar category labels fit their columns and retain full readings', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await openChartExamples(page, [
+    'Long category bars plain',
+    'Long category bars with actions',
+  ]);
   for (const theme of ['light', 'dark']) {
     if (theme === 'dark')
       await page.getByRole('button', { name: 'Switch to dark theme' }).click();

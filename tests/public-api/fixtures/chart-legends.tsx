@@ -23,9 +23,15 @@ import { useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Line as NativeLine, Rectangle } from 'recharts';
 
+const search = new URLSearchParams(location.search);
+// Each `example` parameter selects one example, so a test renders only the
+// charts it uses. Without any, the page renders every example except Minute
+// bars, which renders only when selected.
+const selectedExamples = search.getAll('example');
+
 injectDataAppStyles();
 applyAppearance(
-  new URLSearchParams(location.search).has('palette')
+  search.has('palette')
     ? {
         theme: 'light',
         accentColor: '#cc5500',
@@ -104,6 +110,9 @@ type ExampleProps = {
 };
 
 function Example({ name, description, children, span = 1 }: ExampleProps) {
+  // An empty item keeps the full page's columns, so selected charts keep their width.
+  if (selectedExamples.length > 0 && !selectedExamples.includes(name))
+    return <GridItem span={span}>{null}</GridItem>;
   return (
     <GridItem span={span}>
       <section aria-label={`${name} basic example`}>
@@ -967,7 +976,7 @@ createRoot(document.getElementById('root')!).render(
           />
         </Example>
       ))}
-      {new URLSearchParams(location.search).has('minute-bars') && (
+      {selectedExamples.includes('Minute bars') && (
         <Example
           name="Minute bars"
           description="One-minute samples use sparse time ticks and fit the chart width."
