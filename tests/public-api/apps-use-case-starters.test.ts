@@ -156,12 +156,15 @@ for (const runtime of ['hosted', 'local'] as const) {
       .getByRole('button', { name: 'Back to finding', exact: true })
       .click();
     await expect.poll(() => trend.textContent()).toContain('32');
-    expect(await trend.getByRole('button', { name: /Day/ }).isVisible()).toBe(
-      true
-    );
-    expect(
-      await distribution.getByRole('button', { name: /Segment/ }).isVisible()
-    ).toBe(true);
+    // The data and each control reset may render in separate commits.
+    await expect
+      .poll(() => trend.getByRole('button', { name: /Day/ }).isVisible())
+      .toBe(true);
+    await expect
+      .poll(() =>
+        distribution.getByRole('button', { name: /Segment/ }).isVisible()
+      )
+      .toBe(true);
     expect(
       await app
         .getByText('Exploring a different scope', { exact: true })

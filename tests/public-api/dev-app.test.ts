@@ -468,6 +468,8 @@ mountDataApp({ app, component: App });
     ).toBe(true);
 
     disconnected = false;
+    // The browser reconnects on its own EventSource retry timer, about 3s.
+    await expect.poll(() => reloadConnections.size).toBe(1);
     await app
       .getByRole('heading', { name: 'Edited while disconnected' })
       .waitFor({ timeout: 5000 });

@@ -997,7 +997,8 @@ test('filter actions stay balanced with long selections and Done preserves filte
   expect(page.url()).toBe(selectedURL);
   await controls.getByRole('button', { name: 'Clear', exact: true }).click();
   await controls.getByRole('button', { name: /^Filters(?: \d|$)/ }).click();
-  expect(await clear.isDisabled()).toBe(true);
+  // Clearing commits asynchronously, so the reopened sheet may still list the old filters.
+  await expect.poll(() => clear.isDisabled()).toBe(true);
   expect(await show.isEnabled()).toBe(true);
 });
 

@@ -330,6 +330,7 @@ test('details force their first load after a refresh and report a failed one', a
     await expect.poll(() => sheet.isVisible()).toBe(false);
   }
   await openRecord('a');
+  await expect.poll(host.count).toBe(1);
   expect(host.take()).toEqual(['record a']);
   await closeRecord();
 
@@ -340,6 +341,7 @@ test('details force their first load after a refresh and report a failed one', a
 
   // One was loaded before the refresh, and the other opens from inside it.
   await openRecord('a');
+  await expect.poll(host.count).toBe(1);
   expect(host.take()).toEqual(['record a forced']);
   await sheet
     .getByRole('button', { name: 'Open record b', exact: true })
@@ -355,6 +357,8 @@ test('details force their first load after a refresh and report a failed one', a
   await refresh.click();
   const retry = sheet.getByRole('button', { name: 'Retry', exact: true });
   await retry.waitFor();
+  // The failed detail can report before the page's other refreshes reach the host.
+  await expect.poll(host.count).toBe(3);
   expect(host.take()).toEqual([
     'main forced',
     'near forced',
@@ -377,14 +381,17 @@ test('filter options and selected labels refresh when their filter opens', async
   await region.click();
   await page.getByRole('option', { name: /^Option/ }).click();
   await page.keyboard.press('Escape');
+  await expect.poll(host.count).toBeGreaterThan(0);
   await settle(page);
   expect(host.take()).toContain('regions a');
 
   await refresh.click();
+  await expect.poll(host.count).toBe(2);
   await settle(page);
   expect(host.take()).toEqual(['main forced', 'near forced']);
 
   await region.click();
+  await expect.poll(host.count).toBe(2);
   await settle(page);
   expect(host.take()).toEqual(['regions a forced', 'regions forced']);
   await page.keyboard.press('Escape');

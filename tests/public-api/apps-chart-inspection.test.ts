@@ -3,6 +3,7 @@ import type { ComponentRef } from 'react';
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
+import { chartExamples } from '@/tests/public-api/chart-examples';
 
 async function samplePosition(chart: Locator, index: number) {
   return chart
@@ -16,7 +17,7 @@ async function samplePosition(chart: Locator, index: number) {
 test('mixed chart series describe their measures and inspect the same monthly values with the keyboard', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['ComposedChart']));
   const chart = page.getByRole('figure', {
     name: 'Monthly revenue, forecast, and conversion',
     exact: true,
@@ -75,7 +76,14 @@ test('standalone charts retain formatted hover and tap inspection, zero values, 
     [mobilePage, true],
   ] as const) {
     await current.setViewportSize({ width: 320, height: 900 });
-    await current.goto('/chart-legends');
+    await current.goto(
+      chartExamples([
+        'Standalone bar',
+        'Standalone line',
+        'Standalone area',
+        'Standalone pie',
+      ])
+    );
     for (const name of [
       'Standalone bar',
       'Standalone line',
@@ -144,7 +152,9 @@ test('standalone charts retain formatted hover and tap inspection, zero values, 
 test('standalone bar, line and area tooltips stay put while the same item is highlighted', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await page.goto(
+    chartExamples(['Standalone bar', 'Standalone line', 'Standalone area'])
+  );
   for (const name of ['Standalone bar', 'Standalone line', 'Standalone area']) {
     const chart = page.getByRole('region', {
       name: `${name} basic example`,
@@ -176,7 +186,9 @@ test('standalone bar, line and area tooltips stay put while the same item is hig
 test('fixed chart inspection resumes within the same sample after scrolling', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await page.goto(
+    chartExamples(['Standalone bar', 'Standalone line', 'Standalone area'])
+  );
   for (const name of ['Standalone bar', 'Standalone line', 'Standalone area']) {
     const chart = page.getByRole('region', {
       name: `${name} basic example`,
@@ -219,7 +231,7 @@ test('fixed chart inspection resumes within the same sample after scrolling', as
 test('standalone line and area inspect the closest dot in both dimensions', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['Standalone line', 'Standalone area']));
   for (const name of ['Standalone line', 'Standalone area']) {
     const chart = page.getByRole('region', {
       name: `${name} basic example`,
@@ -331,7 +343,7 @@ test('trend actions follow the highlighted dot when it differs from the pointer 
 test('bar inspection anchors beside the bar even from the edge of its hit band', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['Standalone bar']));
   const chart = page.getByRole('region', {
     name: 'Standalone bar basic example',
     exact: true,
@@ -361,7 +373,7 @@ test('bar inspection anchors beside the bar even from the edge of its hit band',
 test('bar tooltips stay inside the visible plot for full-height and zero-value samples', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['Standalone bar']));
   const chart = page.getByRole('region', {
     name: 'Standalone bar basic example',
     exact: true,
@@ -401,7 +413,7 @@ test('bar tooltips stay inside the visible plot for full-height and zero-value s
 test('standalone bars inspect the nearest category between visible bars', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['Standalone bar']));
   const chart = page.getByRole('region', {
     name: 'Standalone bar basic example',
     exact: true,
@@ -433,7 +445,7 @@ test('funnel inspection follows the hovered or tapped conversion and drop-off po
     [mobilePage, true],
   ] as const) {
     await current.setViewportSize({ width: 1280, height: 900 });
-    await current.goto('/chart-legends');
+    await current.goto(chartExamples(['FunnelChart']));
     const plot = current.getByRole('figure', {
       name: 'Activation funnel plot',
       exact: true,
@@ -480,7 +492,7 @@ test('funnel inspection follows the hovered or tapped conversion and drop-off po
 test('default composed inspection formats the hovered measure and restores complete keyboard readings', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['Hover defaults']));
   const bars = page.getByRole('figure', { name: 'Hover bars', exact: true });
   const barPlot = bars.getByRole('application');
   await barPlot.scrollIntoViewIfNeeded();
@@ -520,7 +532,7 @@ test('default composed inspection formats the hovered measure and restores compl
 test('sparse stacked bars follow the nearest populated hour and closest visible series', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['Sparse stacked bars']));
   const chart = page.getByRole('region', {
     name: 'Sparse stacked bars basic example',
     exact: true,
@@ -640,7 +652,7 @@ test('sparse stacked bars follow the nearest populated hour and closest visible 
 test('brushed stacked bars inspect nested values and authored shapes after data and size changes', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['Stacked bar inspection regressions']));
   const chart = page.getByRole('region', {
     name: 'Stacked bar inspection regressions basic example',
     exact: true,
@@ -695,7 +707,7 @@ test('brushed stacked bars inspect nested values and authored shapes after data 
 test('a mixed chart inspects the nearest line point or stacked bar and preserves authored shapes', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['Mixed stacked inspection']));
   const chart = page.getByRole('region', {
     name: 'Mixed stacked inspection basic example',
     exact: true,
@@ -759,7 +771,7 @@ for (const name of [
   test(`${name} supplies the tooltip label for the selected axis ID`, async ({
     page,
   }) => {
-    await page.goto('/chart-legends');
+    await page.goto(chartExamples([name]));
     const chart = page.getByRole('region', {
       name: `${name} basic example`,
       exact: true,
@@ -779,7 +791,7 @@ for (const name of [
 test('touch inspection retains only the tapped series after releasing the screen', async ({
   mobilePage: page,
 }) => {
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['Hover defaults']));
   const chart = page.getByRole('figure', { name: 'Hover bars', exact: true });
   const plot = chart.getByRole('application');
   await plot.scrollIntoViewIfNeeded();
@@ -803,7 +815,7 @@ test('touch inspection retains only the tapped series after releasing the screen
 test('area and line inspection shows only the nearest measure with formatted precision', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['Inspection lines', 'Inspection areas']));
   for (const name of ['Inspection areas', 'Inspection lines']) {
     const chart = page.getByRole('region', { name, exact: true });
     const plot = chart.getByRole('application');
@@ -824,7 +836,7 @@ test('area and line inspection shows only the nearest measure with formatted pre
 test('single-series inspection remains available away from the line', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['Inspection single line']));
   const chart = page.getByRole('region', {
     name: 'Inspection single line',
     exact: true,
@@ -845,7 +857,7 @@ test('single-series inspection remains available away from the line', async ({
 test('tooltip stays anchored while moving vertically around the same point', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['Inspection lines']));
   const chart = page.getByRole('region', {
     name: 'Inspection lines',
     exact: true,
@@ -861,6 +873,10 @@ test('tooltip stays anchored while moving vertically around the same point', asy
   const tooltip = chart.getByRole('tooltip');
   await expect.poll(() => tooltip.isVisible()).toBe(true);
   const content = await tooltip.textContent();
+  // A new tooltip is drawn once before it measures itself; wait until it sits beside the pointer.
+  await expect
+    .poll(async () => (await tooltip.boundingBox())!.x)
+    .toBeGreaterThan(point.x);
   const initial = await tooltip.boundingBox();
   for (const offset of [20, 30, 15]) {
     await page.mouse.move(point.x, point.y + offset);
@@ -874,7 +890,7 @@ test('tooltip stays anchored while moving vertically around the same point', asy
 test('composed inspection switches between nearest pointer series and complete keyboard readings', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['Inspection lines']));
   const chart = page.getByRole('region', {
     name: 'Inspection lines',
     exact: true,
@@ -914,7 +930,12 @@ for (const name of ['Hover bars', 'Inspection lines', 'Inspection areas']) {
     test(`${name} ${exit} restores complete focus readings`, async ({
       page,
     }) => {
-      await page.goto('/chart-legends');
+      // Leaving moves the pointer to the Hover lines plot.
+      await page.goto(
+        chartExamples(
+          name === 'Hover bars' ? ['Hover defaults'] : ['Hover defaults', name]
+        )
+      );
       const chart = page.getByRole(
         name === 'Hover bars' ? 'figure' : 'region',
         {
@@ -966,7 +987,7 @@ for (const name of ['Hover bars', 'Inspection lines', 'Inspection areas']) {
 test('time-axis inspection reads every series at the hovered time with a cursor', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['Query activity over time']));
   const chart = page.getByRole('region', {
     name: 'Query activity over time basic example',
     exact: true,
@@ -999,7 +1020,7 @@ test('time-axis inspection reads every series at the hovered time with a cursor'
 test('long time-axis readings keep the largest values and count the rest', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['Pool usage across pods']));
   const chart = page.getByRole('region', {
     name: 'Pool usage across pods basic example',
     exact: true,
@@ -1018,7 +1039,7 @@ test('long time-axis readings keep the largest values and count the rest', async
 
 test('expanding a crowded legend keeps the plot height', async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 900 });
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['Pool usage across pods']));
   const chart = page.getByRole('region', {
     name: 'Pool usage across pods basic example',
     exact: true,
@@ -1041,7 +1062,7 @@ test('expanding a crowded legend keeps the plot height', async ({ page }) => {
 test('composed inspection closes on scroll and resumes on the next pointer move', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['Query activity over time']));
   const chart = page.getByRole('region', {
     name: 'Query activity over time basic example',
     exact: true,
@@ -1066,7 +1087,7 @@ test('chart tooltips draw above the card and scroll area that contain the chart'
   page,
 }) => {
   await page.setViewportSize({ width: 420, height: 900 });
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['Funnel — many populations']));
   const chart = page.getByRole('region', {
     name: 'Funnel — many populations basic example',
     exact: true,
@@ -1131,7 +1152,7 @@ test('scatter inspection follows the hovered or tapped point and describes it', 
 });
 
 test('bar inspection describes only the inspected bar', async ({ page }) => {
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['Standalone bar']));
   const chart = page.getByRole('region', {
     name: 'Standalone bar basic example',
     exact: true,
@@ -1158,7 +1179,7 @@ test('bar inspection describes only the inspected bar', async ({ page }) => {
 test('a bar tooltip follows its bar when the layout above the chart shifts', async ({
   page,
 }) => {
-  await page.goto('/chart-legends');
+  await page.goto(chartExamples(['Standalone bar']));
   const chart = page.getByRole('region', {
     name: 'Standalone bar basic example',
     exact: true,
