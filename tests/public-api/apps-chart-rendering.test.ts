@@ -1,13 +1,13 @@
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
-import { chartExamples } from '@/tests/public-api/chart-examples';
+import { openChartExamples } from '@/tests/public-api/chart-examples';
 import { readChartImage } from '@/tests/public-api/chart-image';
 
 test('ten named series and Other resolve to distinct colors in both themes', async ({
   page,
 }) => {
-  await page.goto(chartExamples(['Standalone line']));
+  await openChartExamples(page, ['Standalone line']);
   for (const theme of ['light', 'dark']) {
     const colors = await page.evaluate(theme => {
       const root = document.documentElement;
@@ -26,9 +26,9 @@ test('ten named series and Other resolve to distinct colors in both themes', asy
 test('standalone series use the configured chart palette independently of brand accent', async ({
   page,
 }) => {
-  await page.goto(
-    chartExamples(['Standalone line', 'Standalone area'], { palette: true })
-  );
+  await openChartExamples(page, ['Standalone line', 'Standalone area'], {
+    palette: true,
+  });
   for (const name of ['Standalone line', 'Standalone area']) {
     const chart = page.getByRole('region', {
       name: `${name} basic example`,
@@ -49,9 +49,11 @@ test('product analytics charts preserve frontend funnel stacks, numeric retentio
   for (const current of [page, mobilePage]) {
     await current.emulateMedia({ reducedMotion: 'reduce' });
     await current.setViewportSize({ width: 320, height: 900 });
-    await current.goto(
-      chartExamples(['FunnelChart', 'RetentionChart', 'JourneyChart'])
-    );
+    await openChartExamples(current, [
+      'FunnelChart',
+      'RetentionChart',
+      'JourneyChart',
+    ]);
     const funnel = current.getByRole('figure', {
       name: 'Activation funnel plot',
       exact: true,
@@ -209,7 +211,7 @@ test('product analytics charts preserve frontend funnel stacks, numeric retentio
 test('chart frames suppress pointer focus outlines and restore keyboard focus', async ({
   page,
 }) => {
-  await page.goto(chartExamples(['FunnelChart', 'RetentionChart']));
+  await openChartExamples(page, ['FunnelChart', 'RetentionChart']);
   for (const name of ['Activation funnel plot', 'Weekly retention plot']) {
     const plot = page
       .getByRole('figure', { name, exact: true })
@@ -240,10 +242,12 @@ test('chart frames suppress pointer focus outlines and restore keyboard focus', 
 test('stacked bars have square joins while unstacked bars and explicit radii stay rounded', async ({
   page,
 }) => {
-  await page.goto(
-    chartExamples(['Default stack', 'Rounded override', 'Unstacked bars'], {
+  await openChartExamples(
+    page,
+    ['Default stack', 'Rounded override', 'Unstacked bars'],
+    {
       palette: true,
-    })
+    }
   );
   for (const name of ['Default stack', 'Rounded override', 'Unstacked bars']) {
     const chart = page.getByRole('region', { name, exact: true });
@@ -276,9 +280,9 @@ test('stacked bars have square joins while unstacked bars and explicit radii sta
 test('funnel and composed bars render the configured palette independently of the brand accent', async ({
   page,
 }) => {
-  await page.goto(
-    chartExamples(['Hover defaults', 'FunnelChart'], { palette: true })
-  );
+  await openChartExamples(page, ['Hover defaults', 'FunnelChart'], {
+    palette: true,
+  });
   for (const name of ['Activation funnel plot', 'Hover bars']) {
     const chart = page.getByRole('figure', { name, exact: true });
     const image = await readChartImage(chart.getByRole('application'));
@@ -294,7 +298,7 @@ test('funnel summaries truncate long names, reserve a more cell, and separate th
   mobilePage,
 }) => {
   for (const current of [page, mobilePage]) {
-    await current.goto(chartExamples(['Funnel — many populations']));
+    await openChartExamples(current, ['Funnel — many populations']);
     const funnel = current.getByRole('figure', {
       name: 'Many populations funnel',
       exact: true,
@@ -368,7 +372,7 @@ test('funnel summaries truncate long names, reserve a more cell, and separate th
 test('filled areas suppress internal pointer outlines while preserving keyboard focus', async ({
   page,
 }) => {
-  await page.goto(chartExamples(['Inspection areas']));
+  await openChartExamples(page, ['Inspection areas']);
   const chart = page.getByRole('region', {
     name: 'Inspection areas',
     exact: true,
