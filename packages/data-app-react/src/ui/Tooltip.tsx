@@ -33,11 +33,7 @@ export function TooltipProvider({
     () => ({ delay, skipDelayDuration }),
     [delay, skipDelayDuration]
   );
-  return (
-    <TooltipContext value={timing}>
-      {children}
-    </TooltipContext>
-  );
+  return <TooltipContext value={timing}>{children}</TooltipContext>;
 }
 
 export type TooltipProps = {

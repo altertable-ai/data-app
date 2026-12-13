@@ -18,6 +18,7 @@ import {
 } from 'react';
 
 import { classNames } from './classNames.ts';
+import { useMergedRefs } from './merged-refs.ts';
 import { type TooltipProps, type TooltipTiming } from './Tooltip.tsx';
 import { TooltipSurface } from './TooltipSurface.tsx';
 
@@ -47,15 +48,14 @@ export function HintTooltip({
 }: TooltipProps & { timing: TooltipTiming }) {
   const [controller] = useState(() => createTooltipController());
   const wrapper = useRef<ComponentRef<'span'>>(null);
+  const wrapperRef = useMergedRefs(ref, wrapper);
   const hasContent = content != null && content !== false && content !== '';
+  // Read when the hint opens: a portal root may render after the trigger.
   const [container, setContainer] = useState<HTMLElement | null>(null);
-  // A passive effect runs after every ref in the commit, including a portal root rendered later.
-  useEffect(() => setContainer(portalRoot?.current ?? null), [portalRoot]);
   useEffect(() => {
     if (!hasContent) controller.close();
   }, [hasContent, controller]);
-  const wrapperProps = mergeProps(props, { ref }, {
-    ref: wrapper,
+  const wrapperProps = mergeProps(props, {
     'data-variant': variant,
     className: classNames('altertable-tooltip-trigger', className),
     // Any visible focus opens the hint, including focus an app or assistive technology moves.
@@ -82,17 +82,22 @@ export function HintTooltip({
           details.cancel();
           return;
         }
+        if (open) setContainer(portalRoot?.current ?? null);
         onOpenChange?.(open);
       }}
     >
       <TooltipTrigger
         render={(triggerProps: ComponentProps<'span'>) => {
           const hint = triggerProps['aria-describedby'];
+          // The trigger part defaults to a button; a wrapper span takes no type.
+          const { type: _type, ...spanProps } = mergeProps(
+            triggerProps,
+            wrapperProps,
+            { ref: wrapperRef }
+          );
           return (
             <span
-              {...mergeProps(triggerProps, wrapperProps)}
-              // The trigger part defaults to a button; a wrapper span takes no type.
-              type={undefined}
+              {...spanProps}
               aria-describedby={joinIds(props['aria-describedby'], hint)}
             >
               {/* Describe the focusable child without handing it handlers: React Aria controls

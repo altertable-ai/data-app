@@ -1,11 +1,6 @@
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@ui-sdk/react/popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@ui-sdk/react/popover';
 import { mergeProps } from '@ui-sdk/react/primitive';
 import {
-  useEffect,
   useLayoutEffect,
   useState,
   type ReactNode,
@@ -15,7 +10,6 @@ import {
 } from 'react';
 
 import { type DataAppStyleHooks } from '../style-contract.ts';
-import { classNames } from './classNames.ts';
 
 type HelpPopoverTriggerProps = Omit<
   ComponentProps<'button'>,
@@ -91,9 +85,8 @@ export function HelpPopover<Trigger extends ReactNode>({
   onOpenChange,
 }: HelpPopoverProps<Trigger>) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  // Read when the panel opens: a portal root may render after the trigger.
   const [container, setContainer] = useState<HTMLElement | null>(null);
-  // A passive effect runs after every ref in the commit, including a portal root rendered later.
-  useEffect(() => setContainer(portalRoot?.current ?? null), [portalRoot]);
   const open = openProp ?? uncontrolledOpen;
   const [side, align = 'center'] = placement.split('-') as [
     'top' | 'right' | 'bottom' | 'left',
@@ -101,6 +94,7 @@ export function HelpPopover<Trigger extends ReactNode>({
   ];
 
   function setOpen(next: boolean) {
+    if (next) setContainer(portalRoot?.current ?? null);
     onOpenChange?.(next);
     if (openProp === undefined) setUncontrolledOpen(next);
   }
@@ -168,16 +162,13 @@ export function HelpPopover<Trigger extends ReactNode>({
       </PopoverTrigger>
       {(!portalRoot || container) && (
         <PopoverContent
-          {...panelProps}
+          render={<section {...panelProps} />}
           side={side}
           align={align}
           sideOffset={8}
           collisionPadding={12}
           initialFocus="none"
-          className={classNames(
-            'altertable-help-popover',
-            panelProps?.className
-          )}
+          className="altertable-help-popover"
           aria-label={panelProps?.['aria-label'] ?? label}
         >
           {children}
