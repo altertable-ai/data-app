@@ -651,7 +651,7 @@ DateTimeTooltip.date: Date
 DateTimeTooltip.timeZone?: string
 DateTimeTooltip.locale?: string
 DateTimeTooltip.children?: ReactNode — Visible trigger content, which names the trigger. Defaults to the exact date and time.
-DateTimeTooltip.placement?: Placement
+DateTimeTooltip.placement?: HelpPopoverPlacement
 DateTimeTooltip.portalRoot?: RefObject<HTMLElement | null>
 DateTimeTooltip.triggerProps?: HelpPopoverTriggerProps
 DateTimeTooltip.panelProps?: HelpPopoverPanelProps
@@ -976,7 +976,7 @@ HelpPopover.trigger: Trigger
 HelpPopover.triggerLabel?: ([Extract<Trigger, string | number>] extends [never] ? string : { readonly 'Omit triggerLabel: a text trigger is named by its text.': never; }) — Names a trigger without visible text, such as an icon; it defaults to `label`. A text trigger is named by its text, so speech users can say what they see (WCAG 2.5.3).
 HelpPopover.label: string
 HelpPopover.children: ReactNode
-HelpPopover.placement?: Placement
+HelpPopover.placement?: HelpPopoverPlacement
 HelpPopover.portalRoot?: RefObject<HTMLElement | null>
 HelpPopover.triggerProps?: HelpPopoverTriggerProps
 HelpPopover.panelProps?: HelpPopoverPanelProps
@@ -1690,7 +1690,7 @@ UpdatedAt.timestamp: number
 UpdatedAt.locale?: string
 UpdatedAt.label?: string
 UpdatedAt.children?: ReactNode
-UpdatedAt.placement?: Placement
+UpdatedAt.placement?: HelpPopoverPlacement
 UpdatedAt.portalRoot?: RefObject<HTMLElement | null>
 UpdatedAt.triggerProps?: HelpPopoverTriggerProps
 UpdatedAt.panelProps?: HelpPopoverPanelProps

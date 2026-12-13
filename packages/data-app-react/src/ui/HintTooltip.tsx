@@ -1,35 +1,34 @@
+import { mergeProps } from '@ui-sdk/react/primitive';
 import {
-  autoUpdate,
-  flip,
-  FloatingPortal,
-  offset,
-  safePolygon,
-  shift,
-  useDelayGroup,
-  useDismiss,
-  useFloating,
-  useHover,
-  useInteractions,
-  useMergeRefs,
-} from '@floating-ui/react';
+  createTooltipController,
+  Tooltip as TooltipRoot,
+  TooltipContent,
+  TooltipTrigger,
+} from '@ui-sdk/react/tooltip';
 import {
-  Children,
   cloneElement,
   isValidElement,
-  useCallback,
   useEffect,
-  useEffectEvent,
-  useId,
-  useLayoutEffect,
+  useRef,
   useState,
+  type ComponentProps,
+  type ComponentRef,
   type FocusEvent,
   type MouseEvent,
-  type ComponentRef,
 } from 'react';
 
 import { classNames } from './classNames.ts';
 import { type TooltipProps, type TooltipTiming } from './Tooltip.tsx';
 import { TooltipSurface } from './TooltipSurface.tsx';
+
+function joinIds(...ids: (string | undefined)[]) {
+  return ids.filter(Boolean).join(' ') || undefined;
+}
+
+function hasVisibleFocus(wrapper: Element | null) {
+  const focused = wrapper?.ownerDocument.activeElement;
+  return !!focused?.matches(':focus-visible') && !!wrapper?.contains(focused);
+}
 
 /** Hint interactions are independent from chart cursor/tap inspection. */
 export function HintTooltip({
@@ -46,165 +45,87 @@ export function HintTooltip({
   ref,
   ...props
 }: TooltipProps & { timing: TooltipTiming }) {
-  const id = useId();
-  const [open, setOpen] = useState(false);
-  const [dialogRoot, setDialogRoot] = useState<ComponentRef<'dialog'> | null>(
-    null
-  );
+  const [controller] = useState(() => createTooltipController());
+  const wrapper = useRef<ComponentRef<'span'>>(null);
   const hasContent = content != null && content !== false && content !== '';
-  const visible = open && hasContent;
-  const notifyOpenChange = useEffectEvent((value: boolean) =>
-    onOpenChange?.(value)
-  );
+  const [container, setContainer] = useState<HTMLElement | null>(null);
+  // A passive effect runs after every ref in the commit, including a portal root rendered later.
+  useEffect(() => setContainer(portalRoot?.current ?? null), [portalRoot]);
   useEffect(() => {
-    notifyOpenChange(visible);
-  }, [visible]);
-  if (!hasContent && open) setOpen(false);
-
-  const { refs, context, floatingStyles } = useFloating({
-    open: visible,
-    onOpenChange(value, event, reason) {
-      // Native dialogs handle Escape as a default action, independent of propagation.
-      if (reason === 'escape-key') event?.preventDefault();
-      if (!value && (reason === 'hover' || reason === 'safe-polygon')) {
-        const reference = refs.domReference.current;
-        const focused = reference?.ownerDocument.activeElement;
-        if (focused?.matches(':focus-visible') && reference?.contains(focused))
-          return;
-      }
-      setOpen(value);
+    if (!hasContent) controller.close();
+  }, [hasContent, controller]);
+  const wrapperProps = mergeProps(props, { ref }, {
+    ref: wrapper,
+    'data-variant': variant,
+    className: classNames('altertable-tooltip-trigger', className),
+    // Any visible focus opens the hint, including focus an app or assistive technology moves.
+    onFocus(event: FocusEvent<ComponentRef<'span'>>) {
+      if (hasContent && event.target.matches(':focus-visible'))
+        controller.setOpen(true, { reason: 'trigger-focus' });
     },
-    placement: align === 'center' ? placement : `${placement}-${align}`,
-    strategy: 'fixed',
-    whileElementsMounted: autoUpdate,
-    middleware: [offset(8), flip({ padding: 12 }), shift({ padding: 12 })],
   });
-  const group = useDelayGroup(context, { id });
-  const {
-    delay,
-    isInstantPhase,
-    initialDelay,
-    timeoutMs,
-    currentId,
-    setState,
-  } = group;
-  useLayoutEffect(() => {
-    if (initialDelay === timing.delay && timeoutMs === timing.skipDelayDuration)
-      return;
-    setState({
-      initialDelay: timing.delay,
-      delay: currentId ? { open: 1, close: 0 } : timing.delay,
-      timeoutMs: timing.skipDelayDuration,
-    });
-  }, [initialDelay, timeoutMs, currentId, setState, timing]);
-  const releaseGroup = useEffectEvent(() => {
-    // Floating UI's delay group otherwise retains an unmounted open trigger.
-    if (group.currentId === id) {
-      group.setState({ currentId: null, delay: group.initialDelay });
-    }
-  });
-  useEffect(() => () => releaseGroup(), []);
-  const { getReferenceProps, getFloatingProps } = useInteractions([
-    useHover(context, {
-      enabled: hasContent,
-      mouseOnly: true,
-      move: false,
-      delay,
-      handleClose: safePolygon(),
-    }),
-    useDismiss(context, { referencePress: true }),
-  ]);
-  const setTrigger = useCallback(
-    (element: ComponentRef<'span'> | null) => {
-      refs.setReference(element);
-      setDialogRoot(element?.closest('dialog') ?? null);
-    },
-    [refs]
-  );
-  const triggerRef = useMergeRefs([setTrigger, ref]);
-  const setFloating = useCallback(
-    (element: ComponentRef<'span'> | null) => {
-      refs.setFloating(element);
-    },
-    [refs]
-  );
-  const describedBy =
-    [props['aria-describedby'], visible ? id : undefined]
-      .filter(Boolean)
-      .join(' ') || undefined;
 
   return (
-    <>
-      <span
-        {...getReferenceProps({
-          ...props,
-          'aria-describedby': describedBy,
-          // The focused element is a descendant, not Floating UI's span reference.
-          onFocus(event: FocusEvent<ComponentRef<'span'>>) {
-            props.onFocus?.(event);
-            if (
-              !event.defaultPrevented &&
-              hasContent &&
-              event.target.matches(':focus-visible')
-            ) {
-              context.onOpenChange(true, event.nativeEvent, 'focus');
-            }
-          },
-          onBlur(event: FocusEvent<ComponentRef<'span'>>) {
-            props.onBlur?.(event);
-            if (
-              event.defaultPrevented ||
-              event.currentTarget.contains(event.relatedTarget)
-            )
-              return;
-            if (
-              !event.currentTarget.matches(':hover') &&
-              !refs.floating.current?.matches(':hover')
-            ) {
-              context.onOpenChange(false, event.nativeEvent, 'focus');
-            }
-          },
-        })}
-        ref={triggerRef}
-        data-variant={variant}
-        data-open={visible || undefined}
-        className={classNames('altertable-tooltip-trigger', className)}
-      >
-        {Children.map(children, child =>
-          isValidElement<{ 'aria-describedby'?: string }>(child)
-            ? cloneElement(child, {
-                'aria-describedby':
-                  [child.props['aria-describedby'], visible ? id : undefined]
-                    .filter(Boolean)
-                    .join(' ') || undefined,
-              })
-            : child
-        )}
-      </span>
-      {visible && (
-        <FloatingPortal
-          root={portalRoot ?? dialogRoot ?? undefined}
-          preserveTabOrder={false}
+    <TooltipRoot
+      controller={controller}
+      container={container}
+      delay={timing.delay}
+      disabled={!hasContent}
+      type="description"
+      onOpenChange={(open, details) => {
+        // A hint opened by keyboard focus stays while the pointer wanders off.
+        if (
+          !open &&
+          details.reason === 'trigger-hover' &&
+          hasVisibleFocus(wrapper.current)
+        ) {
+          details.cancel();
+          return;
+        }
+        onOpenChange?.(open);
+      }}
+    >
+      <TooltipTrigger
+        render={(triggerProps: ComponentProps<'span'>) => {
+          const hint = triggerProps['aria-describedby'];
+          return (
+            <span
+              {...mergeProps(triggerProps, wrapperProps)}
+              // The trigger part defaults to a button; a wrapper span takes no type.
+              type={undefined}
+              aria-describedby={joinIds(props['aria-describedby'], hint)}
+            >
+              {/* Describe the focusable child without handing it handlers: React Aria controls
+                  stop propagation for any key handler they receive. */}
+              {props.tabIndex == null &&
+              isValidElement<ComponentProps<'button'>>(children)
+                ? cloneElement(children, {
+                    'aria-describedby': joinIds(
+                      children.props['aria-describedby'],
+                      hint
+                    ),
+                  })
+                : children}
+            </span>
+          );
+        }}
+      />
+      {hasContent && (!portalRoot || container) && (
+        <TooltipContent
+          side={placement}
+          align={align}
+          sideOffset={8}
+          collisionPadding={12}
+          render={<TooltipSurface />}
+          data-variant={variant}
+          onMouseDown={(event: MouseEvent<ComponentRef<'div'>>) => {
+            // Passive hints must not move focus or the keyboard navigation start point.
+            event.preventDefault();
+          }}
         >
-          <TooltipSurface
-            {...getFloatingProps({
-              tabIndex: undefined,
-              onMouseDown(event: MouseEvent<ComponentRef<'span'>>) {
-                // Passive hints must not move focus or the keyboard navigation start point.
-                event.preventDefault();
-              },
-            })}
-            ref={setFloating}
-            id={id}
-            role="tooltip"
-            data-variant={variant}
-            data-instant={isInstantPhase || undefined}
-            style={floatingStyles}
-          >
-            {content}
-          </TooltipSurface>
-        </FloatingPortal>
+          {content}
+        </TooltipContent>
       )}
-    </>
+    </TooltipRoot>
   );
 }

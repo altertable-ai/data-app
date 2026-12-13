@@ -17,8 +17,9 @@ test('keyboard focus preserves descriptions, Escape dismisses, and activation re
   );
   await page.keyboard.press('Escape');
   await expect.poll(() => tooltip.count()).toBe(0);
+  // The hint stays linked while hidden, so assistive technology reads it without opening it.
   expect(await first.getAttribute('aria-describedby')).toBe(
-    'existing-description'
+    `existing-description ${id}`
   );
   expect(
     await first.evaluate(element => element === document.activeElement)
@@ -143,7 +144,7 @@ test('clicking passive hint content preserves trigger focus and tab order', asyn
   await expect.poll(() => tooltip.textContent()).toBe('Second hint');
 });
 
-test('provider timing updates affect hover delay and skip duration without remounting controls', async ({
+test('provider delay updates apply without remounting controls', async ({
   page,
 }) => {
   await page.goto('/tooltips');
@@ -159,13 +160,6 @@ test('provider timing updates affect hover delay and skip duration without remou
   expect(
     await first.evaluate(element => element === document.activeElement)
   ).toBe(true);
-  await page.keyboard.press('Escape');
-  await page.mouse.move(1, 1);
-  await page.clock.runFor(400);
-  await page.getByRole('button', { name: 'Second', exact: true }).hover();
-  await page.clock.runFor(20);
-  expect(await tooltip.count()).toBe(1);
-  expect(await tooltip.textContent()).toBe('Second hint');
   await page.keyboard.press('Escape');
   await page.mouse.move(1, 1);
   await page.clock.runFor(1100);

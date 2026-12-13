@@ -1,4 +1,3 @@
-import { FloatingDelayGroup } from '@floating-ui/react';
 import {
   createContext,
   use,
@@ -36,9 +35,7 @@ export function TooltipProvider({
   );
   return (
     <TooltipContext value={timing}>
-      <FloatingDelayGroup delay={delay} timeoutMs={skipDelayDuration}>
-        {children}
-      </FloatingDelayGroup>
+      {children}
     </TooltipContext>
   );
 }

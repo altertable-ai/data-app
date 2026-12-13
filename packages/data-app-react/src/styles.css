@@ -1,5 +1,6 @@
-@layer atbl.tokens, atbl.base, atbl.components, atbl.interaction;
+@layer ui-sdk, atbl.tokens, atbl.base, atbl.components, atbl.interaction;
 
+@import '@ui-sdk/core/layer.css';
 @import './shared.css';
 @import './ui/DateTimeRangePicker.css' layer(atbl.components);
 @import './ui/PopoverSurface.css' layer(atbl.components);

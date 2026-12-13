@@ -1,21 +1,11 @@
 import {
-  autoUpdate,
-  flip,
-  FloatingFocusManager,
-  FloatingPortal,
-  offset,
-  safePolygon,
-  shift,
-  useClick,
-  useDismiss,
-  useFloating,
-  useHover,
-  useInteractions,
-  useMergeRefs,
-  useRole,
-  type Placement,
-} from '@floating-ui/react';
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@ui-sdk/react/popover';
+import { mergeProps } from '@ui-sdk/react/primitive';
 import {
+  useEffect,
   useLayoutEffect,
   useState,
   type ReactNode,
@@ -37,6 +27,10 @@ type HelpPopoverPanelProps = Omit<
   'children' | 'role'
 >;
 
+type HelpPopoverPlacement =
+  | `${'top' | 'right' | 'bottom' | 'left'}`
+  | `${'top' | 'right' | 'bottom' | 'left'}-${'start' | 'end'}`;
+
 export type HelpPopoverProps<Trigger extends ReactNode = ReactNode> = {
   trigger: Trigger;
   /**
@@ -51,7 +45,7 @@ export type HelpPopoverProps<Trigger extends ReactNode = ReactNode> = {
       };
   label: string;
   children: ReactNode;
-  placement?: Placement;
+  placement?: HelpPopoverPlacement;
   portalRoot?: RefObject<HTMLElement | null>;
   triggerProps?: HelpPopoverTriggerProps;
   panelProps?: HelpPopoverPanelProps;
@@ -97,33 +91,19 @@ export function HelpPopover<Trigger extends ReactNode>({
   onOpenChange,
 }: HelpPopoverProps<Trigger>) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
-  const [dialogRoot, setDialogRoot] = useState<ComponentRef<'dialog'> | null>(
-    null
-  );
+  const [container, setContainer] = useState<HTMLElement | null>(null);
+  // A passive effect runs after every ref in the commit, including a portal root rendered later.
+  useEffect(() => setContainer(portalRoot?.current ?? null), [portalRoot]);
   const open = openProp ?? uncontrolledOpen;
+  const [side, align = 'center'] = placement.split('-') as [
+    'top' | 'right' | 'bottom' | 'left',
+    ('start' | 'end')?,
+  ];
 
   function setOpen(next: boolean) {
     onOpenChange?.(next);
     if (openProp === undefined) setUncontrolledOpen(next);
   }
-  const { refs, floatingStyles, context } = useFloating({
-    open,
-    onOpenChange: setOpen,
-    placement,
-    strategy: 'fixed',
-    whileElementsMounted: autoUpdate,
-    middleware: [offset(8), flip(), shift({ padding: 12 })],
-  });
-  const { getReferenceProps, getFloatingProps } = useInteractions([
-    useHover(context, {
-      mouseOnly: true,
-      delay: { open: 400, close: 120 },
-      handleClose: safePolygon(),
-    }),
-    useClick(context),
-    useDismiss(context),
-    useRole(context, { role: 'dialog' }),
-  ]);
   // A trigger without readable text, such as an icon, falls back to the panel's label.
   const [triggerElement, setTriggerElement] =
     useState<ComponentRef<'button'> | null>(null);
@@ -145,66 +125,64 @@ export function HelpPopover<Trigger extends ReactNode>({
     });
     return () => observer.disconnect();
   }, [triggerElement]);
-  const mergedTriggerRef = useMergeRefs([
-    setTriggerElement,
-    refs.setReference,
-    triggerProps?.ref,
-    (element: ComponentRef<'button'> | null) =>
-      setDialogRoot(element?.closest('dialog') ?? null),
-  ]);
-  const mergedPanelRef = useMergeRefs([refs.setFloating, panelProps?.ref]);
+
+  const triggerStyleProps = triggerProps?.className
+    ? {}
+    : {
+        'data-atbl-internal-surface': 'control',
+        className: 'altertable-button',
+        'data-variant': 'outline',
+        'data-size': 'compact',
+      };
 
   return (
-    <>
-      <button
-        data-atbl-internal-surface={
-          triggerProps?.className ? undefined : 'control'
-        }
-        data-atbl-focus="ring"
-        data-atbl-control="action"
-        {...getReferenceProps({
-          ...triggerProps,
-          'aria-label':
-            triggerProps?.['aria-label'] ??
-            (typeof triggerLabel === 'string' ? triggerLabel : undefined) ??
-            (textless && !triggerProps?.['aria-labelledby']
-              ? label
-              : undefined),
-        })}
-        ref={mergedTriggerRef}
-        type="button"
-        className={classNames(
-          triggerProps?.className ? undefined : 'altertable-button',
-          triggerProps?.className
+    <Popover
+      open={open}
+      onOpenChange={setOpen}
+      openOnHover
+      delay={400}
+      closeDelay={120}
+      container={container}
+    >
+      <PopoverTrigger
+        {...mergeProps(
+          {
+            'data-atbl-focus': 'ring',
+            'data-atbl-control': 'action',
+          },
+          triggerStyleProps,
+          triggerProps ?? {},
+          {
+            ref: setTriggerElement,
+            'aria-label':
+              triggerProps?.['aria-label'] ??
+              (typeof triggerLabel === 'string' ? triggerLabel : undefined) ??
+              (textless && !triggerProps?.['aria-labelledby']
+                ? label
+                : undefined),
+          }
         )}
-        data-variant={triggerProps?.className ? undefined : 'outline'}
-        data-size={triggerProps?.className ? undefined : 'compact'}
-        data-open={open}
+        type="button"
       >
         {trigger}
-      </button>
-      {open && (
-        <FloatingPortal root={portalRoot ?? dialogRoot ?? undefined}>
-          <FloatingFocusManager
-            context={context}
-            modal={false}
-            initialFocus={-1}
-          >
-            <section
-              {...getFloatingProps(panelProps ?? {})}
-              ref={mergedPanelRef}
-              className={classNames(
-                'altertable-help-popover',
-                panelProps?.className
-              )}
-              style={{ ...panelProps?.style, ...floatingStyles }}
-              aria-label={panelProps?.['aria-label'] ?? label}
-            >
-              {children}
-            </section>
-          </FloatingFocusManager>
-        </FloatingPortal>
+      </PopoverTrigger>
+      {(!portalRoot || container) && (
+        <PopoverContent
+          {...panelProps}
+          side={side}
+          align={align}
+          sideOffset={8}
+          collisionPadding={12}
+          initialFocus="none"
+          className={classNames(
+            'altertable-help-popover',
+            panelProps?.className
+          )}
+          aria-label={panelProps?.['aria-label'] ?? label}
+        >
+          {children}
+        </PopoverContent>
       )}
-    </>
+    </Popover>
   );
 }
