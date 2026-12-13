@@ -22,7 +22,7 @@ Readers lose their place when content moves under them. Anything that arrives, u
 
 - Reserve space for content that arrives later. A loading widget composes `ContentSkeleton` in the same layout and at the size of its live content, with static headings outside the skeleton.
 - Keep displayed data in place while it refreshes: `updating` and `stale-error` views show the previous result and mark the widget busy. Never fall back to a skeleton or an empty state on refresh.
-- Render tooltips, popovers, and menus floating over the page through `@floating-ui`, never in the flow.
+- Render tooltips, popovers, and menus floating over the page, never in the flow. New and migrated controls use `@ui-sdk/react` behaviors, which place popups in the top layer; `@floating-ui` and `react-aria-components` remain only in controls not yet migrated.
 - Keep a component's outer size when its own controls change its content, such as toggling legend series. Use `font-variant-numeric: tabular-nums` for numbers that change in place.
 - Reserve room for text that appears after load, such as an update time or a status, or place it where its growth moves nothing else.
 - Long charts keep their full width with spacers for the samples they do not render.
