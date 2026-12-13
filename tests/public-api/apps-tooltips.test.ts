@@ -339,3 +339,32 @@ test('a help trigger whose text arrives after mount is named by that text', asyn
     0
   );
 });
+
+test('a help panel opens on deliberate hover, stays after a click, and Tab past does not open it', async ({
+  page,
+}) => {
+  await page.goto('/tooltips');
+  const trigger = page.getByRole('button', { name: 'Details', exact: true });
+  const panel = page.getByRole('dialog', { name: 'Details' });
+  await trigger.waitFor();
+  await page.clock.install();
+  await trigger.hover();
+  await page.clock.runFor(200);
+  expect(await panel.count()).toBe(0);
+  await page.clock.runFor(300);
+  await expect.poll(() => panel.textContent()).toContain('More details');
+  await trigger.click();
+  await page.mouse.move(1, 1, { steps: 10 });
+  await page.clock.runFor(500);
+  expect(await panel.count()).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => panel.count()).toBe(0);
+  await page.mouse.move(1, 1);
+  await page.getByRole('button', { name: 'Standalone', exact: true }).focus();
+  await page.keyboard.press('Tab');
+  await expect
+    .poll(() => trigger.evaluate(element => element === document.activeElement))
+    .toBe(true);
+  await page.clock.runFor(500);
+  expect(await panel.count()).toBe(0);
+});
