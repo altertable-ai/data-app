@@ -169,7 +169,8 @@ Import `<BarChart>`, `<LineChart>`, `<AreaChart>`, `<PieChart>`, or `<ScatterCha
 `@altertable/data-app-react/ui`; `<ComposedChart>` exposes the series primitives for custom plots.
 Compose the visual inside `<VisualizationWidget dataset={dataset} source={result}>`
 so rows, loading state, evidence, and inspection come from that dataset.
-Pass ordered items with unique, nonblank IDs and finite numbers. Bar and pie
+Pass ordered items with unique, nonblank IDs, nonblank labels, and finite
+numbers; label a null dimension, such as `'Unknown'`, in the query. Bar and pie
 values must be nonnegative. Charts skip other items, report a diagnostic
 warning, and their widget tells viewers how many items are not shown; fix the
 query or mapping that produced them. Use `formatValue` for

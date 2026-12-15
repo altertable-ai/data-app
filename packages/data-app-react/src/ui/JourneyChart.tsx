@@ -4,7 +4,7 @@ import { type ComponentRef, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from './Button.tsx';
 import type { CountChartProps } from './chart-data.ts';
 import { classNames } from './classNames.ts';
-import { useShownItems } from './data-warnings.ts';
+import { hasLabel, useShownItems } from './data-warnings.ts';
 import {
   buildJourneyFlow,
   limitJourneyFlow,
@@ -37,7 +37,7 @@ export function JourneyChart({
     (path, unique) => {
       if (!Number.isFinite(path.count) || path.count < 0)
         return 'without a finite, nonnegative count';
-      if (!path.steps.length || path.steps.some(step => !step.event.trim()))
+      if (!path.steps.length || path.steps.some(step => !hasLabel(step.event)))
         return 'with a blank event';
       return unique(path.id);
     }

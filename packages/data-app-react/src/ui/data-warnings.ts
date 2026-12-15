@@ -84,11 +84,20 @@ export function describeSkipped(
   return `Skipped ${count} of ${total} ${noun}: ${reasons.join(', ')}.`;
 }
 
-/** Track item IDs; a blank or repeated ID returns why the item is skipped. */
+/** Whether a label has visible content. Rows straight from SQL may hold null where
+ * their type promises text, so this checks the value, not its declared type. */
+export function hasLabel(label: unknown) {
+  return typeof label === 'string'
+    ? !!label.trim()
+    : label != null && typeof label !== 'boolean';
+}
+
+/** Track item IDs; a blank or repeated ID returns why the item is skipped. IDs are
+ * typed as text, but rows straight from SQL may hold null. */
 export function uniqueIds() {
   const ids = new Set<string>();
   return (id: string) => {
-    if (!id.trim()) return 'with a blank ID';
+    if (typeof id !== 'string' || !id.trim()) return 'with a blank ID';
     if (ids.has(id)) return 'with a duplicate ID';
     ids.add(id);
     return undefined;
@@ -157,6 +166,6 @@ export function useShownOptions(
   options: readonly ChoiceOption[]
 ): readonly ChoiceOption[] {
   return useShownItems(name, 'options', options, (option, unique) =>
-    option.label.trim() ? unique(option.id) : 'with a blank label'
+    hasLabel(option.label) ? unique(option.id) : 'with a blank label'
   );
 }

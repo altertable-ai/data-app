@@ -1,4 +1,4 @@
-import { useShownItems } from './data-warnings.ts';
+import { hasLabel, useShownItems } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import type { ChartCursorGroup } from './use-chart-cursor-group.tsx';
 
@@ -70,6 +70,7 @@ export function useValueChartItems<Row extends ChartItem>(
   items: readonly Row[]
 ): readonly Row[] {
   return useShownItems(ariaLabel, 'items', items, (item, unique) => {
+    if (!hasLabel(item.label)) return 'with a blank label';
     if (!Number.isFinite(item.value)) return 'with a non-finite value';
     if ((kind === 'bar' || kind === 'pie') && item.value < 0)
       return 'with a negative value';
@@ -82,8 +83,10 @@ export function useScatterChartItems(
   items: readonly ScatterChartItem[]
 ): readonly ScatterChartItem[] {
   return useShownItems(ariaLabel, 'items', items, (item, unique) =>
-    Number.isFinite(item.x) && Number.isFinite(item.y)
-      ? unique(item.id)
-      : 'with a non-finite value'
+    !hasLabel(item.label)
+      ? 'with a blank label'
+      : Number.isFinite(item.x) && Number.isFinite(item.y)
+        ? unique(item.id)
+        : 'with a non-finite value'
   );
 }

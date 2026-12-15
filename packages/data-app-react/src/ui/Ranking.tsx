@@ -2,7 +2,7 @@ import { formatCount } from '@altertable/data-app/format';
 import { type ReactNode, type ComponentProps } from 'react';
 
 import { classNames } from './classNames.ts';
-import { useShownItems } from './data-warnings.ts';
+import { hasLabel, useShownItems } from './data-warnings.ts';
 
 export type RankingItem = {
   id: string;
@@ -27,10 +27,12 @@ export function Ranking({
     props['aria-label'] ?? 'Ranking',
     'items',
     suppliedItems,
-    item =>
-      Number.isFinite(item.value) && item.value >= 0
-        ? undefined
-        : 'without a finite, nonnegative value'
+    (item, unique) =>
+      !hasLabel(item.label)
+        ? 'with a blank label'
+        : Number.isFinite(item.value) && item.value >= 0
+          ? unique(item.id)
+          : 'without a finite, nonnegative value'
   );
   const max = Math.max(0, ...items.map(item => item.value));
 

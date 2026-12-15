@@ -3,7 +3,7 @@ import { type CSSProperties, type ReactNode, type ComponentProps } from 'react';
 
 import { chartColor } from './chartColor.ts';
 import { classNames } from './classNames.ts';
-import { useShownItems, useDataWarning } from './data-warnings.ts';
+import { hasLabel, useShownItems, useDataWarning } from './data-warnings.ts';
 
 export type BreakdownItem = { id: string; label: ReactNode; value: number };
 export type BreakdownProps = {
@@ -23,10 +23,12 @@ export function Breakdown({
   ...props
 }: BreakdownProps) {
   const name = props['aria-label'] ?? 'Breakdown';
-  const items = useShownItems(name, 'items', suppliedItems, item =>
-    Number.isFinite(item.value) && item.value >= 0
-      ? undefined
-      : 'without a finite, nonnegative value'
+  const items = useShownItems(name, 'items', suppliedItems, (item, unique) =>
+    !hasLabel(item.label)
+      ? 'with a blank label'
+      : Number.isFinite(item.value) && item.value >= 0
+        ? unique(item.id)
+        : 'without a finite, nonnegative value'
   );
   const sum = items.reduce((sum, item) => sum + item.value, 0);
   // A total smaller than its parts cannot be the observed whole.

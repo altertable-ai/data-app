@@ -5,6 +5,7 @@ import {
   AreaChart,
   PieChart,
   ScatterChart,
+  JourneyChart,
   type ScatterChartItem,
 } from '@altertable/data-app-react/ui';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -150,4 +151,75 @@ test('rankings and breakdowns skip values that are not finite and nonnegative', 
     expect(
       renderToStaticMarkup(<Breakdown total={total} items={[kept]} />)
     ).toContain('3 total');
+});
+
+test('items straight from SQL with null IDs, labels, or events are skipped instead of failing the chart', () => {
+  // SQL returns null where app types promise strings, such as an ungrouped dimension.
+  const missing = null as unknown as string;
+  const kept = { id: 'desktop', label: 'Desktop', value: 5227 };
+  const items = [
+    kept,
+    { id: missing, label: 'Null ID', value: 385 },
+    { id: 'unlabeled', label: missing, value: 193 },
+  ];
+  for (const markup of [
+    renderToStaticMarkup(
+      <BarChart items={items} unit="visitors" ariaLabel="Devices" />
+    ),
+    renderToStaticMarkup(
+      <LineChart items={items} unit="visitors" ariaLabel="Devices" />
+    ),
+    renderToStaticMarkup(
+      <AreaChart items={items} unit="visitors" ariaLabel="Devices" />
+    ),
+    renderToStaticMarkup(
+      <PieChart items={items} unit="visitors" ariaLabel="Devices" />
+    ),
+    renderToStaticMarkup(<Ranking items={items} />),
+    renderToStaticMarkup(<Breakdown total={6000} items={items} />),
+  ]) {
+    expect(markup).toContain('Desktop');
+    expect(markup).not.toContain('Null ID');
+    expect(markup).not.toContain('193');
+  }
+  const scatter = renderToStaticMarkup(
+    <ScatterChart
+      items={[
+        { id: 'a', label: 'Account A', x: 1, y: 2 },
+        { id: missing, label: 'Null ID', x: 3, y: 4 },
+        { id: 'b', label: missing, x: 5, y: 6 },
+      ]}
+      xLabel="Duration"
+      yLabel="Revenue"
+      xUnit="ms"
+      yUnit="euros"
+      ariaLabel="Revenue by duration"
+    />
+  );
+  expect(scatter).toContain('Account A');
+  expect(scatter).not.toContain('Null ID');
+  expect(scatter).not.toContain('Duration 5 ms');
+  const journey = renderToStaticMarkup(
+    <JourneyChart
+      ariaLabel="Paths"
+      unit="users"
+      paths={[
+        {
+          id: 'kept',
+          steps: [{ event: 'Signed up', property: null }],
+          count: 10,
+          converted: null,
+          truncated: false,
+        },
+        {
+          id: 'missing',
+          steps: [{ event: missing, property: null }],
+          count: 5,
+          converted: null,
+          truncated: false,
+        },
+      ]}
+    />
+  );
+  expect(journey).toContain('Signed up');
 });
