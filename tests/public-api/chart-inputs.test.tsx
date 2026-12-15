@@ -214,6 +214,20 @@ test('items straight from SQL with null IDs, labels, or events are skipped inste
           truncated: false,
         },
         {
+          id: 'no-steps',
+          steps: null as unknown as [],
+          count: 4,
+          converted: null,
+          truncated: false,
+        },
+        {
+          id: 'null-step',
+          steps: [null as unknown as { event: string; property: null }],
+          count: 3,
+          converted: null,
+          truncated: false,
+        },
+        {
           id: 'missing',
           steps: [{ event: missing, property: null }],
           count: 5,
