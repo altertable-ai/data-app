@@ -37,7 +37,8 @@ export function JourneyChart({
     (path, unique) => {
       if (!Number.isFinite(path.count) || path.count < 0)
         return 'without a finite, nonnegative count';
-      if (!path.steps.length || path.steps.some(step => !hasLabel(step.event)))
+      if (!path.steps.length) return 'without steps';
+      if (path.steps.some(step => !hasLabel(step.event)))
         return 'with a blank event';
       return unique(path.id);
     }

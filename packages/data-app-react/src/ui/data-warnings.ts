@@ -87,9 +87,9 @@ export function describeSkipped(
 /** Whether a label has visible content. Rows straight from SQL may hold null where
  * their type promises text, so this checks the value, not its declared type. */
 export function hasLabel(label: unknown) {
-  return typeof label === 'string'
-    ? !!label.trim()
-    : label != null && typeof label !== 'boolean';
+  if (typeof label === 'string') return !!label.trim();
+  if (typeof label === 'number') return Number.isFinite(label);
+  return label != null && typeof label !== 'boolean';
 }
 
 /** Track item IDs; a blank or repeated ID returns why the item is skipped. IDs are

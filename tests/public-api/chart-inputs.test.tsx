@@ -161,6 +161,7 @@ test('items straight from SQL with null IDs, labels, or events are skipped inste
     kept,
     { id: missing, label: 'Null ID', value: 385 },
     { id: 'unlabeled', label: missing, value: 193 },
+    { id: 'not-a-number', label: NaN as unknown as string, value: 7 },
   ];
   for (const markup of [
     renderToStaticMarkup(
@@ -181,6 +182,7 @@ test('items straight from SQL with null IDs, labels, or events are skipped inste
     expect(markup).toContain('Desktop');
     expect(markup).not.toContain('Null ID');
     expect(markup).not.toContain('193');
+    expect(markup).not.toContain('NaN');
   }
   const scatter = renderToStaticMarkup(
     <ScatterChart
