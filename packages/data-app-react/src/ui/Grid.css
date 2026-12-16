@@ -90,12 +90,13 @@
     min(var(--atbl-grid-span, 1), var(--atbl-grid-fitting-columns));
 }
 
-/* Below three tracks, stack spans and let an unpaired card fill the row. */
+/* Below three tracks, a grid of three or more columns lets an unpaired card fill
+   the row; three-column grids also stack their spans. */
 .altertable-grid[data-columns='3']:has(
     > .altertable-grid-item:not([data-span='1'])
   )
   > :not(.altertable-grid-item:not([data-span='1'])),
-.altertable-grid[data-columns='3']:not(
+.altertable-grid:not([data-columns='1'], [data-columns='2']):not(
     :has(> .altertable-grid-item:not([data-span='1']))
   )
   > :last-child:nth-child(odd) {

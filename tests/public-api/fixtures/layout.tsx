@@ -81,6 +81,11 @@ const content = view.content(result => (
       <MetricWidget metric={metric} source={result} headingLevel={3} />
       <MetricWidget metric={metric} source={result} headingLevel={3} />
     </Grid>
+    <Grid columns={4} minItemWidth="compact" aria-label="Odd cards">
+      <MetricWidget metric={metric} source={result} headingLevel={3} />
+      <MetricWidget metric={metric} source={result} headingLevel={3} />
+      <MetricWidget metric={metric} source={result} headingLevel={3} />
+    </Grid>
   </Stack>
 ));
 function App() {

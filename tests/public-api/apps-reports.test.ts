@@ -199,6 +199,24 @@ for (const width of [375, 1280]) {
     const [span, , last] = await wideBoxes();
     expect(last!.y).toBeGreaterThan(span!.y + span!.height);
     if (width === 1280) {
+      // When two tracks fit, a wider grid's unpaired last card fills the row.
+      await page.setViewportSize({ width: 700, height: 900 });
+      const odd = page
+        .getByLabel('Odd cards')
+        .getByRole('region', { name: 'Events', exact: true });
+      await expect
+        .poll(async () => {
+          const [first, second, last] = await Promise.all(
+            [0, 1, 2].map(async index => (await odd.nth(index).boundingBox())!)
+          );
+          return (
+            first!.y === second!.y &&
+            last!.y > first!.y + first!.height &&
+            Math.round(last!.width) ===
+              Math.round(second!.x + second!.width - first!.x)
+          );
+        })
+        .toBe(true);
       await page.setViewportSize({ width: 2560, height: 900 });
       await readable(cards);
       await expect
