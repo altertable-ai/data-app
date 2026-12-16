@@ -81,6 +81,8 @@ for (const width of [375, 1280]) {
       }));
       expect(bounds.x).toBeGreaterThan(0);
       expect(bounds.x + bounds.width).toBeLessThan(viewport.width);
+      // Dashboards fill wide windows, leaving only the page gutters.
+      expect(viewport.width - bounds.width).toBeLessThanOrEqual(48);
       expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.width);
       const sections = [
         heading,
@@ -165,6 +167,10 @@ for (const width of [375, 1280]) {
         .filter({ hasText: '42' })
         .count()
     ).toBe(2);
+    if (width === 1280) {
+      await page.setViewportSize({ width: 2560, height: 900 });
+      await readable(cards);
+    }
   });
 }
 

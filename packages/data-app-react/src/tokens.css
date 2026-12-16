@@ -48,13 +48,14 @@
     sans-serif
   );
 
-  /* Section/widget spacing and maximum page width. */
+  /* Section/widget spacing and maximum page width. Pages fill the window by
+     default so dashboards use wide screens; set a length to cap them. */
   --atbl-space-xs: 5px;
   --atbl-space-sm: 10px;
   --atbl-space-md: 16px;
   --atbl-space-lg: 24px;
   --atbl-space-xl: 32px;
-  --atbl-content-width: 1920px;
+  --atbl-content-width: 100%;
 
   /* Control minimum heights, icon size, padding, label spacing, and disabled opacity. */
   --atbl-control-height: 2.375rem;

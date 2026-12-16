@@ -4,7 +4,7 @@
     var(--atbl-font);
 }
 .altertable-app-footer-inner {
-  width: min(100% - 48px, var(--atbl-content-width));
+  width: min(100% - 2 * var(--atbl-page-gutter), var(--atbl-content-width));
   margin: 0 auto;
   padding-block: var(--atbl-space-lg);
   display: flex;
@@ -36,11 +36,6 @@
 }
 .altertable-app-footer a:hover {
   color: var(--atbl-text);
-}
-@media (max-width: 600px) {
-  .altertable-app-footer-inner {
-    width: min(100% - 32px, var(--atbl-content-width));
-  }
 }
 
 .altertable-app-footer-inner > *,
