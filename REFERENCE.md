@@ -125,7 +125,7 @@ AreaChartItem (type, @altertable/data-app-react/ui)
 AreaChartItem.id: string
 AreaChartItem.label: string
 AreaChartItem.value: number
-AreaChartItem.time?: number — Optional timestamp in epoch milliseconds for cursor linking. Omit for category samples.
+AreaChartItem.time?: number — Optional timestamp in epoch milliseconds for cursor linking; whole days also label the axis, naming the month at both ends and where it changes. Omit for category samples.
 AreaChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as AreaChart.*
 BarChart (component, @altertable/data-app-react/ui): <Row extends BarChartItem>(props: BarChartProps<Row>) — Nonnegative category values. Compose inside VisualizationWidget for a titled panel. Owns hover/touch tooltips; no selection state or keyboard navigation.
 BarChart.items: readonly Row[] — Ordered samples. Items with blank or repeated IDs or values the chart cannot draw are skipped and reported as diagnostic warnings.
@@ -142,7 +142,7 @@ BarChartItem (type, @altertable/data-app-react/ui)
 BarChartItem.id: string
 BarChartItem.label: string
 BarChartItem.value: number
-BarChartItem.time?: number — Milliseconds since the Unix epoch. Enables adaptive time ticks when no item actions are supplied.
+BarChartItem.time?: number — Milliseconds since the Unix epoch. Enables adaptive time ticks when no item actions are supplied; whole days also label the axis.
 BarChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as BarChart.*
 booleanFilter (function, @altertable/data-app/contract): (options: FilterOptions<BooleanSelection>): BooleanFilter — Boolean predicate with a distinct unrestricted state.
 booleanFilter.options.key: string
@@ -1034,7 +1034,7 @@ LineChartItem (type, @altertable/data-app-react/ui)
 LineChartItem.id: string
 LineChartItem.label: string
 LineChartItem.value: number
-LineChartItem.time?: number — Optional timestamp in epoch milliseconds for cursor linking. Omit for category samples.
+LineChartItem.time?: number — Optional timestamp in epoch milliseconds for cursor linking; whole days also label the axis, naming the month at both ends and where it changes. Omit for category samples.
 LineChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as LineChart.*
 LiveControl (component, @altertable/data-app-react/ui): (props: LiveControlProps) — Toggle an app-owned recurring refresh. The app supplies the timer and its cadence.
 LiveControl.enabled: boolean

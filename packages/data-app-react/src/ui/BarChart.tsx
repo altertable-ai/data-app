@@ -42,6 +42,7 @@ import {
   useVisibleSamples,
   type SampleRange,
 } from './chart-sample-window.tsx';
+import { dayAxisLabels, dayTickIndices } from './chart-time.ts';
 import { ChartValueFormat } from './chart-value-format.ts';
 import { chartBarFill } from './chartColor.ts';
 import { ChartTooltip } from './ChartTooltip.tsx';
@@ -62,7 +63,7 @@ import {
 import { useChartScrollToEnd } from './use-chart-scroll-to-end.ts';
 
 export type BarChartItem = ChartItem & {
-  /** Milliseconds since the Unix epoch. Enables adaptive time ticks when no item actions are supplied. */
+  /** Milliseconds since the Unix epoch. Enables adaptive time ticks when no item actions are supplied; whole days also label the axis. */
   time?: number;
 };
 
@@ -242,6 +243,8 @@ type BarChartItemsProps<Row extends BarChartItem> = {
   actions: ReturnType<typeof useChartActions>['actions'];
   cursor: LinkedChartCursor;
   ticks: ReadonlySet<number> | null;
+  /** Axis text derived from item times, in place of item labels. */
+  axisLabels: readonly (string | undefined)[] | null;
   overlayRef: RefObject<ComponentRef<'div'> | null>;
 };
 
@@ -256,6 +259,7 @@ const BarChartItems = memo(function BarChartItems<Row extends BarChartItem>({
   actions: chartActions,
   cursor,
   ticks,
+  axisLabels,
   overlayRef,
 }: BarChartItemsProps<Row>) {
   const menuTriggers = useRef(new Map<string, ComponentRef<'button'>>());
@@ -320,6 +324,15 @@ const BarChartItems = memo(function BarChartItems<Row extends BarChartItem>({
           <div
             className="altertable-chart-item-label-row"
             data-time-tick={ticks?.has(index) || undefined}
+            data-edge={
+              !ticks
+                ? undefined
+                : index === 0
+                  ? 'start'
+                  : index === items.length - 1
+                    ? 'end'
+                    : undefined
+            }
           >
             {actions.length ? (
               <MenuTrigger>
@@ -346,7 +359,9 @@ const BarChartItems = memo(function BarChartItems<Row extends BarChartItem>({
               </MenuTrigger>
             ) : (
               <span className="altertable-selectable-bars-label">
-                <span title={item.label}>{item.label}</span>
+                <span title={item.label}>
+                  {axisLabels?.[index] ?? item.label}
+                </span>
               </span>
             )}
           </div>
@@ -412,9 +427,24 @@ export function BarChart<Row extends BarChartItem>({
   const compactTimeAxis = hasTimeAxis && !itemActions;
   const minimumSlotWidth = compactTimeAxis ? 3.5 : 120;
   const plotWidth = Math.max(viewportWidth, items.length * minimumSlotWidth);
-  const ticks = useMemo(
-    () => (compactTimeAxis ? timeTickIndices(items, plotWidth) : null),
-    [compactTimeAxis, items, plotWidth]
+  const ticks = useMemo(() => {
+    if (!compactTimeAxis) return null;
+    const times = items.map(item => item.time ?? NaN);
+    // Day series keep both ends labeled; other cadences use calendar intervals.
+    return dayAxisLabels(times)
+      ? dayTickIndices(times, plotWidth / items.length, 72)
+      : timeTickIndices(items, plotWidth);
+  }, [compactTimeAxis, items, plotWidth]);
+  const axisLabels = useMemo(
+    // Labels that open menus name them, so they keep the supplied text.
+    () =>
+      compactTimeAxis
+        ? dayAxisLabels(
+            items.map(item => item.time),
+            ticks
+          )
+        : null,
+    [compactTimeAxis, items, ticks]
   );
   const linkedBackground = useCallback(
     ({ originalDataIndex, x, y, width, height }: BarShapeProps) => (
@@ -594,6 +624,7 @@ export function BarChart<Row extends BarChartItem>({
               actions={chartActions.actions}
               cursor={cursor}
               ticks={ticks}
+              axisLabels={axisLabels}
               overlayRef={itemOverlayRef}
             />
           </ChartTooltip>

@@ -42,7 +42,8 @@
 .altertable-trend-point:focus {
   outline: none;
 }
-.altertable-trend-point:focus-visible .altertable-trend-label {
+.altertable-trend-point:focus-visible .altertable-trend-label,
+.altertable-trend-point:focus-visible ~ .altertable-trend-tick {
   color: var(--atbl-text);
   text-decoration: underline;
   text-underline-offset: 0.2em;
@@ -52,11 +53,40 @@
   position: relative;
   height: 220px;
 }
-.altertable-trend-label {
+.altertable-trend-label,
+.altertable-trend-tick {
   display: block;
   padding: 8px 3px 0;
   font-size: var(--atbl-type-meta-size);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* A derived tick draws over the label, which keeps its line and names the sample. */
+.altertable-trend-label[data-replaced] {
+  visibility: hidden;
+}
+.altertable-trend-points
+  .altertable-chart-column:has(> .altertable-trend-tick) {
+  position: relative;
+}
+.altertable-trend-tick {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: max-content;
+  overflow: visible;
+  transform: translateX(-50%);
+  color: var(--atbl-muted);
+  pointer-events: none;
+}
+/* Edge ticks stay inside the plot instead of centering past its edges. */
+.altertable-trend-tick[data-edge='start'] {
+  left: 0;
+  transform: none;
+}
+.altertable-trend-tick[data-edge='end'] {
+  right: 0;
+  left: auto;
+  transform: none;
 }
