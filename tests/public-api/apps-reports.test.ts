@@ -81,13 +81,25 @@ for (const width of [375, 1280]) {
       }));
       expect(bounds.x).toBeGreaterThan(0);
       expect(bounds.x + bounds.width).toBeLessThan(viewport.width);
-      // Dashboards fill the window up to the page cap, then stay centered.
+      // Dashboards fill the page up to its cap, then stay centered. Measure
+      // the page column, which excludes any classic scrollbar beside it.
+      const column = await main.evaluate(element => {
+        const parent = element.parentElement!;
+        return {
+          left: parent.getBoundingClientRect().left + parent.clientLeft,
+          width: parent.clientWidth,
+        };
+      });
       expect(bounds.width).toBeGreaterThanOrEqual(
-        Math.min(viewport.width - 48, 2560)
+        Math.min(column.width - 48, 2560)
       );
       expect(bounds.width).toBeLessThanOrEqual(2560);
       expect(
-        Math.abs(2 * bounds.x + bounds.width - viewport.width)
+        Math.abs(
+          bounds.x -
+            column.left -
+            (column.left + column.width - bounds.x - bounds.width)
+        )
       ).toBeLessThanOrEqual(1);
       expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.width);
       const sections = [
