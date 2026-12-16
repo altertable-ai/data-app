@@ -313,6 +313,8 @@ export function TrendChart<Row extends CartesianChartItem>({
   // Measured after scrolling to the end, so the first paint shows the latest samples.
   const range = useVisibleSamples(scrollport, items.length);
   const [plotWidth, setPlotWidth] = useState(0);
+  // The plot renders only with samples, so measure it again when it mounts.
+  const hasItems = items.length > 0;
   useLayoutEffect(() => {
     const plot = plotRef.current;
     if (!plot) return;
@@ -324,7 +326,7 @@ export function TrendChart<Row extends CartesianChartItem>({
     const observer = new ResizeObserver(updateWidth);
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [hasItems]);
   const ticks = useMemo(() => {
     const times = items.map(item => item.time);
     if (!isDaySeries(times)) return null;
@@ -544,8 +546,8 @@ export function TrendChart<Row extends CartesianChartItem>({
         if (event.pointerType !== 'mouse') cursor.reset();
       }}
     >
-      {items.length === 0 && <span>No data</span>}
-      {items.length > 0 && (
+      {!hasItems && <span>No data</span>}
+      {hasItems && (
         <div
           className="altertable-trend-scroll"
           ref={scrollport}

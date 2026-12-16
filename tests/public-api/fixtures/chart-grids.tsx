@@ -56,6 +56,7 @@ const retention = [
 ];
 function Example() {
   const [grid, setGrid] = useState(true);
+  const [dailyLoaded, setDailyLoaded] = useState(false);
   const [selectedService, setSelectedService] = useState('');
   const gridProps = grid ? {} : { horizontalGrid: false };
   return (
@@ -169,6 +170,19 @@ function Example() {
         ariaLabel="Wide bar"
         showYAxis
         valueFormat={{ kind: 'count' }}
+      />
+      <button onClick={() => setDailyLoaded(value => !value)}>
+        {dailyLoaded ? 'Clear daily results' : 'Load daily results'}
+      </button>
+      <LineChart
+        items={dailyLoaded ? longDailyItems : []}
+        unit="orders"
+        ariaLabel="Loaded daily line"
+      />
+      <AreaChart
+        items={dailyLoaded ? longDailyItems : []}
+        unit="orders"
+        ariaLabel="Loaded daily area"
       />
       <LineChart items={dailyItems} unit="orders" ariaLabel="Daily line" />
       <BarChart items={dailyItems} unit="orders" ariaLabel="Daily bar" />

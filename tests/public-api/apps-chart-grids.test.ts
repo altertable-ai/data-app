@@ -310,3 +310,24 @@ test('ranked bar charts keep readable phone labels and start with the leading ca
     )
     .toBe('Logging');
 });
+
+test('daily trend axes measure their plot when empty results become populated', async ({
+  page,
+}) => {
+  await page.goto('/chart-grids');
+  for (let cycle = 0; cycle < 2; cycle++) {
+    await page.getByRole('button', { name: 'Load daily results' }).click();
+    for (const name of ['Loaded daily line', 'Loaded daily area']) {
+      const chart = page.getByRole('figure', { name, exact: true });
+      await chart.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() => chart.locator('.altertable-trend-tick').count())
+        .toBeGreaterThan(2);
+    }
+    await page.setViewportSize({
+      width: cycle === 0 ? 375 : 1600,
+      height: 900,
+    });
+    await page.getByRole('button', { name: 'Clear daily results' }).click();
+  }
+});
