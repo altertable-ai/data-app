@@ -268,8 +268,9 @@ export function TrendChart<Row extends CartesianChartItem>({
   const plotRef = useRef<ComponentRef<'div'>>(null);
   const canvasRef = useRef<ComponentRef<'div'>>(null);
   // Sample labels start where the plot ends; the plot height follows its width.
+  // Without a plot there are no samples, so no point counts as over the labels.
   function plotBottom() {
-    return canvasRef.current?.getBoundingClientRect().bottom ?? 0;
+    return canvasRef.current?.getBoundingClientRect().bottom ?? Infinity;
   }
   const scrollport = useChartScrollToEnd(items);
   // Measured after scrolling to the end, so the first paint shows the latest samples.

@@ -114,6 +114,21 @@ test('chart plots grow taller as they widen and keep their samples inspectable',
   await expect
     .poll(() => page.getByRole('tooltip').textContent())
     .toContain('50 requests');
+  // A zero bar has no top, so its tooltip anchors at the baseline of the taller plot.
+  await bar
+    .getByRole('button', { name: 'Sample 0: 0 requests', exact: true })
+    .hover();
+  await expect
+    .poll(async () => {
+      const tooltip = await page.getByRole('tooltip').boundingBox();
+      const plot = await bar.locator('.altertable-chart-canvas').boundingBox();
+      return (
+        !!tooltip &&
+        !!plot &&
+        tooltip.y + tooltip.height / 2 > plot.y + plot.height / 2
+      );
+    })
+    .toBe(true);
 });
 
 test('bar charts can show a formatted value axis without moving category actions', async ({
