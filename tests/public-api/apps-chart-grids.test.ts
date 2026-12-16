@@ -124,6 +124,15 @@ test('long daily axes label both ends and space the rest without overlap', async
             return { left: box.left, right: box.right };
           })
         );
+      // Thinned day labels leave nothing that needs horizontal scrolling.
+      const overflow = await chart.evaluate(figure =>
+        [...figure.querySelectorAll('*')].some(
+          element =>
+            element.scrollWidth > element.clientWidth + 1 &&
+            getComputedStyle(element).overflowX === 'auto'
+        )
+      );
+      expect(overflow).toBe(false);
       expect(boxes.length).toBeGreaterThan(2);
       expect(boxes.length).toBeLessThan(60);
       for (let index = 1; index < boxes.length; index++)

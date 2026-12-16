@@ -90,3 +90,8 @@
   left: auto;
   transform: none;
 }
+
+.altertable-trend-scroll[data-time-axis='true']
+  :is(.altertable-chart-item-actions, .altertable-chart-column) {
+  min-width: 4px;
+}

@@ -81,6 +81,8 @@ type TrendChartItemsProps<Row extends CartesianChartItem> = {
   items: readonly Row[];
   /** Axis ticks derived from item times, drawn in place of item labels. */
   ticks: readonly (string | undefined)[] | null;
+  /** Matches the sample controls' CSS minimum width. */
+  sampleMinWidth: number;
   /** Rendered samples; the rest keep their width as spacers. */
   range: SampleRange;
   unit: string;
@@ -96,6 +98,7 @@ const TrendChartItems = memo(function TrendChartItems<
 >({
   items,
   ticks,
+  sampleMinWidth,
   range,
   unit,
   formatValue,
@@ -112,7 +115,7 @@ const TrendChartItems = memo(function TrendChartItems<
       onContextMenuCapture={onInspectAction}
       {...focusEvents}
     >
-      <SampleSpacer count={start} minWidth={SAMPLE_MIN_WIDTH} />
+      <SampleSpacer count={start} minWidth={sampleMinWidth} />
       {items.slice(start, end).map((item, offset) => {
         const index = start + offset;
         const tick = ticks?.[index];
@@ -226,15 +229,16 @@ const TrendChartItems = memo(function TrendChartItems<
           </Fragment>
         );
       })}
-      <SampleSpacer count={items.length - end} minWidth={SAMPLE_MIN_WIDTH} />
+      <SampleSpacer count={items.length - end} minWidth={sampleMinWidth} />
     </div>
   );
 }) as <Row extends CartesianChartItem>(
   props: TrendChartItemsProps<Row>
 ) => ReactNode;
 
-/** Matches the sample controls' CSS minimum width. */
+/** Matches the sample controls' CSS minimum widths. */
 const SAMPLE_MIN_WIDTH = 36;
+const COMPACT_SAMPLE_MIN_WIDTH = 4;
 
 type SamplePoints = RefObject<Map<number, { x: number; y: number }>>;
 
@@ -325,6 +329,8 @@ export function TrendChart<Row extends CartesianChartItem>({
         : null;
     return dayAxisLabels(times, shown);
   }, [items, plotWidth]);
+  // Day ticks thin to fit, so samples without actions no longer need room for every label.
+  const compactTimeAxis = ticks !== null && !itemActions;
   const { data, low, high } = useMemo(() => {
     const magnitude = items.reduce(
       (max, item) => Math.max(max, Math.abs(item.value)),
@@ -542,11 +548,19 @@ export function TrendChart<Row extends CartesianChartItem>({
     >
       {items.length === 0 && <span>No data</span>}
       {items.length > 0 && (
-        <div className="altertable-trend-scroll" ref={scrollport}>
+        <div
+          className="altertable-trend-scroll"
+          ref={scrollport}
+          data-time-axis={compactTimeAxis || undefined}
+        >
           <div
             className="altertable-trend-plot"
             ref={plotRef}
-            style={{ minWidth: items.length * 40 }}
+            style={{
+              minWidth:
+                items.length *
+                (compactTimeAxis ? COMPACT_SAMPLE_MIN_WIDTH : 40),
+            }}
           >
             <div
               className="altertable-chart-canvas"
@@ -592,6 +606,9 @@ export function TrendChart<Row extends CartesianChartItem>({
               <TrendChartItems
                 items={items}
                 ticks={ticks}
+                sampleMinWidth={
+                  compactTimeAxis ? COMPACT_SAMPLE_MIN_WIDTH : SAMPLE_MIN_WIDTH
+                }
                 range={range}
                 unit={unit}
                 formatValue={formatValue}
