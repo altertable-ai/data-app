@@ -104,6 +104,89 @@ function datePart(value: number, options: Intl.DateTimeFormatOptions) {
   }).format(value);
 }
 
+function monthChanged(date: Date, previous: Date | undefined) {
+  return (
+    !previous ||
+    previous.getUTCFullYear() !== date.getUTCFullYear() ||
+    previous.getUTCMonth() !== date.getUTCMonth()
+  );
+}
+
+/** "Nov 30", "Dec 1", "2": a day label names its month only where it changes. */
+function dayLabel(value: number, previous: number | undefined) {
+  const date = new Date(value);
+  return monthChanged(
+    date,
+    previous === undefined ? undefined : new Date(previous)
+  )
+    ? datePart(value, { month: 'short', day: 'numeric' })
+    : String(date.getUTCDate());
+}
+
+/** Whether samples are a day to a few weeks apart, each at UTC midnight. */
+export function isDaySeries(
+  times: readonly (number | undefined)[]
+): times is readonly number[] {
+  let previous: number | undefined;
+  for (const time of times) {
+    if (time === undefined || !Number.isFinite(time) || time % day !== 0)
+      return false;
+    if (
+      previous !== undefined &&
+      (time <= previous || time - previous >= 28 * day)
+    )
+      return false;
+    previous = time;
+  }
+  return times.length > 0;
+}
+
+/**
+ * Axis text for the shown samples of a day series. The month appears on the
+ * first label, where it changes, and on the last, so both ends read alone.
+ */
+export function dayAxisLabels(
+  times: readonly number[],
+  shown: ReadonlySet<number>
+): readonly (string | undefined)[] {
+  const last = Math.max(...shown);
+  let previous: number | undefined;
+  return times.map((time, index) => {
+    if (!shown.has(index)) return undefined;
+    const label = dayLabel(time, index === last ? undefined : previous);
+    previous = time;
+    return label;
+  });
+}
+
+/** Label steps in days: daily, every other day, weekly, fortnightly, four-weekly. */
+const dayLabelSteps = [1, 2, 7, 14, 28];
+
+/**
+ * Evenly spaced labels that fit without truncation: the first and the last
+ * always, then every step back from the last, so the latest days read first.
+ */
+export function dayTickIndices(
+  times: readonly number[],
+  slotWidth: number,
+  minimumGap = 44
+): ReadonlySet<number> {
+  const count = times.length;
+  const indices = new Set<number>(count ? [0, count - 1] : []);
+  if (count < 3 || slotWidth <= 0) return indices;
+  const first = times[0] ?? 0;
+  const last = times.at(-1) ?? first;
+  const cadence = Math.max(1, (last - first) / (count - 1) / day);
+  const stride =
+    dayLabelSteps
+      .map(step => Math.max(1, Math.round(step / cadence)))
+      .find(step => step * slotWidth >= minimumGap) ??
+    Math.ceil(minimumGap / slotWidth);
+  for (let index = count - 1 - stride; index >= stride; index -= stride)
+    indices.add(index);
+  return indices;
+}
+
 export function timeTicks(model: ChartTimeModel, width: number) {
   const { start, end } = model;
   const firstDate = new Date(start);
@@ -169,7 +252,10 @@ export function timeTicks(model: ChartTimeModel, width: number) {
       };
     if (step >= day && !(model.minimumInterval < day && end - start <= 3 * day))
       return {
-        main: datePart(value, { month: 'short', day: 'numeric' }),
+        main: dayLabel(
+          value,
+          index === ticks.length - 1 ? undefined : previousTick
+        ),
         context: spansYears && yearChanged ? String(date.getUTCFullYear()) : '',
       };
     return {

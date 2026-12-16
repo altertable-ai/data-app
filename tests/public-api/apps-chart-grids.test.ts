@@ -131,6 +131,67 @@ test('chart plots grow taller as they widen and keep their samples inspectable',
     .toBe(true);
 });
 
+test('daily axis labels name the month at the ends and where it changes', async ({
+  page,
+}) => {
+  await page.goto('/chart-grids');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const name of ['Daily line', 'Daily bar']) {
+    const chart = page.getByRole('figure', { name, exact: true });
+    for (const label of ['Nov 29', '30', 'Dec 1', 'Dec 2'])
+      await expect
+        .poll(() => chart.getByText(label, { exact: true }).isVisible())
+        .toBe(true);
+    await expect
+      .poll(() => chart.getByText('Nov 30', { exact: true }).count())
+      .toBe(0);
+  }
+  await page
+    .getByRole('figure', { name: 'Daily line', exact: true })
+    .getByRole('button', { name: '2026-11-30: 2 orders', exact: true })
+    .hover();
+  await expect
+    .poll(() => page.getByRole('tooltip').textContent())
+    .toContain('2026-11-30');
+});
+
+test('long daily axes label both ends and space the rest without overlap', async ({
+  page,
+}) => {
+  await page.goto('/chart-grids');
+  for (const width of [375, 1600]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const name of ['Long daily line', 'Long daily bar']) {
+      const chart = page.getByRole('figure', { name, exact: true });
+      for (const label of ['Oct 3', 'Dec 1'])
+        await expect
+          .poll(() => chart.getByText(label, { exact: true }).count())
+          .toBe(1);
+      const boxes = await chart
+        .locator('.altertable-trend-tick, [data-time-tick] > span')
+        .evaluateAll(elements =>
+          elements.map(element => {
+            const box = element.getBoundingClientRect();
+            return { left: box.left, right: box.right };
+          })
+        );
+      // Thinned day labels leave nothing that needs horizontal scrolling.
+      const overflow = await chart.evaluate(figure =>
+        [...figure.querySelectorAll('*')].some(
+          element =>
+            element.scrollWidth > element.clientWidth + 1 &&
+            getComputedStyle(element).overflowX === 'auto'
+        )
+      );
+      expect(overflow).toBe(false);
+      expect(boxes.length).toBeGreaterThan(2);
+      expect(boxes.length).toBeLessThan(60);
+      for (let index = 1; index < boxes.length; index++)
+        expect(boxes[index]!.left).toBeGreaterThan(boxes[index - 1]!.right);
+    }
+  }
+});
+
 test('bar charts can show a formatted value axis without moving category actions', async ({
   page,
 }) => {

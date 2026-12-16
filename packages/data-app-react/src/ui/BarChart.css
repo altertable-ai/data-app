@@ -157,6 +157,20 @@
   > span {
   overflow: visible;
 }
+/* Edge labels stay inside the plot instead of centering past its edges. */
+.altertable-selectable-bars-scroll[data-time-axis='true']
+  .altertable-chart-item-label-row[data-edge='start']
+  > span {
+  left: 0;
+  transform: none;
+}
+.altertable-selectable-bars-scroll[data-time-axis='true']
+  .altertable-chart-item-label-row[data-edge='end']
+  > span {
+  right: 0;
+  left: auto;
+  transform: none;
+}
 
 .altertable-selectable-bars-label > span {
   min-width: 0;

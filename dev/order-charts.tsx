@@ -26,6 +26,7 @@ export function DailyLineChart({ days }: DailyLineChartProps) {
         id: day.day,
         label: dayLabel.format(new Date(day.day)),
         value: day.orderCount,
+        time: new Date(day.day).getTime(),
       }))}
     />
   );

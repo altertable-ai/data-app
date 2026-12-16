@@ -18,6 +18,24 @@ const items = [0, 50, 100].map((value, index) => ({
   label: `Sample ${index}`,
   value,
 }));
+const dailyItems = [29, 30, 31, 32].map((day, index) => {
+  const time = Date.UTC(2026, 10, day);
+  return {
+    id: String(index),
+    label: new Date(time).toISOString().slice(0, 10),
+    value: index + 1,
+    time,
+  };
+});
+const longDailyItems = Array.from({ length: 60 }, (_, index) => {
+  const time = Date.UTC(2026, 9, 3 + index);
+  return {
+    id: String(index),
+    label: new Date(time).toISOString().slice(0, 10),
+    value: (index * 7) % 11,
+    time,
+  };
+});
 const currencyItems = [
   { id: 'compute', label: 'Compute', value: 7200 },
   { id: 'storage', label: 'Storage', value: 4800 },
@@ -151,6 +169,18 @@ function Example() {
         ariaLabel="Wide bar"
         showYAxis
         valueFormat={{ kind: 'count' }}
+      />
+      <LineChart items={dailyItems} unit="orders" ariaLabel="Daily line" />
+      <BarChart items={dailyItems} unit="orders" ariaLabel="Daily bar" />
+      <LineChart
+        items={longDailyItems}
+        unit="orders"
+        ariaLabel="Long daily line"
+      />
+      <BarChart
+        items={longDailyItems}
+        unit="orders"
+        ariaLabel="Long daily bar"
       />
     </>
   );

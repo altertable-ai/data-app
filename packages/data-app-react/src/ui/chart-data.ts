@@ -21,7 +21,7 @@ export function chartField(row: unknown, key: string | number): unknown {
 /** Ordered category or time-series sample. IDs are unique and nonblank; values are finite. */
 export type ChartItem = { id: string; label: string; value: number };
 export type CartesianChartItem = ChartItem & {
-  /** Optional timestamp in epoch milliseconds for cursor linking. Omit for category samples. */
+  /** Optional timestamp in epoch milliseconds for cursor linking; whole days also label the axis, naming the month at both ends and where it changes. Omit for category samples. */
   time?: number;
 };
 export type HorizontalGridProps = {
