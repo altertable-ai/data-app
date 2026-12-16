@@ -1,4 +1,5 @@
 .altertable-selectable-bars {
+  container-type: inline-size;
   min-width: 0;
 }
 .altertable-selectable-bars-scroll {
@@ -7,7 +8,8 @@
   /* Ring room inside the scrollport, cancelled by the margin, plus the
    * y-axis tick space BarChart sets when it shows that axis. */
   height: calc(
-    260px + 2 * var(--atbl-internal-focus-ring-space) +
+    var(--atbl-internal-plot-height) + 40px + 2 *
+      var(--atbl-internal-focus-ring-space) +
       var(--atbl-internal-bar-axis-space, 0px)
   );
   margin: calc(12px - var(--atbl-internal-focus-ring-space))
@@ -37,7 +39,7 @@
   align-items: end;
   justify-content: center;
   width: 100%;
-  height: 220px;
+  height: var(--atbl-internal-plot-height);
   border-bottom: 1px solid var(--atbl-border);
 }
 .altertable-selectable-bars-label {
@@ -76,6 +78,13 @@
 
 .altertable-selectable-bars-plot {
   position: relative;
+}
+/* The value axis adds label room above and below the bar area. */
+.altertable-selectable-bars-plot > .altertable-chart-canvas {
+  height: calc(
+    var(--atbl-internal-plot-height) + 2 *
+      var(--atbl-internal-bar-axis-space, 0px)
+  );
 }
 .altertable-selectable-bars-items {
   position: relative;

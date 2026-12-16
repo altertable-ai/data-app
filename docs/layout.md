@@ -33,6 +33,33 @@ function App() {
 Grids wrap to fit their container and spans collapse when needed. Set widget
 `headingLevel={3}` beneath a section heading.
 
+## Lay out dashboards for wide screens
+
+The page fills the window, and chart plots grow taller as their widget widens.
+Set `columns` to the number of peers that belong side by side on a wide
+screen, up to six; the grid drops columns as space runs out. Give each row of
+a dashboard its own `<Grid>`, led by the summary that answers the question:
+
+```tsx
+// ... ordersMetric, revenueMetric, refundsMetric, trendContent, mixContent
+<Stack>
+  <Grid columns={3} minItemWidth="compact" align="stretch">
+    <MetricWidget metric={ordersMetric} source={result} />
+    <MetricWidget metric={revenueMetric} source={result} />
+    <MetricWidget metric={refundsMetric} source={result} />
+  </Grid>
+  <Grid columns={3} align="stretch">
+    <GridItem span={2}>
+      <DataSection content={trendContent} />
+    </GridItem>
+    <DataSection content={mixContent} />
+  </Grid>
+</Stack>
+```
+
+Span the primary chart across more tracks than its supporting breakdowns.
+Leave chart heights to the SDK unless the brief needs a fixed size.
+
 Use `<DataApp footer={...}>` for static source, coverage, or methodology notes.
 Compose paragraphs, links, and inline components directly; no `<TextContent>`
 wrapper is needed. Keep headings and widgets in the body and controls in

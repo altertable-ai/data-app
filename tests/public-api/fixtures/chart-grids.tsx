@@ -144,6 +144,14 @@ function Example() {
           <ComposedChart.Line dataKey="value" />
         </ComposedChart>
       </div>
+      <LineChart items={items} unit="requests" ariaLabel="Wide line" />
+      <BarChart
+        items={items}
+        unit="requests"
+        ariaLabel="Wide bar"
+        showYAxis
+        valueFormat={{ kind: 'count' }}
+      />
     </>
   );
 }

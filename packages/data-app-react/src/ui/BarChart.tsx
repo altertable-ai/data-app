@@ -438,7 +438,7 @@ export function BarChart<Row extends BarChartItem>({
           data={data}
           responsive
           width="100%"
-          height={220 + 2 * axisLabelSpace}
+          height="100%"
           margin={{
             top: axisLabelSpace,
             right: 0,
@@ -564,11 +564,15 @@ export function BarChart<Row extends BarChartItem>({
             samples={samples}
             anchorRect={index => {
               const bar = barElement(plotRef.current, items, index);
-              const bounds = (
-                bar ?? samples.element(index)
-              )?.getBoundingClientRect();
+              const column = samples.element(index);
+              const bounds = (bar ?? column)?.getBoundingClientRect();
               if (!bounds) return null;
-              const top = bar ? bounds.top : bounds.top + 220;
+              // Without a drawn bar, anchor at the baseline of the bar area.
+              const top = bar
+                ? bounds.top
+                : (column
+                    ?.querySelector('.altertable-selectable-bars-area')
+                    ?.getBoundingClientRect().bottom ?? bounds.top);
               return new DOMRect(bounds.left + bounds.width / 2, top, 0, 0);
             }}
             onOpenChange={(open, index) =>

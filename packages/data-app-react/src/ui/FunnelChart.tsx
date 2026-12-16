@@ -255,7 +255,6 @@ export function FunnelChart({
                 data={rows}
                 ariaLabel={`${ariaLabel} plot`}
                 horizontalGrid={horizontalGrid}
-                height={300}
                 barCategoryGap="4%"
                 barGap={1}
                 onMouseLeave={clearHighlight}

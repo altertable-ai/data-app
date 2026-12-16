@@ -10,10 +10,13 @@
     clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
   );
   --atbl-grid-min-item-width: 280px;
-  --atbl-grid-column-width: 100%;
-  --atbl-grid-max-columns: 1;
+  /* Grid sets --atbl-grid-max-columns inline. A track's share of a full row caps
+     the column count; the minimum width lets narrow containers wrap. */
+  --atbl-grid-column-width: calc(
+    (100% - (var(--atbl-grid-max-columns, 1) - 1) * var(--atbl-grid-gap)) /
+      var(--atbl-grid-max-columns, 1)
+  );
   gap: var(--atbl-grid-gap);
-  /* The calculated track caps the column count; the minimum lets narrow containers wrap. */
   grid-template-columns: repeat(
     auto-fit,
     minmax(
@@ -55,23 +58,6 @@
 .altertable-grid[data-min-item-width='wide'] {
   --atbl-grid-min-item-width: 360px;
 }
-.altertable-grid[data-columns='2'] {
-  --atbl-grid-max-columns: 2;
-  --atbl-grid-column-width: calc((100% - var(--atbl-grid-gap)) / 2);
-}
-.altertable-grid[data-columns='3'] {
-  --atbl-grid-max-columns: 3;
-  --atbl-grid-column-width: calc(
-    (100% - var(--atbl-grid-gap) - var(--atbl-grid-gap)) / 3
-  );
-}
-.altertable-grid[data-columns='4'] {
-  --atbl-grid-max-columns: 4;
-  --atbl-grid-column-width: calc(
-    (100% - var(--atbl-grid-gap) - var(--atbl-grid-gap) - var(--atbl-grid-gap)) /
-      4
-  );
-}
 
 .altertable-grid-item {
   min-width: 0;
@@ -95,18 +81,22 @@
       ),
       1
     ),
-    var(--atbl-grid-max-columns)
+    var(--atbl-grid-max-columns, 1)
   );
 }
-.altertable-grid > .altertable-grid-item[data-span='2'] {
-  grid-column: span min(2, var(--atbl-grid-fitting-columns));
+/* GridItem sets --atbl-grid-span inline; spans shrink to the tracks that fit. */
+.altertable-grid > .altertable-grid-item {
+  grid-column: span
+    min(var(--atbl-grid-span, 1), var(--atbl-grid-fitting-columns));
 }
 
 /* Below three tracks, stack spans and let an unpaired card fill the row. */
-.altertable-grid[data-columns='3']:has(> .altertable-grid-item[data-span='2'])
-  > :not(.altertable-grid-item[data-span='2']),
+.altertable-grid[data-columns='3']:has(
+    > .altertable-grid-item:not([data-span='1'])
+  )
+  > :not(.altertable-grid-item:not([data-span='1'])),
 .altertable-grid[data-columns='3']:not(
-    :has(> .altertable-grid-item[data-span='2'])
+    :has(> .altertable-grid-item:not([data-span='1']))
   )
   > :last-child:nth-child(odd) {
   grid-column: span

@@ -267,6 +267,10 @@ export function TrendChart<Row extends CartesianChartItem>({
   const points = useRef(new Map<number, { x: number; y: number }>());
   const plotRef = useRef<ComponentRef<'div'>>(null);
   const canvasRef = useRef<ComponentRef<'div'>>(null);
+  // Sample labels start where the plot ends; the plot height follows its width.
+  function plotBottom() {
+    return canvasRef.current?.getBoundingClientRect().bottom ?? 0;
+  }
   const scrollport = useChartScrollToEnd(items);
   // Measured after scrolling to the end, so the first paint shows the latest samples.
   const range = useVisibleSamples(scrollport, items.length);
@@ -336,7 +340,7 @@ export function TrendChart<Row extends CartesianChartItem>({
         data={data}
         responsive
         width="100%"
-        height={220}
+        height="100%"
         margin={{ top: 12, right: 0, bottom: 12, left: 0 }}
         accessibilityLayer={false}
         tabIndex={-1}
@@ -398,9 +402,7 @@ export function TrendChart<Row extends CartesianChartItem>({
     let distance = Infinity;
     let selected: number | undefined;
     const viewport = scrollport.current?.getBoundingClientRect();
-    const overLabels =
-      event.clientY >=
-      (plotRef.current?.getBoundingClientRect().top ?? 0) + 220;
+    const overLabels = event.clientY >= plotBottom();
     for (let index = range.start; index < range.end; index++) {
       const sample = points.current.get(index);
       if (!sample) continue;
@@ -441,11 +443,7 @@ export function TrendChart<Row extends CartesianChartItem>({
         !(event.target instanceof Element)
       )
         return;
-      if (
-        event.clientY >=
-        (plotRef.current?.getBoundingClientRect().top ?? 0) + 220
-      )
-        return;
+      if (event.clientY >= plotBottom()) return;
       if (event.type === 'click' && event.detail === 0) return;
       if (
         event.type === 'contextmenu' &&

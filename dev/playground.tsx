@@ -6,6 +6,7 @@ import {
   DataApp,
   DataSection,
   Grid,
+  GridItem,
   Stack,
   TextContent,
   injectDataAppStyles,
@@ -363,7 +364,7 @@ function OrderResults({ result }: OrderResultsProps) {
           );
         }}
       </TextWidget>
-      <Grid columns={2}>
+      <Grid columns={4} minItemWidth="compact" align="stretch">
         <MetricWidget
           metric={orderCountMetric}
           source={result}
@@ -384,14 +385,18 @@ function OrderResults({ result }: OrderResultsProps) {
           source={result}
           description="Refunded order value, attributed to the order date."
         />
-        <VisualizationWidget
-          title="Orders per day"
-          description="Daily order count. Days without orders stay on the chart as zero."
-          dataset={dayDataset}
-          source={result}
-        >
-          {days => <DailyLineChart days={days} />}
-        </VisualizationWidget>
+      </Grid>
+      <Grid columns={3} align="stretch">
+        <GridItem span={2}>
+          <VisualizationWidget
+            title="Orders per day"
+            description="Daily order count. Days without orders stay on the chart as zero."
+            dataset={dayDataset}
+            source={result}
+          >
+            {days => <DailyLineChart days={days} />}
+          </VisualizationWidget>
+        </GridItem>
         <VisualizationWidget
           title="Order value"
           description="Share of orders by amount, in value bands."

@@ -1,4 +1,5 @@
 .altertable-trend-chart {
+  container-type: inline-size;
   min-width: 0;
 }
 .altertable-trend-scroll {
@@ -50,7 +51,7 @@
 .altertable-trend-hit {
   display: block;
   position: relative;
-  height: 220px;
+  height: var(--atbl-internal-plot-height);
 }
 .altertable-trend-label {
   display: block;

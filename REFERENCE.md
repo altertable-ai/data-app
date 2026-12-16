@@ -960,14 +960,14 @@ GradientScroll.…: plus props inherited from React
 GradientScrollProps (type, @altertable/data-app-react/ui): = props listed as GradientScroll.*
 Grid (component, @altertable/data-app-react): (props: GridProps) — Responsive layout for peer cards and panels. Cards keep their content height by default.
 Grid.children: ReactNode
-Grid.columns?: 1 | 2 | 3 | 4 — Maximum columns; cards wrap sooner when the container cannot fit their minimum width.
+Grid.columns?: 1 | 2 | 3 | 4 | 5 | 6 — Maximum columns, reached on wide screens; cards wrap sooner when the container cannot fit their minimum width. Match the peers in a row, such as one column per KPI.
 Grid.minItemWidth?: 'compact' | 'regular' | 'wide'
 Grid.gap?: 'lg' | 'md' | 'sm'
 Grid.align?: 'start' | 'stretch' — `stretch` gives widgets in each row the same height.
 Grid.…: plus props inherited from React
 GridItem (component, @altertable/data-app-react): (props: GridItemProps)
 GridItem.children: ReactNode
-GridItem.span?: 1 | 2 — Maximum tracks occupied; collapses to one when the grid container is narrow.
+GridItem.span?: 1 | 2 | 3 | 4 | 5 | 6 — Maximum tracks occupied; shrinks to the tracks that fit when the grid container is narrow.
 GridItem.…: plus props inherited from React
 GridItemProps (type, @altertable/data-app-react): = props listed as GridItem.*
 GridProps (type, @altertable/data-app-react): = props listed as Grid.*

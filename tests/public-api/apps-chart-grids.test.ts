@@ -80,6 +80,42 @@ test('Cartesian charts default to themed horizontal grids and allow opt-out with
   }
 });
 
+test('chart plots grow taller as they widen and keep their samples inspectable', async ({
+  page,
+}) => {
+  await page.goto('/chart-grids');
+  const wide = ['Wide line', 'Wide bar', 'Grid composed', 'Grid scatter'];
+  async function height(name: string) {
+    return (await page
+      .getByRole('figure', { name, exact: true })
+      .boundingBox())!.height;
+  }
+  async function heights(names: string[]) {
+    const result = [];
+    for (const name of names) result.push(await height(name));
+    return result;
+  }
+  await page.setViewportSize({ width: 375, height: 900 });
+  const line = page.getByRole('figure', { name: 'Wide line', exact: true });
+  await expect
+    .poll(() => line.locator('.recharts-curve').count())
+    .toBeGreaterThan(0);
+  const narrow = await heights(wide);
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await expect
+    .poll(async () =>
+      (await heights(wide)).every((value, index) => value > narrow[index]! + 60)
+    )
+    .toBe(true);
+  const bar = page.getByRole('figure', { name: 'Wide bar', exact: true });
+  await bar
+    .getByRole('button', { name: 'Sample 1: 50 requests', exact: true })
+    .hover();
+  await expect
+    .poll(() => page.getByRole('tooltip').textContent())
+    .toContain('50 requests');
+});
+
 test('bar charts can show a formatted value axis without moving category actions', async ({
   page,
 }) => {

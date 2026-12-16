@@ -65,14 +65,23 @@ const dataset = view.dataset({
   evidence: { id: 'activity', glossaryIds: ['activity'] },
 });
 const content = view.content(result => (
-  <Grid columns={2} minItemWidth="compact" aria-label="Activity cards">
-    <GridItem span={2}>
+  <Stack>
+    <Grid columns={2} minItemWidth="compact" aria-label="Activity cards">
+      <GridItem span={2}>
+        <MetricWidget metric={metric} source={result} headingLevel={3} />
+      </GridItem>
+      <GridItem>
+        <MetricWidget metric={metric} source={result} headingLevel={3} />
+      </GridItem>
+    </Grid>
+    <Grid columns={6} minItemWidth="compact" aria-label="Wide cards">
+      <GridItem span={4}>
+        <MetricWidget metric={metric} source={result} headingLevel={3} />
+      </GridItem>
       <MetricWidget metric={metric} source={result} headingLevel={3} />
-    </GridItem>
-    <GridItem>
       <MetricWidget metric={metric} source={result} headingLevel={3} />
-    </GridItem>
-  </Grid>
+    </Grid>
+  </Stack>
 ));
 function App() {
   return (

@@ -167,9 +167,32 @@ for (const width of [375, 1280]) {
         .filter({ hasText: '42' })
         .count()
     ).toBe(2);
+    // Six tracks fit only on a wide screen: the span keeps four and its peers
+    // share the row; narrower screens wrap them below.
+    const wide = page
+      .getByLabel('Wide cards')
+      .getByRole('region', { name: 'Events', exact: true });
+    async function wideBoxes() {
+      const boxes = [];
+      for (let index = 0; index < 3; index++)
+        boxes.push((await wide.nth(index).boundingBox())!);
+      return boxes;
+    }
+    const [span, , last] = await wideBoxes();
+    expect(last!.y).toBeGreaterThan(span!.y + span!.height);
     if (width === 1280) {
       await page.setViewportSize({ width: 2560, height: 900 });
       await readable(cards);
+      await expect
+        .poll(async () => {
+          const [span, peer, last] = await wideBoxes();
+          return (
+            span!.y === peer!.y &&
+            peer!.y === last!.y &&
+            Math.round(span!.width / peer!.width)
+          );
+        })
+        .toBe(4);
     }
   });
 }

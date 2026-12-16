@@ -99,7 +99,7 @@ export function PieChart<Row extends PieChartItem>({
     <figure className="altertable-pie-chart" aria-label={ariaLabel}>
       {items.length === 0 && <span>No data</span>}
       {items.length > 0 && (
-        <>
+        <div className="altertable-pie-layout">
           <div className="altertable-pie-plot">
             <Tooltip
               variant="chart"
@@ -311,7 +311,7 @@ export function PieChart<Row extends PieChartItem>({
               })}
             </ChartLegend>
           )}
-        </>
+        </div>
       )}
       {chartActions.feedback}
     </figure>

@@ -36,6 +36,9 @@
   --atbl-internal-focus-ring-space: calc(var(--atbl-focus-ring-offset) + 2px);
   /* Private: every dimmed chart series (inactive, muted, or not focused). */
   --atbl-internal-chart-muted-opacity: 0.35;
+  /* Private: plot height grows with the chart's own width (each chart root is
+     a size container), so wide dashboard charts keep a readable shape. */
+  --atbl-internal-plot-height: clamp(220px, 28cqi, 420px);
 
   /* Body font; headings may use a consumption-site override. */
   --atbl-font: var(

@@ -136,6 +136,15 @@ test('independently queried visuals keep their reporting zone when inspected', a
   page,
 }) => {
   await page.goto('/date-presentation');
+  // The Tokyo section loads when it scrolls into view.
+  await expect
+    .poll(() =>
+      page
+        .getByRole('figure', { name: 'Events through the day', exact: true })
+        .count()
+    )
+    .toBe(1);
+  await page.mouse.wheel(0, 10_000);
   await expect
     .poll(() =>
       page

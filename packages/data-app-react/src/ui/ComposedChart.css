@@ -1,8 +1,17 @@
 .altertable-composed-chart {
+  container-type: inline-size;
   min-width: 0;
   width: 100%;
   font: inherit;
   color: var(--atbl-text);
+}
+
+/* Without an authored height, axes and legend get 80px beside the plot. */
+.altertable-composed-chart-plot[data-auto-height] {
+  height: calc(
+    var(--atbl-internal-plot-height) + 80px +
+      var(--atbl-internal-legend-expansion, 0px)
+  );
 }
 
 /* Single-series charts retain their pointer/tap targets above the shared plot. */
@@ -10,7 +19,7 @@
   position: absolute;
   inset: 0 0 auto;
   width: 100%;
-  height: 220px;
+  height: var(--atbl-internal-plot-height);
   pointer-events: none;
 }
 

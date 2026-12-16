@@ -1,4 +1,5 @@
 .altertable-scatter-chart {
+  container-type: inline-size;
   min-width: 0;
 }
 .altertable-scatter-axis-title {
@@ -12,7 +13,7 @@
 }
 .altertable-scatter-plot {
   position: relative;
-  height: 220px;
+  height: var(--atbl-internal-plot-height);
   border-left: 1px solid var(--atbl-border);
 }
 .altertable-scatter-gridline {
