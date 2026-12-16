@@ -123,37 +123,38 @@ function dayLabel(value: number, previous: number | undefined) {
     : String(date.getUTCDate());
 }
 
-/**
- * Axis text for samples a day to a few weeks apart, each at UTC midnight.
- * Null for any other times, so those samples keep their supplied labels.
- * Hidden samples get no text and do not count as the previous label. The
- * last label names its month too, so both ends of the range read alone.
- */
-export function dayAxisLabels(
-  times: readonly (number | undefined)[],
-  shown?: ReadonlySet<number> | null
-): readonly (string | undefined)[] | null {
+/** Whether samples are a day to a few weeks apart, each at UTC midnight. */
+export function isDaySeries(
+  times: readonly (number | undefined)[]
+): times is readonly number[] {
   let previous: number | undefined;
   for (const time of times) {
     if (time === undefined || !Number.isFinite(time) || time % day !== 0)
-      return null;
+      return false;
     if (
       previous !== undefined &&
       (time <= previous || time - previous >= 28 * day)
     )
-      return null;
+      return false;
     previous = time;
   }
-  if (times.length === 0) return null;
-  let last = -1;
-  times.forEach((_, index) => {
-    if (!shown || shown.has(index)) last = index;
-  });
-  let previousShown: number | undefined;
+  return times.length > 0;
+}
+
+/**
+ * Axis text for the shown samples of a day series. The month appears on the
+ * first label, where it changes, and on the last, so both ends read alone.
+ */
+export function dayAxisLabels(
+  times: readonly number[],
+  shown: ReadonlySet<number>
+): readonly (string | undefined)[] {
+  const last = Math.max(...shown);
+  let previous: number | undefined;
   return times.map((time, index) => {
-    if (time === undefined || (shown && !shown.has(index))) return undefined;
-    const label = dayLabel(time, index === last ? undefined : previousShown);
-    previousShown = time;
+    if (!shown.has(index)) return undefined;
+    const label = dayLabel(time, index === last ? undefined : previous);
+    previous = time;
     return label;
   });
 }
@@ -174,7 +175,7 @@ export function dayTickIndices(
   const indices = new Set<number>(count ? [0, count - 1] : []);
   if (count < 3 || slotWidth <= 0) return indices;
   const first = times[0] ?? 0;
-  const last = times[count - 1] ?? first;
+  const last = times.at(-1) ?? first;
   const cadence = Math.max(1, (last - first) / (count - 1) / day);
   const stride =
     dayLabelSteps

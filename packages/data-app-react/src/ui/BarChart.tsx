@@ -42,7 +42,7 @@ import {
   useVisibleSamples,
   type SampleRange,
 } from './chart-sample-window.tsx';
-import { dayAxisLabels, dayTickIndices } from './chart-time.ts';
+import { dayAxisLabels, dayTickIndices, isDaySeries } from './chart-time.ts';
 import { ChartValueFormat } from './chart-value-format.ts';
 import { chartBarFill } from './chartColor.ts';
 import { ChartTooltip } from './ChartTooltip.tsx';
@@ -427,24 +427,18 @@ export function BarChart<Row extends BarChartItem>({
   const compactTimeAxis = hasTimeAxis && !itemActions;
   const minimumSlotWidth = compactTimeAxis ? 3.5 : 120;
   const plotWidth = Math.max(viewportWidth, items.length * minimumSlotWidth);
+  const dayTimes = useMemo(() => {
+    const times = items.map(item => item.time);
+    return compactTimeAxis && isDaySeries(times) ? times : null;
+  }, [compactTimeAxis, items]);
+  // Day series label both ends; other cadences use calendar intervals.
   const ticks = useMemo(() => {
-    if (!compactTimeAxis) return null;
-    const times = items.map(item => item.time ?? NaN);
-    // Day series keep both ends labeled; other cadences use calendar intervals.
-    return dayAxisLabels(times)
-      ? dayTickIndices(times, plotWidth / items.length, 72)
-      : timeTickIndices(items, plotWidth);
-  }, [compactTimeAxis, items, plotWidth]);
+    if (dayTimes) return dayTickIndices(dayTimes, plotWidth / items.length, 72);
+    return compactTimeAxis ? timeTickIndices(items, plotWidth) : null;
+  }, [dayTimes, compactTimeAxis, items, plotWidth]);
   const axisLabels = useMemo(
-    // Labels that open menus name them, so they keep the supplied text.
-    () =>
-      compactTimeAxis
-        ? dayAxisLabels(
-            items.map(item => item.time),
-            ticks
-          )
-        : null,
-    [compactTimeAxis, items, ticks]
+    () => (dayTimes && ticks ? dayAxisLabels(dayTimes, ticks) : null),
+    [dayTimes, ticks]
   );
   const linkedBackground = useCallback(
     ({ originalDataIndex, x, y, width, height }: BarShapeProps) => (

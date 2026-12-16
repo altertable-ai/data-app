@@ -40,7 +40,7 @@ import {
   VIRTUALIZE_AFTER_SAMPLES,
   type SampleRange,
 } from './chart-sample-window.tsx';
-import { dayAxisLabels, dayTickIndices } from './chart-time.ts';
+import { dayAxisLabels, dayTickIndices, isDaySeries } from './chart-time.ts';
 import { ChartTooltip } from './ChartTooltip.tsx';
 import {
   ExplorationActionControl,
@@ -309,7 +309,7 @@ export function TrendChart<Row extends CartesianChartItem>({
   const range = useVisibleSamples(scrollport, items.length);
   const [plotWidth, setPlotWidth] = useState(0);
   useLayoutEffect(() => {
-    const plot = scrollport.current?.firstElementChild;
+    const plot = plotRef.current;
     if (!plot) return;
     const element = plot;
     function updateWidth() {
@@ -319,15 +319,14 @@ export function TrendChart<Row extends CartesianChartItem>({
     const observer = new ResizeObserver(updateWidth);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [scrollport]);
+  }, []);
   const ticks = useMemo(() => {
     const times = items.map(item => item.time);
-    const known = times.filter(time => time !== undefined);
-    const shown =
-      known.length === times.length
-        ? dayTickIndices(known, plotWidth / items.length)
-        : null;
-    return dayAxisLabels(times, shown);
+    if (!isDaySeries(times)) return null;
+    return dayAxisLabels(
+      times,
+      dayTickIndices(times, plotWidth / items.length)
+    );
   }, [items, plotWidth]);
   // Day ticks thin to fit, so samples without actions no longer need room for every label.
   const compactTimeAxis = ticks !== null && !itemActions;
