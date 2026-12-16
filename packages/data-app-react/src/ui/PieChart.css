@@ -2,19 +2,21 @@
   container-type: inline-size;
   min-width: 0;
 }
-/* Wide cards put the legend beside the pie instead of under it. */
+/* Wide cards put the legend beside a larger pie instead of under it. */
 @container (min-width: 640px) {
   .altertable-pie-layout:has(> .altertable-chart-legend-container) {
     display: grid;
-    grid-template-columns: min(var(--atbl-internal-plot-height), 45%) minmax(
-        0,
-        1fr
-      );
+    grid-template-columns: min(420px, 45%) minmax(0, 1fr);
     align-items: center;
     column-gap: var(--atbl-space-xl);
   }
   .altertable-pie-layout .altertable-pie-legend {
     margin-block: 12px 14px;
+  }
+  .altertable-pie-layout:has(> .altertable-chart-legend-container)
+    .altertable-pie-plot
+    :is(.altertable-pie-tooltip[data-variant='chart'], svg) {
+    width: 100%;
   }
 }
 .altertable-pie-plot {

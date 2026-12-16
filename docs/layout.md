@@ -35,7 +35,7 @@ Grids wrap to fit their container and spans collapse when needed. Set widget
 
 ## Lay out dashboards for wide screens
 
-The page fills the window, and chart plots grow taller as their widget widens.
+The page fills the window up to 2560px, and chart plots grow taller as their widget widens.
 Set `columns` to the number of peers that belong side by side on a wide
 screen, up to six; the grid drops columns as space runs out. Give each row of
 a dashboard its own `<Grid>`, led by the summary that answers the question:

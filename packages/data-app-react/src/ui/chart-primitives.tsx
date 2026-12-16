@@ -209,6 +209,10 @@ export function ChartBar<Row = unknown, Value = number | null>(
   const legend = useChartLegendSeries(series.id, props.dataKey);
   const interaction = use(ChartLegendInteractionContext);
   const layout = useCartesianChartLayout();
+  const plotHeight = usePlotArea()?.height ?? 0;
+  // Columns widen as the plot grows taller, from 30px on a 220px plot.
+  const maxBarSize =
+    layout === 'vertical' ? 30 : Math.max(30, Math.round(plotHeight * 0.135));
   const registerBarAxis = interaction?.registerBarAxis;
   const key = chartLegendSeriesKey(series.id, props.dataKey);
   const axisId =
@@ -235,7 +239,7 @@ export function ChartBar<Row = unknown, Value = number | null>(
       <Bar<Row, Value>
         fill={isOtherSeries(props) ? otherChartColor : chartBarFill}
         radius={props.stackId == null ? [5, 5, 0, 0] : 0}
-        maxBarSize={30}
+        maxBarSize={maxBarSize}
         isAnimationActive={false}
         {...props}
         activeBar={

@@ -81,8 +81,14 @@ for (const width of [375, 1280]) {
       }));
       expect(bounds.x).toBeGreaterThan(0);
       expect(bounds.x + bounds.width).toBeLessThan(viewport.width);
-      // Dashboards fill wide windows, leaving only the page gutters.
-      expect(viewport.width - bounds.width).toBeLessThanOrEqual(48);
+      // Dashboards fill the window up to the page cap, then stay centered.
+      expect(bounds.width).toBeGreaterThanOrEqual(
+        Math.min(viewport.width - 48, 2560)
+      );
+      expect(bounds.width).toBeLessThanOrEqual(2560);
+      expect(
+        Math.abs(2 * bounds.x + bounds.width - viewport.width)
+      ).toBeLessThanOrEqual(1);
       expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.width);
       const sections = [
         heading,
@@ -193,6 +199,8 @@ for (const width of [375, 1280]) {
           );
         })
         .toBe(4);
+      await page.setViewportSize({ width: 3840, height: 900 });
+      await readable(cards);
     }
   });
 }
