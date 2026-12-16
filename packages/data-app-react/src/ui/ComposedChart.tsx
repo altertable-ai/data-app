@@ -590,11 +590,12 @@ const ComposedChartPlot = memo(function ComposedChartPlot<Row>({
 
 /** Compose Cartesian series inside VisualizationWidget. Defaults to full width
  * and a height that grows with that width from 300px. Children retain native
- * Recharts props and behavior, including stacking, numeric/time axes, missing values, tooltips, and keyboard
- * navigation. Match yAxisId on axes and series for different units; use stackId
- * for stacks. Preserve missing measures as null and choose connectNulls deliberately.
- * Use public chart tokens for series colors. Dataset bindings own
- * loading, empty results, evidence, and CSV; this primitive owns only the plot. */
+ * Recharts props and behavior, including stacking, numeric/time axes, missing
+ * values, tooltips, and keyboard navigation. Match yAxisId on axes and series
+ * for different units; use stackId for stacks. Preserve missing measures as
+ * null and choose connectNulls deliberately. Use public chart tokens for series
+ * colors. Dataset bindings own loading, empty results, evidence, and CSV; this
+ * primitive owns only the plot. */
 function ComposedChartRoot<Row>(props: ComposedChartProps<Row>) {
   const {
     ariaLabel,
