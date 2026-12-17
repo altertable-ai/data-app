@@ -1092,6 +1092,9 @@ function rangeEnds(
   const labels = xLabel
     ? ends.map(xLabel)
     : labelTimes(ends, daily ? day : interval);
+  // A range inside one day or bucket names it once, at the start.
+  if (labels[0] === labels[1])
+    return [{ x: plot.left, label: labels[0] ?? '' }];
   return [
     { x: plot.left, label: labels[0] ?? '' },
     { x: plot.right, label: labels[1] ?? '' },
