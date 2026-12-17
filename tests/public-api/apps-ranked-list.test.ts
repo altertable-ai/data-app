@@ -1,0 +1,44 @@
+import { expect } from 'vitest';
+
+import { test } from '@/tests/public-api/browser';
+
+test('ranked lists read each row, filter on press, and open row menus', async ({
+  page,
+}) => {
+  await page.goto('/charts');
+  const list = page.getByRole('list', { name: 'Top pages' });
+  // Each row reads as one sentence, with its columns named.
+  await expect
+    .poll(() => list.getByRole('button').allTextContents())
+    .toEqual([
+      '/, change +20%, Visitors 1,200',
+      '/pricing, change −25%, Visitors 300',
+    ]);
+  // Rows past the limit wait behind a button.
+  await page.getByRole('button', { name: 'Show 1 more' }).click();
+  const docs = list.getByRole('button', { name: /^\/docs/ });
+  await expect
+    .poll(() => docs.textContent())
+    .toBe('/docs, change New, Visitors 100');
+  // A press runs the primary action, and the row reads as chosen.
+  await docs.click();
+  await expect
+    .poll(() => page.getByLabel('Opened').textContent())
+    .toBe('filter /docs');
+  await expect.poll(() => docs.getAttribute('aria-pressed')).toBe('true');
+  // The context menu lists every action, and focus returns to the row after it.
+  const pricing = list.getByRole('button', { name: /^\/pricing/ });
+  await pricing.focus();
+  await page.keyboard.press('Shift+F10');
+  const menu = page.getByRole('menu', { name: '/pricing' });
+  await expect
+    .poll(() => menu.getByRole('menuitem').allTextContents())
+    .toEqual(['Filter by page', 'Set as funnel goal']);
+  await menu.getByRole('menuitem', { name: 'Set as funnel goal' }).click();
+  await expect
+    .poll(() => page.getByLabel('Opened').textContent())
+    .toBe('goal /pricing');
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.textContent))
+    .toBe('/pricing, change −25%, Visitors 300');
+});

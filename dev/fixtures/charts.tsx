@@ -8,13 +8,14 @@ import {
   FunnelChart,
   injectDataAppStyles,
   LineChart,
+  RankedList,
   RetentionChart,
   SectionHeading,
   useChartLink,
   type ChartSeries,
 } from '@altertable/data-app-react/ui';
 import { applyAppearance } from '@altertable/data-app/appearance';
-import { ExternalLink, Filter } from 'lucide-react';
+import { Copy, ExternalLink, Filter, Globe, Goal } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -156,6 +157,26 @@ const responseTimes = Array.from({ length: 24 }, (_, index) => ({
   ),
 }));
 
+const pages = [
+  { path: '/', visitors: 18_420, previous: 16_900, bounce: '41%' },
+  { path: '/pricing', visitors: 6_210, previous: 6_480, bounce: '33%' },
+  { path: '/docs', visitors: 4_870, previous: 3_920, bounce: '28%' },
+  { path: '/blog/lakehouse', visitors: 2_960, previous: null, bounce: '62%' },
+  { path: '/signup', visitors: 2_410, previous: 2_390, bounce: '18%' },
+  { path: '/changelog', visitors: 1_380, previous: 1_610, bounce: '47%' },
+  { path: '/careers', visitors: 920, previous: 840, bounce: '52%' },
+  { path: '/security', visitors: 610, previous: 590, bounce: '39%' },
+  { path: '/about', visitors: 470, previous: 520, bounce: '44%' },
+  { path: '/legal/terms', visitors: 210, previous: 190, bounce: '71%' },
+];
+const sources = [
+  { source: 'google.com', visitors: 12_300, previous: 11_200 },
+  { source: 'Direct', visitors: 8_150, previous: 8_400 },
+  { source: 'news.ycombinator.com', visitors: 3_420, previous: 900 },
+  { source: 'github.com', visitors: 1_960, previous: 1_810 },
+  { source: 'linkedin.com', visitors: 740, previous: 820 },
+];
+
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
 const revenueAndConversion = months.map((month, index) => ({
   month,
@@ -214,6 +235,83 @@ function Example({ title, description, span = 1, children }: ExampleProps) {
         {children}
       </DataWidget>
     </GridItem>
+  );
+}
+
+function WebAnalytics() {
+  const [page, setPage] = useState<string | null>(null);
+  return (
+    <Grid columns={2} minItemWidth="wide">
+      <Example
+        title="Top pages"
+        description="Press a page to filter by it; right-click for more."
+      >
+        <RankedList
+          ariaLabel="Top pages"
+          rows={pages}
+          id={row => row.path}
+          label={row => row.path}
+          value={row => row.visitors}
+          previous={row => row.previous}
+          detail={row => row.bounce}
+          headings={{ label: 'Page', detail: 'Bounce', value: 'Visitors' }}
+          valueFormat={count}
+          limit={8}
+          selected={row => row.path === page}
+          menu={row => [
+            [
+              {
+                id: 'filter',
+                label: page === row.path ? 'Clear filter' : 'Filter by page',
+                icon: <Filter />,
+                primary: true,
+                onSelect: () =>
+                  setPage(current => (current === row.path ? null : row.path)),
+              },
+              { id: 'goal', label: 'Set as funnel goal', icon: <Goal /> },
+            ],
+            [
+              {
+                id: 'copy',
+                label: 'Copy page URL',
+                icon: <Copy />,
+                onSelect: () =>
+                  void navigator.clipboard.writeText(
+                    `https://altertable.ai${row.path}`
+                  ),
+              },
+              {
+                id: 'open',
+                label: 'Open page',
+                icon: <ExternalLink />,
+                href: `https://altertable.ai${row.path}`,
+                newTab: true,
+              },
+            ],
+          ]}
+        />
+      </Example>
+      <Example
+        title="Sources"
+        description="Without headings, numbers take only the room they need."
+      >
+        <RankedList
+          ariaLabel="Top sources"
+          rows={sources}
+          id={row => row.source}
+          label={row => (
+            <>
+              <Globe size={14} aria-hidden />
+              {row.source}
+            </>
+          )}
+          value={row => row.visitors}
+          previous={row => row.previous}
+          valueFormat={count}
+          tone="var(--atbl-chart-3)"
+        />
+      </Example>
+    </Grid>
   );
 }
 
@@ -563,6 +661,8 @@ function Charts() {
         </Example>
       </Grid>
 
+      <SectionHeading>Web analytics</SectionHeading>
+      <WebAnalytics />
       <SectionHeading>Product analytics</SectionHeading>
       <Grid columns={2} minItemWidth="wide">
         <Example

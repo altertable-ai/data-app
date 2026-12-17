@@ -9,6 +9,12 @@ export type {
   ChartXValue,
 } from './Chart.tsx';
 export { ChartTooltipContent } from './chart-reading.tsx';
+export { RankedList } from './RankedList.tsx';
+export type {
+  RankedListHeadings,
+  RankedListProps,
+  RankedListRise,
+} from './RankedList.tsx';
 export type {
   ChartReading,
   ChartReadingValue,

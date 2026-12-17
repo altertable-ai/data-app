@@ -4,6 +4,7 @@ import {
   Chart,
   ChartTooltipContent,
   injectDataAppStyles,
+  RankedList,
   useChartLink,
   VisualizationProvider,
 } from '@altertable/data-app-react/ui';
@@ -18,6 +19,11 @@ const days = [2.4, 2.8, 3.34, 3.1, 0.87].map((seconds, index) => ({
   previous: index === 4 ? 2.9 : 2.5,
   errors: index + 1,
 }));
+const pages = [
+  { path: '/', visitors: 1200, previous: 1000 },
+  { path: '/pricing', visitors: 300, previous: 400 },
+  { path: '/docs', visitors: 100, previous: null },
+];
 const countries = [
   { country: 'France', revenue: 120 },
   { country: 'Japan', revenue: 80 },
@@ -204,6 +210,31 @@ function Example() {
           { id: 'a', label: 'Search', value: 0.42 },
           { id: 'b', label: 'Email', value: 0 },
           { id: 'c', label: 'Ads', value: 0.18 },
+        ]}
+      />
+      <RankedList
+        ariaLabel="Top pages"
+        rows={pages}
+        id={row => row.path}
+        label={row => row.path}
+        value={row => row.visitors}
+        previous={row => row.previous}
+        headings={{ label: 'Page', value: 'Visitors' }}
+        valueFormat={{ kind: 'count' }}
+        limit={2}
+        selected={row => opened === `filter ${row.path}`}
+        itemActions={row => [
+          {
+            id: 'filter',
+            label: 'Filter by page',
+            primary: true,
+            onSelect: () => setOpened(`filter ${row.path}`),
+          },
+          {
+            id: 'goal',
+            label: 'Set as funnel goal',
+            onSelect: () => setOpened(`goal ${row.path}`),
+          },
         ]}
       />
       <output aria-label="Opened">{opened}</output>

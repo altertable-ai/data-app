@@ -63,8 +63,8 @@ import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
 import { useDataWarning } from './data-warnings.ts';
 import {
-  explorationSections,
   isContextMenuKey,
+  rowMenu,
   type ItemActions,
 } from './ExplorationActionControl.tsx';
 import { AppIcon } from './icons.ts';
@@ -275,15 +275,8 @@ export function Chart<Row>({
     activeIndex === undefined ? '' : sampleLabel(data, activeIndex);
   const activeReading =
     activeIndex === undefined ? '' : summarize(data, activeIndex, hidden);
-  // One menu per row: its exploration actions, then the host's entries.
   const rowActions = useMemo(
-    () =>
-      itemActions || menuEntries
-        ? (row: Row): MenuSections => [
-            ...explorationSections(itemActions?.(row) ?? []),
-            ...(menuEntries?.(row) ?? []),
-          ]
-        : undefined,
+    () => rowMenu(itemActions, menuEntries),
     [itemActions, menuEntries]
   );
   const declared: MenuSections =

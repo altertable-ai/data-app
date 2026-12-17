@@ -250,6 +250,14 @@ renderMenu={request => …}>`. The request names the menu, its sections, and its
 anchor; call `request.onClose()` once it closes. Extend the default by
 rendering `<ActionMenu {...request} sections={…} />`.
 
+### Ranked lists
+
+Use `<RankedList>` for top pages, sources, countries, and other rankings. Bars
+scale by square root so the long tail stays visible; pass `previous` to show
+the change and `rise="bad"` when a rise is bad news. Rows take `itemActions`
+and `menu` like charts: a press runs the primary action, and `selected` marks
+the active filter. `limit` shows that many rows with a button for more.
+
 ### Product analytics charts
 
 Use `<FunnelChart>`, `<RetentionChart>`, and `<JourneyChart>` from `@altertable/data-app-react/ui`

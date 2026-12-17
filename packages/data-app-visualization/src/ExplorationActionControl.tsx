@@ -287,6 +287,18 @@ export function pressMenuTrigger(
 }
 
 /** The keys that ask for a context menu: the Menu key, or Shift+F10. */
+/** One menu per row: its exploration actions, then the host's entries. */
+export function rowMenu<Row>(
+  itemActions: ItemActions<Row> | undefined,
+  menu: ((row: Row) => MenuSections) | undefined
+): ((row: Row) => MenuSections) | undefined {
+  if (!itemActions && !menu) return undefined;
+  return row => [
+    ...explorationSections(itemActions?.(row) ?? []),
+    ...(menu?.(row) ?? []),
+  ];
+}
+
 export function isContextMenuKey(event: KeyboardEvent<Element>) {
   return event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10');
 }

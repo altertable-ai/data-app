@@ -230,6 +230,7 @@ export {
   VisualizationProvider,
   ActionMenu,
   ChartTooltipContent,
+  RankedList,
 } from '@altertable/data-app-visualization';
 export type {
   VisualizationProviderProps,
@@ -244,6 +245,9 @@ export type {
   ChartReading,
   ChartReadingValue,
   ChartTooltipContentProps,
+  RankedListHeadings,
+  RankedListProps,
+  RankedListRise,
 } from '@altertable/data-app-visualization';
 export { ExplorationActionControl } from '@altertable/data-app-visualization/internal';
 export type {

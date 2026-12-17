@@ -1460,6 +1460,30 @@ RadioGroup.className?: string
 RadioGroup.…: plus props inherited from @react-types/shared, React, react-aria-components, react-stately
 RadioGroupProps (type, @altertable/data-app-react/ui): = props listed as RadioGroup.*
 RadioProps (type, @altertable/data-app-react/ui): = props listed as Radio.*
+RankedList (component, @altertable/data-app-react/ui): <Row>(props: RankedListProps<Row>) — Ranks things by their share of the largest one, such as top pages or sources. Bars scale by square root, so the long tail stays visible beside a leader.
+RankedList.ariaLabel: string
+RankedList.rows: readonly Row[] — In rank order; the largest value fills its row.
+RankedList.id: (row: Row) => string — A stable key per row.
+RankedList.label: (row: Row) => ReactNode — What the row is, with an icon or other content before the text.
+RankedList.value: (row: Row) => number
+RankedList.previous?: ((row: Row) => number | null | undefined) — The value in the comparison period, to show what changed.
+RankedList.detail?: ((row: Row) => ReactNode) — Another number worth knowing, under `headings.detail`.
+RankedList.valueFormat?: ChartValueFormat
+RankedList.rise?: RankedListRise
+RankedList.headings?: RankedListHeadings — Column headings; without them, numbers take only the room they need.
+RankedList.selected?: ((row: Row) => boolean) — Rows that read as chosen, such as the active filter.
+RankedList.href?: ((row: Row) => string | undefined) — Opens the row's own page instead of running its actions.
+RankedList.itemActions?: ItemActions<Row> — Actions for a row. A sole action, or the one marked `primary`, runs on press.
+RankedList.menu?: ((row: Row) => MenuSections) — More entries for a row's menu, after its actions.
+RankedList.limit?: number — Rows to show at first, and how many each "Show more" adds.
+RankedList.tone?: string — The fill color, as a CSS color.
+RankedList.className?: string
+RankedListHeadings (type, @altertable/data-app-react/ui)
+RankedListHeadings.label: string — What each row is, such as "Page".
+RankedListHeadings.detail?: string — Names the `detail` column.
+RankedListHeadings.value: string
+RankedListProps (type, @altertable/data-app-react/ui): <Row> = props listed as RankedList.*
+RankedListRise (type, @altertable/data-app-react/ui): = 'bad' | 'good' | 'neutral' — What it means for a value to go up: green when good, red when bad.
 Ranking (component, @altertable/data-app-react): (props: RankingProps) — Ordered values scaled to the largest visible item, not shares of a whole. Items without a finite, nonnegative value are skipped and reported as diagnostic warnings.
 Ranking.items: readonly RankingItem[]
 Ranking.formatValue?: ((value: number) => ReactNode)

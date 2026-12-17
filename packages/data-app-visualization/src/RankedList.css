@@ -1,0 +1,143 @@
+.altertable-ranked-list {
+  --atbl-ranked-tone: var(--atbl-chart-1);
+  min-width: 0;
+  font-size: var(--atbl-type-body-size);
+}
+.altertable-ranked-list > ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.altertable-ranked-headings,
+.altertable-ranked-row {
+  display: flex;
+  align-items: center;
+  gap: var(--atbl-space-sm);
+  padding-inline: 10px;
+}
+.altertable-ranked-headings {
+  margin-bottom: var(--atbl-space-xs);
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
+}
+.altertable-ranked-row {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--atbl-radius-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+/* Rows also take the gaps around them, so moving between two never misses. */
+.altertable-ranked-row:is(button, a)::before {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
+  z-index: -2;
+}
+.altertable-ranked-row:is(button, a) {
+  cursor: var(--atbl-cursor-action);
+  transition: background-color var(--atbl-duration-fast)
+    var(--atbl-ease-standard);
+}
+.altertable-ranked-row:is(button, a):is(:hover, :focus-visible) {
+  background: color-mix(in oklab, var(--atbl-text) 5%, transparent);
+}
+.altertable-ranked-row[aria-pressed='true'] {
+  background: color-mix(in oklab, var(--atbl-ranked-tone) 10%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, var(--atbl-ranked-tone) 50%, transparent);
+  font-weight: var(--atbl-type-emphasis-weight);
+}
+.altertable-ranked-fill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: -1;
+  border-radius: var(--atbl-radius-control);
+  background: color-mix(in oklab, var(--atbl-ranked-tone) 14%, transparent);
+  transform-origin: left;
+  transition-property: width, transform;
+  transition-duration: var(--atbl-duration-slow);
+  transition-timing-function: var(--atbl-ease-enter);
+}
+@starting-style {
+  .altertable-ranked-fill {
+    transform: scaleX(0);
+  }
+}
+.altertable-ranked-label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--atbl-space-xs);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.altertable-ranked-detail,
+.altertable-ranked-change,
+.altertable-ranked-value {
+  flex: none;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.altertable-ranked-row .altertable-ranked-detail,
+.altertable-ranked-row .altertable-ranked-change {
+  font-size: var(--atbl-type-meta-size);
+}
+.altertable-ranked-row .altertable-ranked-detail {
+  color: var(--atbl-muted);
+}
+.altertable-ranked-row .altertable-ranked-value {
+  font-weight: var(--atbl-type-emphasis-weight);
+}
+/* Headings line every row's numbers up under them. */
+.altertable-ranked-list[data-headings]
+  :is(.altertable-ranked-detail, .altertable-ranked-change) {
+  width: 3rem;
+}
+.altertable-ranked-list[data-headings] .altertable-ranked-value {
+  width: 4rem;
+}
+.altertable-ranked-change[data-tone='positive'] {
+  color: var(--atbl-positive);
+}
+.altertable-ranked-change[data-tone='negative'] {
+  color: var(--atbl-danger);
+}
+.altertable-ranked-row .altertable-ranked-change[data-tone='neutral'] {
+  color: var(--atbl-muted);
+}
+.altertable-ranked-more {
+  margin-top: 4px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--atbl-radius-control);
+  background: none;
+  color: var(--atbl-muted);
+  font: inherit;
+  font-size: var(--atbl-type-meta-size);
+  font-variant-numeric: tabular-nums;
+  cursor: var(--atbl-cursor-action);
+}
+.altertable-ranked-more:hover {
+  color: var(--atbl-text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .altertable-ranked-fill,
+  .altertable-ranked-row {
+    transition: none;
+  }
+}

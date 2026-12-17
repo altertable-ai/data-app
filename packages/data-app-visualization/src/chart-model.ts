@@ -151,7 +151,7 @@ function toTime(value: ChartXValue): number | null {
     : null;
 }
 
-function formatterFor(
+export function formatterFor(
   format: ChartValueFormat | undefined
 ): (value: number) => string {
   if (typeof format === 'function') return format;
