@@ -199,3 +199,23 @@ test('a category bar chart too narrow for its names reads as rows', async ({
     .poll(() => page.getByRole('menuitem', { name: 'Inspect' }).isVisible())
     .toBe(true);
 });
+
+test('chart rows keep the copy entries every sample menu has', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto('/charts');
+  const plans = page.getByRole('figure', {
+    name: 'Revenue by plan',
+    exact: true,
+  });
+  await plans.scrollIntoViewIfNeeded();
+  await plans.getByText('Starter monthly self-serve').click();
+  await expect
+    .poll(() => page.getByRole('menuitem').allTextContents())
+    .toEqual([
+      expect.stringContaining('Copy “Starter monthly self-serve”'),
+      expect.stringContaining('Copy summary'),
+      expect.stringContaining('Copy data'),
+    ]);
+});

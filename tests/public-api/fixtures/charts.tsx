@@ -250,7 +250,11 @@ function Example() {
           },
         ]}
       />
-      <button type="button" onClick={() => setArrived(true)}>
+      <button
+        type="button"
+        style={{ minHeight: 24 }}
+        onClick={() => setArrived(true)}
+      >
         Load visits
       </button>
       <Chart

@@ -353,9 +353,8 @@ export function Chart<Row>({
   const menuOpen = menu.node !== null;
   const [copyError, setCopyError] = useState('');
   // Every sample has a menu: the row's actions, then copying its label and reading.
-  const openSampleMenu = useCallback(
-    (index: number, origin: HTMLElement | null, anchor: MenuAnchor) => {
-      inspect({ kind: 'keyboard', index });
+  const copySections = useCallback(
+    (index: number): MenuSections => {
       const label = sampleLabel(data, index);
       const reading = readSample(data, index, hidden, comparisonLabel);
       async function copy(text: string) {
@@ -366,8 +365,50 @@ export function Chart<Row>({
           setCopyError('Couldn’t copy. Try again.');
         }
       }
+      return [
+        [
+          {
+            id: '$copy-label',
+            label: `Copy “${label}”`,
+            icon: <AppIcon name="copy" />,
+            onSelect: () => void copy(label),
+          },
+          {
+            id: '$copy-details',
+            label: 'Copy summary',
+            detail: 'Every series',
+            icon: <AppIcon name="copy" />,
+            onSelect: () => void copy(readingText(ariaLabel, reading)),
+          },
+        ],
+        // The whole chart, apart from the sample above.
+        [
+          {
+            id: '$copy-table',
+            label: 'Copy data',
+            detail: 'As a table',
+            icon: <AppIcon name="table" />,
+            onSelect: () =>
+              void copy(
+                chartTable(
+                  data,
+                  hidden,
+                  comparisonLabel,
+                  layout?.start ?? 0,
+                  layout?.end ?? data.keys.length
+                )
+              ),
+          },
+        ],
+      ];
+    },
+    [data, hidden, comparisonLabel, ariaLabel, layout?.start, layout?.end]
+  );
+  const openSampleMenu = useCallback(
+    (index: number, origin: HTMLElement | null, anchor: MenuAnchor) => {
+      inspect({ kind: 'keyboard', index });
       openMenuRequest({
-        label,
+        label: sampleLabel(data, index),
         origin,
         anchor,
         sections: [
@@ -375,54 +416,11 @@ export function Chart<Row>({
             rowActions?.(data.rows[index] as Row) ?? [],
             origin ?? undefined
           ),
-          [
-            {
-              id: '$copy-label',
-              label: `Copy “${label}”`,
-              icon: <AppIcon name="copy" />,
-              onSelect: () => void copy(label),
-            },
-            {
-              id: '$copy-details',
-              label: 'Copy summary',
-              detail: 'Every series',
-              icon: <AppIcon name="copy" />,
-              onSelect: () => void copy(readingText(ariaLabel, reading)),
-            },
-          ],
-          // The whole chart, apart from the sample above.
-          [
-            {
-              id: '$copy-table',
-              label: 'Copy data',
-              detail: 'As a table',
-              icon: <AppIcon name="table" />,
-              onSelect: () =>
-                void copy(
-                  chartTable(
-                    data,
-                    hidden,
-                    comparisonLabel,
-                    layout?.start ?? 0,
-                    layout?.end ?? data.keys.length
-                  )
-                ),
-            },
-          ],
+          ...copySections(index),
         ],
       });
     },
-    [
-      inspect,
-      data,
-      hidden,
-      comparisonLabel,
-      ariaLabel,
-      layout?.start,
-      layout?.end,
-      rowActions,
-      openMenuRequest,
-    ]
+    [inspect, data, rowActions, copySections, openMenuRequest]
   );
   /** Opens the menu for the inspected sample, from the plot. */
   function openMenu(anchor?: MenuAnchor) {
@@ -676,6 +674,7 @@ export function Chart<Row>({
             data={data}
             series={rowSeries}
             actions={rowActions}
+            copySections={copySections}
           />
         ) : (
           layout &&
@@ -903,6 +902,8 @@ type ChartRowsProps<Row> = {
   data: ChartData<Row>;
   series: SeriesData;
   actions: ((row: Row) => MenuSections) | undefined;
+  /** The copy entries every sample's menu ends with. */
+  copySections: (index: number) => MenuSections;
 };
 
 type ChartRow<Row> = { row: Row; index: number };
@@ -913,6 +914,7 @@ function ChartRows<Row>({
   data,
   series,
   actions,
+  copySections,
 }: ChartRowsProps<Row>) {
   const rows = useMemo(
     () => data.rows.map((row, index) => ({ row, index })),
@@ -928,7 +930,11 @@ function ChartRows<Row>({
       value={item => series.values[item.index] ?? 0}
       previous={previous ? item => previous[item.index] : undefined}
       valueFormat={series.short}
-      menu={actions ? item => actions(item.row) : undefined}
+      // The app's actions, then the copy entries every sample's menu ends with.
+      menu={item => [
+        ...(actions?.(item.row) ?? []),
+        ...copySections(item.index),
+      ]}
       tone={series.color}
     />
   );
