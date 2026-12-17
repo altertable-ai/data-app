@@ -16,6 +16,6 @@ An app author should build something new by combining exports they already know,
 
 // Composed: the widget owns the frame, the author picks what goes inside
 <VisualizationWidget dataset={revenue} source={result} title="Revenue">
-  {rows => <BarChart items={toItems(rows)} />}
+  {rows => <Chart ariaLabel="Revenue" rows={rows} x="month" series={[{ id: 'revenue', label: 'Revenue', mark: 'bar', value: 'revenue' }]} />}
 </VisualizationWidget>
 ```

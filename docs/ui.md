@@ -176,7 +176,7 @@ for fractions shown as percentages, `{ kind: 'currency', currency: 'USD' }`, or
 a function such as `` value => `${value.toFixed(2)}s` ``.
 
 `<LineChart>`, `<AreaChart>`, `<BarChart>`, and `<ComposedChart>` are
-deprecated; use `<Chart>`.
+deprecated; use `<Chart>`. `<Ranking>` is deprecated; use `<RankedList>`.
 
 ### Actions and menus
 

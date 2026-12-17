@@ -1657,8 +1657,8 @@ ScatterChart.yLabel: string
 ScatterChart.xUnit: string
 ScatterChart.yUnit: string
 ScatterChart.ariaLabel: string
-ScatterChart.formatX?: ((value: number) => string)
-ScatterChart.formatY?: ((value: number) => string)
+ScatterChart.formatX?: ((value: number) => string) — Formats an x value without its unit, which `xUnit` adds.
+ScatterChart.formatY?: ((value: number) => string) — Formats a y value without its unit, which `yUnit` adds.
 ScatterChartItem (type, @altertable/data-app-react/ui): Independent observation on two finite numeric axes.
 ScatterChartItem.id: string
 ScatterChartItem.label: string

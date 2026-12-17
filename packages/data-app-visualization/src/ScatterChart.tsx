@@ -32,7 +32,9 @@ export type ScatterChartProps<Row extends ScatterChartItem = ScatterChartItem> =
       xUnit: string;
       yUnit: string;
       ariaLabel: string;
+      /** Formats an x value without its unit, which `xUnit` adds. */
       formatX?: (value: number) => string;
+      /** Formats a y value without its unit, which `yUnit` adds. */
       formatY?: (value: number) => string;
     };
 
