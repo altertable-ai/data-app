@@ -55,7 +55,9 @@ import {
 } from './chart-model.ts';
 import {
   ChartTooltipContent,
+  chartTable,
   describeReading,
+  readingText,
   readSample,
   type ChartReading,
 } from './chart-reading.tsx';
@@ -93,6 +95,9 @@ export type ChartProps<Row> = {
   valueFormat?: ChartValueFormat;
   /** Names the period that series' `previous` values come from. */
   comparisonLabel?: string;
+  /** Rounds the outer end of bars, in pixels: `0` for square bars, a large value
+   * for pill ends. Narrow bars round at most to half their width. */
+  barRadius?: number;
   /** Moves with other charts given the same link: hover, highlight, and zoom. */
   link?: ChartLink;
   /** Horizontal lines at meaningful values, such as a target. */
@@ -151,6 +156,7 @@ export function Chart<Row>({
   series,
   valueFormat,
   comparisonLabel = 'Previous period',
+  barRadius = 4,
   link: suppliedLink,
   references,
   itemActions,
@@ -201,10 +207,10 @@ export function Chart<Row>({
       layoutChart(
         data,
         { width: size.width, height },
-        { hidden, zoom },
+        { hidden, zoom, barRadius },
         size.measure
       ),
-    [data, size, height, hidden, zoom]
+    [data, size, height, hidden, zoom, barRadius]
   );
 
   const activeIndex =
@@ -292,13 +298,14 @@ export function Chart<Row>({
   const surface = useRef<ComponentRef<'div'>>(null);
   const menu = useMenu();
   const openMenuRequest = menu.open;
+  const menuOpen = menu.node !== null;
   const [copyError, setCopyError] = useState('');
   // Every sample has a menu: the row's actions, then copying its label and reading.
   const openSampleMenu = useCallback(
     (index: number, origin: HTMLElement | null, anchor: MenuAnchor) => {
       inspect({ kind: 'keyboard', index });
       const label = sampleLabel(data, index);
-      const reading = summarize(data, index, hidden);
+      const reading = readSample(data, index, hidden, comparisonLabel);
       async function copy(text: string) {
         setCopyError('');
         try {
@@ -326,14 +333,41 @@ export function Chart<Row>({
             {
               id: '$copy-details',
               label: 'Copy summary',
+              detail: 'Every series',
               icon: <AppIcon name="copy" />,
-              onSelect: () => void copy(`${label}\n${reading}`),
+              onSelect: () => void copy(readingText(ariaLabel, reading)),
+            },
+            {
+              id: '$copy-table',
+              label: 'Copy data',
+              detail: 'As a table',
+              icon: <AppIcon name="copy" />,
+              onSelect: () =>
+                void copy(
+                  chartTable(
+                    data,
+                    hidden,
+                    comparisonLabel,
+                    layout?.start ?? 0,
+                    layout?.end ?? data.keys.length
+                  )
+                ),
             },
           ],
         ],
       });
     },
-    [inspect, data, hidden, rowActions, openMenuRequest]
+    [
+      inspect,
+      data,
+      hidden,
+      comparisonLabel,
+      ariaLabel,
+      layout?.start,
+      layout?.end,
+      rowActions,
+      openMenuRequest,
+    ]
   );
   /** Opens the menu for the inspected sample, from the plot. */
   function openMenu(anchor?: MenuAnchor) {
@@ -389,6 +423,8 @@ export function Chart<Row>({
       setInspection({ kind: 'selecting', from: press.x, to: at });
       return;
     }
+    // The sample a menu is open for stays inspected until the menu closes.
+    if (menuOpen) return;
     const index = nearestSample(layout, at);
     if (index === undefined) return;
     if (inspection.kind !== 'pointer' || inspection.index !== index)
@@ -611,7 +647,8 @@ export function Chart<Row>({
                 }}
               />
             )}
-            {activeIndex !== undefined && (
+            {/* The menu names its sample, so the tooltip makes way for it. */}
+            {activeIndex !== undefined && !menuOpen && (
               <ChartTooltip
                 frame={frameRef}
                 layout={layout}
@@ -777,7 +814,6 @@ const ChartSamples = memo(function ChartSamples<Row>({
           type="button"
           // The chart marks focus itself, with the band or crosshair and the tooltip.
           data-atbl-focus="marker"
-          data-atbl-control={actionable ? 'action' : 'default'}
           ref={element => {
             if (element) columns.current.set(sampleIndex, element);
             else columns.current.delete(sampleIndex);

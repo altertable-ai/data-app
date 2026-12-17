@@ -187,6 +187,7 @@ Chart.categorical?: boolean — Keeps every x value a category, in row order, ev
 Chart.series: readonly [ChartSeries<Row>, ...ChartSeries<Row>[]] — Measures to draw, in legend and palette order.
 Chart.valueFormat?: ChartValueFormat — Formats values on the axis, tooltip, and callouts.
 Chart.comparisonLabel?: string — Names the period that series' `previous` values come from.
+Chart.barRadius?: number — Rounds the outer end of bars, in pixels: `0` for square bars, a large value for pill ends. Narrow bars round at most to half their width.
 Chart.link?: ChartLink — Moves with other charts given the same link: hover, highlight, and zoom.
 Chart.references?: readonly ChartReference[] — Horizontal lines at meaningful values, such as a target.
 Chart.itemActions?: ItemActions<Row> — Actions for the row under the reader's pointer or keyboard focus. A sole action, or the one marked `primary`, runs when the reader clicks the sample.

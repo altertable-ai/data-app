@@ -156,7 +156,8 @@ test('hosts extend chart menus and tooltips', async ({ page }) => {
       'Filter by Japan',
       'Pin to',
       'Copy “Japan”',
-      'Copy summary',
+      'Copy summaryEvery series',
+      'Copy dataAs a table',
       'Added by the host',
     ]);
   await page.keyboard.press('ArrowDown');
@@ -165,6 +166,57 @@ test('hosts extend chart menus and tooltips', async ({ page }) => {
   await expect
     .poll(() => page.getByLabel('Opened').textContent())
     .toBe('pin Japan');
+});
+
+test('sample menus copy a summary and the data in view', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.clipboard, 'writeText', {
+      value: async (value: string) => {
+        (window as typeof window & { copied: string }).copied = value;
+      },
+    });
+  });
+  await page.goto('/charts');
+  const chart = page.getByRole('figure', { name: 'Load time', exact: true });
+  await chart.getByRole('application').focus();
+  await page.keyboard.press('Shift+F10');
+  const menu = page.getByRole('menu');
+  // The menu names its sample, so the tooltip makes way for it.
+  await expect.poll(() => page.getByRole('tooltip').count()).toBe(0);
+  async function copy(name: string) {
+    await page.getByRole('menuitem', { name }).click();
+    return page.evaluate(
+      () => (window as typeof window & { copied?: string }).copied
+    );
+  }
+  expect(await copy('Copy summary')).toBe(
+    [
+      'Load time · Sat, Dec 5, 2026',
+      'Load time: 0.87s (Previous period 2.90s, −70%)',
+      'Errors: 5',
+    ].join('\n')
+  );
+  await chart.getByRole('application').focus();
+  await page.keyboard.press('Shift+F10');
+  await expect.poll(() => menu.count()).toBe(1);
+  const table = (await copy('Copy data'))?.split('\n');
+  expect(table?.[0]).toBe(
+    'Date\tLoad time\tLoad time (Previous period)\tErrors'
+  );
+  expect(table?.at(-1)).toBe('Sat, Dec 5, 2026\t0.87\t2.9\t5');
+});
+
+test('bar ends round by barRadius', async ({ page }) => {
+  await page.goto('/charts');
+  async function bars(name: string) {
+    return page
+      .getByRole('figure', { name, exact: true })
+      .locator('.altertable-chart-bars')
+      .first()
+      .getAttribute('d');
+  }
+  await expect.poll(() => bars('Revenue by country')).toContain('Q');
+  expect(await bars('Countries with host menus')).not.toContain('Q');
 });
 
 /** Axis labels of a chart's plot, with their horizontal extents. */

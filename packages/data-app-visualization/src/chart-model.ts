@@ -341,6 +341,8 @@ export type ChartView = {
   hidden: ReadonlySet<string>;
   /** Visible time window in epoch milliseconds, or null for all samples. */
   zoom: readonly [number, number] | null;
+  /** Rounding of each bar's outer end, in pixels. */
+  barRadius: number;
 };
 
 type ValueAxis = {
@@ -588,7 +590,7 @@ export function layoutChart<Row>(
         width,
         y0,
         y1,
-        isOuter ? Math.min(4, width / 3) : 0
+        isOuter ? Math.max(0, Math.min(view.barRadius, width / 2)) : 0
       );
       if (series.partial?.[index]) partialPath += bar;
       else path += bar;

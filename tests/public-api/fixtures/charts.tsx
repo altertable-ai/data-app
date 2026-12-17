@@ -133,6 +133,7 @@ function Example() {
       >
         <Chart
           ariaLabel="Countries with host menus"
+          barRadius={0}
           rows={countries.slice(0, 2)}
           x={row => row.country}
           menu={row => [

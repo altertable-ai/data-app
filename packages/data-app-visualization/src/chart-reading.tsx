@@ -107,6 +107,59 @@ export function describeReading(reading: ChartReading<unknown>) {
     .join(', ');
 }
 
+/** A reading to paste into a message or a doc: the chart, the sample, then one
+ * line per series with its comparison. */
+export function readingText(chart: string, reading: ChartReading<unknown>) {
+  const lines = reading.values.map(item => {
+    const parts = [item.detail, item.partial ? 'incomplete' : null];
+    if (item.previousText !== null)
+      parts.push(
+        `${reading.comparisonLabel} ${item.previousText}${item.change ? `, ${item.change}` : ''}`
+      );
+    const notes = parts.filter(Boolean).join('; ');
+    return `${item.label}: ${item.text}${notes ? ` (${notes})` : ''}`;
+  });
+  return [`${chart} · ${reading.label}`, ...lines].join('\n');
+}
+
+/** The samples in view as tab-separated values, which spreadsheets and docs paste
+ * as a table. Values stay unformatted so they remain numbers. */
+export function chartTable<Row>(
+  data: ChartData<Row>,
+  hidden: ReadonlySet<string>,
+  comparisonLabel: string,
+  start: number,
+  end: number
+) {
+  const shown = data.series.filter(series => isSeriesShown(series, hidden));
+  const header = [
+    data.scale === 'time' ? 'Date' : 'Category',
+    ...shown.flatMap(series =>
+      series.previous
+        ? [series.label, `${series.label} (${comparisonLabel})`]
+        : [series.label]
+    ),
+  ];
+  const rows = Array.from({ length: end - start }, (_, offset) => {
+    const index = start + offset;
+    return [
+      sampleLabel(data, index),
+      ...shown.flatMap(series => {
+        const cells = [cell(series.values[index])];
+        if (series.previous) cells.push(cell(series.previous[index]));
+        return cells;
+      }),
+    ];
+  });
+  return [header, ...rows]
+    .map(row => row.map(value => value.replaceAll(/[\t\n]/g, ' ')).join('\t'))
+    .join('\n');
+}
+
+function cell(value: number | undefined) {
+  return value !== undefined && Number.isFinite(value) ? String(value) : '';
+}
+
 const TOOLTIP_ROW_LIMIT = 8;
 
 export type ChartTooltipContentProps = {

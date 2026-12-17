@@ -155,6 +155,8 @@
 .altertable-chart-surface,
 .altertable-chart-sample-column {
   cursor: crosshair;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .altertable-chart-samples {
   display: contents;

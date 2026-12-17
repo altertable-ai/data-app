@@ -236,9 +236,11 @@ missing periods only where zero is the true value.
   time or category, highlighting a series ID, and zooming show in all of them.
 - Dragging across a time chart zooms in; pass `onRangeSelect` to apply the
   range instead, such as to a date filter.
+- `barRadius` rounds the outer end of bars: `0` for square, larger for pills.
 - `itemActions` run on the inspected row, by click or Enter. Every sample also
   has a context menu, by right-click, Shift+F10, or the Menu key, which lists
-  the actions and copying.
+  the actions and copying: the sample's name, a summary of every series with
+  its comparison, and the samples in view as a table.
 - `menu` adds entries to that menu: sections of actions with an `icon`,
   `href`, or `detail`, `kind: 'submenu'` entries, and
   `kind: 'checkboxes'` sections. Mark one action `primary` to run it on click.
