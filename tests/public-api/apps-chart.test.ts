@@ -24,7 +24,7 @@ test('keyboard inspection reads every series, its comparison, and the change', a
   await page.keyboard.press('Escape');
   await expect.poll(() => tooltip.count()).toBe(0);
   // Callouts label the highest and the latest value on the plot.
-  const svgText = await chart.locator('svg').last().textContent();
+  const svgText = await chart.locator('svg.altertable-chart-svg').textContent();
   expect(svgText).toContain('3.34s');
   expect(svgText).toContain('0.87s');
 });
@@ -132,8 +132,7 @@ test('category charts skip repeated categories and run the inspected row’s act
 /** Axis labels of a chart's plot, with their horizontal extents. */
 async function bottomLabels(chart: Locator) {
   return chart
-    .locator('svg')
-    .last()
+    .locator('svg.altertable-chart-svg')
     .locator('text[text-anchor="middle"]')
     .evaluateAll(texts =>
       texts.map(text => {
@@ -179,7 +178,9 @@ test('value axes and readings follow the chart format', async ({ page }) => {
     name: 'Revenue by plan',
     exact: true,
   });
-  expect(await plans.locator('svg').last().textContent()).toContain('$200k');
+  expect(
+    await plans.locator('svg.altertable-chart-svg').textContent()
+  ).toContain('$200k');
   await plans.getByRole('application').focus();
   await expect
     .poll(() => page.getByRole('tooltip').textContent())
@@ -189,7 +190,9 @@ test('value axes and readings follow the chart format', async ({ page }) => {
     name: 'Legacy conversion',
     exact: true,
   });
-  expect(await legacy.locator('svg').last().textContent()).toContain('40%');
+  expect(
+    await legacy.locator('svg.altertable-chart-svg').textContent()
+  ).toContain('40%');
   await legacy.getByRole('application').focus();
   await page.keyboard.press('ArrowLeft');
   await expect

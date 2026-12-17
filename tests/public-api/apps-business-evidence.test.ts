@@ -439,7 +439,7 @@ test('an additive semantic metric preserves the time grain and filters of its so
   expect(await table.textContent()).toContain('$3,000');
   expect(
     await page
-      .getByRole('application', { name: 'Revenue over time', exact: true })
+      .getByRole('figure', { name: 'Revenue over time', exact: true })
       .isVisible()
   ).toBe(true);
   await selectSegment(page, 'All segments', 'New');

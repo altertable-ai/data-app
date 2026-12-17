@@ -25,3 +25,24 @@ export async function readChartImage(chart: Locator) {
     return { width: canvas.width, height: canvas.height, pixels };
   }, screenshot.toString('base64'));
 }
+
+/** Whether a pixel shows `color` painted at half opacity or more over `background`. */
+export function paints(pixel: number, color: number, background = 0xffffff) {
+  const coverage = [16, 8, 0].flatMap(shift => {
+    const painted = (color >> shift) & 0xff;
+    const behind = (background >> shift) & 0xff;
+    const shown = (pixel >> shift) & 0xff;
+    return painted === behind ? [] : [(shown - behind) / (painted - behind)];
+  });
+  const least = Math.min(...coverage);
+  return least >= 0.5 && Math.max(...coverage) - least <= 0.05;
+}
+
+/** The color covering most of the image: the surface behind the chart. */
+export function backgroundOf(pixels: readonly number[]) {
+  const counts = new Map<number, number>();
+  for (const pixel of pixels) counts.set(pixel, (counts.get(pixel) ?? 0) + 1);
+  return [...counts].reduce((most, entry) =>
+    entry[1] > most[1] ? entry : most
+  )[0];
+}

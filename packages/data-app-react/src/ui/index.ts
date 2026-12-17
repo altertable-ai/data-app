@@ -169,7 +169,6 @@ export type {
   ChartLegendLabelProps,
   ChartLegendMarkerKind,
 } from './ChartLegend.tsx';
-export type { ComposedChartLegendProps } from './ComposedChartLegend.tsx';
 
 export { FunnelChart } from './FunnelChart.tsx';
 export type {

@@ -1,21 +1,30 @@
 import { Grid, GridItem, Stack } from '@altertable/data-app-react';
 import {
+  AreaChart,
+  BarChart,
   Chart,
+  ComposedChart,
   DataWidget,
+  FunnelChart,
   injectDataAppStyles,
+  LineChart,
+  RetentionChart,
+  SectionHeading,
   useChartLink,
   type ChartSeries,
 } from '@altertable/data-app-react/ui';
 import { applyAppearance } from '@altertable/data-app/appearance';
+import { useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-// Every capability of <Chart> on one page: `?theme=dark` for the dark theme.
+// Every chart variant on one page, to try combinations: `?theme=dark` for the dark theme.
 const params = new URLSearchParams(location.search);
 injectDataAppStyles();
 applyAppearance({ theme: params.get('theme') === 'dark' ? 'dark' : 'light' });
 
 const day = 86_400_000;
 const hour = 3_600_000;
+const today = Date.UTC(2026, 11, 17);
 
 /** Deterministic noise, so every load renders the same data. */
 function random(seed: number) {
@@ -66,16 +75,93 @@ const traffic = Array.from({ length: 24 * 7 }, (_, index) => {
   };
 });
 
+// The last day is still being counted: drawn dashed and hatched.
+const signupNoise = random(5);
+const signups = Array.from({ length: 21 }, (_, index) => {
+  const partial = index === 20;
+  const full = Math.round(380 + index * 9 + signupNoise() * 60);
+  return {
+    day: new Date(today - (20 - index) * day),
+    signups: partial ? Math.round(full * 0.45) : full,
+    activated: Math.round((partial ? full * 0.45 : full) * 0.42),
+    partial,
+  };
+});
+
+const channelNoise = random(13);
+const channels = Array.from({ length: 12 }, (_, index) => ({
+  week: new Date(Date.UTC(2026, 8, 21) + index * 7 * day),
+  organic: Math.round(5200 + index * 120 + channelNoise() * 600),
+  paid: Math.round(3100 + Math.sin(index / 2) * 700 + channelNoise() * 300),
+  referral: Math.round(1400 + index * 60 + channelNoise() * 200),
+  email: Math.round(900 + channelNoise() * 300),
+}));
+
+const services = [
+  'API',
+  'Search',
+  'Exports',
+  'Ingestion',
+  'Billing',
+  'Auth',
+  'Webhooks',
+  'Notifications',
+];
+const serviceNoise = random(17);
+const serviceLatency = Array.from({ length: 14 }, (_, index) => ({
+  day: new Date(today - (13 - index) * day),
+  ...Object.fromEntries(
+    services.map((name, rank) => [
+      name,
+      Math.round(80 + rank * 22 + serviceNoise() * 30 + Math.sin(index) * 8),
+    ])
+  ),
+})) as ({ day: Date } & Record<string, number>)[];
+
+// Ingestion pauses for a few hours: the line breaks instead of inventing values.
+const ingestionNoise = random(19);
+const ingestion = Array.from({ length: 48 }, (_, index) => ({
+  hour: new Date(today - (47 - index) * hour),
+  rows:
+    index >= 20 && index < 26
+      ? null
+      : Math.round(42_000 + ingestionNoise() * 9000),
+}));
+
 const countries = [
-  ['United States', 48_200],
-  ['Germany', 21_900],
-  ['France', 17_400],
-  ['United Kingdom', 15_800],
-  ['Japan', 11_200],
-  ['Canada', 9_400],
-  ['Brazil', 6_100],
-  ['Other', 12_300],
+  ['United States', 48_200, 44_100],
+  ['Germany', 21_900, 23_400],
+  ['France', 17_400, 15_200],
+  ['United Kingdom', 15_800, 16_100],
+  ['Japan', 11_200, 8_900],
+  ['Canada', 9_400, 9_000],
+  ['Brazil', 6_100, 4_300],
+  ['Other', 12_300, 11_800],
 ] as const;
+
+const plans = [
+  { plan: 'Enterprise annual with premium support', revenue: 182_000 },
+  { plan: 'Business monthly self-serve', revenue: 96_500 },
+  { plan: 'Starter monthly self-serve', revenue: 41_200 },
+  { plan: 'Education and nonprofit discount', revenue: 12_800 },
+];
+
+// Response times bucketed by 50 ms: numbers draw a linear axis.
+const histogramNoise = random(23);
+const responseTimes = Array.from({ length: 24 }, (_, index) => ({
+  bucket: index * 50,
+  requests: Math.round(
+    9000 * Math.exp(-((index - 4) ** 2) / 10) + 300 + histogramNoise() * 200
+  ),
+}));
+
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+const revenueAndConversion = months.map((month, index) => ({
+  month,
+  revenue: [42, 48, 45, 62, 71, 78][index]!,
+  forecast: [40, 46, 52, 58, 64, 70][index]!,
+  conversion: [2.4, 2.7, 2.5, 3.1, 3.4, 3.8][index]!,
+}));
 
 function seconds(value: number) {
   return `${Number(value.toFixed(2))}s`;
@@ -83,6 +169,8 @@ function seconds(value: number) {
 function milliseconds(value: number) {
   return `${Math.round(value)} ms`;
 }
+const usd = { kind: 'currency', currency: 'USD' } as const;
+const count = { kind: 'count' } as const;
 
 type Traffic = (typeof traffic)[number];
 const statusSeries: [ChartSeries<Traffic>, ...ChartSeries<Traffic>[]] = [
@@ -111,117 +199,509 @@ const statusSeries: [ChartSeries<Traffic>, ...ChartSeries<Traffic>[]] = [
   },
 ];
 
+type ExampleProps = {
+  title: string;
+  description: string;
+  span?: 1 | 2;
+  children: ReactNode;
+};
+
+function Example({ title, description, span = 1, children }: ExampleProps) {
+  return (
+    <GridItem span={span}>
+      <DataWidget title={title} headingLevel={3} description={description}>
+        {children}
+      </DataWidget>
+    </GridItem>
+  );
+}
+
 function Charts() {
-  const link = useChartLink();
+  const operations = useChartLink();
+  const [range, setRange] = useState<{ start: Date; end: Date } | null>(null);
   return (
     <Stack>
+      <SectionHeading>Trends over time</SectionHeading>
       <Grid columns={2} minItemWidth="wide">
-        <GridItem>
-          <DataWidget title="Page load time">
-            <Chart
-              ariaLabel="Median page load time by day"
-              rows={loadTimes}
-              x={row => row.day}
-              valueFormat={seconds}
-              series={[
-                {
-                  id: 'load',
-                  label: 'Median load time',
-                  mark: 'area',
-                  value: row => row.seconds,
-                  callouts: ['max', 'last'],
-                },
-              ]}
+        <Example
+          title="Area with callouts"
+          description="The highest and the latest value are labeled on the plot."
+        >
+          <Chart
+            ariaLabel="Median page load time by day"
+            rows={loadTimes}
+            x={row => row.day}
+            valueFormat={seconds}
+            series={[
+              {
+                id: 'load',
+                label: 'Median load time',
+                mark: 'area',
+                value: row => row.seconds,
+                callouts: ['max', 'last'],
+              },
+            ]}
+          />
+        </Example>
+        <Example
+          title="Period comparison on two axes"
+          description="Revenue against the previous 30 days; orders on the right axis."
+        >
+          <Chart
+            ariaLabel="Daily revenue compared with the previous 30 days"
+            rows={revenue}
+            x={row => row.day}
+            valueFormat={usd}
+            series={[
+              {
+                id: 'revenue',
+                label: 'Revenue',
+                mark: 'line',
+                value: row => row.revenue,
+                previous: row => row.previousRevenue,
+                callouts: ['last'],
+              },
+              {
+                id: 'orders',
+                label: 'Orders',
+                mark: 'bar',
+                axis: 'end',
+                value: row => row.orders,
+                valueFormat: count,
+                color: 'var(--atbl-chart-other)',
+              },
+            ]}
+          />
+        </Example>
+        <Example
+          title="Incomplete latest period"
+          description="Today is still being counted: dashed line, hatched bar."
+        >
+          <Chart
+            ariaLabel="Daily signups and activations"
+            rows={signups}
+            x={row => row.day}
+            valueFormat={count}
+            series={[
+              {
+                id: 'signups',
+                label: 'Signups',
+                mark: 'bar',
+                value: row => row.signups,
+                partial: row => row.partial,
+              },
+              {
+                id: 'activated',
+                label: 'Activated',
+                mark: 'line',
+                value: row => row.activated,
+                partial: row => row.partial,
+                callouts: ['last'],
+              },
+            ]}
+          />
+        </Example>
+        <Example
+          title="Stacked areas"
+          description="Weekly visits by channel add up to the total."
+        >
+          <Chart
+            ariaLabel="Weekly visits by channel"
+            rows={channels}
+            x={row => row.week}
+            valueFormat={count}
+            series={[
+              {
+                id: 'organic',
+                label: 'Organic',
+                mark: 'area',
+                stack: 'visits',
+                value: row => row.organic,
+              },
+              {
+                id: 'paid',
+                label: 'Paid',
+                mark: 'area',
+                stack: 'visits',
+                value: row => row.paid,
+              },
+              {
+                id: 'referral',
+                label: 'Referral',
+                mark: 'area',
+                stack: 'visits',
+                value: row => row.referral,
+              },
+              {
+                id: 'email',
+                label: 'Email',
+                mark: 'area',
+                stack: 'visits',
+                value: row => row.email,
+              },
+            ]}
+          />
+        </Example>
+        <Example
+          title="Grouped bars"
+          description="Channels side by side, week by week."
+        >
+          <Chart
+            ariaLabel="Weekly visits by channel, grouped"
+            rows={channels.slice(-6)}
+            x={row => row.week}
+            valueFormat={count}
+            series={[
+              {
+                id: 'organic',
+                label: 'Organic',
+                mark: 'bar',
+                value: row => row.organic,
+              },
+              {
+                id: 'paid',
+                label: 'Paid',
+                mark: 'bar',
+                value: row => row.paid,
+              },
+              {
+                id: 'referral',
+                label: 'Referral',
+                mark: 'bar',
+                value: row => row.referral,
+              },
+            ]}
+          />
+        </Example>
+        <Example
+          title="Many series"
+          description="Eight services: the legend highlights and hides each one."
+        >
+          <Chart
+            ariaLabel="Daily p50 latency by service"
+            rows={serviceLatency}
+            x={row => row.day}
+            valueFormat={milliseconds}
+            series={
+              services.map(name => ({
+                id: name,
+                label: name,
+                value: (row: (typeof serviceLatency)[number]) => row[name],
+              })) as [
+                ChartSeries<(typeof serviceLatency)[number]>,
+                ...ChartSeries<(typeof serviceLatency)[number]>[],
+              ]
+            }
+          />
+        </Example>
+        <Example
+          title="Gaps in the data"
+          description="Missing hours break the line instead of inventing values."
+        >
+          <Chart
+            ariaLabel="Rows ingested per hour"
+            rows={ingestion}
+            x={row => row.hour}
+            valueFormat={count}
+            series={[
+              {
+                id: 'rows',
+                label: 'Rows ingested',
+                mark: 'area',
+                value: row => row.rows,
+              },
+            ]}
+          />
+        </Example>
+        <Example
+          title="Range selection"
+          description={
+            range
+              ? `Selected ${range.start.toISOString().slice(0, 13)}h – ${range.end.toISOString().slice(0, 13)}h`
+              : 'Drag across the plot to select a range instead of zooming.'
+          }
+        >
+          <Chart
+            ariaLabel="Hourly requests, select a range"
+            rows={traffic}
+            x={row => row.hour}
+            valueFormat={count}
+            onRangeSelect={setRange}
+            horizontalGrid={false}
+            height={160}
+            series={[
+              {
+                id: 'requests',
+                label: 'Requests',
+                mark: 'area',
+                value: row => row.ok + row.clientErrors + row.serverErrors,
+              },
+            ]}
+          />
+        </Example>
+      </Grid>
+
+      <SectionHeading>Linked charts</SectionHeading>
+      <Grid columns={2} minItemWidth="wide">
+        <Example
+          title="Requests by status"
+          description="Hover or zoom here, and the latency chart follows."
+        >
+          <Chart
+            ariaLabel="Hourly requests by status"
+            link={operations}
+            rows={traffic}
+            x={row => row.hour}
+            valueFormat={count}
+            series={statusSeries}
+          />
+        </Example>
+        <Example
+          title="Latency against a target"
+          description="A reference line marks the 800 ms objective."
+        >
+          <Chart
+            ariaLabel="Hourly latency percentiles"
+            link={operations}
+            rows={traffic}
+            x={row => row.hour}
+            valueFormat={milliseconds}
+            references={[{ value: 800, label: 'SLO 800 ms' }]}
+            series={[
+              { id: 'p50', label: 'p50', value: row => row.p50 },
+              {
+                id: 'p95',
+                label: 'p95',
+                value: row => row.p95,
+                callouts: ['max'],
+              },
+            ]}
+          />
+        </Example>
+      </Grid>
+
+      <SectionHeading>Categories and numbers</SectionHeading>
+      <Grid columns={2} minItemWidth="wide">
+        <Example
+          title="Categories with actions"
+          description="Each country label opens its actions; right-click any bar."
+        >
+          <Chart
+            ariaLabel="Revenue by country"
+            rows={countries}
+            x={([country]) => country}
+            valueFormat={usd}
+            itemActions={([country]) => [
+              {
+                id: 'open',
+                label: `Open ${country}`,
+                onSelect: () => console.info(country),
+              },
+            ]}
+            series={[
+              {
+                id: 'revenue',
+                label: 'Revenue',
+                mark: 'bar',
+                value: ([, value]) => value,
+                previous: ([, , previous]) => previous,
+              },
+            ]}
+            comparisonLabel="Last year"
+          />
+        </Example>
+        <Example
+          title="Long category labels"
+          description="Labels shorten to fit; readings keep the full name."
+        >
+          <Chart
+            ariaLabel="Revenue by plan"
+            rows={plans}
+            x={row => row.plan}
+            valueFormat={usd}
+            series={[
+              {
+                id: 'revenue',
+                label: 'Revenue',
+                mark: 'bar',
+                value: row => row.revenue,
+              },
+            ]}
+          />
+        </Example>
+        <Example
+          title="Numeric axis"
+          description="Response-time buckets plot on a linear axis."
+        >
+          <Chart
+            ariaLabel="Requests by response time"
+            rows={responseTimes}
+            x={row => row.bucket}
+            xFormat={value => `${String(value)} ms`}
+            valueFormat={count}
+            series={[
+              {
+                id: 'requests',
+                label: 'Requests',
+                mark: 'bar',
+                value: row => row.requests,
+              },
+            ]}
+          />
+        </Example>
+      </Grid>
+
+      <SectionHeading>Product analytics</SectionHeading>
+      <Grid columns={2} minItemWidth="wide">
+        <Example
+          title="FunnelChart"
+          description="Filled columns convert; hatching shows the drop-off from the previous step."
+        >
+          <FunnelChart
+            ariaLabel="Activation funnel"
+            unit="users"
+            steps={[
+              { id: 'visit', label: 'Visited' },
+              { id: 'signup', label: 'Signed up' },
+              { id: 'activate', label: 'Activated' },
+              { id: 'pay', label: 'Paid' },
+            ]}
+            series={[
+              {
+                id: 'free',
+                label: 'Free plan',
+                values: [1000, 600, 240, 90],
+              },
+              {
+                id: 'trial',
+                label: 'Trial',
+                values: [500, 400, 300, 160],
+              },
+            ]}
+          />
+        </Example>
+        <Example
+          title="RetentionChart"
+          description="Weeks since signup on a numeric axis; the current week is dashed."
+        >
+          <RetentionChart
+            ariaLabel="Weekly signup retention"
+            unit="users"
+            series={[
+              {
+                id: 'nov2',
+                label: 'Nov 2 signups',
+                cohortSize: 1000,
+                points: [1, 0.47, 0.39, 0.34, 0.31, 0.29].map((rate, week) => ({
+                  offset: week,
+                  label: `Week ${week}`,
+                  rate,
+                  retainedCount: Math.round(rate * 1000),
+                  incomplete: week === 5,
+                })),
+              },
+              {
+                id: 'nov9',
+                label: 'Nov 9 signups',
+                cohortSize: 800,
+                points: [1, 0.52, 0.44, 0.4, 0.37].map((rate, week) => ({
+                  offset: week,
+                  label: `Week ${week}`,
+                  rate,
+                  retainedCount: Math.round(rate * 800),
+                  incomplete: week === 4,
+                })),
+              },
+              {
+                id: 'nov16',
+                label: 'Nov 16 signups',
+                cohortSize: 900,
+                points: [1, 0.55, 0.47, 0.42].map((rate, week) => ({
+                  offset: week,
+                  label: `Week ${week}`,
+                  rate,
+                  retainedCount: Math.round(rate * 900),
+                  incomplete: week === 3,
+                })),
+              },
+            ]}
+          />
+        </Example>
+      </Grid>
+
+      <SectionHeading>Earlier APIs, drawn by Chart</SectionHeading>
+      <Grid columns={2} minItemWidth="wide">
+        <Example
+          title="ComposedChart"
+          description="Recharts-style parts: bars and an area on the left axis, a line on the right."
+          span={2}
+        >
+          <ComposedChart
+            data={revenueAndConversion}
+            ariaLabel="Monthly revenue, forecast, and conversion"
+          >
+            <ComposedChart.XAxis dataKey="month" />
+            <ComposedChart.YAxis yAxisId="revenue" unit="k€" />
+            <ComposedChart.YAxis
+              yAxisId="conversion"
+              orientation="right"
+              tickFormatter={value => `${value}%`}
             />
-          </DataWidget>
-        </GridItem>
-        <GridItem>
-          <DataWidget title="Revenue vs previous period">
-            <Chart
-              ariaLabel="Daily revenue compared with the previous 30 days"
-              rows={revenue}
-              x={row => row.day}
-              valueFormat={{ kind: 'currency', currency: 'USD' }}
-              series={[
-                {
-                  id: 'revenue',
-                  label: 'Revenue',
-                  mark: 'line',
-                  value: row => row.revenue,
-                  previous: row => row.previousRevenue,
-                  callouts: ['last'],
-                },
-                {
-                  id: 'orders',
-                  label: 'Orders',
-                  mark: 'bar',
-                  axis: 'end',
-                  value: row => row.orders,
-                  valueFormat: { kind: 'count' },
-                  color: 'var(--atbl-chart-other)',
-                },
-              ]}
+            <ComposedChart.ReferenceLine
+              yAxisId="revenue"
+              y={60}
+              label="Target"
             />
-          </DataWidget>
-        </GridItem>
-        <GridItem>
-          <DataWidget title="Requests by status">
-            <Chart
-              ariaLabel="Hourly requests by status"
-              link={link}
-              rows={traffic}
-              x={row => row.hour}
-              valueFormat={{ kind: 'count' }}
-              series={statusSeries}
+            <ComposedChart.Area
+              dataKey="forecast"
+              name="Forecast"
+              yAxisId="revenue"
             />
-          </DataWidget>
-        </GridItem>
-        <GridItem>
-          <DataWidget title="Latency">
-            <Chart
-              ariaLabel="Hourly latency percentiles"
-              link={link}
-              rows={traffic}
-              x={row => row.hour}
-              valueFormat={milliseconds}
-              references={[{ value: 800, label: 'SLO 800 ms' }]}
-              series={[
-                { id: 'p50', label: 'p50', value: row => row.p50 },
-                {
-                  id: 'p95',
-                  label: 'p95',
-                  value: row => row.p95,
-                  callouts: ['max'],
-                },
-              ]}
+            <ComposedChart.Bar
+              dataKey="revenue"
+              name="Revenue"
+              yAxisId="revenue"
             />
-          </DataWidget>
-        </GridItem>
-        <GridItem span={2}>
-          <DataWidget title="Revenue by country">
-            <Chart
-              ariaLabel="Revenue by country"
-              rows={countries}
-              x={([country]) => country}
-              valueFormat={{ kind: 'currency', currency: 'USD' }}
-              itemActions={([country]) => [
-                {
-                  id: 'open',
-                  label: `Open ${country}`,
-                  onSelect: () => console.info(country),
-                },
-              ]}
-              series={[
-                {
-                  id: 'revenue',
-                  label: 'Revenue',
-                  mark: 'bar',
-                  value: ([, value]) => value,
-                },
-              ]}
+            <ComposedChart.Line
+              dataKey="conversion"
+              name="Conversion"
+              yAxisId="conversion"
             />
-          </DataWidget>
-        </GridItem>
+          </ComposedChart>
+        </Example>
+        <Example title="LineChart" description="Items with values over time.">
+          <LineChart
+            ariaLabel="Weekly organic visits"
+            unit="visits"
+            items={channels.map(row => ({
+              id: row.week.toISOString(),
+              label: row.week.toISOString().slice(0, 10),
+              value: row.organic,
+            }))}
+          />
+        </Example>
+        <Example title="AreaChart" description="Items as a filled area.">
+          <AreaChart
+            ariaLabel="Weekly paid visits"
+            unit="visits"
+            items={channels.map(row => ({
+              id: row.week.toISOString(),
+              label: row.week.toISOString().slice(0, 10),
+              value: row.paid,
+            }))}
+          />
+        </Example>
+        <Example title="BarChart" description="Items as categories." span={2}>
+          <BarChart
+            ariaLabel="Revenue by country, items"
+            unit="USD"
+            items={countries.map(([country, value]) => ({
+              id: country,
+              label: country,
+              value,
+            }))}
+          />
+        </Example>
       </Grid>
     </Stack>
   );

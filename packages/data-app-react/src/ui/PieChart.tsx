@@ -10,6 +10,7 @@ import {
   ExplorationActionControl,
   useChartActions,
   explorationMenuEvents,
+  pressMenuTrigger,
   ExplorationActionMenu,
   getPrimaryExplorationAction,
 } from './ExplorationActionControl.tsx';
@@ -161,7 +162,11 @@ export function PieChart<Row extends PieChartItem>({
                           }}
                           onClick={event => {
                             if (action) action.onSelect(event.currentTarget);
-                            else if (opensMenu) menuTrigger.current?.click();
+                            else if (opensMenu)
+                              pressMenuTrigger(
+                                menuTrigger.current,
+                                event.detail > 0
+                              );
                           }}
                           onContextMenu={
                             explorationMenuEvents(menuTrigger).onContextMenu
@@ -174,7 +179,7 @@ export function PieChart<Row extends PieChartItem>({
                             ) {
                               event.preventDefault();
                               if (action) action.onSelect(event.currentTarget);
-                              else menuTrigger.current?.click();
+                              else pressMenuTrigger(menuTrigger.current, false);
                             }
                           }}
                           aria-label={

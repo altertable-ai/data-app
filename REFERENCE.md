@@ -177,6 +177,8 @@ Chart (component, @altertable/data-app-react/ui): <Row>(props: ChartProps<Row>) 
 Chart.ariaLabel: string — Names the measures and scope for assistive technology.
 Chart.rows: readonly Row[] — Rows to plot. Time charts sort them by time; category charts keep their order.
 Chart.x: (row: Row) => ChartXValue — Each row's place on the horizontal axis: a `Date` or ISO date string draws a time axis, any other string a category. Repeated or blank values are skipped.
+Chart.xFormat?: ((value: ChartXValue) => string) — Labels x values on the axis, such as "Week 2" for offset 2, and categories and numbers in readings. Times receive a `Date`; their readings keep the full date and time.
+Chart.categorical?: boolean — Keeps every x value a category, in row order, even dates and numbers: for date-like labels whose spacing should not follow elapsed time.
 Chart.series: readonly [ChartSeries<Row>, ...ChartSeries<Row>[]] — Measures to draw, in legend and palette order.
 Chart.valueFormat?: ChartValueFormat — Formats values on the axis, tooltip, and callouts.
 Chart.comparisonLabel?: string — Names the period that series' `previous` values come from.
@@ -186,6 +188,7 @@ Chart.itemActions?: ItemActions<Row> — Actions for the row under the reader's 
 Chart.onRangeSelect?: ((range: { start: Date; end: Date; }) => void) — Dragging across a time chart selects a range. Without this, the drag zooms in.
 Chart.height?: number — Plot height in pixels, without the legend. Defaults to 240.
 Chart.className?: string
+Chart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
 ChartCallout (type, @altertable/data-app-react/ui): = 'last' | 'max' | 'min' — A value label drawn on the plot: the lowest, highest, or latest value.
 chartColor (function, @altertable/data-app-react): (id: LiteralUnion<'other'>): string — Resolve a stable category ID to a color, reserving silver for "other". Different IDs can hash to the same palette slot.
 ChartCursorGroup (type, @altertable/data-app-react/ui): Deprecated: Use `ChartLink`. Cursor groups are chart links, so old and new charts link together.
@@ -224,12 +227,16 @@ ChartSeries.color?: string — Defaults to the palette slot of the series' posit
 ChartSeries.axis?: 'end' | 'start' — Draws the series against a second value axis at the end of the plot.
 ChartSeries.valueFormat?: ChartValueFormat — Formats this series' values when they differ from the chart's, such as on the end axis.
 ChartSeries.callouts?: readonly ChartCallout[] — Labels these values on the plot.
+ChartSeries.detail?: ((row: Row) => string | null | undefined) — A second line under the value in readings, such as "120 of 400 users".
+ChartSeries.partial?: ((row: Row) => boolean) — Samples still accumulating, such as the current week: lines turn dashed and bars hatched.
+ChartSeries.partOf?: string — The ID of the series this one belongs to: it has no legend entry of its own, and hides and highlights with its owner, like a funnel's drop-off portion.
 ChartSeries.mark?: 'line' [variant 1 of 3]
 ChartSeries.previous?: ((row: Row) => number | null | undefined) [variants 1, 2 of 3] — The same measure in the comparison period, aligned to this row. Drawn dashed, with the change in the tooltip.
 ChartSeries.mark: 'area' | 'bar' [variants 2, 3 of 3]
+ChartSeries.hatched?: boolean [variants 2, 3 of 3] — Fills with diagonal stripes, for a remainder or lost portion.
 ChartSeries.stack: string [variant 3 of 3] — Series with the same stack ID add up.
 ChartValueFormat (type, @altertable/data-app-react/ui): = ((value: number) => string) | MetricFormat — How a chart formats values: a metric format, or a function for other units.
-ChartXValue (type, @altertable/data-app-react/ui): = string | Date — What every chart row maps to on the horizontal axis: a time, or a category name.
+ChartXValue (type, @altertable/data-app-react/ui): = string | number | Date — What every chart row maps to on the horizontal axis: a time, a number such as a period offset, or a category name. ISO date strings read as times.
 Checkbox (component, @altertable/data-app-react/ui): (props: CheckboxProps)
 Checkbox.label: string
 Checkbox.description?: ReactNode
@@ -303,36 +310,28 @@ Comparison.previous?: { value: number | null; formattedValue: string; periodLabe
 Comparison.favorableDirection?: 'down' | 'up' [variant 2 of 2]
 Comparison.label: string [variant 2 of 2]
 ComparisonProps (type, @altertable/data-app-react): = props listed as Comparison.*
-ComposedChart (component, @altertable/data-app-react/ui): <Row>(props: ComposedChartProps<Row>) — Shared themed series and controls; other children retain native Recharts defaults.
+ComposedChart (component, @altertable/data-app-react/ui): <Row>(props: ComposedChartProps<Row>) — Deprecated: Use `<Chart>`, which takes series as data and adds comparison and callouts. Lines, areas, and bars declared as parts over shared rows, drawn by `Chart`.
 ComposedChart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
-ComposedChart.data: readonly Row[] — Displayed rows; series and axes select fields with Recharts dataKey props.
+ComposedChart.barCategoryGap?: unknown
+ComposedChart.barGap?: unknown
+ComposedChart.margin?: unknown
+ComposedChart.syncId?: unknown
+ComposedChart.data: readonly Row[] — Displayed rows; parts select fields with `dataKey`.
 ComposedChart.ariaLabel: string — Describes the measures and scope for assistive technology.
-ComposedChart.valueFormat?: MetricFormat — Shared measure semantics: compact numeric axes and precise tooltips. For mixed units, use explicit axis tickFormatter and series/tooltip formatters.
-ComposedChart.cursorGroup?: ChartCursorGroup — Share mouse-hover timestamps with charts receiving the same handle, using the temporal X axis.
-ComposedChart.…: plus props inherited from recharts
-ComposedChart.Dot: (props: DotProps & { active?: boolean; })
-ComposedChart.Area: <Row = unknown, Value = number | null>(props: AreaProps<Row, Value>)
-ComposedChart.Bar: <Row = unknown, Value = number | null>(props: BarProps<Row, Value>)
-ComposedChart.Line: <Row = unknown, Value = number | null>(props: LineProps<Row, Value>)
-ComposedChart.Scatter: <Row = unknown, Value = number>(props: ComponentProps<typeof import('recharts').Scatter<Row, Value>>)
-ComposedChart.XAxis: <Row = unknown, Value = string | number | Date>(props: ComponentProps<typeof import('recharts').XAxis<Row, Value>>)
-ComposedChart.YAxis: <Row = unknown, Value = number>(props: ComponentProps<typeof import('recharts').YAxis<Row, Value>>)
-ComposedChart.ZAxis: <DataPointType = any, DataValueType = any>(outsideProps: Props<DataPointType, DataValueType>)
-ComposedChart.CartesianGrid: (props: ComponentProps<typeof import('recharts').CartesianGrid>)
-ComposedChart.Tooltip: (props: ComponentProps<typeof import('recharts').Tooltip>)
-ComposedChart.Legend: (props: ComposedChartLegendProps)
-ComposedChart.ReferenceLine: <XValueType extends ReferenceCoordinateValue = any, YValueType extends ReferenceCoordinateValue = any>(outsideProps: Props<XValueType, YValueType>)
-ComposedChart.ReferenceArea: <XValueType extends ReferenceCoordinateValue = any, YValueType extends ReferenceCoordinateValue = any>(outsideProps: Props<XValueType, YValueType>)
-ComposedChart.ReferenceDot: <XValueType extends ReferenceCoordinateValue = any, YValueType extends ReferenceCoordinateValue = any>(outsideProps: Props<XValueType, YValueType>)
-ComposedChart.Brush: (props: ComponentProps<typeof import('recharts').Brush>)
-ComposedChart.Cell: (props: P): Promise<ReactNode> | ReactNode
-ComposedChart.Label: (outerProps: Props)
-ComposedChart.LabelList: (props: Props)
-ComposedChart.ErrorBar: (outsideProps: Props)
-ComposedChartLegendProps (type, @altertable/data-app-react/ui)
-ComposedChartLegendProps.maxVisibleItems?: number
-ComposedChartLegendProps.interactive?: boolean — Enable hover emphasis and click to focus one or more series.
-ComposedChartLegendProps.…: plus props inherited from React, recharts
+ComposedChart.valueFormat?: MetricFormat — Formats values on the axes, tooltip, and callouts. Axis `tickFormatter`s override it for their series.
+ComposedChart.cursorGroup?: ChartCursorGroup — Moves with other charts given the same handle: hover, highlight, and zoom.
+ComposedChart.height?: number — Plot height in pixels. Defaults to 240.
+ComposedChart.className?: string
+ComposedChart.children?: ReactNode — `XAxis`, `YAxis`, `Line`, `Area`, `Bar`, and `ReferenceLine` parts, in any order.
+ComposedChart.XAxis: <Row = unknown, Value = unknown>(_props: XAxisProps<Row, Value>)
+ComposedChart.YAxis: (_props: YAxisProps)
+ComposedChart.Line: <Row = unknown, Value = number | null>(_props: LineProps<Row, Value>)
+ComposedChart.Area: <Row = unknown, Value = number | null>(_props: AreaProps<Row, Value>)
+ComposedChart.Bar: <Row = unknown, Value = number | null>(_props: BarProps<Row, Value>)
+ComposedChart.ReferenceLine: (_props: ReferenceLineProps)
+ComposedChart.Tooltip: (_props: ComposedTooltipProps)
+ComposedChart.Legend: (_props: IgnoredProps<'maxVisibleItems' | 'interactive'>)
+ComposedChart.CartesianGrid: (_props: CartesianGridProps)
 ComposedChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as ComposedChart.*
 connectionCheck (function, @altertable/data-app/contract): <const Queries extends QueryDefinitions & { connection: QueryDefinitions[string]; }>(queries: CheckedQueries<Queries>): ConnectionOperation — A connectivity probe uses the app's registered connection query.
 connectionCheck.queries.connection: QueryDefinition | (QueryDefinition & CheckedQuery<Queries['connection']>)
@@ -949,7 +948,7 @@ formatTime.options.locale?: string
 formatTime.options.missing?: string
 formatTime.options.timeZone?: string
 formatTime.options.precision?: 'minute' | 'second'
-FunnelChart (component, @altertable/data-app-react/ui): (props: FunnelChartProps) — Conversion columns with previous-step drop-off, normalized to each series' first step. Owns series highlighting and portion-specific inspection; compose inside VisualizationWidget.
+FunnelChart (component, @altertable/data-app-react/ui): (props: FunnelChartProps) — Conversion columns with previous-step drop-off, normalized to each series' first step. The hatched portion above each column is what the step lost. Compose inside VisualizationWidget.
 FunnelChart.ariaLabel: string — Accessible measure and scope description.
 FunnelChart.unit: string — Population unit, such as users or sessions.
 FunnelChart.formatValue?: ((value: number) => string) — Formats counts; rates use percentage formatting.
@@ -957,7 +956,7 @@ FunnelChart.className?: string
 FunnelChart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
 FunnelChart.steps: readonly FunnelChartStep[]
 FunnelChart.series: readonly FunnelChartSeries[]
-FunnelChart.interactiveLegend?: boolean — Disable legend hover and focus controls.
+FunnelChart.interactiveLegend?: boolean — Deprecated: Ignored: the legend always highlights and hides series.
 FunnelChartProps (type, @altertable/data-app-react/ui): = props listed as FunnelChart.*
 FunnelChartSeries (type, @altertable/data-app-react/ui)
 FunnelChartSeries.id: string — Unique, nonblank population ID.
@@ -1432,7 +1431,7 @@ RetentionChart.formatValue?: ((value: number) => string) — Formats counts; rat
 RetentionChart.className?: string
 RetentionChart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
 RetentionChart.series: readonly RetentionChartSeries[]
-RetentionChart.interactiveLegend?: boolean — Disable legend hover and focus controls.
+RetentionChart.interactiveLegend?: boolean — Deprecated: Ignored: the legend always highlights and hides cohorts.
 RetentionChartPoint (type, @altertable/data-app-react/ui)
 RetentionChartPoint.offset: number — Nonnegative integer, unique per series; uneven offsets retain their distance.
 RetentionChartPoint.label: string — Must agree across series for the same offset.

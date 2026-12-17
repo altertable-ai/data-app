@@ -180,8 +180,11 @@ The format applies consistently to the axis, tooltips, and callouts. For other
 units, pass a function, such as `` value => `${value.toFixed(2)}s` ``.
 
 `<LineChart>`, `<AreaChart>`, and `<BarChart>` are deprecated: they draw one
-series of `{ id, label, value, time? }` items with `<Chart>`. Move to `<Chart>`
-when you next change a chart.
+series of `{ id, label, value, time? }` items with `<Chart>`. `<ComposedChart>`
+is deprecated too: it reads its `XAxis`, `YAxis`, `Line`, `Area`, `Bar`, and
+`ReferenceLine` parts into `<Chart>` series, and ignores layout props that
+`<Chart>` now owns, such as margins, tick lists, and bar sizes. Move to
+`<Chart>` when you next change a chart.
 
 Pie slices represent mutually exclusive parts of one total; shares
 use the sum of supplied items, so include Other when showing a subset of the
@@ -253,70 +256,14 @@ conversion windows, and cohort definitions; these components visualize results.
 Search [REFERENCE.md](../REFERENCE.md) for `FunnelChartSeries`,
 `RetentionChartPoint`, and `JourneyChartPath` before adapting displayed rows.
 
-### Composed charts
-
-Use `<ComposedChart>` from `@altertable/data-app-react/ui` for multiple series or mixed marks inside
-`<VisualizationWidget>`. Pass the displayed rows and select fields with `dataKey`.
-`<ComposedChart.Bar>`, `<ComposedChart.Line>`, and `<ComposedChart.Area>` share the
-standalone charts' themed series primitives; axes, scatter, tooltip, and reference
-primitives are also available.
-
-Declare shared measure semantics with `valueFormat` (currency, count, or ratio).
-Numeric Y axes automatically use a common k/M/B/T scale and precision derived from
-visible ticks; tooltips retain the measure format. Ratios use percentages without
-compact scaling. Set an axis `tickFormatter` or tooltip `formatter` to override
-presentation, including when different axes represent different units.
-
-```tsx
-// ... revenueView and its revenue dataset
-const revenueContent = revenueView.content(result => (
-  <VisualizationWidget dataset={revenue} source={result}>
-    {rows => (
-      <ComposedChart
-        data={rows}
-        ariaLabel="Monthly revenue and target in euros"
-        valueFormat={{ kind: 'currency', currency: 'EUR' }}
-      >
-        <ComposedChart.XAxis dataKey="month" />
-        <ComposedChart.YAxis />
-        <ComposedChart.Tooltip />
-        <ComposedChart.Legend />
-        <ComposedChart.Bar dataKey="revenue" name="Revenue (€)" />
-        <ComposedChart.Line
-          dataKey="target"
-          name="Target (€)"
-          stroke="var(--atbl-chart-2)"
-        />
-      </ComposedChart>
-    )}
-  </VisualizationWidget>
-));
-```
-
-For irregular time intervals, use `<ComposedChart.XAxis>` with ISO dates, zoned
-ISO timestamps, or `Date` values; spacing follows elapsed time. Use `scale="utc"`
-for epoch milliseconds, or `type="category"` to keep date-like labels categorical.
-On UTC axes, supplied `ticks` and `tickFormatter` take precedence over automatic labels.
-Axes with `<ComposedChart.Bar>` reserve half the smallest date interval at both ends
-to keep edge bars inside the plot. An explicit `domain` overrides this spacing.
-Preserve missing measures as `null` and choose `connectNulls` deliberately; do not
-replace missing observations with zero.
-
-Label series and units clearly. See component JSDoc and the
-[Recharts API](https://recharts.github.io/en-US/api/ComposedChart/) for options.
-The dataset owns loading, empty results, evidence, CSV, and story content; keep
-its columns aligned with the displayed measures.
-
 ### Legends
 
-Include `<ComposedChart.Legend />` to derive labels and colored square markers from the series;
-omit it when no legend is needed. For any chart, compose `<ChartLegend>` with
-`<ChartLegend.Item>`, `<ChartLegend.Marker>`, and `<ChartLegend.Label>` using the
-same names and colors as the plot. `<PieChart>` includes a legend by default; `showLegend={false}` omits it.
-
-`<ComposedChart.Legend />` already emphasizes the hovered series and focuses the
-clicked ones, so do not add show/hide toggles. A legend `onClick` replaces that
-behavior and leaves series visibility to the app.
+`<Chart>` and the product analytics charts include a legend when they draw more
+than one series: hovering a name highlights its series, and clicking hides or
+shows it. To label another visual, compose `<ChartLegend>` with
+`<ChartLegend.Item>`, `<ChartLegend.Marker>`, and `<ChartLegend.Label>`, using the
+same names and colors as the plot. `<PieChart>` includes a legend by default;
+`showLegend={false}` omits it.
 
 ## Filter controls
 

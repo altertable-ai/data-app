@@ -21,7 +21,6 @@ import {
 import { applyAppearance } from '@altertable/data-app/appearance';
 import { useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Line as NativeLine, Rectangle } from 'recharts';
 
 const search = new URLSearchParams(location.search);
 // Each `example` parameter selects one example, so a test renders only the
@@ -182,105 +181,6 @@ const legendRows = [
   { x: 0, alpha: 10, beta: 20 },
   { x: 1, alpha: 15, beta: 25 },
 ];
-function alphaAccessor(row: (typeof legendRows)[number]) {
-  return row.alpha;
-}
-function betaAccessor(row: (typeof legendRows)[number]) {
-  return row.beta;
-}
-const legendKinds = [
-  'line',
-  'area',
-  'bar',
-  'scatter',
-  'native-key',
-  'native-accessor',
-  'native-shared',
-] as const;
-type LegendKind = (typeof legendKinds)[number];
-
-type LegendNoteProps = { name: string };
-
-function LegendNote({ name }: LegendNoteProps) {
-  const [note, setNote] = useState('');
-  return (
-    <label>
-      {name}
-      <input
-        aria-label={`${name} note`}
-        value={note}
-        onChange={event => setNote(event.target.value)}
-      />
-    </label>
-  );
-}
-type LegendIdentityExampleProps = { kind: LegendKind };
-
-function LegendIdentityExample({ kind }: LegendIdentityExampleProps) {
-  const [descending, setDescending] = useState(false);
-  const [removeAlpha, setRemoveAlpha] = useState(false);
-  const [renamed, setRenamed] = useState(false);
-  const Series =
-    kind === 'area'
-      ? ComposedChart.Area
-      : kind === 'bar'
-        ? ComposedChart.Bar
-        : kind === 'scatter'
-          ? ComposedChart.Scatter
-          : ComposedChart.Line;
-  return (
-    <>
-      <Button onClick={() => setDescending(value => !value)}>
-        Reverse legend
-      </Button>
-      <Button onClick={() => setRemoveAlpha(true)}>Remove Alpha</Button>
-      <Button onClick={() => setRenamed(true)}>Rename Alpha</Button>
-      <ComposedChart data={legendRows} ariaLabel={`${kind} identity plot`}>
-        <ComposedChart.XAxis dataKey="x" type="number" />
-        <ComposedChart.YAxis />
-        {(['alpha', 'beta'] as const)
-          .filter(key => !removeAlpha || key !== 'alpha')
-          .map(key => {
-            const name =
-              key === 'alpha' ? (renamed ? 'First' : 'Alpha') : 'Beta';
-            return kind.startsWith('native') ? (
-              <NativeLine
-                key={key}
-                id={kind === 'native-shared' ? key : undefined}
-                dataKey={
-                  kind === 'native-accessor'
-                    ? key === 'alpha'
-                      ? alphaAccessor
-                      : betaAccessor
-                    : kind === 'native-shared'
-                      ? 'alpha'
-                      : key
-                }
-                name={name}
-              />
-            ) : (
-              <Series key={key} dataKey={key} name={name} />
-            );
-          })}
-        <ComposedChart.Tooltip />
-        <ComposedChart.Legend
-          interactive={false}
-          itemSorter={entry =>
-            descending
-              ? entry.value === 'Beta'
-                ? 0
-                : 1
-              : entry.value === 'Beta'
-                ? 1
-                : 0
-          }
-          formatter={name => <LegendNote name={String(name)} />}
-        />
-      </ComposedChart>
-    </>
-  );
-}
-
 function DynamicLegendExample() {
   const [showAlpha, setShowAlpha] = useState(true);
   return (
@@ -295,16 +195,7 @@ function DynamicLegendExample() {
       >
         <ComposedChart.XAxis dataKey="x" type="number" />
         <ComposedChart.YAxis />
-        <ComposedChart.Tooltip
-          shared
-          content={({ active, payload }) =>
-            active && payload.length ? (
-              <div role="tooltip">
-                {payload.map(entry => String(entry.name)).join(', ')}
-              </div>
-            ) : null
-          }
-        />
+        <ComposedChart.Tooltip />
         {showAlpha && <ComposedChart.Line dataKey="alpha" name="Alpha" />}
         <ComposedChart.Line dataKey="beta" name="Beta" />
         <ComposedChart.Line dataKey="gamma" name="Gamma" />
@@ -357,23 +248,13 @@ function StackedBarInspectionRegressions() {
           dataKey="metrics.a"
           name="Organization A"
           stackId="org"
-          shape={props => <Rectangle {...props} data-custom-shape="a" />}
         />
         <ComposedChart.Bar
           dataKey="metrics.b"
           name="Organization B"
           stackId="org"
-          shape={props => <Rectangle {...props} data-custom-shape="b" />}
-          activeBar={props => (
-            <Rectangle
-              {...props}
-              data-custom-active-shape="b"
-              data-inspection-active={String(props.isActive)}
-            />
-          )}
         />
         <ComposedChart.Tooltip />
-        <ComposedChart.Brush startIndex={2} endIndex={4} height={20} />
       </ComposedChart>
     </>
   );
@@ -391,94 +272,11 @@ function MixedStackedInspection() {
     >
       <ComposedChart.XAxis dataKey="hour" />
       <ComposedChart.YAxis domain={[0, 14]} />
-      <ComposedChart.Bar
-        dataKey="a"
-        name="Organization A"
-        stackId="org"
-        shape={{ fill: '#13579b' }}
-        activeBar={<Rectangle data-active-shape="a" />}
-      />
-      <ComposedChart.Bar
-        dataKey="b"
-        name="Organization B"
-        stackId="org"
-        shape={true}
-      />
+      <ComposedChart.Bar dataKey="a" name="Organization A" stackId="org" />
+      <ComposedChart.Bar dataKey="b" name="Organization B" stackId="org" />
       <ComposedChart.Line dataKey="trend" name="Trend" stroke="#e05252" />
       <ComposedChart.Tooltip />
       <ComposedChart.Legend />
-    </ComposedChart>
-  );
-}
-
-function WrappedHourAxis() {
-  return <ComposedChart.XAxis xAxisId="hours" dataKey="hour" />;
-}
-
-function WrappedAxisInspection() {
-  return (
-    <ComposedChart
-      ariaLabel="Stacked bars with wrapped category axis"
-      data={[
-        { wrong: 'Wrong 0', hour: 'H0', a: 5, b: 2 },
-        { wrong: 'Wrong 1', hour: 'H1', a: 3, b: 4 },
-      ]}
-    >
-      <ComposedChart.XAxis xAxisId="other" dataKey="wrong" hide />
-      <WrappedHourAxis />
-      <ComposedChart.YAxis />
-      <ComposedChart.Bar
-        xAxisId="hours"
-        dataKey="a"
-        name="Organization A"
-        stackId="org"
-      />
-      <ComposedChart.Bar
-        xAxisId="hours"
-        dataKey="b"
-        name="Organization B"
-        stackId="org"
-      />
-      <ComposedChart.Tooltip axisId="hours" />
-    </ComposedChart>
-  );
-}
-
-function WrappedHourYAxis() {
-  return <ComposedChart.YAxis yAxisId="hours" dataKey="hour" type="category" />;
-}
-
-function WrappedVerticalAxisInspection() {
-  return (
-    <ComposedChart
-      ariaLabel="Horizontal stacked bars with wrapped category axis"
-      layout="vertical"
-      data={[
-        { wrong: 'Wrong 0', hour: 'H0', a: 5, b: 2 },
-        { wrong: 'Wrong 1', hour: 'H1', a: 3, b: 4 },
-      ]}
-    >
-      <ComposedChart.XAxis type="number" />
-      <ComposedChart.YAxis
-        yAxisId="other"
-        dataKey="wrong"
-        type="category"
-        hide
-      />
-      <WrappedHourYAxis />
-      <ComposedChart.Bar
-        yAxisId="hours"
-        dataKey="a"
-        name="Organization A"
-        stackId="org"
-      />
-      <ComposedChart.Bar
-        yAxisId="hours"
-        dataKey="b"
-        name="Organization B"
-        stackId="org"
-      />
-      <ComposedChart.Tooltip axisId="hours" />
     </ComposedChart>
   );
 }
@@ -786,33 +584,6 @@ createRoot(document.getElementById('root')!).render(
         </ComposedChart>
       </Example>
       <Example
-        name="Native accessor legend"
-        description="Native series with function data keys keep automatic legend controls."
-      >
-        <ComposedChart data={legendRows} ariaLabel="Native accessor plot">
-          <ComposedChart.XAxis dataKey="x" type="number" />
-          <ComposedChart.YAxis />
-          <NativeLine key="alpha" dataKey={alphaAccessor} name="Alpha" />
-          <NativeLine key="beta" dataKey={betaAccessor} name="Beta" />
-          <ComposedChart.Legend />
-        </ComposedChart>
-      </Example>
-      <Example
-        name="Native shared data key legend"
-        description="Native series sharing a data key can be focused without explicit IDs."
-      >
-        <ComposedChart
-          data={legendRows}
-          ariaLabel="Native shared data key plot"
-        >
-          <ComposedChart.XAxis dataKey="x" type="number" />
-          <ComposedChart.YAxis />
-          <NativeLine key="alpha" dataKey="alpha" name="Alpha" />
-          <NativeLine key="beta" dataKey="alpha" name="Beta" />
-          <ComposedChart.Legend />
-        </ComposedChart>
-      </Example>
-      <Example
         name="Series dot focus"
         description="Focused line series hide every dot from excluded series."
       >
@@ -878,26 +649,6 @@ createRoot(document.getElementById('root')!).render(
           <ComposedChart.YAxis unit="k" width={48} />
           <ComposedChart.Area dataKey="forecast" name="Forecast" />
           <ComposedChart.Bar dataKey="revenue" name="Revenue" />
-          <ComposedChart.Legend />
-        </ComposedChart>
-      </Example>
-      <Example
-        name="Horizontal value-axis focus"
-        description="Horizontal bars scale the X value axis."
-      >
-        <ComposedChart
-          layout="vertical"
-          data={[
-            { label: 'Jan', small: 20, large: 180 },
-            { label: 'Feb', small: 30, large: 200 },
-            { label: 'Mar', small: 40, large: 220 },
-          ]}
-          ariaLabel="Horizontal value-axis plot"
-        >
-          <ComposedChart.XAxis type="number" unit="ms" />
-          <ComposedChart.YAxis dataKey="label" type="category" width={48} />
-          <ComposedChart.Bar dataKey="small" name="Small" />
-          <ComposedChart.Bar dataKey="large" name="Large" />
           <ComposedChart.Legend />
         </ComposedChart>
       </Example>
@@ -1061,6 +812,21 @@ createRoot(document.getElementById('root')!).render(
         />
       </Example>
       <Example
+        name="Funnel — repeated step names"
+        description="Steps are unique by ID; two may share a name."
+      >
+        <FunnelChart
+          ariaLabel="Repeated steps funnel"
+          unit="users"
+          steps={[
+            { id: 'visit', label: 'Viewed pricing' },
+            { id: 'trial', label: 'Started trial' },
+            { id: 'return', label: 'Viewed pricing' },
+          ]}
+          series={[{ id: 'all', label: 'All users', values: [100, 60, 40] }]}
+        />
+      </Example>
+      <Example
         name="Funnel — many populations"
         description="Long labels and expandable series summaries."
       >
@@ -1220,15 +986,6 @@ createRoot(document.getElementById('root')!).render(
           ]}
         />
       </Example>
-      {legendKinds.map(kind => (
-        <Example
-          key={kind}
-          name={`${kind} legend identity`}
-          description="Series retain their own notes when the legend changes."
-        >
-          <LegendIdentityExample kind={kind} />
-        </Example>
-      ))}
       <Example
         name="Sparse retention"
         description="Authored period labels and missing observations."
@@ -1324,7 +1081,7 @@ createRoot(document.getElementById('root')!).render(
       </Example>
       <Example
         name="Stacked bar inspection regressions"
-        description="Brush, nested keys, custom shapes, and data refresh."
+        description="Nested keys and data refresh."
       >
         <StackedBarInspectionRegressions />
       </Example>
@@ -1333,18 +1090,6 @@ createRoot(document.getElementById('root')!).render(
         description="Stacked bars and a line share hourly categories."
       >
         <MixedStackedInspection />
-      </Example>
-      <Example
-        name="Wrapped category axis inspection"
-        description="The category axis is returned by a wrapper and uses a non-default axis ID."
-      >
-        <WrappedAxisInspection />
-      </Example>
-      <Example
-        name="Wrapped vertical category axis inspection"
-        description="Horizontal bars use a wrapped category Y axis."
-      >
-        <WrappedVerticalAxisInspection />
       </Example>
       <Example
         name="Query activity over time"

@@ -1,22 +1,20 @@
-import { formatNumber, formatPercent } from '@altertable/data-app/format';
-import { Fragment, useMemo } from 'react';
+import { formatNumber } from '@altertable/data-app/format';
+import { useCallback, useMemo } from 'react';
 
 import {
   type CountChartProps,
   type HorizontalGridProps,
 } from './chart-data.ts';
-import { useChartLegendFocus } from './chart-legend-interaction.tsx';
+import type { ChartSeries, ChartXValue } from './chart-model.ts';
+import { Chart, type ChartProps } from './Chart.tsx';
 import { chartItemColor } from './chartColor.ts';
-import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
-import { ComposedChart } from './ComposedChart.tsx';
 import {
   keepItems,
   uniqueIds,
   describeSkipped,
   useDataWarning,
 } from './data-warnings.ts';
-import { TooltipSurface } from './TooltipSurface.tsx';
 
 export type RetentionChartPoint = {
   /** Nonnegative integer, unique per series; uneven offsets retain their distance. */
@@ -42,70 +40,29 @@ export type RetentionChartSeries = {
 export type RetentionChartProps = CountChartProps &
   HorizontalGridProps & {
     series: readonly RetentionChartSeries[];
-    /** Disable legend hover and focus controls. */
+    /** @deprecated Ignored: the legend always highlights and hides cohorts. */
     interactiveLegend?: boolean;
   };
 
-type RetentionReading = {
-  point: RetentionChartPoint;
-  completePercent: number | null;
-  incompletePercent: number | null;
-  description: string;
-};
 type RetentionRow = {
   offset: number;
   label: string;
-  readings: Map<string, RetentionReading>;
+  points: Map<string, RetentionChartPoint>;
 };
 
-function createRetentionModel(
-  series: readonly RetentionChartSeries[],
-  unit: string,
-  formatValue: (value: number) => string
-) {
-  const rowsByOffset = new Map<number, RetentionRow>();
-  const cohorts = series.map((item, index) => {
-    let previous: RetentionReading | undefined;
-    const readings = [...item.points]
-      .sort((a, b) => a.offset - b.offset)
-      .map(point => {
-        let row = rowsByOffset.get(point.offset);
-        if (!row) {
-          row = {
-            offset: point.offset,
-            label: point.label,
-            readings: new Map(),
-          };
-          rowsByOffset.set(point.offset, row);
-        }
-        const percent = point.rate === null ? null : point.rate * 100;
-        const reading: RetentionReading = {
-          point,
-          completePercent: point.incomplete ? null : percent,
-          incompletePercent: point.incomplete ? percent : null,
-          description:
-            point.rate === null || point.retainedCount === null
-              ? 'Not observed'
-              : `${formatPercent(point.rate)} · ${formatValue(point.retainedCount)} / ${formatValue(item.cohortSize)} ${unit}${point.incomplete ? ' · Incomplete period' : ''}`,
-        };
-        // The dotted tail starts at the preceding supplied observation.
-        if (point.incomplete && previous) {
-          previous.incompletePercent =
-            previous.completePercent ?? previous.incompletePercent;
-        }
-        row.readings.set(item.id, reading);
-        previous = reading;
-        return reading;
-      });
-    return {
-      id: item.id,
-      label: item.label,
-      color: chartItemColor(item.id, index),
-      readings,
-    };
-  });
-  const rows = [...rowsByOffset.values()].sort((a, b) => a.offset - b.offset);
-  return { rows, rowsByOffset, cohorts };
+/** One row per offset, holding each cohort's point there. */
+function retentionRows(series: readonly RetentionChartSeries[]) {
+  const rows = new Map<number, RetentionRow>();
+  for (const item of series)
+    for (const point of item.points) {
+      let row = rows.get(point.offset);
+      if (!row) {
+        row = { offset: point.offset, label: point.label, points: new Map() };
+        rows.set(point.offset, row);
+      }
+      row.points.set(item.id, point);
+    }
+  return [...rows.values()];
 }
 
 /** Skip cohorts and periods the chart cannot draw. */
@@ -175,8 +132,7 @@ export function RetentionChart({
   ariaLabel,
   className,
   formatValue = formatNumber,
-  horizontalGrid = true,
-  interactiveLegend = true,
+  horizontalGrid,
 }: RetentionChartProps) {
   const checked = useMemo(
     () => checkRetentionSeries(suppliedSeries),
@@ -184,167 +140,58 @@ export function RetentionChart({
   );
   useDataWarning(ariaLabel, checked.warning, checked.hidden);
   const series = checked.items;
-  const legendFocus = useChartLegendFocus(series.map(item => item.id));
-  const { rows, rowsByOffset, cohorts } = createRetentionModel(
-    series,
-    unit,
-    formatValue
+  const rows = useMemo(() => retentionRows(series), [series]);
+  const labels = useMemo(
+    () => new Map(rows.map(row => [row.offset, row.label])),
+    [rows]
+  );
+  const chartSeries = useMemo(
+    () =>
+      series.map((item, index): ChartSeries<RetentionRow> => ({
+        id: item.id,
+        label: item.label,
+        color: chartItemColor(item.id, index),
+        value: row => row.points.get(item.id)?.rate,
+        partial: row => row.points.get(item.id)?.incomplete === true,
+        detail: row => {
+          const count = row.points.get(item.id)?.retainedCount;
+          return count == null
+            ? 'Not observed'
+            : `${formatValue(count)} / ${formatValue(item.cohortSize)} ${unit}`;
+        },
+      })),
+    [series, formatValue, unit]
+  );
+  const plotted = useMemo((): ChartProps<RetentionRow>['series'] => {
+    const [first, ...rest] = chartSeries;
+    return first
+      ? [first, ...rest]
+      : [{ id: 'none', label: unit, value: noValue }];
+  }, [chartSeries, unit]);
+  const offsetLabel = useCallback(
+    (offset: ChartXValue) => labels.get(Number(offset)) ?? String(offset),
+    [labels]
   );
   return (
-    <figure
+    <Chart
       className={classNames('altertable-retention-chart', className)}
-      aria-label={ariaLabel}
-    >
-      {rows.length === 0 ? (
-        <span>No data</span>
-      ) : (
-        <>
-          <ComposedChart
-            data={rows}
-            ariaLabel={`${ariaLabel} plot`}
-            horizontalGrid={horizontalGrid}
-          >
-            {horizontalGrid && <ComposedChart.CartesianGrid />}
-            <ComposedChart.XAxis
-              dataKey="offset"
-              type="number"
-              domain={[0, Math.max(1, rows.at(-1)?.offset ?? 0)]}
-              ticks={rows.map(row => row.offset)}
-              tickFormatter={value =>
-                rowsByOffset.get(Number(value))?.label ?? ''
-              }
-            />
-            <ComposedChart.YAxis
-              domain={[0, 100]}
-              width={42}
-              tickFormatter={value => `${value}%`}
-            />
-            {cohorts.map(item => (
-              <Fragment key={item.id}>
-                <ComposedChart.Line
-                  dataKey={(row: RetentionRow) =>
-                    row.readings.get(item.id)?.completePercent ?? null
-                  }
-                  name={item.label}
-                  stroke={item.color}
-                  opacity={interactiveLegend ? legendFocus.opacity(item.id) : 1}
-                  style={{
-                    pointerEvents:
-                      interactiveLegend && !legendFocus.visible(item.id)
-                        ? 'none'
-                        : undefined,
-                  }}
-                  connectNulls={false}
-                />
-                <ComposedChart.Line
-                  dataKey={(row: RetentionRow) =>
-                    row.readings.get(item.id)?.incompletePercent ?? null
-                  }
-                  name={item.label}
-                  stroke={item.color}
-                  opacity={interactiveLegend ? legendFocus.opacity(item.id) : 1}
-                  style={{
-                    pointerEvents:
-                      interactiveLegend && !legendFocus.visible(item.id)
-                        ? 'none'
-                        : undefined,
-                  }}
-                  strokeDasharray="3 3"
-                  dot={false}
-                  activeDot={false}
-                  connectNulls={false}
-                />
-              </Fragment>
-            ))}
-            <ComposedChart.Tooltip
-              filterNull={false}
-              content={({ active, label }) => {
-                const row =
-                  typeof label === 'number'
-                    ? rowsByOffset.get(label)
-                    : undefined;
-                if (!active || !row) return null;
-                return (
-                  <TooltipSurface data-variant="chart" role="tooltip">
-                    <strong>{row.label}</strong>
-                    {cohorts.map(item => {
-                      const reading = row.readings.get(item.id);
-                      if (
-                        !reading ||
-                        (interactiveLegend && !legendFocus.visible(item.id))
-                      )
-                        return null;
-                      return (
-                        <span key={item.id}>
-                          {item.label}: {reading.description}
-                        </span>
-                      );
-                    })}
-                  </TooltipSurface>
-                );
-              }}
-            />
-          </ComposedChart>
-          <ChartLegend aria-label={`${ariaLabel} cohorts`}>
-            {cohorts.map(item => (
-              <ChartLegend.Item
-                key={item.id}
-                data-legend-muted={
-                  (interactiveLegend &&
-                    legendFocus.hoveredId &&
-                    (!legendFocus.focusedIds ||
-                      legendFocus.focusedIds.has(legendFocus.hoveredId)) &&
-                    legendFocus.hoveredId !== item.id) ||
-                  undefined
-                }
-                data-legend-excluded={
-                  (interactiveLegend && !legendFocus.visible(item.id)) ||
-                  undefined
-                }
-              >
-                {interactiveLegend && cohorts.length > 1 ? (
-                  <button
-                    type="button"
-                    data-atbl-control="action"
-                    data-atbl-focus="ring"
-                    className="altertable-chart-legend-action"
-                    aria-pressed={!!legendFocus.focusedIds?.has(item.id)}
-                    onPointerEnter={() => legendFocus.setHoveredId(item.id)}
-                    onPointerLeave={() => legendFocus.setHoveredId(null)}
-                    onFocus={() => legendFocus.setHoveredId(item.id)}
-                    onBlur={() => legendFocus.setHoveredId(null)}
-                    onClick={() => legendFocus.toggle(item.id)}
-                  >
-                    <ChartLegend.Marker kind="square" color={item.color} />
-                    <ChartLegend.Label>{item.label}</ChartLegend.Label>
-                  </button>
-                ) : (
-                  <>
-                    <ChartLegend.Marker kind="square" color={item.color} />
-                    <ChartLegend.Label>{item.label}</ChartLegend.Label>
-                  </>
-                )}
-              </ChartLegend.Item>
-            ))}
-          </ChartLegend>
-          <ul
-            className="altertable-sr-only"
-            aria-label={`${ariaLabel} readings`}
-          >
-            {cohorts.map(item => (
-              <li key={item.id}>
-                {item.label}
-                {item.readings.map(reading => (
-                  <span key={reading.point.offset}>
-                    {' '}
-                    · {reading.point.label}: {reading.description}
-                  </span>
-                ))}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </figure>
+      ariaLabel={ariaLabel}
+      rows={rows}
+      x={retentionOffset}
+      xFormat={offsetLabel}
+      valueFormat={RATIO}
+      horizontalGrid={horizontalGrid}
+      series={plotted}
+    />
   );
+}
+
+const RATIO = { kind: 'ratio' } as const;
+
+function retentionOffset(row: RetentionRow) {
+  return row.offset;
+}
+
+function noValue() {
+  return null;
 }

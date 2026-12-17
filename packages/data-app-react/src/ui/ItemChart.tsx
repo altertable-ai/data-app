@@ -24,6 +24,7 @@ export function ItemChart<Row extends CartesianChartItem>({
   valueFormat,
   itemActions,
   cursorGroup,
+  horizontalGrid,
 }: ItemChartProps<Row>) {
   const items = useValueChartItems(mark, ariaLabel, suppliedItems);
   function value(item: Row) {
@@ -46,6 +47,7 @@ export function ItemChart<Row extends CartesianChartItem>({
       }
       valueFormat={formatValue ?? valueFormat}
       link={cursorGroup}
+      horizontalGrid={horizontalGrid}
       itemActions={itemActions}
       series={[series]}
     />

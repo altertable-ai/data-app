@@ -90,7 +90,7 @@ const edgeExamples: Example[] = [
     rows: sample(['Starter', 'Team']),
     axis: {
       dataKey: row => `Tier: ${String(row.bucket)}`,
-      tickFormatter: value => `[${value}]`,
+      tickFormatter: value => `[${String(value)}]`,
     },
   },
   {

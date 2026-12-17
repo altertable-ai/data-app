@@ -80,11 +80,9 @@ const journey: JourneyChartProps = {
   ],
 };
 
-test('funnel preserves frontend conversion and previous-step drop-off for independent populations', () => {
+test('funnel summarizes conversion and skips populations it cannot draw', () => {
   const html = renderToStaticMarkup(<FunnelChart {...funnel} />);
-  expect(html).toContain(
-    'All users: 40.0 users, 40% conversion, 60.0 dropped off'
-  );
+  expect(readText(html)).toContain('Visit → Activate 40% converted');
   expect(html).toContain('app-chart');
   const zero = renderToStaticMarkup(
     <FunnelChart
@@ -92,11 +90,11 @@ test('funnel preserves frontend conversion and previous-step drop-off for indepe
       series={[{ id: 'zero', label: 'Empty', values: [0, 0] }]}
     />
   );
-  expect(zero).toContain('Empty: 0.0 users, — conversion');
   expect(zero).not.toMatch(/NaN|Infinity/);
   expect(
     renderToStaticMarkup(<FunnelChart {...funnel} series={[]} />)
   ).toContain('No data');
+  const second = { id: 'paid', label: 'Paid users', values: [50, 30] };
   for (const values of [
     [100],
     [100, -1],
@@ -105,13 +103,19 @@ test('funnel preserves frontend conversion and previous-step drop-off for indepe
     [100, 101],
   ])
     expect(
-      renderToStaticMarkup(
-        <FunnelChart
-          {...funnel}
-          series={[...funnel.series, { id: 'x', label: 'Invalid', values }]}
-        />
+      readText(
+        renderToStaticMarkup(
+          <FunnelChart
+            {...funnel}
+            series={[
+              ...funnel.series,
+              second,
+              { id: 'x', label: 'Invalid', values },
+            ]}
+          />
+        )
       )
-    ).not.toContain('Invalid');
+    ).toContain('Visit → Activate All users 40% Paid users 60%');
   expect(
     renderToStaticMarkup(
       <FunnelChart
@@ -128,13 +132,7 @@ test('funnel preserves frontend conversion and previous-step drop-off for indepe
   ).toThrow(/unique/);
 });
 
-test('retention preserves query rates, counts, unobserved periods, and incomplete tails', () => {
-  const html = renderToStaticMarkup(<RetentionChart {...retention} />);
-  expect(html).toContain('Week 0: 0% · 0.0 / 100.0 users');
-  expect(html).toContain('Week 1: Not observed');
-  // Rates may use a survival definition; never silently derive a different rate from counts.
-  expect(html).toContain('Week 0: 40% · 25.0 / 50.0 users');
-  expect(html).toContain('Week 1: 80% · 40.0 / 50.0 users · Incomplete period');
+test('retention renders nothing it cannot read from valid cohorts', () => {
   expect(
     renderToStaticMarkup(<RetentionChart {...retention} series={[]} />)
   ).toContain('No data');

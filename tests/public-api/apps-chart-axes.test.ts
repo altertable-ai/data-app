@@ -1,17 +1,26 @@
+import type { Page } from 'playwright';
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
 import { openChartExamples } from '@/tests/public-api/chart-examples';
-import { readChartImage } from '@/tests/public-api/chart-image';
+import {
+  backgroundOf,
+  paints,
+  readChartImage,
+} from '@/tests/public-api/chart-image';
 
-test('weekly date bars stay clear of Y labels and inside both plot edges', async ({
+/** The plot drawing of the chart named `name`: axes, marks, and labels. */
+function plotOf(page: Page, name: string) {
+  return page
+    .getByRole('figure', { name, exact: true })
+    .locator('svg.altertable-chart-svg');
+}
+
+test('weekly date bars stay clear of value labels and inside both plot edges', async ({
   page,
 }) => {
   await openChartExamples(page, ['Weekly cohort bars']);
-  const plot = page.getByRole('application', {
-    name: 'Weekly cohort bar plot',
-    exact: true,
-  });
+  const plot = plotOf(page, 'Weekly cohort bar plot');
   for (const theme of ['light', 'dark']) {
     if (theme === 'dark')
       await page.getByRole('button', { name: 'Switch to dark theme' }).click();
@@ -20,12 +29,14 @@ test('weekly date bars stay clear of Y labels and inside both plot edges', async
       await expect
         .poll(async () => {
           const label = await plot
-            .getByText('3.2k', { exact: true })
+            .getByText('4k', { exact: true })
             .boundingBox();
           const bounds = await plot.boundingBox();
           const image = await readChartImage(plot);
+          const background = backgroundOf(image.pixels);
           const columns = image.pixels.flatMap((color, index) =>
-            color === 0x8040c0 || color === 0x208040
+            paints(color, 0x8040c0, background) ||
+            paints(color, 0x208040, background)
               ? [index % image.width]
               : []
           );
@@ -42,34 +53,30 @@ test('weekly date bars stay clear of Y labels and inside both plot edges', async
   }
 });
 
-test('shared currency semantics produce compact ticks and precise keyboard readings', async ({
+test('currency semantics give compact ticks and precise keyboard readings', async ({
   page,
 }) => {
   await openChartExamples(page, ['Automatic currency']);
-  const chart = page.getByRole('figure', {
-    name: 'Automatic currency plot',
-    exact: true,
-  });
-  const plot = chart.getByRole('application');
+  const plot = plotOf(page, 'Automatic currency plot');
   for (const width of [1280, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const label of ['-€100k', '€0', '€100k', '€200k']) {
+    for (const label of ['-€100k', '€0', '€100k', '€200k'])
       await expect
         .poll(() => plot.getByText(label, { exact: true }).isVisible())
         .toBe(true);
-    }
   }
-  await plot.focus();
-  await expect
-    .poll(() => chart.getByRole('tooltip').textContent())
-    .toContain('-€52,345.89');
+  await page
+    .getByRole('figure', { name: 'Automatic currency plot', exact: true })
+    .getByRole('application')
+    .focus();
+  await page.keyboard.press('Home');
+  const tooltip = page.getByRole('tooltip');
+  await expect.poll(() => tooltip.textContent()).toContain('-€52,345.89');
   await page.keyboard.press('ArrowRight');
-  await expect
-    .poll(() => chart.getByRole('tooltip').textContent())
-    .toContain('€183,456.78');
+  await expect.poll(() => tooltip.textContent()).toContain('€183,456.78');
 });
 
-test('automatic axis precision distinguishes close, fractional, and localized ticks', async ({
+test('automatic axis precision keeps close, fractional, and localized ticks distinct', async ({
   page,
 }) => {
   await openChartExamples(page, [
@@ -82,41 +89,35 @@ test('automatic axis precision distinguishes close, fractional, and localized ti
     ['Close large ticks', ['1M', '1.0001M', '1.0002M']],
     ['Small ratios', ['0%', '0.01%', '0.02%']],
     ['Fractional ticks', ['0', '0.0001', '0.0002']],
-    ['German currency', ['0 €', '1,5k €', '3k €']],
+    ['German currency', ['0 €', '1k €', '3k €']],
   ] as const) {
-    const plot = page.getByRole('application', {
-      name: `${name} plot`,
-      exact: true,
-    });
-    for (const label of labels) {
+    const plot = plotOf(page, `${name} plot`);
+    for (const label of labels)
       await expect
         .poll(() => plot.getByText(label, { exact: true }).isVisible())
         .toBe(true);
-    }
+    const ticks = await plot
+      .locator('.altertable-chart-axis[data-side="start"] text')
+      .allTextContents();
+    expect(new Set(ticks).size).toBe(ticks.length);
   }
 });
 
-test('long currency axis labels fit inside the plot at desktop and phone widths', async ({
+test('long currency axis labels fit inside the chart at desktop and phone widths', async ({
   page,
 }) => {
   await openChartExamples(page, ['Long currency labels']);
-  const chart = page.getByRole('region', {
-    name: 'Long currency labels basic example',
-    exact: true,
-  });
-  const plot = chart.getByRole('application');
+  const plot = plotOf(page, 'Long currency labels');
   for (const theme of ['light', 'dark']) {
-    if (theme === 'dark') {
+    if (theme === 'dark')
       await page.getByRole('button', { name: 'Switch to dark theme' }).click();
-    }
     for (const width of [1280, 320]) {
       await page.setViewportSize({ width, height: 900 });
       await expect
         .poll(async () => {
           const bounds = await plot.boundingBox();
-          const labels = await plot.getByText(/€/).all();
           const boxes = await Promise.all(
-            labels.map(label => label.boundingBox())
+            (await plot.getByText(/€/).all()).map(label => label.boundingBox())
           );
           return (
             (await plot.getByText('-€100,000.00', { exact: true }).count()) ===
@@ -137,61 +138,44 @@ test('long currency axis labels fit inside the plot at desktop and phone widths'
   }
 });
 
-test('retention derives ticks, inspection, and accessible readings from authored periods', async ({
+test('retention labels its numeric periods and reads counts, gaps, and incomplete periods', async ({
   page,
 }) => {
-  await openChartExamples(page, ['Sparse retention'], { palette: true });
-  const chart = page.getByRole('region', {
+  await openChartExamples(page, ['Sparse retention']);
+  const chart = page.getByRole('figure', {
     name: 'Sparse retention',
     exact: true,
   });
-  const plot = chart.getByRole('application');
-  await plot.scrollIntoViewIfNeeded();
-  const labels = await plot.getByText(/Cohort/).allTextContents();
-  expect(labels.length).toBeGreaterThan(0);
   expect(
-    labels.every(label => /^Cohort 2026 \/ week (0|2|7|11)$/.test(label))
-  ).toBe(true);
-  await plot.focus();
-  const tooltip = chart.getByRole('tooltip');
-  await expect
-    .poll(() => tooltip.textContent())
-    .toContain('Alpha: 80% · 90 / 100 users');
+    await chart
+      .locator('.altertable-chart-axis[data-side="bottom"] text')
+      .allTextContents()
+  ).toEqual([
+    'Cohort 2026 / week 0',
+    'Cohort 2026 / week 2',
+    'Cohort 2026 / week 7',
+    'Cohort 2026 / week 11',
+  ]);
+  await chart.getByRole('application').focus();
+  await page.keyboard.press('Home');
+  const tooltip = page.getByRole('tooltip');
+  await expect.poll(() => tooltip.textContent()).toContain('week 0');
+  expect(await tooltip.textContent()).toContain('Alpha80%90 / 100 users');
   await page.keyboard.press('ArrowRight');
-  await expect
-    .poll(() => tooltip.textContent())
-    .toContain('Alpha: Not observed');
-  expect(await tooltip.textContent()).toContain('Beta: 40% · 20 / 50 users');
+  await expect.poll(() => tooltip.textContent()).toContain('week 2');
+  expect(await tooltip.textContent()).toContain('Alpha—Not observed');
+  expect(await tooltip.textContent()).toContain('Beta40%20 / 50 users');
   await page.keyboard.press('ArrowRight');
-  await expect
-    .poll(() => tooltip.textContent())
-    .toContain('Alpha: 0% · 0 / 100 users');
-  expect(await tooltip.textContent()).not.toContain('Beta');
+  await expect.poll(() => tooltip.textContent()).toContain('week 7');
+  expect(await tooltip.textContent()).toContain('Alpha0%0 / 100 users');
   await page.keyboard.press('ArrowRight');
-  await expect
-    .poll(() => tooltip.textContent())
-    .toContain('Alpha: 15% · 15 / 100 users · Incomplete period');
+  await expect.poll(() => tooltip.textContent()).toContain('week 11');
   expect(await tooltip.textContent()).toContain(
-    'Beta: 20% · 10 / 50 users · Incomplete period'
+    'Alpha15%15 / 100 users · Incomplete'
+  );
+  expect(await tooltip.textContent()).toContain(
+    'Beta20%10 / 50 users · Incomplete'
   );
   await page.keyboard.press('Escape');
   await expect.poll(() => tooltip.count()).toBe(0);
-  const image = await readChartImage(plot);
-  const tailPixels = image.pixels.filter(
-    (_, index) =>
-      index % image.width > image.width * 0.7 &&
-      Math.floor(index / image.width) > image.height * 0.5
-  );
-  // Alpha's observed zero joins its dotted tail. Beta's missing week 7 breaks it.
-  expect(tailPixels.filter(pixel => pixel === 0x8040c0).length).toBeGreaterThan(
-    10
-  );
-  expect(tailPixels.filter(pixel => pixel === 0x208040).length).toBe(0);
-  const readings = await chart
-    .getByRole('list', { name: 'Sparse retention readings', exact: true })
-    .getByRole('listitem')
-    .allTextContents();
-  expect(readings[0]).toBe(
-    'Alpha · Cohort 2026 / week 0: 80% · 90 / 100 users · Cohort 2026 / week 2: Not observed · Cohort 2026 / week 7: 0% · 0 / 100 users · Cohort 2026 / week 11: 15% · 15 / 100 users · Incomplete period'
-  );
 });

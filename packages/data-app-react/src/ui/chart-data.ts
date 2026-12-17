@@ -2,7 +2,7 @@ import { hasLabel, useShownItems } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import type { ChartCursorGroup } from './use-chart-cursor-group.tsx';
 
-/** Match Recharts data keys, including nested paths and literal dotted keys. */
+/** Read a data key: a property, else a nested path such as `a.b` or `a[0]`. */
 export function chartField(row: unknown, key: string | number): unknown {
   if (row == null || typeof row !== 'object') return undefined;
   if (key in row) return (row as Record<string | number, unknown>)[key];

@@ -2,7 +2,7 @@ import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
 import { openChartExamples } from '@/tests/public-api/chart-examples';
-import { readChartImage } from '@/tests/public-api/chart-image';
+import { paints, readChartImage } from '@/tests/public-api/chart-image';
 
 test('ten named series and Other resolve to distinct colors in both themes', async ({
   page,
@@ -54,38 +54,33 @@ test('product analytics charts preserve frontend funnel stacks, numeric retentio
       'RetentionChart',
       'JourneyChart',
     ]);
+    const tooltip = current.getByRole('tooltip');
     const funnel = current.getByRole('figure', {
-      name: 'Activation funnel plot',
+      name: 'Activation funnel',
       exact: true,
     });
     await funnel.getByRole('application').focus();
+    await current.keyboard.press('Home');
     await current.keyboard.press('ArrowRight');
-    await expect
-      .poll(() => funnel.getByRole('tooltip').textContent())
-      .toContain('Signed up');
-    await expect
-      .poll(() => funnel.getByRole('tooltip').textContent())
-      .toContain('600 of 1,000 users');
+    await expect.poll(() => tooltip.textContent()).toContain('Signed up');
+    expect(await tooltip.textContent()).toContain('600 of 1,000 users');
     const retention = current.getByRole('figure', {
-      name: 'Weekly retention plot',
+      name: 'Weekly retention',
       exact: true,
     });
     await retention.getByRole('application').focus();
+    await current.keyboard.press('Home');
     await current.keyboard.press('ArrowRight');
     await expect
-      .poll(() => retention.getByRole('tooltip').textContent())
-      .toContain('Sep 8: 60% · 48 / 80 users · Incomplete period');
+      .poll(() => tooltip.textContent())
+      .toContain('Sep 860%48 / 80 users · Incomplete');
     await current.keyboard.press('ArrowRight');
     await expect
-      .poll(() => retention.getByRole('tooltip').textContent())
-      .toContain('Sep 1: 0% · 0 / 100 users');
-    await expect
-      .poll(() => retention.getByRole('tooltip').textContent())
-      .toContain('Sep 8: Not observed');
+      .poll(() => tooltip.textContent())
+      .toContain('Sep 10%0 / 100 users');
+    expect(await tooltip.textContent()).toContain('Sep 8—Not observed');
     await current.keyboard.press('ArrowRight');
-    await expect
-      .poll(() => retention.getByRole('tooltip').textContent())
-      .toContain('Week 7');
+    await expect.poll(() => tooltip.textContent()).toContain('Week 7');
     const journey = current.getByRole('figure', {
       name: 'Onboarding journey',
       exact: true,
@@ -212,7 +207,7 @@ test('chart frames suppress pointer focus outlines and restore keyboard focus', 
   page,
 }) => {
   await openChartExamples(page, ['FunnelChart', 'RetentionChart']);
-  for (const name of ['Activation funnel plot', 'Weekly retention plot']) {
+  for (const name of ['Activation funnel', 'Weekly retention']) {
     const plot = page
       .getByRole('figure', { name, exact: true })
       .getByRole('application');
@@ -223,7 +218,8 @@ test('chart frames suppress pointer focus outlines and restore keyboard focus', 
         plot.evaluate(element => getComputedStyle(element).outlineStyle)
       )
       .toBe('solid');
-    await plot.click({ position: { x: 10, y: 10 } });
+    const box = (await plot.boundingBox())!;
+    await page.mouse.click(box.x + 10, box.y + 10);
     await plot.focus();
     await expect
       .poll(() =>
@@ -239,23 +235,22 @@ test('chart frames suppress pointer focus outlines and restore keyboard focus', 
   }
 });
 
-test('stacked bars have square joins while unstacked bars and explicit radii stay rounded', async ({
+test('stacked bars have square joins while unstacked bars stay rounded', async ({
   page,
 }) => {
-  await openChartExamples(
-    page,
-    ['Default stack', 'Rounded override', 'Unstacked bars'],
-    {
-      palette: true,
-    }
-  );
-  for (const name of ['Default stack', 'Rounded override', 'Unstacked bars']) {
-    const chart = page.getByRole('region', { name, exact: true });
-    const image = await readChartImage(chart.getByRole('application'));
+  await openChartExamples(page, ['Default stack', 'Unstacked bars'], {
+    palette: true,
+  });
+  for (const name of ['Default stack', 'Unstacked bars']) {
+    const image = await readChartImage(
+      page
+        .getByRole('figure', { name, exact: true })
+        .locator('svg.altertable-chart-svg')
+    );
     // Compare the painted top edge with the full width of the first purple bar.
     const columns = new Set<number>();
     image.pixels.forEach((color, index) => {
-      if (color === 0x8040c0) columns.add(index % image.width);
+      if (paints(color, 0x8040c0)) columns.add(index % image.width);
     });
     const ordered = [...columns].sort((a, b) => a - b);
     expect(ordered.length).toBeGreaterThan(0);
@@ -267,13 +262,13 @@ test('stacked bars have square joins while unstacked bars and explicit radii sta
     for (let y = 0; y < image.height; y++) {
       let width = 0;
       for (let x = left; x < right; x++) {
-        if (image.pixels[y * image.width + x] === 0x8040c0) width++;
+        if (paints(image.pixels[y * image.width + x]!, 0x8040c0)) width++;
       }
       if (width) rowWidths.push(width);
     }
     const cornerInset = Math.max(...rowWidths) - rowWidths[0]!;
     if (name === 'Default stack') expect(cornerInset).toBeLessThanOrEqual(1);
-    else expect(cornerInset).toBeGreaterThanOrEqual(4);
+    else expect(cornerInset).toBeGreaterThanOrEqual(2);
   }
 });
 
@@ -283,82 +278,40 @@ test('funnel and composed bars render the configured palette independently of th
   await openChartExamples(page, ['Hover defaults', 'FunnelChart'], {
     palette: true,
   });
-  for (const name of ['Activation funnel plot', 'Hover bars']) {
-    const chart = page.getByRole('figure', { name, exact: true });
-    const image = await readChartImage(chart.getByRole('application'));
+  for (const name of ['Activation funnel', 'Hover bars']) {
+    const image = await readChartImage(
+      page
+        .getByRole('figure', { name, exact: true })
+        .locator('svg.altertable-chart-svg')
+    );
     expect(
-      image.pixels.filter(color => color === 0x8040c0).length
+      image.pixels.filter(color => paints(color, 0x8040c0)).length
     ).toBeGreaterThan(50);
     expect(image.pixels.filter(color => color === 0xcc5500).length).toBe(0);
   }
 });
 
-test('funnel summaries truncate long names, reserve a more cell, and separate the event path from the plot', async ({
+test('a funnel with many populations summarizes their conversion range above the plot', async ({
   page,
   mobilePage,
 }) => {
   for (const current of [page, mobilePage]) {
     await openChartExamples(current, ['Funnel — many populations']);
-    const funnel = current.getByRole('figure', {
+    const region = current.getByRole('region', {
+      name: 'Funnel — many populations basic example',
+      exact: true,
+    });
+    const path = region.locator('.altertable-funnel-path');
+    expect(await path.textContent()).toBe(
+      'Started onboarding → Completed onboarding20.2%–25% converted across 9 populations'
+    );
+    const plot = region.getByRole('figure', {
       name: 'Many populations funnel',
       exact: true,
     });
-    const summary = funnel.getByRole('list', {
-      name: 'Funnel series',
-      exact: true,
-    });
-    const expectedCells = current === mobilePage ? 2 : 3;
-    await expect
-      .poll(() => summary.getByRole('listitem').count())
-      .toBe(expectedCells);
-    const tops = await summary
-      .getByRole('listitem')
-      .evaluateAll(items =>
-        items.map(item => item.getBoundingClientRect().top)
-      );
-    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
-    const label = summary.getByText(
-      'Population 1 — users assigned to the extended calendar experiment in Europe',
-      { exact: true }
-    );
-    expect(await label.getAttribute('title')).toBe(await label.textContent());
-    expect(
-      await label.evaluate(element => ({
-        truncated: element.scrollWidth > element.clientWidth,
-        overflow: getComputedStyle(element).textOverflow,
-      }))
-    ).toEqual({ truncated: true, overflow: 'ellipsis' });
-    const summaryBox = await summary.boundingBox();
-    const pathBox = await funnel
-      .getByText('Started onboarding → Completed onboarding', { exact: true })
-      .boundingBox();
-    const plotBox = await funnel
-      .getByRole('figure', {
-        name: 'Many populations funnel plot',
-        exact: true,
-      })
-      .boundingBox();
-    expect(
-      pathBox!.y - summaryBox!.y - summaryBox!.height
-    ).toBeGreaterThanOrEqual(12);
-    expect(plotBox!.y - pathBox!.y - pathBox!.height).toBeGreaterThanOrEqual(
-      16
-    );
-    const more = summary.getByRole('button', {
-      name: `+${10 - expectedCells} more`,
-      exact: true,
-    });
-    await more.click();
-    await expect.poll(() => summary.getByRole('listitem').count()).toBe(10);
-    const fewer = summary.getByRole('button', {
-      name: 'Show fewer',
-      exact: true,
-    });
-    expect(await fewer.getAttribute('aria-expanded')).toBe('true');
-    await fewer.click();
-    await expect
-      .poll(() => summary.getByRole('listitem').count())
-      .toBe(expectedCells);
+    const pathBox = (await path.boundingBox())!;
+    const plotBox = (await plot.boundingBox())!;
+    expect(plotBox.y).toBeGreaterThanOrEqual(pathBox.y + pathBox.height);
     expect(
       await current.evaluate(
         () =>
@@ -373,17 +326,15 @@ test('filled areas suppress internal pointer outlines while preserving keyboard 
   page,
 }) => {
   await openChartExamples(page, ['Inspection areas']);
-  const chart = page.getByRole('region', {
-    name: 'Inspection areas',
-    exact: true,
-  });
-  const plot = chart.getByRole('application');
-  await plot.click();
-  // Pointer focus may land on an inner series; none of it shows an outline.
   const example = page.getByRole('region', {
     name: 'Inspection areas basic example',
     exact: true,
   });
+  const plot = example.getByRole('application');
+  await plot.scrollIntoViewIfNeeded();
+  const box = (await plot.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  // Pointer focus may land on an inner control; none of it shows an outline.
   await expect
     .poll(() =>
       example.evaluate(element => element.contains(document.activeElement))

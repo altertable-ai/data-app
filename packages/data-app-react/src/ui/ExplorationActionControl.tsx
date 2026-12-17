@@ -11,7 +11,10 @@ import {
   type Ref,
   type KeyboardEvent,
 } from 'react';
-import { RootMenuTriggerStateContext } from 'react-aria-components';
+import {
+  RootMenuTriggerStateContext,
+  setInteractionModality,
+} from 'react-aria-components';
 
 import { Button } from './Button.tsx';
 import { classNames } from './classNames.ts';
@@ -213,9 +216,11 @@ export function useChartActions() {
     (
       declared: readonly ExplorationAction[],
       label: string,
-      summary: string
+      summary: string,
+      /** Offer copying even without declared actions, as a point's context menu does. */
+      clipboard = false
     ): readonly ExplorationAction[] => {
-      if (!declared.length) return declared;
+      if (!declared.length && !clipboard) return declared;
       async function copy(text: string) {
         setError('');
         try {
@@ -265,7 +270,24 @@ export function openExplorationMenu(
     contextOrigins.set(trigger.current, event.currentTarget);
   if (point) contextPoints.set(trigger.current, point);
   else contextPoints.delete(trigger.current);
-  trigger.current.click();
+  // Keyboard requests arrive as key events; context menus come from a pointer.
+  pressMenuTrigger(trigger.current, !('key' in event));
+}
+
+/** Opens a menu from code. A scripted click reads as keyboard input, which
+ * shows the focus ring on the first item: keep pointer input as it was. */
+export function pressMenuTrigger(
+  trigger: ComponentRef<'button'> | null,
+  pointer: boolean
+) {
+  if (!trigger) return;
+  trigger.click();
+  if (pointer) setInteractionModality('pointer');
+}
+
+/** The keys that ask for a context menu: the Menu key, or Shift+F10. */
+export function isContextMenuKey(event: KeyboardEvent<Element>) {
+  return event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10');
 }
 
 /** Reuse the item's menu for pointer and keyboard context requests. */
@@ -284,10 +306,7 @@ export function explorationMenuEvents(
       });
     },
     onKeyDown(event: KeyboardEvent<Element>) {
-      if (
-        event.key === 'ContextMenu' ||
-        (event.shiftKey && event.key === 'F10')
-      ) {
+      if (isContextMenuKey(event)) {
         const bounds = trigger.current?.hasAttribute('data-context-only')
           ? event.currentTarget.getBoundingClientRect()
           : undefined;

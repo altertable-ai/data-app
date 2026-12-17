@@ -505,9 +505,12 @@ describe('widget URL', () => {
       });
     }
     await expect.poll(tickIsInsidePlotSvg).toBe(true);
-    expect(await app.getByText('Alpha', { exact: true }).isVisible()).toBe(
-      true
-    );
+    expect(
+      await app
+        .locator('svg.altertable-chart-svg')
+        .getByText('Alpha', { exact: true })
+        .isVisible()
+    ).toBe(true);
     expect(
       await app.getByText('Samples by group', { exact: true }).count()
     ).toBe(0);

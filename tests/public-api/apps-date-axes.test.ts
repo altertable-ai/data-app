@@ -1,6 +1,19 @@
+import type { Locator, Page } from 'playwright';
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
+
+/** The drawing of the chart named `name`: its axes, marks, and labels. */
+function plotOf(page: Page, name: string) {
+  return page
+    .getByRole('figure', { name, exact: true })
+    .locator('svg.altertable-chart-svg');
+}
+
+/** The keyboard and pointer inspection surface beside a chart's drawing. */
+function surfaceOf(plot: Locator) {
+  return plot.locator('xpath=ancestor::figure[1]').getByRole('application');
+}
 
 test('time axes adapt date and time labels, retain context, and leave categories intact', async ({
   page,
@@ -9,7 +22,7 @@ test('time axes adapt date and time labels, retain context, and leave categories
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/date-axes');
   function axis(name: string) {
-    return page.getByRole('application', { name, exact: true });
+    return plotOf(page, name);
   }
   await expect
     .poll(() => axis('A year · monthly points').textContent())
@@ -45,11 +58,9 @@ test('time axes adapt date and time labels, retain context, and leave categories
   expect(await axis('Plan tiers · categorical axis').textContent()).toContain(
     'Custom'
   );
-  const plot = page.getByRole('application', {
-    name: '90 minutes · minute points',
-    exact: true,
-  });
-  await plot.focus();
+  const plot = plotOf(page, '90 minutes · minute points');
+  await surfaceOf(plot).focus();
+  await page.keyboard.press('Home');
   await page.keyboard.press('ArrowRight');
   const tooltip = page.getByRole('tooltip');
   await expect.poll(() => tooltip.textContent()).toContain('Oct 14, 2026');
@@ -64,7 +75,7 @@ test('time ticks fit narrow cards and stay readable in both themes', async ({
   await page.goto('/date-axes');
   for (const width of [1280, 640, 320]) {
     await page.setViewportSize({ width, height: 1000 });
-    for (const plot of await page.getByRole('application').all()) {
+    for (const plot of await page.locator('svg.altertable-chart-svg').all()) {
       await expect
         .poll(async () => {
           // Match displayed category/date text, excluding numeric Y-axis readings.
@@ -99,31 +110,24 @@ test('time ticks fit narrow cards and stay readable in both themes', async ({
       .toBe(true);
   }
   await page.getByRole('button', { name: 'Dark theme', exact: true }).click();
-  expect(await page.getByRole('application').count()).toBe(5);
+  expect(await page.locator('svg.altertable-chart-svg').count()).toBe(5);
 });
 
 test('time axes preserve irregular spacing, fine precision, numeric opt-in and category overrides', async ({
   page,
 }) => {
   await page.goto('/date-axes?edge-cases');
-  const yearly = page.getByRole('application', {
-    name: 'Twelve years · annual points',
-    exact: true,
-  });
+  const yearly = plotOf(page, 'Twelve years · annual points');
   await expect.poll(() => yearly.textContent()).toMatch(/20\d{2}/);
   expect(await yearly.textContent()).not.toMatch(/Jan|Feb|Mar/);
-  const uneven = page.getByRole('application', {
-    name: 'Uneven observations · leap year',
-    exact: true,
-  });
+  const uneven = plotOf(page, 'Uneven observations · leap year');
   expect(await uneven.textContent()).not.toContain('2024');
   expect(await uneven.textContent()).toMatch(/Feb|Mar|Apr/);
   await uneven.scrollIntoViewIfNeeded();
-  const first = await uneven.getByText('Feb 27', { exact: true }).boundingBox();
-  const last = await uneven.getByText('Apr 1', { exact: true }).boundingBox();
-  const bounds = await uneven.boundingBox();
-  const left = first!.x;
-  const right = last!.x + last!.width;
+  // Lines span the plot from the first sample to the last.
+  const bounds = await surfaceOf(uneven).boundingBox();
+  const left = bounds!.x;
+  const right = bounds!.x + bounds!.width;
   // Three daily gaps precede a month-long gap: quarter/late plot positions inspect
   // Mar 1 / Apr 1, rather than the Feb 28 / Mar 1 readings of equal category spacing.
   for (const [fraction, date] of [
@@ -139,33 +143,19 @@ test('time axes preserve irregular spacing, fine precision, numeric opt-in and c
       .toContain(date);
   }
   await page.mouse.move(0, 0);
-  const fine = page.getByRole('application', {
-    name: 'One second · milliseconds',
-    exact: true,
-  });
-  await fine.focus();
+  const fine = plotOf(page, 'One second · milliseconds');
+  await surfaceOf(fine).focus();
+  await page.keyboard.press('Home');
   await page.keyboard.press('ArrowRight');
   await expect
     .poll(() => page.getByRole('tooltip').textContent())
     .toMatch(/09:30:00\.\d{3}/);
   expect(await page.getByRole('tooltip').textContent()).not.toContain('UTC');
   expect(
-    await page
-      .getByRole('application', {
-        name: 'Epoch milliseconds · explicit UTC',
-        exact: true,
-      })
-
-      .textContent()
+    await plotOf(page, 'Epoch milliseconds · explicit UTC').textContent()
   ).toContain(':00');
   expect(
-    await page
-      .getByRole('application', {
-        name: 'Date-like categories · explicit category',
-        exact: true,
-      })
-
-      .textContent()
+    await plotOf(page, 'Date-like categories · explicit category').textContent()
   ).toContain('2024-01-01');
 });
 
@@ -178,17 +168,15 @@ test('temporal input preserves single and repeated instants and falls back for m
     ['Repeated instants', '09:30:00.125'],
     ['Date observations', 'Mar 1, 2024'],
   ] as const) {
-    const plot = page.getByRole('application', { name, exact: true });
-    await plot.focus();
+    const plot = plotOf(page, name);
+    await surfaceOf(plot).focus();
+    await page.keyboard.press('Home');
     await page.keyboard.press('ArrowRight');
     await expect
       .poll(() => page.getByRole('tooltip').textContent())
       .toContain(date);
   }
-  const categories = page.getByRole('application', {
-    name: 'Mixed date and category',
-    exact: true,
-  });
+  const categories = plotOf(page, 'Mixed date and category');
   expect(await categories.textContent()).toContain('2024-02-29');
   expect(await categories.textContent()).toContain('Unknown');
 });
@@ -197,42 +185,33 @@ test('authored category accessors and UTC tick overrides retain their public con
   page,
 }) => {
   await page.goto('/date-axes?edge-cases');
-  const categories = page.getByRole('application', {
-    name: 'Authored category accessor',
-    exact: true,
-  });
+  const categories = plotOf(page, 'Authored category accessor');
   await expect
     .poll(() => categories.textContent())
     .toContain('[Tier: Starter]');
   expect(await categories.textContent()).toContain('[Tier: Team]');
-  const formatted = page.getByRole('application', {
-    name: 'UTC ticks with authored formatter',
-    exact: true,
-  });
+  const formatted = plotOf(page, 'UTC ticks with authored formatter');
   await expect.poll(() => formatted.textContent()).toContain('Hour 0');
   expect(await formatted.textContent()).toContain('Hour 12');
-  await formatted.focus();
+  await surfaceOf(formatted).focus();
+  await page.keyboard.press('Home');
   await page.keyboard.press('ArrowRight');
   await expect
     .poll(() => page.getByRole('tooltip').textContent())
     .toContain('Oct 14, 2026');
-  const explicit = page.getByRole('application', {
-    name: 'UTC ticks with authored positions',
-    exact: true,
-  });
-  expect(await explicit.textContent()).toContain('Oct 14, 2026, 06:00');
+  const explicit = plotOf(page, 'UTC ticks with authored positions');
+  // Tick positions are the chart's: authored ones are ignored.
+  expect(await explicit.textContent()).toContain('06:00');
 });
 
 test('authored hourly ticks keep readable date titles in tooltips', async ({
   page,
 }) => {
   await page.goto('/date-axes?edge-cases');
-  const chart = page.getByRole('application', {
-    name: 'Hourly categories · authored labels',
-    exact: true,
-  });
+  const chart = plotOf(page, 'Hourly categories · authored labels');
   await expect.poll(() => chart.textContent()).toContain('Hour 1');
-  await chart.focus();
+  await surfaceOf(chart).focus();
+  await page.keyboard.press('Home');
   await page.keyboard.press('ArrowRight');
   const tooltip = page.getByRole('tooltip');
   await expect

@@ -6,7 +6,7 @@ import {
 } from '@altertable/data-app/format';
 import { dateTimeFormat } from '@altertable/data-app/internal';
 
-import { axisValueFormatter } from './chart-value-format.ts';
+import { axisValueFormatter, compactValue } from './chart-value-format.ts';
 import { chartPaletteColor } from './chartColor.ts';
 import { tickStep } from './time-interval.ts';
 
@@ -32,6 +32,13 @@ type ChartSeriesBase<Row> = {
   valueFormat?: ChartValueFormat;
   /** Labels these values on the plot. */
   callouts?: readonly ChartCallout[];
+  /** A second line under the value in readings, such as "120 of 400 users". */
+  detail?: (row: Row) => string | null | undefined;
+  /** Samples still accumulating, such as the current week: lines turn dashed and bars hatched. */
+  partial?: (row: Row) => boolean;
+  /** The ID of the series this one belongs to: it has no legend entry of its own,
+   * and hides and highlights with its owner, like a funnel's drop-off portion. */
+  partOf?: string;
 };
 
 type ComparableSeries<Row> = {
@@ -51,17 +58,27 @@ type StackedSeries = {
 export type ChartSeries<Row> = ChartSeriesBase<Row> &
   (
     | ({ mark?: 'line' } & ComparableSeries<Row>)
-    | ({ mark: 'area' | 'bar' } & (ComparableSeries<Row> | StackedSeries))
+    | ({
+        mark: 'area' | 'bar';
+        /** Fills with diagonal stripes, for a remainder or lost portion. */
+        hatched?: boolean;
+      } & (ComparableSeries<Row> | StackedSeries))
   );
 
 type ChartMark = 'line' | 'area' | 'bar';
 
-/** What every chart row maps to on the horizontal axis: a time, or a category name. */
-export type ChartXValue = Date | string;
+/** What every chart row maps to on the horizontal axis: a time, a number such as
+ * a period offset, or a category name. ISO date strings read as times. */
+export type ChartXValue = Date | number | string;
 
 export type ChartInput<Row> = {
   rows: readonly Row[];
   x: (row: Row) => ChartXValue;
+  /** Labels x values on the axis, and categories and numbers in readings.
+   * Times receive a `Date`; their readings keep the full date and time. */
+  xFormat?: (value: ChartXValue) => string;
+  /** Keeps every x value a category, in row order, even dates and numbers. */
+  categorical?: boolean;
   series: readonly ChartSeries<Row>[];
   valueFormat?: ChartValueFormat;
 };
@@ -70,11 +87,16 @@ export type SeriesData = {
   id: string;
   label: string;
   mark: ChartMark;
+  /** The legend entry that shows, hides, and highlights this series. */
+  owner: string;
+  hatched: boolean;
   color: string;
   axis: 'start' | 'end';
   stack: string | null;
   callouts: readonly ChartCallout[];
   format: (value: number) => string;
+  /** A short label for the plot, such as "$57.6k"; readings keep `format`. */
+  short: (value: number) => string;
   /** The formatted value with its unit, for readings. */
   read: (value: number) => string;
   /** Formats this series' value axis. */
@@ -86,17 +108,28 @@ export type SeriesData = {
   /** Bottom and top of each sample's mark, after stacking. */
   base: Float64Array;
   top: Float64Array;
+  /** Reading details per sample, or null without them. */
+  details: readonly (string | null)[] | null;
+  /** Whether each sample is still accumulating, or null when none are. */
+  partial: Uint8Array | null;
 };
+
+/** Whether the reader left this series on in the legend. */
+export function isSeriesShown(series: SeriesData, hidden: ReadonlySet<string>) {
+  return !hidden.has(series.owner);
+}
 
 /** Rows parsed once into plain columns: everything else derives from this. */
 export type ChartData<Row> = {
-  scale: 'time' | 'category';
+  scale: 'time' | 'linear' | 'category';
   /** Sample order is the time order on time charts and the row order otherwise. */
   rows: readonly Row[];
-  /** Epoch milliseconds on time charts, category names otherwise. */
+  /** Epoch milliseconds on time charts, numbers on linear charts, category names otherwise. */
   keys: readonly (number | string)[];
-  /** Smallest gap between samples in milliseconds; a day for one sample. */
+  /** Smallest gap between samples: milliseconds on time charts, a day for one sample. */
   interval: number;
+  /** The author's label for a key, or null to label keys automatically. */
+  xLabel: ((key: number | string) => string) | null;
   series: readonly SeriesData[];
   /** Rows skipped because their x value is unusable or repeated. */
   skipped: number;
@@ -106,6 +139,7 @@ const day = 86_400_000;
 const calendarDate = /^\d{4}-\d{2}-\d{2}$/;
 
 function toTime(value: ChartXValue): number | null {
+  if (typeof value === 'number') return null;
   if (value instanceof Date) {
     const time = value.getTime();
     return Number.isFinite(time) ? time : null;
@@ -125,23 +159,51 @@ function formatterFor(
   return value => formatNumber(value);
 }
 
+/** Compact thousands and up, so plot labels stay short; functions own their text. */
+function shortFormatterFor(
+  format: ChartValueFormat | undefined,
+  full: (value: number) => string
+): (value: number) => string {
+  if (typeof format === 'function' || format?.kind === 'ratio') return full;
+  return value =>
+    Math.abs(value) >= 1000 ? compactValue(value, format) : full(value);
+}
+
 function toNumber(value: number | null | undefined) {
   return typeof value === 'number' && Number.isFinite(value) ? value : NaN;
+}
+
+function categoryOf(value: ChartXValue) {
+  return value instanceof Date ? value.toISOString() : String(value);
 }
 
 /** Parse rows into columns in one pass per series. Times sort ascending;
  * categories keep the order the rows give. */
 export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
-  const xs = input.rows.map(input.x);
-  const times = xs.map(toTime);
-  const scale =
-    xs.length > 0 && times.every(time => time != null) ? 'time' : 'category';
+  const xs = input.categorical
+    ? input.rows.map(row => categoryOf(input.x(row)))
+    : input.rows.map(input.x);
+  const scale: ChartData<Row>['scale'] = input.categorical
+    ? 'category'
+    : xs.length > 0 && xs.every(value => typeof value === 'number')
+      ? 'linear'
+      : xs.length > 0 && xs.every(value => toTime(value) != null)
+        ? 'time'
+        : 'category';
+  const times: (number | null)[] =
+    scale === 'linear'
+      ? xs.map(value =>
+          typeof value === 'number' && Number.isFinite(value) ? value : null
+        )
+      : scale === 'time'
+        ? xs.map(toTime)
+        : [];
   const seen = new Set<number | string>();
   const order: number[] = [];
   for (let index = 0; index < xs.length; index++) {
     const value = xs[index];
     const key =
-      scale === 'time'
+      scale !== 'category'
         ? times[index]
         : typeof value === 'string'
           ? value
@@ -150,19 +212,25 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
     seen.add(key);
     order.push(index);
   }
-  if (scale === 'time') order.sort((a, b) => (times[a] ?? 0) - (times[b] ?? 0));
+  if (scale !== 'category')
+    order.sort((a, b) => (times[a] ?? 0) - (times[b] ?? 0));
   const rows = order.map(index => input.rows[index] as Row);
   const keys = order.map(index =>
-    scale === 'time' ? (times[index] ?? 0) : String(xs[index])
+    scale !== 'category' ? (times[index] ?? 0) : String(xs[index])
   );
   let interval = Infinity;
-  if (scale === 'time')
+  if (scale !== 'category')
     for (let index = 1; index < keys.length; index++)
       interval = Math.min(
         interval,
         (keys[index] as number) - (keys[index - 1] as number)
       );
-  if (!Number.isFinite(interval)) interval = day;
+  if (!Number.isFinite(interval)) interval = scale === 'time' ? day : 1;
+  const { xFormat } = input;
+  const xLabel = xFormat
+    ? (key: number | string) =>
+        xFormat(scale === 'time' ? new Date(key as number) : key)
+    : null;
 
   const chartFormat = formatterFor(input.valueFormat);
   const stacks = new Map<string, { up: Float64Array; down: Float64Array }>();
@@ -177,6 +245,7 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
         : null;
     const base = new Float64Array(rows.length);
     const top = new Float64Array(rows.length);
+    const valueFormat = spec.valueFormat ?? input.valueFormat;
     const format =
       spec.valueFormat === undefined
         ? chartFormat
@@ -191,6 +260,12 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
       };
       stacks.set(stackKey, stack);
     }
+    const detail = spec.detail;
+    const details = detail ? rows.map(row => detail(row) || null) : null;
+    const isPartial = spec.partial;
+    const partialFlags = isPartial
+      ? Uint8Array.from(rows, row => (isPartial(row) ? 1 : 0))
+      : null;
     for (let index = 0; index < rows.length; index++) {
       const row = rows[index] as Row;
       const value = toNumber(spec.value(row));
@@ -211,17 +286,22 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
       id: spec.id,
       label: spec.label,
       mark,
+      owner: spec.partOf ?? spec.id,
+      hatched: 'hatched' in spec && spec.hatched === true,
       axis,
       stack: stackKey,
       color: spec.color ?? chartPaletteColor(position),
       callouts: spec.callouts ?? [],
       axisFormat: spec.valueFormat ?? input.valueFormat,
       format,
+      short: shortFormatterFor(valueFormat, format),
       read: spec.unit ? value => `${format(value)} ${spec.unit}` : format,
       values,
       previous,
       base,
       top,
+      details,
+      partial: partialFlags?.includes(1) ? partialFlags : null,
     };
   });
   return {
@@ -229,6 +309,7 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
     rows,
     keys,
     interval,
+    xLabel,
     series,
     skipped: input.rows.length - rows.length,
   };
@@ -287,8 +368,11 @@ type PlotRect = {
 type SeriesShape = {
   series: SeriesData;
   line: string | null;
+  /** Dashed path through partial samples and their joins. */
+  partialLine: string | null;
   area: string | null;
   bars: string | null;
+  partialBars: string | null;
   previous: string | null;
   /** Pixel y of each sample's top, NaN where missing. */
   y: Float64Array;
@@ -308,6 +392,7 @@ export type ChartLayout = {
   shapes: readonly SeriesShape[];
   /** Band width on category charts and bar charts; 0 otherwise. */
   band: number;
+  /** Maps a time or linear key to pixels; null on category charts. */
   timeToX: ((time: number) => number) | null;
   xToTime: ((x: number) => number) | null;
 };
@@ -322,20 +407,24 @@ export function layoutChart<Row>(
   view: ChartView,
   measure: ChartTextMeasure
 ): ChartLayout {
-  const shown = data.series.filter(series => !view.hidden.has(series.id));
+  const shown = data.series.filter(series =>
+    isSeriesShown(series, view.hidden)
+  );
   const hasBars = shown.some(series => series.mark === 'bar');
   const count = data.keys.length;
 
   let start = 0;
   let end = count;
   let domain: readonly [number, number] | null = null;
-  if (data.scale === 'time' && count > 0) {
+  if (data.scale !== 'category' && count > 0) {
     const first = data.keys[0] as number;
     const last = data.keys[count - 1] as number;
     const pad = hasBars ? data.interval / 2 : 0;
-    domain = view.zoom ?? [first - pad, last + pad];
-    if (domain[0] === domain[1])
-      domain = [domain[0] - day / 2, domain[1] + day / 2];
+    domain = (data.scale === 'time' && view.zoom) || [first - pad, last + pad];
+    if (domain[0] === domain[1]) {
+      const half = data.scale === 'time' ? day / 2 : 0.5;
+      domain = [domain[0] - half, domain[1] + half];
+    }
     start = lowerBound(data.keys as readonly number[], domain[0]);
     end = upperBound(data.keys as readonly number[], domain[1]);
   }
@@ -424,15 +513,21 @@ export function layoutChart<Row>(
     const previousY = series.previous
       ? Float64Array.from(series.previous, toY)
       : null;
-    const isShown = !view.hidden.has(series.id);
+    const isShown = isSeriesShown(series, view.hidden);
+    const { solid, partial } = splitPartial(y, series.partial);
     return {
       series,
       y,
       previousY,
       line:
         isShown && series.mark !== 'bar'
-          ? linePath(x, y, start, end, plotWidth)
+          ? linePath(x, solid, start, end, plotWidth)
           : null,
+      partialLine:
+        isShown && series.mark !== 'bar' && partial
+          ? linePath(x, partial, start, end, plotWidth)
+          : null,
+      partialBars: null as string | null,
       area:
         isShown && series.mark === 'area'
           ? areaPath(
@@ -445,8 +540,9 @@ export function layoutChart<Row>(
             )
           : null,
       bars: null as string | null,
+      // Bars mark their comparison with a tick across each bar, set below.
       previous:
-        isShown && previousY
+        isShown && previousY && series.mark !== 'bar'
           ? linePath(x, previousY, start, end, plotWidth)
           : null,
     };
@@ -456,7 +552,7 @@ export function layoutChart<Row>(
   const slots: string[] = [];
   for (const shape of shapes) {
     const { series } = shape;
-    if (series.mark !== 'bar' || view.hidden.has(series.id)) continue;
+    if (series.mark !== 'bar' || !isSeriesShown(series, view.hidden)) continue;
     const slot = series.stack ?? series.id;
     if (!slots.includes(slot)) slots.push(slot);
   }
@@ -464,39 +560,48 @@ export function layoutChart<Row>(
   const slotWidth = Math.max(1, (band - barGap) / Math.max(1, slots.length));
   for (const shape of shapes) {
     const { series } = shape;
-    if (series.mark !== 'bar' || view.hidden.has(series.id)) continue;
+    if (series.mark !== 'bar' || !isSeriesShown(series, view.hidden)) continue;
     const axis = series.axis === 'end' ? endAxis : startAxis;
     const toY = axis?.toY ?? (() => plot.bottom);
     const slot = slots.indexOf(series.stack ?? series.id);
     const offset = -band / 2 + barGap / 2 + slot * slotWidth;
     const inner = slots.length > 1 && slotWidth > 4 ? 1 : 0;
     let path = '';
+    let partialPath = '';
+    let previousPath = '';
     for (let index = start; index < end; index++) {
-      const value = series.values[index] ?? NaN;
-      if (!Number.isFinite(value) || value === 0) continue;
       const left = (x[index] ?? 0) + offset + inner / 2;
       const width = slotWidth - inner;
+      const before = shape.previousY?.[index] ?? NaN;
+      if (Number.isFinite(before))
+        previousPath += `M${left},${before}h${width}`;
+      const value = series.values[index] ?? NaN;
+      if (!Number.isFinite(value) || value === 0) continue;
       const y0 = toY(series.base[index] ?? 0);
       const y1 = toY(series.top[index] ?? 0);
       // Only the outer end of a bar is rounded; stacked segments meet flat.
       const isOuter =
         series.stack == null ||
         isOuterSegment(shapes, series, index, view.hidden);
-      path += barPath(
+      const bar = barPath(
         left,
         width,
         y0,
         y1,
         isOuter ? Math.min(4, width / 3) : 0
       );
+      if (series.partial?.[index]) partialPath += bar;
+      else path += bar;
     }
     shape.bars = path;
+    shape.partialBars = partialPath || null;
+    if (previousPath) shape.previous = previousPath;
   }
 
   const xTicks = fitTickLabels(
     data.scale === 'time' && domain
-      ? timeAxisTicks(domain, plot, measure, data.interval)
-      : categoryTicks(data.keys as readonly string[], x, band, measure),
+      ? timeAxisTicks(domain, plot, measure, data.interval, data.xLabel)
+      : sampleTicks(data, x, start, end, measure),
     size.width,
     measure
   );
@@ -528,7 +633,7 @@ function isOuterSegment(
     if (
       candidate === series ||
       candidate.stack !== series.stack ||
-      hidden.has(candidate.id)
+      !isSeriesShown(candidate, hidden)
     )
       continue;
     const otherValue = candidate.values[index] ?? NaN;
@@ -770,18 +875,60 @@ function fitTickLabels(
   return fitted;
 }
 
-function categoryTicks(
-  keys: readonly string[],
+/** One tick per sample, thinned to fit: categories and linear offsets name each sample. */
+function sampleTicks<Row>(
+  data: ChartData<Row>,
   x: Float64Array,
-  band: number,
+  start: number,
+  end: number,
   measure: ChartTextMeasure
 ): Omit<XTick, 'labelX'>[] {
-  const widest = keys.reduce((max, key) => Math.max(max, measure(key)), 0);
-  const stride = Math.max(1, Math.ceil((Math.min(widest, 120) + 12) / band));
+  const labels: string[] = [];
+  for (let index = start; index < end; index++)
+    labels.push(sampleLabel(data, index));
+  const widest = labels.reduce(
+    (max, label) => Math.max(max, measure(label)),
+    0
+  );
+  const span = (x[end - 1] ?? 0) - (x[start] ?? 0);
+  const step = end - start > 1 ? span / (end - start - 1) : Infinity;
+  // Categories keep every name while each has room for a few characters, shortened to fit.
+  const room = step - 12;
+  if (data.scale === 'category' && widest > room && room >= 40)
+    return labels.map((label, offset) => ({
+      x: x[start + offset] ?? 0,
+      label: shorten(label, room, measure),
+    }));
+  const stride = Math.max(1, Math.ceil((Math.min(widest, 120) + 12) / step));
   const ticks: Omit<XTick, 'labelX'>[] = [];
-  for (let index = 0; index < keys.length; index += stride)
-    ticks.push({ x: x[index] ?? 0, label: keys[index] ?? '' });
+  for (let index = start; index < end; index += stride)
+    ticks.push({ x: x[index] ?? 0, label: labels[index - start] ?? '' });
   return ticks;
+}
+
+/** The label, cut with an ellipsis to fit `width`. */
+function shorten(label: string, width: number, measure: ChartTextMeasure) {
+  if (measure(label) <= width) return label;
+  let low = 0;
+  let high = label.length;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (measure(`${label.slice(0, middle).trimEnd()}…`) <= width) low = middle;
+    else high = middle - 1;
+  }
+  return `${label.slice(0, low).trimEnd()}…`;
+}
+
+/** Solid samples, and the partial samples with the solid neighbors they join. */
+function splitPartial(y: Float64Array, partial: Uint8Array | null) {
+  if (!partial) return { solid: y, partial: null };
+  const solid = Float64Array.from(y, (value, index) =>
+    partial[index] ? NaN : value
+  );
+  const dashed = Float64Array.from(y, (value, index) =>
+    partial[index] || partial[index - 1] || partial[index + 1] ? value : NaN
+  );
+  return { solid, partial: dashed };
 }
 
 function formatUtc(time: number, options: Intl.DateTimeFormatOptions) {
@@ -807,7 +954,7 @@ const timeSteps: readonly { size: number; next: (time: number) => number }[] = [
     },
   },
   ...[1, 3, 6].map(count => monthStep(count)),
-  monthStep(12),
+  ...[1, 2, 5, 10].map(count => yearStep(count)),
 ];
 
 function fixedStep(size: number) {
@@ -829,6 +976,21 @@ function monthStep(months: number) {
   };
 }
 
+/** Every `years` years, on January 1 of years divisible by `years`. Sized in
+ * 30-day months, like monthStep, so advance moves whole months. */
+function yearStep(years: number) {
+  return {
+    size: years * 12 * 30 * day,
+    next: (time: number) => {
+      const date = new Date(time);
+      const year =
+        date.getUTCFullYear() +
+        (Date.UTC(date.getUTCFullYear(), 0, 1) < time ? 1 : 0);
+      return Date.UTC(Math.ceil(year / years) * years, 0, 1);
+    },
+  };
+}
+
 function advance(time: number, size: number) {
   if (size < 28 * day) return time + size;
   const date = new Date(time);
@@ -843,12 +1005,14 @@ function timeAxisTicks(
   domain: readonly [number, number],
   plot: PlotRect,
   measure: ChartTextMeasure,
-  interval: number
+  interval: number,
+  xLabel: ChartData<unknown>['xLabel']
 ): Omit<XTick, 'labelX'>[] {
   const [low, high] = domain;
   const width = plot.right - plot.left;
   for (const step of timeSteps) {
-    if (step.size < interval) continue;
+    // Month and year steps are nominal 30-day months: a year of data spans 365 days.
+    if (step.size < interval * 0.95) continue;
     const times: number[] = [];
     for (
       let time = step.next(low);
@@ -857,10 +1021,18 @@ function timeAxisTicks(
     )
       times.push(time);
     if (times.length === 0) continue;
-    const labels = labelTimes(times, step.size);
-    const widest = Math.max(...labels.map(measure));
+    const labels = xLabel ? times.map(xLabel) : labelTimes(times, step.size);
+    // Neighbors share the space between them, so one wide label, such as a
+    // tick naming its year, does not push every tick apart.
+    const widths = labels.map(measure);
+    const crowded = Math.max(
+      0,
+      ...widths
+        .slice(1)
+        .map((width, index) => (width + (widths[index] ?? 0)) / 2)
+    );
     const spacing = (step.size / (high - low)) * width;
-    if (spacing < widest + 16 && step !== timeSteps.at(-1)) continue;
+    if (spacing < crowded + 16 && step !== timeSteps.at(-1)) continue;
     return times.map((time, index) => ({
       x: plot.left + ((time - low) / (high - low)) * width,
       label: labels[index] ?? '',
@@ -869,7 +1041,9 @@ function timeAxisTicks(
   return [];
 }
 
-/** "Nov 10", "Nov 17", "Dec 1"; times of day name the date only where it changes. */
+/** "Nov 10", "Nov 17", "Dec 1"; months name their year first and where it
+ * changes, as do days spanning years; times of day name the date only where it
+ * changes. */
 function labelTimes(times: readonly number[], size: number): string[] {
   const spansYears =
     new Date(times[0] ?? 0).getUTCFullYear() !==
@@ -877,15 +1051,19 @@ function labelTimes(times: readonly number[], size: number): string[] {
   return times.map((time, index) => {
     const date = new Date(time);
     const previous = index > 0 ? new Date(times[index - 1] ?? 0) : null;
+    const newYear =
+      !previous || previous.getUTCFullYear() !== date.getUTCFullYear();
     if (size >= 360 * day) return String(date.getUTCFullYear());
     if (size >= 28 * day) {
       const month = formatUtc(time, { month: 'short' });
-      return spansYears &&
-        (!previous || previous.getUTCFullYear() !== date.getUTCFullYear())
-        ? `${month} ${date.getUTCFullYear()}`
-        : month;
+      return newYear ? `${month} ${date.getUTCFullYear()}` : month;
     }
-    if (size >= day) return formatUtc(time, { month: 'short', day: 'numeric' });
+    if (size >= day)
+      return formatUtc(time, {
+        month: 'short',
+        day: 'numeric',
+        ...(spansYears && newYear ? { year: 'numeric' as const } : {}),
+      });
     const clock = formatUtc(time, {
       hour: '2-digit',
       minute: '2-digit',
@@ -899,11 +1077,15 @@ function labelTimes(times: readonly number[], size: number): string[] {
   });
 }
 
-/** The exact x label in tooltips: a date for day-aligned samples, else date and time. */
+/** The exact x label in tooltips: a date for day-aligned samples, else date and
+ * time to the precision samples carry. Authored labels name only categories and
+ * numbers, since a time tick label omits the context a reading needs. */
 export function sampleLabel<Row>(data: ChartData<Row>, index: number): string {
   const key = data.keys[index];
-  if (typeof key === 'string') return key;
   if (key == null) return '';
+  if (data.xLabel && data.scale !== 'time') return data.xLabel(key);
+  if (typeof key === 'string') return key;
+  if (data.scale === 'linear') return formatNumber(key);
   const dayAligned = data.interval % day === 0 && key % day === 0;
   if (dayAligned)
     return formatUtc(key, {
@@ -915,10 +1097,12 @@ export function sampleLabel<Row>(data: ChartData<Row>, index: number): string {
   return formatUtc(key, {
     month: 'short',
     day: 'numeric',
+    year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
     ...(key % minute !== 0 ? { second: '2-digit' as const } : {}),
+    ...(key % 1000 !== 0 ? { fractionalSecondDigits: 3 as const } : {}),
   });
 }
 

@@ -13,7 +13,8 @@
 .altertable-chart-svg {
   display: block;
   overflow: visible;
-  font-variant-numeric: tabular-nums;
+  /* Labels keep the proportional digits the layout measures them with. */
+  font-variant-numeric: normal;
 }
 .altertable-chart-grid line {
   stroke: var(--atbl-border);
@@ -33,8 +34,10 @@
 }
 :is(
   .altertable-chart-line,
+  .altertable-chart-partialLine,
   .altertable-chart-area,
   .altertable-chart-bars,
+  .altertable-chart-partialBars,
   .altertable-chart-previous,
   .altertable-chart-callout
 ) {
@@ -42,8 +45,10 @@
 }
 [data-dimmed]:is(
   .altertable-chart-line,
+  .altertable-chart-partialLine,
   .altertable-chart-area,
   .altertable-chart-bars,
+  .altertable-chart-partialBars,
   .altertable-chart-previous,
   .altertable-chart-callout
 ) {
@@ -56,6 +61,18 @@
   stroke-linejoin: round;
   stroke-linecap: round;
 }
+.altertable-chart-partialLine {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-dasharray: 2 4;
+  stroke-linecap: round;
+}
+.altertable-chart-partialBars {
+  stroke: currentColor;
+  stroke-opacity: 0.5;
+  stroke-width: 1;
+}
 .altertable-chart-previous {
   fill: none;
   stroke: currentColor;
@@ -63,6 +80,13 @@
   stroke-width: 1.75;
   stroke-dasharray: 4 4;
   stroke-linecap: round;
+}
+/* Bars mark the comparison with a tick across each bar, which their own color would hide. */
+.altertable-chart-previous[data-mark='bar'] {
+  stroke: var(--atbl-text);
+  stroke-opacity: 0.7;
+  stroke-width: 2;
+  stroke-dasharray: none;
 }
 .altertable-chart-bars {
   fill: currentColor;
@@ -127,7 +151,9 @@
   border-radius: var(--atbl-radius-control);
   outline-offset: 2px;
 }
-.altertable-chart-frame[data-zoomable] {
+/* One cursor over every plot: a crosshair, whether the chart zooms, opens actions, or only reads. */
+.altertable-chart-surface,
+.altertable-chart-sample-column {
   cursor: crosshair;
 }
 .altertable-chart-samples {
@@ -140,14 +166,8 @@
   border-radius: var(--atbl-radius-control);
   background: none;
   color: inherit;
-  cursor: inherit;
-  touch-action: pan-y;
-}
-.altertable-chart-sample-column:not([data-atbl-focus]) {
   outline: none;
-}
-.altertable-chart-sample-column[data-atbl-control='action'] {
-  cursor: var(--atbl-cursor-action);
+  touch-action: pan-y;
 }
 .altertable-chart-sample-column:not([style]) {
   width: 1px;
@@ -155,17 +175,32 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.altertable-chart-sample-label {
+/* An axis label, not a toolbar button: it outranks the button's touch-target
+   size, since the sample's column is the touch target. */
+.altertable-chart .altertable-button.altertable-chart-sample-label {
   --atbl-control-hover-surface: transparent;
   --atbl-control-open-surface: transparent;
   --atbl-control-pressed-surface: transparent;
+  --atbl-control-open-border: transparent;
   position: absolute;
-  gap: 4px;
-  justify-content: center;
+  transform: translateX(-50%);
+  gap: 2px;
   min-width: 0;
-  padding-inline: 2px;
+  min-height: 0;
+  height: 20px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
   color: var(--atbl-muted);
   font-size: var(--atbl-chart-axis-font-size);
+}
+/* An axis label that reads as a control only when the reader reaches for it. */
+.altertable-chart-sample-label:is(
+  :hover,
+  [aria-expanded='true'],
+  :focus-visible
+) {
+  color: var(--atbl-text);
 }
 .altertable-chart-sample-label > svg {
   flex: none;
@@ -197,10 +232,13 @@
   color: var(--atbl-muted);
   font-size: var(--atbl-type-meta-size);
 }
-.altertable-chart-menu-anchor {
+/* An anchor only places menus: it outranks the button's touch-target size. */
+.altertable-chart .altertable-button.altertable-chart-menu-anchor {
   position: absolute;
   width: 1px;
+  min-width: 0;
   height: 1px;
+  min-height: 0;
   padding: 0;
   border: 0;
   overflow: hidden;
@@ -212,8 +250,10 @@
 .altertable-chart-key {
   display: flex;
   flex-wrap: wrap;
+  /* Long names shorten to the chart's width instead of widening it. */
+  contain: inline-size;
   gap: 0 var(--atbl-space-sm);
-  margin: -2px -4px 0;
+  margin: -4px -4px 0;
   padding: 0;
   list-style: none;
   color: var(--atbl-text);
@@ -242,6 +282,8 @@
   gap: var(--atbl-space-xs);
   min-width: 0;
   max-width: 100%;
+  /* WCAG 2.2 AA target size. */
+  min-height: 24px;
   padding: 2px 4px;
   border: 0;
   border-radius: var(--atbl-radius-control);
@@ -254,6 +296,10 @@
   text-decoration: line-through;
 }
 .altertable-chart-tooltip {
+  /* Undo the popover's default centering: Floating UI places it. */
+  inset: auto;
+  margin: 0;
+  overflow: visible;
   display: grid;
   gap: 6px;
   min-width: 160px;
@@ -294,6 +340,14 @@
   color: var(--atbl-text);
   font-weight: var(--atbl-type-heading-weight);
   text-align: end;
+}
+.altertable-chart-tooltip-more {
+  color: var(--atbl-muted);
+}
+.altertable-chart-tooltip-detail {
+  grid-column: 2 / -1;
+  margin-top: -2px;
+  color: var(--atbl-muted);
 }
 .altertable-chart-tooltip-previous {
   display: flex;

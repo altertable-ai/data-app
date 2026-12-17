@@ -1,10 +1,5 @@
 import { formatNumber, type MetricFormat } from '@altertable/data-app/format';
 import { numberFormat } from '@altertable/data-app/internal';
-import { createContext } from 'react';
-
-export const ChartValueFormat = createContext<MetricFormat | undefined>(
-  undefined
-);
 
 /** Use one magnitude for every tick, and enough precision to distinguish them. */
 export function axisValueFormatter(
@@ -41,18 +36,41 @@ export function axisValueFormatter(
       : {}),
     ...(format?.kind === 'ratio' ? { style: 'percent' } : {}),
   };
-  // Exponent 0 reads index -1, which charAt returns as no suffix.
-  const suffix = 'kMBT'.charAt(exponent / 3 - 1);
   const formatter = numberFormat(locale, options);
   return (value: unknown) => {
     if (typeof value !== 'number') return String(value);
     if (!Number.isFinite(value)) return formatNumber(value);
-    const parts = formatter.formatToParts(value === 0 ? 0 : value / divisor);
-    const index = parts.findLastIndex(
-      part => part.type === 'integer' || part.type === 'fraction'
-    );
-    return parts
-      .map((part, i) => part.value + (i === index && value !== 0 ? suffix : ''))
-      .join('');
+    return scaled(formatter, value, exponent);
   };
+}
+
+/** One value in three significant digits, scaled like the axis: "$57.6k". */
+export function compactValue(value: number, format?: MetricFormat) {
+  const magnitude = Math.abs(value);
+  const exponent =
+    magnitude >= 1000
+      ? Math.min(12, Math.floor(Math.log10(magnitude) / 3) * 3)
+      : 0;
+  const formatter = numberFormat(format?.locale ?? 'en-US', {
+    maximumSignificantDigits: 3,
+    ...(format?.kind === 'currency'
+      ? { style: 'currency', currency: format.currency }
+      : {}),
+  });
+  return scaled(formatter, value, exponent);
+}
+
+/** Formats `value` divided by 10^exponent, with its k/M/B/T suffix after the digits. */
+function scaled(formatter: Intl.NumberFormat, value: number, exponent: number) {
+  // Exponent 0 reads index -1, which charAt returns as no suffix.
+  const suffix = 'kMBT'.charAt(exponent / 3 - 1);
+  const parts = formatter.formatToParts(
+    value === 0 ? 0 : value / 10 ** exponent
+  );
+  const index = parts.findLastIndex(
+    part => part.type === 'integer' || part.type === 'fraction'
+  );
+  return parts
+    .map((part, i) => part.value + (i === index && value !== 0 ? suffix : ''))
+    .join('');
 }

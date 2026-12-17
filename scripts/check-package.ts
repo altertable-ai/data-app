@@ -302,7 +302,6 @@ for (const version of result.migrationGuides) {
     '@floating-ui/react',
     '@tanstack/react-query',
     'react-aria-components',
-    'recharts',
     'lucide-react',
     'fflate',
     'fuzzysort',
