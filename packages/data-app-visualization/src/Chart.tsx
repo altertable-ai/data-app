@@ -596,10 +596,7 @@ export function Chart<Row>({
                   onBlur={() => store?.update({ series: null })}
                   onClick={() => toggle(item.id)}
                 >
-                  <ChartLegend.Marker
-                    kind={item.mark === 'line' ? 'line' : item.mark}
-                    color={item.color}
-                  />
+                  <ChartLegend.Marker kind={item.mark} color={item.color} />
                   <span
                     className="altertable-chart-key-label"
                     title={item.label}
@@ -1119,8 +1116,6 @@ type FrameSize = {
   barRadius: number;
 };
 
-/** The frame's width, a text measure in its axis font, and the theme lengths the
- * chart draws with, kept current on resize and on theme changes. */
 /** A plot's default height for its width: the same rule as
  * `--atbl-internal-plot-height`, so charts and placeholders in a row line up. */
 function plotHeight(width: number | undefined) {
@@ -1129,6 +1124,8 @@ function plotHeight(width: number | undefined) {
     : Math.round(Math.min(420, Math.max(220, width * 0.28)));
 }
 
+/** The frame's width, a text measure in its axis font, and the theme lengths the
+ * chart draws with, kept current on resize and on theme changes. */
 function useFrameSize(
   frame: RefObject<ComponentRef<'div'> | null>
 ): FrameSize | null {
@@ -1260,6 +1257,16 @@ const plotLayers = [
   'partialLine',
   'line',
 ] as const;
+
+const layerClass: Record<(typeof plotLayers)[number], string> = {
+  previousBars: 'previous-bars',
+  bars: 'bars',
+  partialBars: 'partial-bars',
+  area: 'area',
+  previous: 'previous',
+  partialLine: 'partial-line',
+  line: 'line',
+};
 
 /** Partial bars and hatched series fill with stripes instead of solid color. */
 function isStriped(layer: (typeof plotLayers)[number], series: SeriesData) {
@@ -1461,7 +1468,7 @@ const ChartPlot = memo(function ChartPlot({
             return (
               <path
                 key={`${layer}:${series.id}`}
-                className={`altertable-chart-${layer}`}
+                className={`altertable-chart-${layerClass[layer]}`}
                 data-mark={series.mark}
                 data-dimmed={
                   highlightKnown && highlighted !== series.owner

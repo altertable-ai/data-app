@@ -195,7 +195,7 @@ test('bars pair with their comparison bar, which stands on their left', async ({
     name: 'Revenue versus last year',
     exact: true,
   });
-  const previous = chart.locator('.altertable-chart-previousBars');
+  const previous = chart.locator('.altertable-chart-previous-bars');
   await expect
     .poll(async () => (await previous.getAttribute('d'))?.match(/M/g)?.length)
     .toBe(2);

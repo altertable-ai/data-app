@@ -34,24 +34,24 @@
 }
 :is(
   .altertable-chart-line,
-  .altertable-chart-partialLine,
+  .altertable-chart-partial-line,
   .altertable-chart-area,
   .altertable-chart-bars,
-  .altertable-chart-partialBars,
+  .altertable-chart-partial-bars,
   .altertable-chart-previous,
-  .altertable-chart-previousBars,
+  .altertable-chart-previous-bars,
   .altertable-chart-callout
 ) {
   transition: opacity var(--atbl-duration-fast) var(--atbl-ease-standard);
 }
 [data-dimmed]:is(
   .altertable-chart-line,
-  .altertable-chart-partialLine,
+  .altertable-chart-partial-line,
   .altertable-chart-area,
   .altertable-chart-bars,
-  .altertable-chart-partialBars,
+  .altertable-chart-partial-bars,
   .altertable-chart-previous,
-  .altertable-chart-previousBars,
+  .altertable-chart-previous-bars,
   .altertable-chart-callout
 ) {
   opacity: 0.2;
@@ -63,14 +63,14 @@
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-.altertable-chart-partialLine {
+.altertable-chart-partial-line {
   fill: none;
   stroke: currentColor;
   stroke-width: 2.25;
   stroke-dasharray: 2 4;
   stroke-linecap: round;
 }
-.altertable-chart-partialBars {
+.altertable-chart-partial-bars {
   stroke: currentColor;
   stroke-opacity: 0.5;
   stroke-width: 1;
@@ -85,7 +85,7 @@
 }
 /* Each bar's comparison stands beside it, on its left, in a paler mix of the
    series color, so the pair reads as before and after. */
-.altertable-chart-previousBars {
+.altertable-chart-previous-bars {
   fill: color-mix(in oklab, currentColor 50%, var(--atbl-surface));
 }
 .altertable-chart-bars {
