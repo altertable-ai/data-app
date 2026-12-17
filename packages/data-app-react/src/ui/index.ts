@@ -102,6 +102,8 @@ export type {
 export { Chart } from '@altertable/data-app-visualization';
 export type {
   ChartProps,
+  ChartRange,
+  RowField,
   ChartReference,
   ChartSeries,
   ChartValueFormat,
@@ -109,7 +111,10 @@ export type {
   ChartXValue,
 } from '@altertable/data-app-visualization';
 export { useChartLink } from '@altertable/data-app-visualization';
-export type { ChartLink } from '@altertable/data-app-visualization';
+export type {
+  ChartLink,
+  DataStateProps,
+} from '@altertable/data-app-visualization';
 export { LineChart } from '@altertable/data-app-visualization';
 export type {
   LineChartProps,

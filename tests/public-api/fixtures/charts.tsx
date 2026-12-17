@@ -7,6 +7,7 @@ import {
   injectDataAppStyles,
   RankedList,
   useChartLink,
+  type ChartRange,
   VisualizationProvider,
 } from '@altertable/data-app-react/ui';
 import { useState, type CSSProperties } from 'react';
@@ -49,6 +50,35 @@ const plans = [
 
 function seconds(value: number) {
   return `${value.toFixed(2)}s`;
+}
+
+/** Field names, and the legend and zoom kept by the app. */
+function ControlledChart() {
+  const [hidden, setHidden] = useState<string[]>(['errors']);
+  const [zoom, setZoom] = useState<ChartRange | null>({
+    start: new Date('2026-10-10'),
+    end: new Date('2026-10-20'),
+  });
+  return (
+    <>
+      <Chart
+        ariaLabel="Controlled visits"
+        rows={visits.map(row => ({ ...row, errors: row.visits / 50 }))}
+        x="day"
+        series={[
+          { id: 'visits', label: 'Visits', value: 'visits' },
+          { id: 'errors', label: 'Errors', value: 'errors' },
+        ]}
+        hiddenSeries={hidden}
+        onHiddenSeriesChange={setHidden}
+        zoom={zoom}
+        onZoomChange={setZoom}
+      />
+      <output aria-label="Controlled state">
+        {`${hidden.join(',') || 'none'} ${zoom ? zoom.start.toISOString().slice(0, 10) : 'all'}`}
+      </output>
+    </>
+  );
 }
 
 function Example() {
@@ -219,6 +249,7 @@ function Example() {
           { id: 'c', label: 'Ads', value: 0.18 },
         ]}
       />
+      <ControlledChart />
       <RankedList
         ariaLabel="Top pages"
         rows={pages}

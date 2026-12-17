@@ -185,7 +185,7 @@ ButtonProps (type, @altertable/data-app-react): = props listed as Button.*
 Chart (component, @altertable/data-app-react/ui): <Row>(props: ChartProps<Row>) — Lines, areas, and bars over time or categories, computed in one pass from rows.
 Chart.ariaLabel: string — Names the measures and scope for assistive technology.
 Chart.rows: readonly Row[] — Rows to plot. Time charts sort them by time; category charts keep their order.
-Chart.x: (row: Row) => ChartXValue — Each row's place on the horizontal axis: a `Date` or ISO date string draws a time axis, any other string a category. Repeated or blank values are skipped.
+Chart.x: RowField<Row, ChartXValue> — Each row's place on the horizontal axis: a `Date` or ISO date string draws a time axis, any other string a category. Repeated or blank values are skipped.
 Chart.xFormat?: ((value: ChartXValue) => string) — Labels x values on the axis, such as "Week 2" for offset 2, and categories and numbers in readings. Times receive a `Date`; their readings keep the full date and time.
 Chart.categorical?: boolean — Keeps every x value a category, in row order, even dates and numbers: for date-like labels whose spacing should not follow elapsed time.
 Chart.series: readonly [ChartSeries<Row>, ...ChartSeries<Row>[]] — Measures to draw, in legend and palette order.
@@ -196,7 +196,11 @@ Chart.references?: readonly ChartReference[] — Horizontal lines at meaningful 
 Chart.itemActions?: ItemActions<Row> — Actions for the row under the reader's pointer or keyboard focus. A sole action, or the one marked `primary`, runs when the reader clicks the sample.
 Chart.tooltip?: ((reading: ChartReading<Row>) => ReactNode) — Draws the tooltip's content for the inspected sample; the chart places it. Wrap `ChartTooltipContent` to add to the default.
 Chart.menu?: ((row: Row) => MenuSections) — More entries for a row's menu, after its actions and before copying: icons, links, submenus, and checkboxes. An entry may be `primary` too.
-Chart.onRangeSelect?: ((range: { start: Date; end: Date; }) => void) — Dragging across a time chart selects a range. Without this, the drag zooms in.
+Chart.onRangeSelect?: ((range: ChartRange) => void) — Dragging across a time chart selects a range. Without this, the drag zooms in.
+Chart.zoom?: ChartRange | null — The time window shown, to keep it in the URL or share it: `null` shows every row. Without it, the chart zooms on its own, with its `link`.
+Chart.onZoomChange?: ((range: ChartRange | null) => void) — Called when the reader zooms in or resets, with the new window.
+Chart.hiddenSeries?: readonly string[] — IDs of the series the legend hides, to keep them in the URL or state. Without it, the chart keeps its own. Every series stays shown if all are given.
+Chart.onHiddenSeriesChange?: ((ids: string[]) => void) — Called when the reader shows or hides a series, with every hidden ID.
 Chart.height?: number — Plot height in pixels, without the legend. Defaults to 240.
 Chart.className?: string
 Chart.style?: CSSProperties — Sets theme tokens for this chart, such as `--atbl-chart-bar-radius`.
@@ -228,6 +232,9 @@ ChartLegendProps (type, @altertable/data-app-react/ui): = props listed as ChartL
 ChartLink (type, @altertable/data-app-react/ui): Charts that move together. Create with `useChartLink` and pass to each chart's `link`.
 chartPaletteColor (function, @altertable/data-app-react): (index: number): string — Select a palette slot by zero-based position, wrapping after the last slot.
 ChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as Chart.*
+ChartRange (type, @altertable/data-app-react/ui): A window of time on a chart, from `start` to `end`.
+ChartRange.start: Date
+ChartRange.end: Date
 ChartReading (type, @altertable/data-app-react/ui): <Row> — What the reader is inspecting: one sample, read across the series they left on.
 ChartReading.row: Row
 ChartReading.index: number — The sample's position among the chart's rows.
@@ -254,7 +261,7 @@ ChartSeries (type, @altertable/data-app-react/ui): <Row> — One measure, read f
 ChartSeries.id: string — Stable across renders and charts: links highlight series with the same ID.
 ChartSeries.label: string
 ChartSeries.unit?: string — Names the quantity in readings, such as `requests` in "Monday: 12 requests". Axes omit it.
-ChartSeries.value: (row: Row) => number | null | undefined — Missing values return null and break the line instead of reading as zero.
+ChartSeries.value: RowField<Row, number | null | undefined> — A numeric field, or a function. Missing values are null and break the line instead of reading as zero.
 ChartSeries.color?: string — Defaults to the palette slot of the series' position.
 ChartSeries.axis?: 'end' | 'start' — Draws the series against a second value axis at the end of the plot.
 ChartSeries.valueFormat?: ChartValueFormat — Formats this series' values when they differ from the chart's, such as on the end axis.
@@ -263,7 +270,7 @@ ChartSeries.detail?: ((row: Row) => string | null | undefined) — A second line
 ChartSeries.partial?: ((row: Row) => boolean) — Samples still accumulating, such as the current week: lines turn dashed and bars hatched.
 ChartSeries.partOf?: string — The ID of the series this one belongs to: it has no legend entry of its own, and hides and highlights with its owner, like a funnel's drop-off portion.
 ChartSeries.mark?: 'line' [variant 1 of 3]
-ChartSeries.previous?: ((row: Row) => number | null | undefined) [variants 1, 2 of 3] — The same measure in the comparison period, aligned to this row. Drawn dashed, with the change in the tooltip.
+ChartSeries.previous?: RowField<Row, number | null | undefined> [variants 1, 2 of 3] — The same measure in the comparison period, aligned to this row. Drawn dashed, with the change in the tooltip.
 ChartSeries.mark: 'area' | 'bar' [variants 2, 3 of 3]
 ChartSeries.hatched?: boolean [variants 2, 3 of 3] — Fills with diagonal stripes, for a remainder or lost portion.
 ChartSeries.stack: string [variant 3 of 3] — Series with the same stack ID add up.
@@ -557,6 +564,9 @@ DatasetDefinition.columns: Record<string, DatasetFieldColumn<NoInfer<Row>> | Dat
 DatasetDefinition.rowKey: (row: NoInfer<Row>) => string | number
 DatasetDefinition.evidence: EvidenceDeclaration
 DatasetDefinition.emptyFallback?: EmptyContent
+DataStateProps (type, @altertable/data-app-react/ui): Every visualization's loading and empty states.
+DataStateProps.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
+DataStateProps.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 DataTable (component, @altertable/data-app-react/ui): (props: DataTableProps) — Scrollable native table. Mark quantitative th/td cells with data-type="number"; the runtime aligns them to the end and uses tabular digits.
 DataTable.searchable?: DataTableSearch
 DataTable.…: plus props inherited from React
@@ -1005,9 +1015,9 @@ FunnelChartStep.label: string
 FunnelFlow (component, @altertable/data-app-react/ui): <Step>(props: FunnelFlowProps<Step>) — People moving through ordered steps, with how many reached each one and where the others went. Narrow containers scroll from one step to the next.
 FunnelFlow.ariaLabel: string
 FunnelFlow.steps: readonly Step[] — In order; the last one is the goal.
-FunnelFlow.id: (step: Step) => string — A stable key per step.
-FunnelFlow.label: (step: Step) => ReactNode — What the step is, such as a page.
-FunnelFlow.count: (step: Step) => number — How many reached the step. Counts should not grow from step to step.
+FunnelFlow.id: RowField<Step, string> — A stable key per step.
+FunnelFlow.label: RowField<Step, ReactNode> — What the step is, such as a page.
+FunnelFlow.count: RowField<Step, number> — How many reached the step. Counts should not grow from step to step.
 FunnelFlow.unit?: FunnelFlowUnit
 FunnelFlow.valueFormat?: ChartValueFormat
 FunnelFlow.exits?: ((step: Step, index: number) => ReactNode) — What those who leave do instead, below the flow, such as a `RankedList`. The goal's are what happens after it.
@@ -1499,11 +1509,11 @@ RadioProps (type, @altertable/data-app-react/ui): = props listed as Radio.*
 RankedList (component, @altertable/data-app-react/ui): <Row>(props: RankedListProps<Row>) — Ranks things by their share of the largest one, such as top pages or sources. Bars scale by square root, so the long tail stays visible beside a leader.
 RankedList.ariaLabel: string
 RankedList.rows: readonly Row[] — In rank order; the largest value fills its row.
-RankedList.id: (row: Row) => string — A stable key per row.
-RankedList.label: (row: Row) => ReactNode — What the row is, with an icon or other content before the text.
-RankedList.value: (row: Row) => number
-RankedList.previous?: ((row: Row) => number | null | undefined) — The value in the comparison period, to show what changed.
-RankedList.detail?: ((row: Row) => ReactNode) — Another number worth knowing, under `headings.detail`.
+RankedList.id: RowField<Row, string> — A stable key per row.
+RankedList.label: RowField<Row, ReactNode> — What the row is, with an icon or other content before the text.
+RankedList.value: RowField<Row, number>
+RankedList.previous?: RowField<Row, number | null | undefined> — The value in the comparison period, to show what changed.
+RankedList.detail?: RowField<Row, ReactNode> — Another number worth knowing, under `headings.detail`.
 RankedList.valueFormat?: ChartValueFormat
 RankedList.rise?: RankedListRise
 RankedList.headings?: RankedListHeadings — Column headings; without them, numbers take only the room they need.
@@ -1579,6 +1589,7 @@ RetentionChartSeries.id: string — Unique, nonblank cohort or segment ID.
 RetentionChartSeries.label: string
 RetentionChartSeries.cohortSize: number — Finite, nonnegative starting population.
 RetentionChartSeries.points: readonly RetentionChartPoint[] — Points that break these contracts are skipped and reported as diagnostic warnings.
+RowField (type, @altertable/data-app-react/ui): <Row, Value> = ((row: NoInfer<Row>) => Value) | FieldOf<NoInfer<Row>, Value> — Reads a value from each row: the name of a field that holds it, such as `'revenue'`, or a function for anything computed.
 ScatterChart (component, @altertable/data-app-react/ui): (props: ScatterChartProps) — Independent finite X/Y observations on linear axes that include zero. Negative and constant coordinates are supported.
 ScatterChart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
 ScatterChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.

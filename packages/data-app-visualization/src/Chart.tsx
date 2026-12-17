@@ -73,6 +73,7 @@ import {
 } from './ExplorationActionControl.tsx';
 import { AppIcon } from './icons.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
+import type { RowField } from './row-field.ts';
 import { TooltipSurface } from './TooltipSurface.tsx';
 
 export type { ChartSeries, ChartValueFormat, ChartCallout, ChartXValue };
@@ -84,7 +85,7 @@ export type ChartProps<Row> = {
   rows: readonly Row[];
   /** Each row's place on the horizontal axis: a `Date` or ISO date string draws
    * a time axis, any other string a category. Repeated or blank values are skipped. */
-  x: (row: Row) => ChartXValue;
+  x: RowField<Row, ChartXValue>;
   /** Labels x values on the axis, such as "Week 2" for offset 2, and categories
    * and numbers in readings. Times receive a `Date`; their readings keep the
    * full date and time. */
@@ -112,7 +113,17 @@ export type ChartProps<Row> = {
    * links, submenus, and checkboxes. An entry may be `primary` too. */
   menu?: (row: Row) => MenuSections;
   /** Dragging across a time chart selects a range. Without this, the drag zooms in. */
-  onRangeSelect?: (range: { start: Date; end: Date }) => void;
+  onRangeSelect?: (range: ChartRange) => void;
+  /** The time window shown, to keep it in the URL or share it: `null` shows every
+   * row. Without it, the chart zooms on its own, with its `link`. */
+  zoom?: ChartRange | null;
+  /** Called when the reader zooms in or resets, with the new window. */
+  onZoomChange?: (range: ChartRange | null) => void;
+  /** IDs of the series the legend hides, to keep them in the URL or state.
+   * Without it, the chart keeps its own. Every series stays shown if all are given. */
+  hiddenSeries?: readonly string[];
+  /** Called when the reader shows or hides a series, with every hidden ID. */
+  onHiddenSeriesChange?: (ids: string[]) => void;
   /** Plot height in pixels, without the legend. Defaults to 240. */
   height?: number;
   className?: string;
@@ -120,6 +131,9 @@ export type ChartProps<Row> = {
   style?: CSSProperties;
 } & HorizontalGridProps &
   DataStateProps;
+
+/** A window of time on a chart, from `start` to `end`. */
+export type ChartRange = { start: Date; end: Date };
 
 /** A labeled horizontal line, such as a goal or a limit. */
 export type ChartReference = {
@@ -165,6 +179,10 @@ export function Chart<Row>({
   menu: menuEntries,
   tooltip,
   onRangeSelect,
+  zoom: suppliedZoom,
+  onZoomChange,
+  hiddenSeries,
+  onHiddenSeriesChange,
   height = 240,
   loading = false,
   empty,
@@ -177,7 +195,11 @@ export function Chart<Row>({
   const source = useId();
   const frameRef = useRef<ComponentRef<'div'>>(null);
   const size = useFrameSize(frameRef);
-  const [hiddenIds, setHiddenIds] = useState(emptyHidden);
+  const [ownHidden, setOwnHidden] = useState(emptyHidden);
+  const hiddenIds = useMemo(
+    () => (hiddenSeries ? new Set(hiddenSeries) : ownHidden),
+    [hiddenSeries, ownHidden]
+  );
   const [inspection, setInspection] = useState<Inspection>({ kind: 'idle' });
 
   const data = useMemo(
@@ -205,7 +227,21 @@ export function Chart<Row>({
       : new Set(kept.map(item => item.id));
   }, [legendSeries, hiddenIds]);
   const link = useLinkState(store);
-  const zoom = data.scale === 'time' ? link.zoom : null;
+  const zoomStart = suppliedZoom?.start.getTime();
+  const zoomEnd = suppliedZoom?.end.getTime();
+  const controlledZoom = useMemo(
+    () =>
+      zoomStart === undefined || zoomEnd === undefined
+        ? null
+        : ([zoomStart, zoomEnd] as const),
+    [zoomStart, zoomEnd]
+  );
+  const zoom =
+    data.scale !== 'time'
+      ? null
+      : suppliedZoom === undefined
+        ? link.zoom
+        : controlledZoom;
   const layout = useMemo(
     // Without rows, axes would only show made-up ticks.
     () =>
@@ -282,6 +318,9 @@ export function Chart<Row>({
   );
   function zoomTo(range: readonly [number, number] | null) {
     store?.update({ zoom: range });
+    onZoomChange?.(
+      range && { start: new Date(range[0]), end: new Date(range[1]) }
+    );
   }
 
   const activeLabel =
@@ -501,7 +540,8 @@ export function Chart<Row>({
     const next = new Set(hidden);
     if (next.has(id)) next.delete(id);
     else if (next.size < legendSeries.length - 1) next.add(id);
-    setHiddenIds(next);
+    setOwnHidden(next);
+    onHiddenSeriesChange?.([...next]);
   }
   const highlighted = link.series;
 

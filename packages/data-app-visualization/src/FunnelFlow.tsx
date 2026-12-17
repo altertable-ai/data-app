@@ -28,6 +28,7 @@ import {
 import { createFunnelFlowRenderer } from './funnel-flow-renderer.ts';
 import { AppIcon } from './icons.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
+import { fieldReader, type RowField } from './row-field.ts';
 
 /** Words for what the funnel counts, such as visits or users. */
 export type FunnelFlowUnit = { one: string; other: string };
@@ -37,11 +38,11 @@ export type FunnelFlowProps<Step> = {
   /** In order; the last one is the goal. */
   steps: readonly Step[];
   /** A stable key per step. */
-  id: (step: Step) => string;
+  id: RowField<Step, string>;
   /** What the step is, such as a page. */
-  label: (step: Step) => ReactNode;
+  label: RowField<Step, ReactNode>;
   /** How many reached the step. Counts should not grow from step to step. */
-  count: (step: Step) => number;
+  count: RowField<Step, number>;
   unit?: FunnelFlowUnit;
   valueFormat?: ChartValueFormat;
   /** What those who leave do instead, below the flow, such as a `RankedList`.
@@ -67,9 +68,9 @@ export type FunnelFlowProps<Step> = {
 export function FunnelFlow<Step>({
   ariaLabel,
   steps,
-  id,
-  label,
-  count,
+  id: idField,
+  label: labelField,
+  count: countField,
   unit,
   valueFormat,
   exits,
@@ -88,7 +89,9 @@ export function FunnelFlow<Step>({
     [itemActions, menuEntries]
   );
   const menu = useMenu();
-  const counts = steps.map(count);
+  const id = fieldReader(idField);
+  const label = fieldReader(labelField);
+  const counts = steps.map(fieldReader(countField));
   const goal = counts.at(-1) ?? 0;
   const width = Math.max(columns, steps.length);
   const flow = Array.from(

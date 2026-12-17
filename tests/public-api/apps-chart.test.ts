@@ -370,3 +370,26 @@ test('visualizations show they are loading, and say why they are empty', async (
     .poll(() => empty.textContent())
     .toBe('No referrers yetVisits from other sites show up here.');
 });
+
+test('apps read fields by name and keep the legend and zoom', async ({
+  page,
+}) => {
+  await page.goto('/charts');
+  const chart = page.getByRole('figure', { name: 'Controlled visits' });
+  const state = page.getByLabel('Controlled state');
+  // The app's state decides what shows: errors hidden, ten days zoomed.
+  const errors = chart.getByRole('button', { name: 'Errors', exact: true });
+  await expect.poll(() => errors.getAttribute('aria-pressed')).toBe('false');
+  await expect
+    .poll(() => chart.getByRole('button', { name: 'Reset zoom' }).count())
+    .toBe(1);
+  // The reader's changes go back to the app.
+  await errors.click();
+  await expect.poll(() => state.textContent()).toBe('none 2026-10-10');
+  await expect.poll(() => errors.getAttribute('aria-pressed')).toBe('true');
+  await chart.getByRole('button', { name: 'Reset zoom' }).click();
+  await expect.poll(() => state.textContent()).toBe('none all');
+  await expect
+    .poll(() => chart.getByRole('button', { name: 'Reset zoom' }).count())
+    .toBe(0);
+});

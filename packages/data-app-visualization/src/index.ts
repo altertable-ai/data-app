@@ -2,6 +2,7 @@
 export { Chart } from './Chart.tsx';
 export type {
   ChartProps,
+  ChartRange,
   ChartReference,
   ChartSeries,
   ChartValueFormat,
@@ -14,6 +15,7 @@ export type { FunnelFlowProps, FunnelFlowUnit } from './FunnelFlow.tsx';
 export { RankedList } from './RankedList.tsx';
 export { Skeleton } from './Skeleton.tsx';
 export type { SkeletonProps } from './Skeleton.tsx';
+export type { DataStateProps } from './Placeholder.tsx';
 export type {
   RankedListHeadings,
   RankedListProps,
@@ -24,6 +26,7 @@ export type {
   ChartReadingValue,
   ChartTooltipContentProps,
 } from './chart-reading.tsx';
+export type { RowField } from './row-field.ts';
 export { useChartLink } from './chart-link.ts';
 export type { ChartLink } from './chart-link.ts';
 export { LineChart } from './LineChart.tsx';

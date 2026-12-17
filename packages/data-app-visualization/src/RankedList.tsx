@@ -22,6 +22,7 @@ import {
   type ItemActions,
 } from './ExplorationActionControl.tsx';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
+import { fieldReader, type RowField } from './row-field.ts';
 
 /** What it means for a value to go up: green when good, red when bad. */
 export type RankedListRise = 'good' | 'bad' | 'neutral';
@@ -39,14 +40,14 @@ export type RankedListProps<Row> = {
   /** In rank order; the largest value fills its row. */
   rows: readonly Row[];
   /** A stable key per row. */
-  id: (row: Row) => string;
+  id: RowField<Row, string>;
   /** What the row is, with an icon or other content before the text. */
-  label: (row: Row) => ReactNode;
-  value: (row: Row) => number;
+  label: RowField<Row, ReactNode>;
+  value: RowField<Row, number>;
   /** The value in the comparison period, to show what changed. */
-  previous?: (row: Row) => number | null | undefined;
+  previous?: RowField<Row, number | null | undefined>;
   /** Another number worth knowing, under `headings.detail`. */
-  detail?: (row: Row) => ReactNode;
+  detail?: RowField<Row, ReactNode>;
   valueFormat?: ChartValueFormat;
   rise?: RankedListRise;
   /** Column headings; without them, numbers take only the room they need. */
@@ -71,11 +72,11 @@ export type RankedListProps<Row> = {
 export function RankedList<Row>({
   ariaLabel,
   rows,
-  id,
-  label,
-  value,
-  previous,
-  detail,
+  id: idField,
+  label: labelField,
+  value: valueField,
+  previous: previousField,
+  detail: detailField,
   valueFormat,
   rise = 'good',
   headings,
@@ -96,6 +97,11 @@ export function RankedList<Row>({
     [itemActions, menuEntries]
   );
   const menu = useMenu();
+  const id = fieldReader(idField);
+  const label = fieldReader(labelField);
+  const value = fieldReader(valueField);
+  const previous = previousField && fieldReader(previousField);
+  const detail = detailField && fieldReader(detailField);
   const values = rows.map(value);
   const max = Math.max(0, ...values);
   const hasChange = previous !== undefined;

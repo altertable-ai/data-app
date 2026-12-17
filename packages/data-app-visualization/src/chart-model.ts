@@ -8,6 +8,7 @@ import { dateTimeFormat } from '@altertable/data-app/internal';
 
 import { axisValueFormatter, compactValue } from './chart-value-format.ts';
 import { chartPaletteColor } from './chartColor.ts';
+import { fieldReader, type RowField } from './row-field.ts';
 import { tickStep } from './time-interval.ts';
 
 /** How a chart formats values: a metric format, or a function for other units. */
@@ -22,8 +23,9 @@ type ChartSeriesBase<Row> = {
   label: string;
   /** Names the quantity in readings, such as `requests` in "Monday: 12 requests". Axes omit it. */
   unit?: string;
-  /** Missing values return null and break the line instead of reading as zero. */
-  value: (row: Row) => number | null | undefined;
+  /** A numeric field, or a function. Missing values are null and break the line
+   * instead of reading as zero. */
+  value: RowField<Row, number | null | undefined>;
   /** Defaults to the palette slot of the series' position. */
   color?: string;
   /** Draws the series against a second value axis at the end of the plot. */
@@ -43,7 +45,7 @@ type ChartSeriesBase<Row> = {
 
 type ComparableSeries<Row> = {
   /** The same measure in the comparison period, aligned to this row. Drawn dashed, with the change in the tooltip. */
-  previous?: (row: Row) => number | null | undefined;
+  previous?: RowField<Row, number | null | undefined>;
   stack?: undefined;
 };
 
@@ -73,7 +75,7 @@ export type ChartXValue = Date | number | string;
 
 export type ChartInput<Row> = {
   rows: readonly Row[];
-  x: (row: Row) => ChartXValue;
+  x: RowField<Row, ChartXValue>;
   /** Labels x values on the axis, and categories and numbers in readings.
    * Times receive a `Date`; their readings keep the full date and time. */
   xFormat?: (value: ChartXValue) => string;
@@ -180,9 +182,10 @@ function categoryOf(value: ChartXValue) {
 /** Parse rows into columns in one pass per series. Times sort ascending;
  * categories keep the order the rows give. */
 export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
+  const x = fieldReader(input.x);
   const xs = input.categorical
-    ? input.rows.map(row => categoryOf(input.x(row)))
-    : input.rows.map(input.x);
+    ? input.rows.map(row => categoryOf(x(row)))
+    : input.rows.map(row => x(row));
   const scale: ChartData<Row>['scale'] = input.categorical
     ? 'category'
     : xs.length > 0 && xs.every(value => typeof value === 'number')
@@ -238,7 +241,7 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
     const mark = spec.mark ?? 'line';
     const axis = spec.axis ?? 'start';
     const values = new Float64Array(rows.length);
-    const previousValue = spec.previous;
+    const previousValue = spec.previous && fieldReader(spec.previous);
     const previous =
       typeof previousValue === 'function'
         ? new Float64Array(rows.length)
@@ -260,6 +263,7 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
       };
       stacks.set(stackKey, stack);
     }
+    const readValue = fieldReader(spec.value);
     const detail = spec.detail;
     const details = detail ? rows.map(row => detail(row) || null) : null;
     const isPartial = spec.partial;
@@ -268,7 +272,7 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
       : null;
     for (let index = 0; index < rows.length; index++) {
       const row = rows[index] as Row;
-      const value = toNumber(spec.value(row));
+      const value = toNumber(readValue(row));
       values[index] = value;
       if (previous && typeof previousValue === 'function')
         previous[index] = toNumber(previousValue(row));

@@ -194,8 +194,10 @@ Use `useSvgId()` for stable IDs when composing custom SVG definitions.
 
 ### Time series and category charts
 
-`<Chart>` plots rows directly: no item mapping. `x` returns a `Date` or ISO
-date for a time axis, or a category name. Each series reads one measure and
+`<Chart>` plots rows directly: no item mapping. `x` names a field, or returns,
+a `Date` or ISO date for a time axis, or a category name. Every accessor here,
+and in `RankedList` and `FunnelFlow`, takes a field name such as `'revenue'`,
+checked against the row type, or a function for anything computed. Each series reads one measure and
 draws a `line` (default), `area`, or `bar`; bars and areas with the same
 `stack` add up, and `axis: 'end'` draws a second unit on its own axis with
 its own `valueFormat`. Return `null` for a missing value: the line breaks
@@ -209,15 +211,15 @@ missing periods only where zero is the true value.
     <Chart
       ariaLabel="Median page load, by day"
       rows={rows}
-      x={row => row.day}
+      x="day"
       valueFormat={seconds => `${seconds.toFixed(2)}s`}
       series={[
         {
           id: 'p50',
           label: 'Median load',
           mark: 'area',
-          value: row => row.p50,
-          previous: row => row.previousP50,
+          value: 'p50',
+          previous: 'previousP50',
           callouts: ['max', 'last'],
         },
       ]}
@@ -236,6 +238,9 @@ missing periods only where zero is the true value.
   time or category, highlighting a series ID, and zooming show in all of them.
 - Dragging across a time chart zooms in; pass `onRangeSelect` to apply the
   range instead, such as to a date filter.
+- To keep what the reader chose, such as in the URL, pass `zoom` with
+  `onZoomChange`, and `hiddenSeries` with `onHiddenSeriesChange`. Without them,
+  each chart keeps its own.
 - `itemActions` run on the inspected row, by click or Enter. Every sample also
   has a context menu, by right-click, Shift+F10, or the Menu key, which lists
   the actions and copying: the sample's name, a summary of every series with
