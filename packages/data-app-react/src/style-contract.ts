@@ -48,6 +48,7 @@ export const dataAppStyleTokens = [
   '--atbl-radius-control',
   '--atbl-radius-surface',
   '--atbl-radius-overlay',
+  '--atbl-chart-bar-radius',
   '--atbl-shadow-surface',
   '--atbl-shadow-overlay',
   '--atbl-shadow-control',

@@ -1,3 +1,10 @@
+/* Charts draw bars in script, so they read this length resolved to pixels. */
+@property --atbl-chart-bar-radius {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 4px;
+}
+
 /* Public inherited tokens. Configure appearance first, then override on :root or a component.
    Input/palette variables referenced here are private. Optional component overrides
    are documented at their var() consumption sites, so local inputs compose. */
@@ -81,6 +88,8 @@
   --atbl-radius-control: 7px;
   --atbl-radius-surface: 12px;
   --atbl-radius-overlay: 16px;
+  /* The rounded outer end of chart bars; follows the control radius. */
+  --atbl-chart-bar-radius: calc(var(--atbl-radius-control) * 4 / 7);
 
   /* Widget, overlay, and control elevation. */
   --atbl-shadow-surface: 0 3px 16px rgb(20 28 40 / 5%);

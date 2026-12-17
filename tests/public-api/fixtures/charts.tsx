@@ -9,7 +9,7 @@ import {
   useChartLink,
   VisualizationProvider,
 } from '@altertable/data-app-react/ui';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 
 injectDataAppStyles();
@@ -133,7 +133,7 @@ function Example() {
       >
         <Chart
           ariaLabel="Countries with host menus"
-          barRadius={0}
+          style={{ '--atbl-chart-bar-radius': '0px' } as CSSProperties}
           rows={countries.slice(0, 2)}
           x={row => row.country}
           menu={row => [

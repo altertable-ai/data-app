@@ -17,6 +17,7 @@ import {
   useState,
   useSyncExternalStore,
   type ComponentRef,
+  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
@@ -95,9 +96,6 @@ export type ChartProps<Row> = {
   valueFormat?: ChartValueFormat;
   /** Names the period that series' `previous` values come from. */
   comparisonLabel?: string;
-  /** Rounds the outer end of bars, in pixels: `0` for square bars, a large value
-   * for pill ends. Narrow bars round at most to half their width. */
-  barRadius?: number;
   /** Moves with other charts given the same link: hover, highlight, and zoom. */
   link?: ChartLink;
   /** Horizontal lines at meaningful values, such as a target. */
@@ -116,6 +114,8 @@ export type ChartProps<Row> = {
   /** Plot height in pixels, without the legend. Defaults to 240. */
   height?: number;
   className?: string;
+  /** Sets theme tokens for this chart, such as `--atbl-chart-bar-radius`. */
+  style?: CSSProperties;
 } & HorizontalGridProps;
 
 /** A labeled horizontal line, such as a goal or a limit. */
@@ -156,7 +156,6 @@ export function Chart<Row>({
   series,
   valueFormat,
   comparisonLabel = 'Previous period',
-  barRadius = 4,
   link: suppliedLink,
   references,
   itemActions,
@@ -165,6 +164,7 @@ export function Chart<Row>({
   onRangeSelect,
   height = 240,
   className,
+  style,
   horizontalGrid = true,
 }: ChartProps<Row>) {
   const ownLink = useChartLink();
@@ -207,10 +207,10 @@ export function Chart<Row>({
       layoutChart(
         data,
         { width: size.width, height },
-        { hidden, zoom, barRadius },
+        { hidden, zoom, barRadius: size.barRadius },
         size.measure
       ),
-    [data, size, height, hidden, zoom, barRadius]
+    [data, size, height, hidden, zoom]
   );
 
   const activeIndex =
@@ -501,6 +501,7 @@ export function Chart<Row>({
   return (
     <figure
       className={classNames('altertable-chart', className)}
+      style={style}
       aria-label={ariaLabel}
     >
       {showLegend && (
@@ -910,9 +911,15 @@ function noSubscribe() {
   return () => {};
 }
 
-type FrameSize = { width: number; measure: (text: string) => number };
+type FrameSize = {
+  width: number;
+  measure: (text: string) => number;
+  /** From `--atbl-chart-bar-radius`, in pixels. */
+  barRadius: number;
+};
 
-/** The frame's width and a text measure in its axis font, kept current on resize. */
+/** The frame's width, a text measure in its axis font, and the theme lengths the
+ * chart draws with, kept current on resize and on theme changes. */
 function useFrameSize(
   frame: RefObject<ComponentRef<'div'> | null>
 ): FrameSize | null {
@@ -938,14 +945,26 @@ function useFrameSize(
     }
     function update() {
       const width = Math.floor(target.getBoundingClientRect().width);
+      const barRadius =
+        parseFloat(
+          getComputedStyle(target).getPropertyValue('--atbl-chart-bar-radius')
+        ) || 0;
       setSize(current =>
-        current?.width === width ? current : { width, measure }
+        current?.width === width && current.barRadius === barRadius
+          ? current
+          : { width, measure, barRadius }
       );
     }
     update();
     const observer = new ResizeObserver(update);
     observer.observe(target);
-    return () => observer.disconnect();
+    // Appearance changes land as attributes on the root, such as data-atbl-radius.
+    const theme = new MutationObserver(update);
+    theme.observe(document.documentElement, { attributes: true });
+    return () => {
+      observer.disconnect();
+      theme.disconnect();
+    };
   }, [frame]);
   return size;
 }

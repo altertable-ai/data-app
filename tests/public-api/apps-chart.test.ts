@@ -206,7 +206,7 @@ test('sample menus copy a summary and the data in view', async ({ page }) => {
   expect(table?.at(-1)).toBe('Sat, Dec 5, 2026\t0.87\t2.9\t5');
 });
 
-test('bar ends round by barRadius', async ({ page }) => {
+test('bar ends round by the theme radius', async ({ page }) => {
   await page.goto('/charts');
   async function bars(name: string) {
     return page
@@ -216,7 +216,13 @@ test('bar ends round by barRadius', async ({ page }) => {
       .getAttribute('d');
   }
   await expect.poll(() => bars('Revenue by country')).toContain('Q');
+  // A chart can set the token for itself.
   expect(await bars('Countries with host menus')).not.toContain('Q');
+  // Bars follow the theme when it changes.
+  await page.evaluate(() => {
+    document.documentElement.dataset.atblRadius = 'none';
+  });
+  await expect.poll(() => bars('Revenue by country')).not.toContain('Q');
 });
 
 /** Axis labels of a chart's plot, with their horizontal extents. */
