@@ -26,6 +26,7 @@ import {
 } from 'react';
 
 import { classNames } from './classNames.ts';
+import { useOutsidePointerDown } from './outside-pointer.ts';
 import { type TooltipProps } from './Tooltip.tsx';
 import { TooltipSurface } from './TooltipSurface.tsx';
 
@@ -260,15 +261,11 @@ export function ChartTooltip({
     return () => window.removeEventListener('scroll', onScroll, true);
   }, [visible]);
 
-  const closeOnOutsidePointer = useEffectEvent((event: PointerEvent) => {
-    const node = event.target as Node;
-    if (
-      refs.domReference.current?.contains(node) ||
-      refs.floating.current?.contains(node)
-    )
-      return;
-    close();
-  });
+  useOutsidePointerDown(
+    visible,
+    () => [refs.domReference.current, refs.floating.current],
+    close
+  );
 
   function inspectPointer(event: ReactPointerEvent<ComponentRef<'span'>>) {
     const next = samples ? samples.at(event) : 0;
@@ -289,19 +286,6 @@ export function ChartTooltip({
     }
     if (!suppressed.current) setOpen(true);
   }
-
-  useEffect(() => {
-    if (!visible) return;
-
-    function onDocPointerDown(event: PointerEvent) {
-      closeOnOutsidePointer(event);
-    }
-
-    document.addEventListener('pointerdown', onDocPointerDown, true);
-
-    return () =>
-      document.removeEventListener('pointerdown', onDocPointerDown, true);
-  }, [visible]);
 
   const triggerRef = useMergeRefs([refs.setReference, ref, attachTrigger]);
   const floatingRef = useMergeRefs([refs.setFloating]);

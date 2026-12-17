@@ -76,6 +76,7 @@ import { useDataWarning } from './data-warnings.ts';
 import { rowMenu, type ItemActions } from './ExplorationActionControl.tsx';
 import { AppIcon } from './icons.ts';
 import { copyEntries, useCopy } from './item-menu.tsx';
+import { useOutsidePointerDown } from './outside-pointer.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 import { RankedList } from './RankedList.tsx';
 import type { RowField } from './row-field.ts';
@@ -304,6 +305,12 @@ export function Chart<Row>({
     (index: number) => inspect({ kind: 'keyboard', index }),
     [inspect]
   );
+  // A tap outside the chart ends a touch reading, as it does for other tooltips.
+  useOutsidePointerDown(
+    inspection.kind === 'pointer' && inspection.touch,
+    () => [frameRef.current],
+    clear
+  );
 
   // A scroll that moves the plot from under the pointer ends pointer inspection.
   const pointing = inspection.kind === 'pointer';
@@ -438,7 +445,11 @@ export function Chart<Row>({
     pointer.current = { x: at, id: event.pointerId, dragged: false };
     if (event.pointerType !== 'mouse') {
       const index = nearestSample(layout, at);
-      if (index !== undefined) inspect({ kind: 'pointer', index, touch: true });
+      // A tap toggles the sample it reads and switches between samples.
+      if (index === undefined) return;
+      // A tapped sample button also takes focus, which inspects it too.
+      if (activeIndex === index) clear();
+      else inspect({ kind: 'pointer', index, touch: true });
     }
   }
   function onPointerMove(event: PointerEvent<ComponentRef<'div'>>) {

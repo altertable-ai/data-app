@@ -70,6 +70,31 @@ test('funnel readings give each population’s conversion and drop-off by step',
   }
 });
 
+test('a touch reading closes on a second tap or a tap outside the chart', async ({
+  mobilePage: page,
+}) => {
+  await openChartExamples(page, ['FunnelChart']);
+  const chart = page.getByRole('figure', {
+    name: 'Activation funnel',
+    exact: true,
+  });
+  const step = chart.getByRole('button', { name: /^Signed up: / });
+  await step.scrollIntoViewIfNeeded();
+  const box = (await step.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const tooltip = page.getByRole('tooltip');
+  await page.touchscreen.tap(x, y);
+  await expect.poll(() => tooltip.count()).toBe(1);
+  await page.touchscreen.tap(x, y);
+  await expect.poll(() => tooltip.count()).toBe(0);
+  await page.touchscreen.tap(x, y);
+  await expect.poll(() => tooltip.count()).toBe(1);
+  const outside = (await chart.boundingBox())!;
+  await page.touchscreen.tap(outside.x + outside.width / 2, outside.y - 8);
+  await expect.poll(() => tooltip.count()).toBe(0);
+});
+
 test('funnel steps that share a name each keep their column', async ({
   page,
 }) => {
