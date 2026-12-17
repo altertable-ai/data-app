@@ -5,12 +5,11 @@ import {
   DataApp,
   DataSection,
   VisualizationWidget,
-  Ranking,
   Grid,
   GridItem,
   mountDataApp,
 } from '@altertable/data-app-react';
-import { Chart } from '@altertable/data-app-react/ui';
+import { Chart, RankedList } from '@altertable/data-app-react/ui';
 import { choiceFilter, parseCount } from '@altertable/data-app/contract';
 export const dataApp = defineDataApp({
   // Replace the demo title, description, and scope labels with the app's identity.
@@ -196,13 +195,12 @@ const segmentContent = segmentCountsView.content(result => (
     title="Samples by segment"
   >
     {rows => (
-      <Ranking
-        aria-label="Sample counts by segment"
-        items={rows.map(row => ({
-          id: row.segmentName,
-          label: row.segmentName,
-          value: row.sampleCount,
-        }))}
+      <RankedList
+        ariaLabel="Sample counts by segment"
+        rows={rows}
+        id="segmentName"
+        label="segmentName"
+        value="sampleCount"
       />
     )}
   </VisualizationWidget>

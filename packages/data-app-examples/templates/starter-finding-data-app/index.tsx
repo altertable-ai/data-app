@@ -12,7 +12,6 @@ import {
   Stack,
   TableWidget,
   VisualizationWidget,
-  Ranking,
   Comparison,
 } from '@altertable/data-app-react';
 import {
@@ -22,8 +21,9 @@ import {
   TabPanels,
   TabPanel,
   useViewTab,
-  ComposedChart,
+  Chart,
   useAppFilters,
+  RankedList,
 } from '@altertable/data-app-react/ui';
 import {
   choiceFilter,
@@ -440,14 +440,12 @@ const totalsContent = totalsView.content(result => (
           }}
         />
       ) : (
-        <Ranking
-          items={[
-            {
-              id: 'selected',
-              label: periodLabel(result.input.period.range),
-              value: rows[0]!.currentCount,
-            },
-          ]}
+        <RankedList
+          ariaLabel="Samples"
+          rows={rows}
+          id={() => 'selected'}
+          label={() => periodLabel(result.input.period.range)}
+          value="currentCount"
         />
       )
     }
@@ -461,16 +459,20 @@ const trendContent = trendView.content(result => (
     breakdown={trendView.breakdown('grain')}
   >
     {rows => (
-      <ComposedChart
+      <Chart
         ariaLabel="Samples over time"
-        data={rows}
+        rows={rows}
+        x="periodStart"
         valueFormat={count}
-      >
-        <ComposedChart.XAxis dataKey="periodStart" />
-        <ComposedChart.YAxis />
-        <ComposedChart.Line dataKey="sampleCount" name="Samples" />
-        <ComposedChart.Tooltip />
-      </ComposedChart>
+        series={[
+          {
+            id: 'samples',
+            label: 'Samples',
+            mark: 'line',
+            value: 'sampleCount',
+          },
+        ]}
+      />
     )}
   </VisualizationWidget>
 ));
@@ -486,25 +488,25 @@ const memberContent = memberView.content(result => (
     breakdown={memberView.breakdown('breakdown')}
   >
     {rows => (
-      <ComposedChart
+      <Chart
         ariaLabel="Samples by member"
-        data={rows}
+        rows={rows}
+        x="member"
         valueFormat={count}
-      >
-        <ComposedChart.XAxis dataKey="member" />
-        <ComposedChart.YAxis />
-        {!result.loading && result.input.period.comparison && (
-          <ComposedChart.Bar
-            dataKey="previousCount"
-            name="Previous period"
-            fill="var(--atbl-muted)"
-            fillOpacity={0.45}
-          />
-        )}
-        <ComposedChart.Bar dataKey="currentCount" name="Selected period" />
-        <ComposedChart.Tooltip />
-        <ComposedChart.Legend />
-      </ComposedChart>
+        series={[
+          {
+            id: 'samples',
+            label: 'Selected period',
+            mark: 'bar',
+            value: 'currentCount',
+            // Paired bars compare each member with the previous period.
+            previous:
+              !result.loading && result.input.period.comparison
+                ? 'previousCount'
+                : undefined,
+          },
+        ]}
+      />
     )}
   </VisualizationWidget>
 ));
