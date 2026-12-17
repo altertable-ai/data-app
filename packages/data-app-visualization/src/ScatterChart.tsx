@@ -1,5 +1,12 @@
 import { numberFormat } from '@altertable/data-app/internal';
-import { useRef, type ComponentRef, type ReactNode } from 'react';
+import {
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 
 import type { MenuSections } from './action-menu.tsx';
 import { useScatterChartItems } from './chart-data.ts';
@@ -111,6 +118,40 @@ export function ScatterChart<Row extends ScatterChartItem>({
   const xScale = scale(items.map(item => item.x));
   const yScale = scale(items.map(item => item.y));
   const plotRef = useRef<ComponentRef<'div'>>(null);
+  // One point is in the tab order; arrow keys move between points from left
+  // to right, so every point and its actions are reachable by keyboard.
+  const order = useMemo(
+    () =>
+      items
+        .map((item, index) => ({ item, index }))
+        .sort((a, b) => a.item.x - b.item.x || a.item.y - b.item.y)
+        .map(entry => entry.index),
+    [items]
+  );
+  const [focused, setFocused] = useState<number | null>(null);
+  const tabStop =
+    focused !== null && focused < items.length ? focused : (order[0] ?? 0);
+  function moveFocus(
+    event: KeyboardEvent<ComponentRef<'button'>>,
+    index: number
+  ) {
+    const at = order.indexOf(index);
+    const next =
+      event.key === 'ArrowRight' || event.key === 'ArrowDown'
+        ? order[Math.min(order.length - 1, at + 1)]
+        : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+          ? order[Math.max(0, at - 1)]
+          : event.key === 'Home'
+            ? order[0]
+            : event.key === 'End'
+              ? order.at(-1)
+              : undefined;
+    if (next === undefined) return;
+    event.preventDefault();
+    sampleElement(plotRef.current, next)
+      ?.querySelector<HTMLElement>('.altertable-scatter-point')
+      ?.focus();
+  }
   return (
     <figure
       className="altertable-scatter-chart"
@@ -183,29 +224,37 @@ export function ScatterChart<Row extends ScatterChartItem>({
                     : null;
                 }}
               >
-                {items.map((item, index) => (
-                  <span
-                    key={item.id}
-                    {...sampleProps(index)}
-                    className="altertable-scatter-sample"
-                    style={{
-                      left: `${xScale.position(item.x)}%`,
-                      bottom: `${yScale.position(item.y)}%`,
-                    }}
-                  >
-                    <button
-                      data-atbl-focus="ring"
-                      data-atbl-control="default"
-                      type="button"
-                      tabIndex={-1}
-                      className="altertable-scatter-point"
-                      aria-label={`${item.label}: ${reading(item)}`}
-                      {...itemMenu.triggerProps(item)}
+                {items.map((item, index) => {
+                  const trigger = itemMenu.triggerProps(item);
+                  return (
+                    <span
+                      key={item.id}
+                      {...sampleProps(index)}
+                      className="altertable-scatter-sample"
+                      style={{
+                        left: `${xScale.position(item.x)}%`,
+                        bottom: `${yScale.position(item.y)}%`,
+                      }}
                     >
-                      <span />
-                    </button>
-                  </span>
-                ))}
+                      <button
+                        data-atbl-focus="ring"
+                        data-atbl-control="default"
+                        type="button"
+                        tabIndex={index === tabStop ? 0 : -1}
+                        className="altertable-scatter-point"
+                        aria-label={`${item.label}: ${reading(item)}`}
+                        {...trigger}
+                        onFocus={() => setFocused(index)}
+                        onKeyDown={event => {
+                          moveFocus(event, index);
+                          trigger.onKeyDown(event);
+                        }}
+                      >
+                        <span />
+                      </button>
+                    </span>
+                  );
+                })}
               </ChartTooltip>
             </div>
           </div>

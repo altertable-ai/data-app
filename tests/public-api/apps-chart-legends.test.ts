@@ -146,7 +146,7 @@ test('independent legends preserve complete long names and expand on a phone', a
     .toBe(true);
 });
 
-test('authored legends describe measures without controls and pie legends can be omitted', async ({
+test('authored legends describe measures without controls and pie legends can be hidden from view', async ({
   page,
 }) => {
   await openChartExamples(page, [
@@ -182,7 +182,21 @@ test('authored legends describe measures without controls and pie legends can be
   await pie
     .getByRole('button', { name: 'Hide pie legend', exact: true })
     .click();
-  expect(await categories.count()).toBe(0);
+  // The legend leaves the layout but stays for screen readers and keyboards.
+  expect(await categories.getByRole('listitem').count()).toBe(3);
+  expect(
+    await categories
+      .getByRole('listitem')
+      .first()
+      .evaluate(item => {
+        const box = item.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          box.x + box.width / 2,
+          box.y + box.height / 2
+        );
+        return item.contains(hit);
+      })
+  ).toBe(false);
   expect(
     await pie
       .getByRole('figure', { name: 'Standalone pie plot', exact: true })

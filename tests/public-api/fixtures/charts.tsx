@@ -6,6 +6,7 @@ import {
   ChartTooltipContent,
   FunnelFlow,
   injectDataAppStyles,
+  PieChart,
   RankedList,
   ScatterChart,
   ScatterTooltipContent,
@@ -112,6 +113,41 @@ function Example() {
             <span>{(reading.y / reading.x) * 1000} USD per 1,000</span>
           </>
         )}
+      />
+      <PieChart
+        ariaLabel="Plans without a legend"
+        unit="accounts"
+        showLegend={false}
+        items={[
+          { id: 'free', label: 'Free', value: 60 },
+          { id: 'pro', label: 'Pro', value: 30 },
+        ]}
+        itemActions={item => [
+          {
+            id: 'filter',
+            label: 'Filter by plan',
+            onSelect: () => setOpened(`plan ${item.id}`),
+          },
+        ]}
+      />
+      <ScatterChart
+        ariaLabel="Workspaces by cost"
+        xLabel="Requests"
+        yLabel="Cost"
+        xUnit="requests"
+        yUnit="USD"
+        items={[
+          { id: 'b', label: 'Workspace B', x: 300, y: 9 },
+          { id: 'a', label: 'Workspace A', x: 100, y: 4 },
+        ]}
+        itemActions={item => [
+          {
+            id: 'open',
+            label: 'Open workspace',
+            onSelect: () => setOpened(`workspace ${item.id}`),
+          },
+          { id: 'compare', label: 'Compare', onSelect() {} },
+        ]}
       />
       <Chart
         ariaLabel="Load time"

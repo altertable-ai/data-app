@@ -12,6 +12,7 @@ import type { ChartItem, ValueChartProps } from './chart-data.ts';
 import { useValueChartItems } from './chart-data.ts';
 import { chartItemColor } from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
+import { classNames } from './classNames.ts';
 import { useItemMenu } from './item-menu.tsx';
 import { Placeholder } from './Placeholder.tsx';
 import { Tooltip } from './Tooltip.tsx';
@@ -227,57 +228,65 @@ export function PieChart<Row extends PieChartItem>({
               </span>
             )}
           </div>
-          {showLegend && (
-            <ChartLegend
-              layout="vertical"
-              aria-label={`${ariaLabel} legend`}
-              className="altertable-pie-legend"
-            >
-              {slices.map(slice => (
-                <ChartLegend.Item key={slice.row.id}>
-                  <Tooltip
-                    variant="chart"
-                    content={tooltip(slice)}
-                    onOpenChange={open =>
+          {/* Without its legend shown, the pie keeps it for keyboards and screen
+              readers: focus highlights the slice and its share in the center. */}
+          <ChartLegend
+            layout="vertical"
+            aria-label={`${ariaLabel} legend`}
+            className={classNames(
+              'altertable-pie-legend',
+              !showLegend && 'altertable-sr-only'
+            )}
+          >
+            {slices.map(slice => (
+              <ChartLegend.Item key={slice.row.id}>
+                <Tooltip
+                  variant="chart"
+                  content={tooltip(slice)}
+                  onOpenChange={open =>
+                    setLegendId(current =>
+                      open
+                        ? slice.row.id
+                        : current === slice.row.id
+                          ? null
+                          : current
+                    )
+                  }
+                >
+                  <button
+                    type="button"
+                    data-atbl-focus="ring"
+                    data-active={slice.row.id === activeId || undefined}
+                    style={{ '--atbl-pie-color': slice.color } as CSSProperties}
+                    ref={row => {
+                      if (row) legendRows.set(slice.row.id, row);
+                      else legendRows.delete(slice.row.id);
+                    }}
+                    {...itemMenu.triggerProps(slice)}
+                    // Keyboard focus highlights the part, as hovering does.
+                    onFocus={() => setLegendId(slice.row.id)}
+                    onBlur={() =>
                       setLegendId(current =>
-                        open
-                          ? slice.row.id
-                          : current === slice.row.id
-                            ? null
-                            : current
+                        current === slice.row.id ? null : current
                       )
                     }
                   >
-                    <button
-                      type="button"
-                      data-atbl-focus="ring"
-                      data-active={slice.row.id === activeId || undefined}
-                      style={
-                        { '--atbl-pie-color': slice.color } as CSSProperties
-                      }
-                      ref={row => {
-                        if (row) legendRows.set(slice.row.id, row);
-                        else legendRows.delete(slice.row.id);
-                      }}
-                      {...itemMenu.triggerProps(slice)}
-                    >
-                      <ChartLegend.Marker kind="square" color={slice.color} />
-                      <ChartLegend.Label className="altertable-pie-label">
-                        {slice.row.label}
-                      </ChartLegend.Label>
-                      <strong className="altertable-pie-value">
-                        {formatValue(slice.row.value)}
-                        <span className="altertable-sr-only"> {unit},</span>
-                      </strong>
-                      <span className="altertable-pie-share">
-                        {slice.shareText}
-                      </span>
-                    </button>
-                  </Tooltip>
-                </ChartLegend.Item>
-              ))}
-            </ChartLegend>
-          )}
+                    <ChartLegend.Marker kind="square" color={slice.color} />
+                    <ChartLegend.Label className="altertable-pie-label">
+                      {slice.row.label}
+                    </ChartLegend.Label>
+                    <strong className="altertable-pie-value">
+                      {formatValue(slice.row.value)}
+                      <span className="altertable-sr-only"> {unit},</span>
+                    </strong>
+                    <span className="altertable-pie-share">
+                      {slice.shareText}
+                    </span>
+                  </button>
+                </Tooltip>
+              </ChartLegend.Item>
+            ))}
+          </ChartLegend>
         </div>
       )}
       {itemMenu.node}
