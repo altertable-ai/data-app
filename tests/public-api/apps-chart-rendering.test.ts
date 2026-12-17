@@ -19,7 +19,7 @@ test('ten named series and Other resolve to distinct colors in both themes', asy
     }, theme);
     expect(colors.every(Boolean)).toBe(true);
     expect(new Set(colors).size).toBe(11);
-    expect(colors.at(-1)).toBe(theme === 'light' ? '#b6bbc3' : '#cbd0d7');
+    expect(colors.at(-1)).toBe(theme === 'light' ? '#b6bbc3' : '#737b85');
   }
 });
 

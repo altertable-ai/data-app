@@ -1066,12 +1066,36 @@ function timeAxisTicks(
     );
     const spacing = (step.size / (high - low)) * width;
     if (spacing < crowded + 16 && step !== timeSteps.at(-1)) continue;
+    // One tick cannot show a range: name where it starts and ends instead.
+    if (times.length < 2) return rangeEnds(low, high, plot, interval, xLabel);
     return times.map((time, index) => ({
       x: plot.left + ((time - low) / (high - low)) * width,
       label: labels[index] ?? '',
     }));
   }
   return [];
+}
+
+/** The first and last time in view, labeled at the data's own precision. */
+function rangeEnds(
+  low: number,
+  high: number,
+  plot: PlotRect,
+  interval: number,
+  xLabel: ChartData<unknown>['xLabel']
+): Omit<XTick, 'labelX'>[] {
+  // Across days, name the days inside the range, not a bar's padded edge.
+  const daily = high - low >= day;
+  const ends = daily
+    ? [Math.ceil(low / day) * day, Math.floor(high / day) * day]
+    : [low, high];
+  const labels = xLabel
+    ? ends.map(xLabel)
+    : labelTimes(ends, daily ? day : interval);
+  return [
+    { x: plot.left, label: labels[0] ?? '' },
+    { x: plot.right, label: labels[1] ?? '' },
+  ];
 }
 
 /** "Nov 10", "Nov 17", "Dec 1"; months name their year first and where it
