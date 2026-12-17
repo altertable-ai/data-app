@@ -1,5 +1,6 @@
-import { classNames } from '@altertable/data-app-visualization/internal';
 import { type ComponentProps } from 'react';
+
+import { classNames } from './classNames.ts';
 
 export type SkeletonProps = Omit<
   ComponentProps<'span'>,

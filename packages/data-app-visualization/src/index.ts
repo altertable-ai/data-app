@@ -12,6 +12,8 @@ export { ChartTooltipContent } from './chart-reading.tsx';
 export { FunnelFlow } from './FunnelFlow.tsx';
 export type { FunnelFlowProps, FunnelFlowUnit } from './FunnelFlow.tsx';
 export { RankedList } from './RankedList.tsx';
+export { Skeleton } from './Skeleton.tsx';
+export type { SkeletonProps } from './Skeleton.tsx';
 export type {
   RankedListHeadings,
   RankedListProps,

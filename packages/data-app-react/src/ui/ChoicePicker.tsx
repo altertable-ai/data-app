@@ -2,6 +2,7 @@ import { PressButton as Button } from '@altertable/data-app-visualization/intern
 import { useAuthoringWarning } from '@altertable/data-app-visualization/internal';
 import { PopoverSurface } from '@altertable/data-app-visualization/internal';
 import { SelectionMark } from '@altertable/data-app-visualization/internal';
+import { Skeleton } from '@altertable/data-app-visualization/internal';
 import { assertAuthoring } from '@altertable/data-app/internal';
 import type { ChoiceOption } from '@altertable/data-app/internal';
 import { useEffect, useId, useRef, useState, type ComponentRef } from 'react';
@@ -24,7 +25,6 @@ import { RequestHint } from './RequestHint.tsx';
 import { SearchInput } from './SearchInput.tsx';
 import { searchItems } from './searchItems.ts';
 import { SearchMatch } from './SearchMatch.tsx';
-import { Skeleton } from './Skeleton.tsx';
 export type { ChoiceOption } from '@altertable/data-app/internal';
 
 type SharedProps = {

@@ -2,6 +2,7 @@ import {
   ExplorationActionControl,
   type ItemActions,
 } from '@altertable/data-app-visualization/internal';
+import { Skeleton } from '@altertable/data-app-visualization/internal';
 import { formatMetric } from '@altertable/data-app/format';
 import type { MetricValues } from '@altertable/data-app/internal';
 import type { DataReading } from '@altertable/data-app/internal';
@@ -33,7 +34,6 @@ import {
 import { matchSearchText, type SearchHit } from './ui/searchItems.ts';
 import { SearchMatch } from './ui/SearchMatch.tsx';
 import { Select } from './ui/Select.tsx';
-import { Skeleton } from './ui/Skeleton.tsx';
 import {
   TableWidget as DisplayTable,
   type TableWidgetProps as DisplayTableProps,

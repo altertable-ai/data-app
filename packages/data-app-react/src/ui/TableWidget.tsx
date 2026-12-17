@@ -6,6 +6,7 @@ import {
 } from '@altertable/data-app-visualization/internal';
 import { AppIcon } from '@altertable/data-app-visualization/internal';
 import { Tooltip } from '@altertable/data-app-visualization/internal';
+import { Skeleton } from '@altertable/data-app-visualization/internal';
 import { formatCount, pluralize } from '@altertable/data-app/format';
 import {
   assertAuthoring,
@@ -36,7 +37,6 @@ import {
   type SearchHit,
   type SearchItemsOptions,
 } from './searchItems.ts';
-import { Skeleton } from './Skeleton.tsx';
 import {
   compareRows,
   isActiveFilter,

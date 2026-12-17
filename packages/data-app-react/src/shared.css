@@ -1,5 +1,4 @@
 @import '@altertable/data-app-visualization/styles.css';
-@import './ui/Skeleton.css' layer(atbl.components);
 @import './ui/Grid.css' layer(atbl.components);
 @import './ui/DataWidget.css' layer(atbl.components);
 @import './ui/SectionHeading.css' layer(atbl.components);
