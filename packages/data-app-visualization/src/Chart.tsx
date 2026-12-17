@@ -75,6 +75,7 @@ import {
 } from './ExplorationActionControl.tsx';
 import { AppIcon } from './icons.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
+import { RankedList } from './RankedList.tsx';
 import type { RowField } from './row-field.ts';
 import { TooltipSurface } from './TooltipSurface.tsx';
 
@@ -541,8 +542,11 @@ export function Chart<Row>({
   // The key's bar takes the color of the bars it stands for.
   const comparedColor =
     data.series.find(item => item.previous)?.color ?? 'var(--atbl-muted)';
+  // One bar series whose category names no longer fit reads as rows instead.
+  const rowSeries = layout && barRowSeries(data, hidden, layout);
   // An empty chart has nothing to toggle; a loading one keeps its key in place.
   const showLegend =
+    !rowSeries &&
     (legendSeries.length > 1 || hasComparison) &&
     (loading || data.keys.length > 0);
   function toggle(id: string) {
@@ -560,11 +564,6 @@ export function Chart<Row>({
     zoom: zoom && { start: new Date(zoom[0]), end: new Date(zoom[1]) },
     resetZoom: () => zoomTo(null),
   });
-  const hasToolbar =
-    toolbarContent !== null &&
-    toolbarContent !== undefined &&
-    toolbarContent !== false &&
-    toolbarContent !== '';
 
   return (
     <figure
@@ -573,90 +572,86 @@ export function Chart<Row>({
       aria-label={ariaLabel}
       aria-busy={loading || undefined}
     >
-      {(showLegend || hasToolbar) && (
-        // The toolbar shares the legend's row, so it never covers the plot.
-        <div className="altertable-chart-header">
-          {showLegend && (
-            <ul
-              className="altertable-chart-key"
-              aria-label={`${ariaLabel} series`}
-            >
-              {legendSeries.map(item => (
-                <li
-                  key={item.id}
-                  data-inactive={hidden.has(item.id) || undefined}
-                  onPointerEnter={() => store?.update({ series: item.id })}
-                  onPointerLeave={() => store?.update({ series: null })}
+      // The toolbar shares the legend's row, so it never covers the plot.
+      <div className="altertable-chart-header">
+        {showLegend && (
+          <ul
+            className="altertable-chart-key"
+            aria-label={`${ariaLabel} series`}
+          >
+            {legendSeries.map(item => (
+              <li
+                key={item.id}
+                data-inactive={hidden.has(item.id) || undefined}
+                onPointerEnter={() => store?.update({ series: item.id })}
+                onPointerLeave={() => store?.update({ series: null })}
+              >
+                <button
+                  type="button"
+                  className="altertable-chart-key-toggle"
+                  data-atbl-focus="ring"
+                  data-atbl-control="default"
+                  aria-pressed={!hidden.has(item.id)}
+                  onFocus={() => store?.update({ series: item.id })}
+                  onBlur={() => store?.update({ series: null })}
+                  onClick={() => toggle(item.id)}
                 >
-                  <button
-                    type="button"
-                    className="altertable-chart-key-toggle"
-                    data-atbl-focus="ring"
-                    data-atbl-control="default"
-                    aria-pressed={!hidden.has(item.id)}
-                    onFocus={() => store?.update({ series: item.id })}
-                    onBlur={() => store?.update({ series: null })}
-                    onClick={() => toggle(item.id)}
+                  <ChartLegend.Marker
+                    kind={item.mark === 'line' ? 'line' : item.mark}
+                    color={item.color}
+                  />
+                  <span
+                    className="altertable-chart-key-label"
+                    title={item.label}
                   >
-                    <ChartLegend.Marker
-                      kind={item.mark === 'line' ? 'line' : item.mark}
-                      color={item.color}
-                    />
-                    <span
-                      className="altertable-chart-key-label"
-                      title={item.label}
-                    >
-                      {item.label}
-                    </span>
-                  </button>
-                </li>
-              ))}
-              {hasComparison && (
-                <li>
-                  <svg
-                    aria-hidden="true"
-                    focusable="false"
-                    viewBox="0 0 20 12"
-                    className="altertable-chart-legend-marker"
-                  >
-                    {/* Drawn as the plot draws it: a paler bar beside bars, dashes
-                    beside lines. */}
-                    {comparisonOnBars ? (
-                      <rect
-                        x="6"
-                        y="2"
-                        width="8"
-                        height="10"
-                        rx="1.5"
-                        fill={`color-mix(in oklab, ${comparedColor} 50%, var(--atbl-surface))`}
-                      />
-                    ) : (
-                      <path
-                        d="M1 6H19"
-                        stroke="var(--atbl-muted)"
-                        strokeWidth="2"
-                        strokeDasharray="3 3"
-                        strokeLinecap="round"
-                      />
-                    )}
-                  </svg>
-                  <span className="altertable-chart-key-label">
-                    {comparisonLabel}
+                    {item.label}
                   </span>
-                </li>
-              )}
-            </ul>
-          )}
-          {hasToolbar && (
-            <div className="altertable-chart-toolbar">{toolbarContent}</div>
-          )}
-        </div>
-      )}
+                </button>
+              </li>
+            ))}
+            {hasComparison && (
+              <li>
+                <svg
+                  aria-hidden="true"
+                  focusable="false"
+                  viewBox="0 0 20 12"
+                  className="altertable-chart-legend-marker"
+                >
+                  {/* Drawn as the plot draws it: a paler bar beside bars, dashes
+                  beside lines. */}
+                  {comparisonOnBars ? (
+                    <rect
+                      x="6"
+                      y="2"
+                      width="8"
+                      height="10"
+                      rx="1.5"
+                      fill={`color-mix(in oklab, ${comparedColor} 50%, var(--atbl-surface))`}
+                    />
+                  ) : (
+                    <path
+                      d="M1 6H19"
+                      stroke="var(--atbl-muted)"
+                      strokeWidth="2"
+                      strokeDasharray="3 3"
+                      strokeLinecap="round"
+                    />
+                  )}
+                </svg>
+                <span className="altertable-chart-key-label">
+                  {comparisonLabel}
+                </span>
+              </li>
+            )}
+          </ul>
+        )}
+        <div className="altertable-chart-toolbar">{toolbarContent}</div>
+      </div>
       {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Pointer inspection of the whole plot; every value is also a button or reachable by keyboard. */}
       <div
         ref={frameRef}
         className="altertable-chart-frame"
-        style={{ height }}
+        style={rowSeries ? undefined : { height }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -675,97 +670,107 @@ export function Chart<Row>({
         }}
         onDoubleClick={() => zoom && zoomTo(null)}
       >
-        {layout && size && (
-          <>
-            <svg
-              className="altertable-chart-svg"
-              width={size.width}
-              height={height}
-              aria-hidden="true"
-              focusable="false"
-            >
-              <ChartPlot
-                layout={layout}
-                grid={horizontalGrid}
-                labelControls={actionControls && hasLabelRoom(layout)}
-                references={references}
-                highlighted={highlighted}
-              />
-              <ChartActiveLayer
-                layout={layout}
-                index={shownIndex}
-                peer={activeIndex === undefined}
-                peerTime={
-                  activeIndex === undefined &&
-                  typeof link.position?.key === 'number' &&
-                  link.position.source !== source
-                    ? link.position.key
-                    : undefined
-                }
-                band={data.series.some(
-                  item => item.mark === 'bar' && isSeriesShown(item, hidden)
-                )}
-                inspection={inspection}
-              />
-            </svg>
-            {!actionControls && (
-              // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- An application role owns its arrow keys; the linter does not count it as interactive.
-              <div
-                ref={surface}
-                role="application"
-                // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- As above.
-                tabIndex={0}
-                aria-label={`Inspect ${ariaLabel}`}
-                aria-roledescription="chart"
-                aria-describedby={readout ? `${source}-readout` : undefined}
-                data-atbl-focus="inset"
-                className="altertable-chart-surface"
-                data-actionable={actionable || undefined}
-                style={{
-                  left: layout.plot.left,
-                  top: layout.plot.top,
-                  width: layout.plot.right - layout.plot.left,
-                  height: layout.plot.bottom - layout.plot.top,
-                }}
-                onContextMenu={event => {
-                  event.preventDefault();
-                  openMenu({ x: event.clientX, y: event.clientY });
-                }}
-                onKeyDown={onKeyDown}
-                onFocus={event => {
-                  if (
-                    event.target === event.currentTarget &&
-                    inspection.kind === 'idle' &&
-                    !event.currentTarget.matches(':hover') &&
-                    layout.end > layout.start
-                  )
-                    inspect({ kind: 'keyboard', index: layout.end - 1 });
-                }}
-                onBlur={() => {
-                  // Opening a menu keeps the sample it is for.
-                  if (!menu.isOpen()) clear();
-                }}
-              />
-            )}
-            {/* The menu names its sample, so the tooltip makes way for it. */}
-            {activeIndex !== undefined && !menuOpen && (
-              <ChartTooltip
-                frame={frameRef}
-                layout={layout}
-                data={data}
-                index={activeIndex}
-                hidden={hidden}
-                comparisonLabel={comparisonLabel}
-                touch={inspection.kind === 'pointer' && inspection.touch}
-                content={tooltip}
-                hint={
-                  actionable
-                    ? (primary?.label ?? 'Click for actions')
-                    : undefined
-                }
-              />
-            )}
-          </>
+        {rowSeries ? (
+          <ChartRows
+            ariaLabel={ariaLabel}
+            data={data}
+            series={rowSeries}
+            actions={rowActions}
+          />
+        ) : (
+          layout &&
+          size && (
+            <>
+              <svg
+                className="altertable-chart-svg"
+                width={size.width}
+                height={height}
+                aria-hidden="true"
+                focusable="false"
+              >
+                <ChartPlot
+                  layout={layout}
+                  grid={horizontalGrid}
+                  labelControls={actionControls && hasLabelRoom(layout)}
+                  references={references}
+                  highlighted={highlighted}
+                />
+                <ChartActiveLayer
+                  layout={layout}
+                  index={shownIndex}
+                  peer={activeIndex === undefined}
+                  peerTime={
+                    activeIndex === undefined &&
+                    typeof link.position?.key === 'number' &&
+                    link.position.source !== source
+                      ? link.position.key
+                      : undefined
+                  }
+                  band={data.series.some(
+                    item => item.mark === 'bar' && isSeriesShown(item, hidden)
+                  )}
+                  inspection={inspection}
+                />
+              </svg>
+              {!actionControls && (
+                // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- An application role owns its arrow keys; the linter does not count it as interactive.
+                <div
+                  ref={surface}
+                  role="application"
+                  // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- As above.
+                  tabIndex={0}
+                  aria-label={`Inspect ${ariaLabel}`}
+                  aria-roledescription="chart"
+                  aria-describedby={readout ? `${source}-readout` : undefined}
+                  data-atbl-focus="inset"
+                  className="altertable-chart-surface"
+                  data-actionable={actionable || undefined}
+                  style={{
+                    left: layout.plot.left,
+                    top: layout.plot.top,
+                    width: layout.plot.right - layout.plot.left,
+                    height: layout.plot.bottom - layout.plot.top,
+                  }}
+                  onContextMenu={event => {
+                    event.preventDefault();
+                    openMenu({ x: event.clientX, y: event.clientY });
+                  }}
+                  onKeyDown={onKeyDown}
+                  onFocus={event => {
+                    if (
+                      event.target === event.currentTarget &&
+                      inspection.kind === 'idle' &&
+                      !event.currentTarget.matches(':hover') &&
+                      layout.end > layout.start
+                    )
+                      inspect({ kind: 'keyboard', index: layout.end - 1 });
+                  }}
+                  onBlur={() => {
+                    // Opening a menu keeps the sample it is for.
+                    if (!menu.isOpen()) clear();
+                  }}
+                />
+              )}
+              {/* The menu names its sample, so the tooltip makes way for it. */}
+              {activeIndex !== undefined && !menuOpen && (
+                <ChartTooltip
+                  frame={frameRef}
+                  layout={layout}
+                  data={data}
+                  index={activeIndex}
+                  hidden={hidden}
+                  comparisonLabel={comparisonLabel}
+                  touch={inspection.kind === 'pointer' && inspection.touch}
+                  content={tooltip}
+                  hint={
+                    actionable
+                      ? (primary?.label ?? 'Click for actions')
+                      : undefined
+                  }
+                />
+              )}
+            </>
+          )
         )}
         {(loading || data.keys.length === 0) && (
           <Placeholder
@@ -774,7 +779,7 @@ export function Chart<Row>({
             shape={<PlotShape mark={placeholderMark(series)} />}
           />
         )}
-        {controls && (
+        {controls && !rowSeries && (
           <ChartSamples
             data={data}
             layout={layout}
@@ -872,6 +877,61 @@ function sampleStep(key: string, current: number, start: number, end: number) {
   return target === undefined
     ? undefined
     : Math.min(end - 1, Math.max(start, target));
+}
+
+/** The bar series a category chart draws as rows: one series of non-negative
+ * bars whose names would be thinned out or shortened. Rows give each name its
+ * own line. */
+function barRowSeries<Row>(
+  data: ChartData<Row>,
+  hidden: ReadonlySet<string>,
+  layout: ChartLayout
+) {
+  if (data.scale !== 'category') return null;
+  const shown = data.series.filter(item => isSeriesShown(item, hidden));
+  const [only] = shown;
+  if (shown.length !== 1 || !only || only.mark !== 'bar') return null;
+  // Rows grow from zero; a negative bar keeps its columns around the baseline.
+  if (only.values.some(value => value < 0)) return null;
+  const thinned = layout.xTicks.length < layout.end - layout.start;
+  const shortened = layout.xTicks.some(tick => tick.label.endsWith('…'));
+  return thinned || shortened ? only : null;
+}
+
+type ChartRowsProps<Row> = {
+  ariaLabel: string;
+  data: ChartData<Row>;
+  series: SeriesData;
+  actions: ((row: Row) => MenuSections) | undefined;
+};
+
+type ChartRow<Row> = { row: Row; index: number };
+
+/** A narrow category bar chart, as a ranked list in the data's own order. */
+function ChartRows<Row>({
+  ariaLabel,
+  data,
+  series,
+  actions,
+}: ChartRowsProps<Row>) {
+  const rows = useMemo(
+    () => data.rows.map((row, index) => ({ row, index })),
+    [data.rows]
+  );
+  const { previous } = series;
+  return (
+    <RankedList<ChartRow<Row>>
+      ariaLabel={ariaLabel}
+      rows={rows}
+      id={item => String(data.keys[item.index])}
+      label={item => sampleLabel(data, item.index)}
+      value={item => series.values[item.index] ?? 0}
+      previous={previous ? item => previous[item.index] : undefined}
+      valueFormat={series.short}
+      menu={actions ? item => actions(item.row) : undefined}
+      tone={series.color}
+    />
+  );
 }
 
 /** Category labels become action menus where each sample has room for one. */

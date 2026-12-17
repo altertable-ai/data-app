@@ -250,6 +250,15 @@ test('time and category axes fit their labels without overlap at desktop and pho
     for (const name of ['Daily visits', 'Revenue by plan']) {
       const chart = page.getByRole('figure', { name, exact: true });
       await chart.scrollIntoViewIfNeeded();
+      // Plan names do not fit under phone-width columns, so the plans read as rows.
+      if (name === 'Revenue by plan' && width === 320) {
+        await expect
+          .poll(() =>
+            chart.getByText('Education and nonprofit discount').isVisible()
+          )
+          .toBe(true);
+        continue;
+      }
       const labels = await bottomLabels(chart);
       const frame = (await chart.boundingBox())!;
       expect(labels.length).toBeGreaterThan(name === 'Daily visits' ? 2 : 0);

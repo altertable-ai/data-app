@@ -246,6 +246,13 @@
   gap: var(--atbl-space-xs);
   margin-inline-start: auto;
 }
+/* A toolbar with nothing to show, such as reset zoom before any zoom, takes no row. */
+.altertable-chart-toolbar:empty,
+.altertable-chart-header:not(:has(> .altertable-chart-key)):has(
+    > .altertable-chart-toolbar:empty
+  ) {
+  display: none;
+}
 .altertable-chart-key {
   display: flex;
   flex-wrap: wrap;

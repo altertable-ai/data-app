@@ -179,3 +179,23 @@ test('retention labels its numeric periods and reads counts, gaps, and incomplet
   await page.keyboard.press('Escape');
   await expect.poll(() => tooltip.count()).toBe(0);
 });
+
+test('a category bar chart too narrow for its names reads as rows', async ({
+  page,
+}) => {
+  await openChartExamples(page, ['Long category bars with actions']);
+  const chart = page.getByRole('figure', {
+    name: 'Long category bars with actions',
+    exact: true,
+  });
+  await page.setViewportSize({ width: 320, height: 900 });
+  const row = chart.getByText('International After Sales', { exact: true });
+  await expect.poll(() => row.isVisible()).toBe(true);
+  await expect
+    .poll(() => chart.locator('svg.altertable-chart-svg').count())
+    .toBe(0);
+  await row.click({ button: 'right' });
+  await expect
+    .poll(() => page.getByRole('menuitem', { name: 'Inspect' }).isVisible())
+    .toBe(true);
+});
