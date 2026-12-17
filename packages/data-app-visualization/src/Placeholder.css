@@ -10,7 +10,8 @@
   min-height: 0;
 }
 .altertable-placeholder-shape {
-  background: var(--atbl-subtle);
+  /* Mixed from the text color, so shapes stand out on any surface. */
+  background: color-mix(in oklab, var(--atbl-text) 9%, transparent);
 }
 /* While loading, the shape fades in only when loading takes a moment, then pulses. */
 .altertable-placeholder[data-loading] .altertable-placeholder-ghost {

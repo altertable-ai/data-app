@@ -20,7 +20,7 @@
 }
 @keyframes altertable-skeleton-pulse {
   to {
-    opacity: 0.5;
+    opacity: 0.7;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -538,6 +538,9 @@ export function Chart<Row>({
 
   const hasComparison = data.series.some(item => item.previous);
   const comparisonOnBars = layout?.comparison === 'pairs';
+  // The key's bar takes the color of the bars it stands for.
+  const comparedColor =
+    data.series.find(item => item.previous)?.color ?? 'var(--atbl-muted)';
   const showLegend = legendSeries.length > 1 || hasComparison;
   function toggle(id: string) {
     const next = new Set(hidden);
@@ -604,7 +607,7 @@ export function Chart<Row>({
                     width="8"
                     height="10"
                     rx="1.5"
-                    fill="color-mix(in oklab, var(--atbl-muted) 50%, var(--atbl-surface))"
+                    fill={`color-mix(in oklab, ${comparedColor} 50%, var(--atbl-surface))`}
                   />
                 ) : (
                   <path
