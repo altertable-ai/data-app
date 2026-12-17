@@ -20,7 +20,7 @@
 .altertable-funnel-summary strong {
   color: var(--atbl-text);
   font-size: var(--atbl-type-section-size);
-  font-weight: var(--atbl-type-emphasis-weight);
+  font-weight: var(--atbl-type-label-weight);
 }
 .altertable-journey-scroll {
   width: 100%;
@@ -173,7 +173,7 @@ svg:has(path[data-related]) .altertable-journey-flow:not([data-related]) {
   overflow: hidden;
   color: var(--atbl-text);
   font-size: var(--atbl-type-label-size);
-  font-weight: var(--atbl-type-emphasis-weight);
+  font-weight: var(--atbl-type-label-weight);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

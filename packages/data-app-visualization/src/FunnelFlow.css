@@ -57,7 +57,7 @@
   color: inherit;
   font: inherit;
   font-size: var(--atbl-type-body-size);
-  font-weight: var(--atbl-type-emphasis-weight);
+  font-weight: var(--atbl-type-label-weight);
   text-align: start;
 }
 button.altertable-funnel-step-heading {
@@ -95,13 +95,13 @@ button.altertable-funnel-step-heading:hover .altertable-funnel-step-label {
 .altertable-funnel-step-value {
   color: var(--atbl-text);
   font-size: 1.875rem;
-  font-weight: var(--atbl-type-heading-weight);
+  font-weight: var(--atbl-type-label-weight);
   line-height: 1;
   letter-spacing: -0.02em;
 }
 :is(.altertable-funnel-step-share, .altertable-funnel-exits-heading) strong {
   color: var(--atbl-text);
-  font-weight: var(--atbl-type-emphasis-weight);
+  font-weight: var(--atbl-type-label-weight);
 }
 .altertable-funnel-step-flow {
   height: var(--atbl-funnel-band);
@@ -121,7 +121,7 @@ button.altertable-funnel-step-heading:hover .altertable-funnel-step-label {
 }
 .altertable-funnel-exits-heading[data-biggest] > span {
   color: var(--atbl-text);
-  font-weight: var(--atbl-type-emphasis-weight);
+  font-weight: var(--atbl-type-label-weight);
 }
 
 figure.altertable-funnel-flow {

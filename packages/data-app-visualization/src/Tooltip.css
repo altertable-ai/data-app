@@ -44,7 +44,7 @@
 }
 .altertable-tooltip-content[data-variant='chart'] strong {
   font-size: var(--atbl-type-body-size);
-  font-weight: var(--atbl-type-heading-weight);
+  font-weight: var(--atbl-type-label-weight);
   line-height: 1.2;
 }
 @keyframes altertable-tooltip-in {

@@ -40,6 +40,14 @@ function formatNumber(value: number) {
   return numberFormat(undefined, { maximumFractionDigits: 1 }).format(value);
 }
 
+/** Axis ticks read compact, such as "10k", as on every other chart. */
+function formatTick(value: number) {
+  return numberFormat(undefined, {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
 /** Round ticks from zero past every value, so no point sits on the edge. */
 function scale(values: readonly number[]) {
   const { domain, ticks } = valueTicks(
@@ -65,8 +73,8 @@ export function ScatterChart<Row extends ScatterChartItem>({
   xUnit,
   yUnit,
   ariaLabel,
-  formatX = formatNumber,
-  formatY = formatNumber,
+  formatX: suppliedFormatX,
+  formatY: suppliedFormatY,
   horizontalGrid = true,
   itemActions,
   menu,
@@ -74,6 +82,10 @@ export function ScatterChart<Row extends ScatterChartItem>({
   loading = false,
   empty,
 }: ScatterChartProps<Row>) {
+  const formatX = suppliedFormatX ?? formatNumber;
+  const formatY = suppliedFormatY ?? formatNumber;
+  const tickX = suppliedFormatX ?? formatTick;
+  const tickY = suppliedFormatY ?? formatTick;
   const items = useScatterChartItems(ariaLabel, suppliedItems);
   function reading(item: Row) {
     return `${xLabel} ${formatX(item.x)} ${xUnit}, ${yLabel} ${formatY(item.y)} ${yUnit}`;
@@ -124,7 +136,7 @@ export function ScatterChart<Row extends ScatterChartItem>({
                   }}
                   aria-hidden="true"
                 >
-                  <span title={formatY(value)}>{formatY(value)}</span>
+                  <span title={formatY(value)}>{tickY(value)}</span>
                 </div>
               ))}
               {xScale.ticks.map((value, index) => (
@@ -142,7 +154,7 @@ export function ScatterChart<Row extends ScatterChartItem>({
                   aria-hidden="true"
                   title={formatX(value)}
                 >
-                  {formatX(value)}
+                  {tickX(value)}
                 </span>
               ))}
               <ChartTooltip

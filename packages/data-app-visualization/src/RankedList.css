@@ -57,7 +57,7 @@
   background: color-mix(in oklab, var(--atbl-ranked-tone) 10%, transparent);
   box-shadow: inset 0 0 0 1px
     color-mix(in oklab, var(--atbl-ranked-tone) 50%, transparent);
-  font-weight: var(--atbl-type-emphasis-weight);
+  font-weight: var(--atbl-type-label-weight);
 }
 .altertable-ranked-fill {
   position: absolute;
@@ -101,7 +101,7 @@
   color: var(--atbl-muted);
 }
 .altertable-ranked-row .altertable-ranked-value {
-  font-weight: var(--atbl-type-emphasis-weight);
+  font-weight: var(--atbl-type-label-weight);
 }
 /* Headings line every row's numbers up under them. */
 .altertable-ranked-list[data-headings]

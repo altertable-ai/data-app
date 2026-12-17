@@ -99,7 +99,7 @@
 }
 .altertable-pie-center > p > strong {
   font-size: 1.5rem;
-  font-weight: var(--atbl-type-heading-weight);
+  font-weight: var(--atbl-type-label-weight);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   letter-spacing: -0.02em;

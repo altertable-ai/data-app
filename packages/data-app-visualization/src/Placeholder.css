@@ -50,7 +50,7 @@
 /* The first line reads as the title. */
 .altertable-placeholder-message > :first-child {
   color: var(--atbl-text);
-  font-weight: 500;
+  font-weight: var(--atbl-type-label-weight);
   font-size: var(--atbl-type-label-size);
 }
 @media (prefers-reduced-motion: reduce) {
