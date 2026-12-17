@@ -246,14 +246,6 @@
   font-size: var(--atbl-type-meta-size);
   cursor: var(--atbl-cursor-action);
 }
-.altertable-chart-empty {
-  display: grid;
-  place-items: center;
-  height: 100%;
-  margin: 0;
-  color: var(--atbl-muted);
-  font-size: var(--atbl-type-meta-size);
-}
 .altertable-chart-key {
   display: flex;
   flex-wrap: wrap;
@@ -384,4 +376,37 @@
   .altertable-chart svg * {
     transition: none;
   }
+}
+
+/* Where the plot will be, with room for its axes. */
+.altertable-chart-placeholder {
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(2px, 1.8%, 12px);
+  margin: 8px 12px 24px 40px;
+  height: calc(100% - 32px);
+  border-bottom: 1px solid var(--atbl-border);
+  background: linear-gradient(var(--atbl-border) 1px, transparent 1px) 0 0 /
+    100% 25%;
+}
+.altertable-chart-placeholder[data-mark='bar'] > * {
+  flex: 1;
+  border-radius: var(--atbl-chart-bar-radius) var(--atbl-chart-bar-radius) 0 0;
+}
+.altertable-chart-placeholder > svg {
+  flex: 1;
+  align-self: stretch;
+  overflow: visible;
+}
+.altertable-chart-placeholder path {
+  fill: var(--atbl-subtle);
+  background: none;
+}
+.altertable-chart-placeholder[data-mark='line'] path {
+  fill: none;
+  stroke: var(--atbl-subtle);
+  stroke-width: 3px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
 }

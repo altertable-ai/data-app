@@ -25,6 +25,8 @@ export function ItemChart<Row extends CartesianChartItem>({
   itemActions,
   cursorGroup,
   horizontalGrid,
+  loading,
+  empty,
 }: ItemChartProps<Row>) {
   const items = useValueChartItems(mark, ariaLabel, suppliedItems);
   function value(item: Row) {
@@ -41,6 +43,8 @@ export function ItemChart<Row extends CartesianChartItem>({
   return (
     <Chart
       ariaLabel={ariaLabel}
+      loading={loading}
+      empty={empty}
       rows={items}
       x={item =>
         timed && item.time !== undefined ? new Date(item.time) : item.label

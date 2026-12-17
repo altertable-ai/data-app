@@ -21,6 +21,7 @@ import {
   rowMenu,
   type ItemActions,
 } from './ExplorationActionControl.tsx';
+import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 
 /** What it means for a value to go up: green when good, red when bad. */
 export type RankedListRise = 'good' | 'bad' | 'neutral';
@@ -63,7 +64,7 @@ export type RankedListProps<Row> = {
   /** The fill color, as a CSS color. */
   tone?: string;
   className?: string;
-};
+} & DataStateProps;
 
 /** Ranks things by their share of the largest one, such as top pages or sources.
  * Bars scale by square root, so the long tail stays visible beside a leader. */
@@ -84,6 +85,8 @@ export function RankedList<Row>({
   menu: menuEntries,
   limit,
   tone,
+  loading = false,
+  empty,
   className,
 }: RankedListProps<Row>) {
   const [shown, setShown] = useState(limit ?? Infinity);
@@ -99,9 +102,14 @@ export function RankedList<Row>({
   const visible = rows.slice(0, shown);
   const hidden = rows.length - visible.length;
   const step = limit ?? hidden;
+  const placeholder = loading || rows.length === 0;
   return (
     <div
       className={classNames('altertable-ranked-list', className)}
+      // Without its list, the placeholder carries the name.
+      role={placeholder ? 'group' : undefined}
+      aria-label={placeholder ? ariaLabel : undefined}
+      aria-busy={loading || undefined}
       data-headings={headings ? true : undefined}
       style={tone ? ({ '--atbl-ranked-tone': tone } as CSSProperties) : {}}
     >
@@ -117,39 +125,47 @@ export function RankedList<Row>({
           <span className="altertable-ranked-value">{headings.value}</span>
         </div>
       )}
-      <ul aria-label={ariaLabel}>
-        {visible.map((row, index) => (
-          <li key={id(row)}>
-            <RankedRow
-              headings={headings}
-              fill={fillPercent(values[index] ?? 0, max)}
-              value={format(values[index] ?? 0)}
-              change={
-                hasChange
-                  ? changeOf(values[index] ?? 0, previous(row), rise)
-                  : undefined
-              }
-              detail={detail?.(row)}
-              selected={selected?.(row)}
-              href={href?.(row)}
-              sections={sections?.(row)}
-              openMenu={(origin, anchor, entries) =>
-                menu.open({
-                  origin,
-                  anchor,
-                  label:
-                    origin.querySelector('.altertable-ranked-label')
-                      ?.textContent ?? ariaLabel,
-                  sections: withOrigin(entries, origin),
-                })
-              }
-            >
-              {label(row)}
-            </RankedRow>
-          </li>
-        ))}
-      </ul>
-      {hidden > 0 && (
+      {placeholder ? (
+        <Placeholder
+          loading={loading}
+          empty={empty}
+          shape={<RankedShape rows={limit ?? 5} />}
+        />
+      ) : (
+        <ul aria-label={ariaLabel}>
+          {visible.map((row, index) => (
+            <li key={id(row)}>
+              <RankedRow
+                headings={headings}
+                fill={fillPercent(values[index] ?? 0, max)}
+                value={format(values[index] ?? 0)}
+                change={
+                  hasChange
+                    ? changeOf(values[index] ?? 0, previous(row), rise)
+                    : undefined
+                }
+                detail={detail?.(row)}
+                selected={selected?.(row)}
+                href={href?.(row)}
+                sections={sections?.(row)}
+                openMenu={(origin, anchor, entries) =>
+                  menu.open({
+                    origin,
+                    anchor,
+                    label:
+                      origin.querySelector('.altertable-ranked-label')
+                        ?.textContent ?? ariaLabel,
+                    sections: withOrigin(entries, origin),
+                  })
+                }
+              >
+                {label(row)}
+              </RankedRow>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!placeholder && hidden > 0 && (
         <button
           type="button"
           className="altertable-ranked-more"
@@ -161,6 +177,25 @@ export function RankedList<Row>({
         </button>
       )}
       {menu.node}
+    </div>
+  );
+}
+
+type RankedShapeProps = { rows: number };
+
+/** Rows that shorten down the ranking, as a long tail does, without values. */
+function RankedShape({ rows }: RankedShapeProps) {
+  return (
+    <div className="altertable-ranked-placeholder">
+      {Array.from({ length: rows }, (_, index) => (
+        <div className="altertable-ranked-row" key={index}>
+          <span
+            className="altertable-placeholder-shape"
+            style={{ width: `${92 / Math.sqrt(index + 1)}%` }}
+          />
+          <span className="altertable-placeholder-shape" />
+        </div>
+      ))}
     </div>
   );
 }

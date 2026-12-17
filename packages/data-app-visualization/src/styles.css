@@ -2,6 +2,7 @@
 
 @import './foundation.css';
 @import './ChartLegend.css' layer(atbl.components);
+@import './Placeholder.css' layer(atbl.components);
 @import './Chart.css' layer(atbl.components);
 @import './PieChart.css' layer(atbl.components);
 @import './ScatterChart.css' layer(atbl.components);

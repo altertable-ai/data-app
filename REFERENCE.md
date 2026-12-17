@@ -119,6 +119,8 @@ AppIcon.options.…: plus props inherited from lucide-react, React
 AppIconName (type, @altertable/data-app-react/ui): = 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | 'export' | 'filters' | 'goal' | 'info' | 'inspect' | 'lightTheme' | 'live' | 'loading' | 'moreActions' | 'next' | 'nextMonth' | 'openDetails' | 'present' | 'previous' | 'previousMonth' | 'refresh' | 'reset' | 'search' | 'sortAscending' | 'sortDescending' | 'sql' | 'stop' | 'table' | 'trendDown' | 'trendFlat' | 'trendUp' | 'wrap'
 AppIconProps (type, @altertable/data-app-react/ui): = props listed as AppIcon.options.*
 AreaChart (component, @altertable/data-app-react/ui): <Row extends AreaChartItem>(props: AreaChartProps<Row>) — Deprecated: Use `<Chart>` with `mark: 'area'`, which reads rows directly and draws several series, comparisons, and callouts. One measure filled to zero over items with times, or over item labels.
+AreaChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
+AreaChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 AreaChart.items: readonly Row[] — Ordered samples. Items with blank or repeated IDs or values the chart cannot draw are skipped and reported as diagnostic warnings.
 AreaChart.itemActions?: ItemActions<Row> — Actions available for each displayed item. Domain fields remain available to this callback.
 AreaChart.unit: string
@@ -133,6 +135,8 @@ AreaChartItem.value: number
 AreaChartItem.time?: number — Optional timestamp in epoch milliseconds for cursor linking; whole days also label the axis, naming the month at both ends and where it changes. Omit for category samples.
 AreaChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as AreaChart.*
 BarChart (component, @altertable/data-app-react/ui): <Row extends BarChartItem>(props: BarChartProps<Row>) — Deprecated: Use `<Chart>` with `mark: 'bar'`, which reads rows directly and draws grouped or stacked series. Nonnegative values as bars over items with times, or over item labels.
+BarChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
+BarChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 BarChart.items: readonly Row[] — Ordered samples. Items with blank or repeated IDs or values the chart cannot draw are skipped and reported as diagnostic warnings.
 BarChart.itemActions?: ItemActions<Row> — Actions available for each displayed item. Domain fields remain available to this callback.
 BarChart.unit: string
@@ -197,6 +201,8 @@ Chart.height?: number — Plot height in pixels, without the legend. Defaults to
 Chart.className?: string
 Chart.style?: CSSProperties — Sets theme tokens for this chart, such as `--atbl-chart-bar-radius`.
 Chart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
+Chart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
+Chart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 ChartCallout (type, @altertable/data-app-react/ui): = 'last' | 'max' | 'min' — A value label drawn on the plot: the lowest, highest, or latest value.
 chartColor (function, @altertable/data-app-react): (id: LiteralUnion<'other'>): string — Resolve a stable category ID to a color, reserving silver for "other". Different IDs can hash to the same palette slot.
 ChartCursorGroup (type, @altertable/data-app-react/ui): Deprecated: Use `ChartLink`. Cursor groups are chart links, so old and new charts link together.
@@ -978,6 +984,8 @@ formatTime.options.missing?: string
 formatTime.options.timeZone?: string
 formatTime.options.precision?: 'minute' | 'second'
 FunnelChart (component, @altertable/data-app-react/ui): (props: FunnelChartProps) — Conversion columns with previous-step drop-off, normalized to each series' first step. The hatched portion above each column is what the step lost. Compose inside VisualizationWidget.
+FunnelChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
+FunnelChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 FunnelChart.ariaLabel: string — Accessible measure and scope description.
 FunnelChart.unit: string — Population unit, such as users or sessions.
 FunnelChart.formatValue?: ((value: number) => string) — Formats counts; rates use percentage formatting.
@@ -1009,6 +1017,8 @@ FunnelFlow.columns?: number — Columns to lay out, at least one per step. The g
 FunnelFlow.still?: boolean — Draws the flow's shape alone, with nothing on the move.
 FunnelFlow.tone?: string — The flow color, as a CSS color.
 FunnelFlow.className?: string
+FunnelFlow.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
+FunnelFlow.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 FunnelFlowProps (type, @altertable/data-app-react/ui): <Step> = props listed as FunnelFlow.*
 FunnelFlowUnit (type, @altertable/data-app-react/ui): Words for what the funnel counts, such as visits or users.
 FunnelFlowUnit.one: string
@@ -1092,6 +1102,8 @@ isPlainKeyEvent.event.…: plus props inherited from built-in
 isPlainKeyEvent.options.allowShift?: boolean
 ItemActions (type, @altertable/data-app-react/ui): <Row> = (row: Row) => readonly ExplorationAction[] — Resolves the actions available for a displayed domain row.
 JourneyChart (component, @altertable/data-app-react/ui): (props: JourneyChartProps) — Path exploration with two initial steps, expandable prefixes, and three events per depth. Counts and flows use the Step 1 population. Compose inside VisualizationWidget.
+JourneyChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
+JourneyChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 JourneyChart.ariaLabel: string — Accessible measure and scope description.
 JourneyChart.unit: string — Population unit, such as users or sessions.
 JourneyChart.formatValue?: ((value: number) => string) — Formats counts; rates use percentage formatting.
@@ -1105,6 +1117,8 @@ JourneyChartPath.converted: boolean | null — True: converted; false: dropped o
 JourneyChartPath.truncated: boolean — Stops at the last loaded event, without adding an outcome or expand control.
 JourneyChartProps (type, @altertable/data-app-react/ui): = props listed as JourneyChart.*
 LineChart (component, @altertable/data-app-react/ui): <Row extends LineChartItem>(props: LineChartProps<Row>) — Deprecated: Use `<Chart>`, which reads rows directly and draws several series, comparisons, and callouts. One measure as a line over items with times, or over item labels.
+LineChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
+LineChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 LineChart.items: readonly Row[] — Ordered samples. Items with blank or repeated IDs or values the chart cannot draw are skipped and reported as diagnostic warnings.
 LineChart.itemActions?: ItemActions<Row> — Actions available for each displayed item. Domain fields remain available to this callback.
 LineChart.unit: string
@@ -1401,6 +1415,8 @@ PeriodSummary.comparison?: PeriodComparison
 PeriodSummary.className?: string
 PeriodSummaryProps (type, @altertable/data-app-react): = props listed as PeriodSummary.*
 PieChart (component, @altertable/data-app-react/ui): <Row extends PieChartItem>(props: PieChartProps<Row>) — Nonnegative, mutually exclusive parts; shares use the sum of supplied items. Include Other to represent the whole. Zero values remain in the legend; all-zero data shows an empty circle.
+PieChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
+PieChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 PieChart.items: readonly Row[] — Ordered samples. Items with blank or repeated IDs or values the chart cannot draw are skipped and reported as diagnostic warnings.
 PieChart.itemActions?: ItemActions<Row> — Actions available for each displayed item. Domain fields remain available to this callback.
 PieChart.unit: string
@@ -1498,6 +1514,8 @@ RankedList.menu?: ((row: Row) => MenuSections) — More entries for a row's menu
 RankedList.limit?: number — Rows to show at first, and how many each "Show more" adds.
 RankedList.tone?: string — The fill color, as a CSS color.
 RankedList.className?: string
+RankedList.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
+RankedList.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 RankedListHeadings (type, @altertable/data-app-react/ui)
 RankedListHeadings.label: string — What each row is, such as "Page".
 RankedListHeadings.detail?: string — Names the `detail` column.
@@ -1540,6 +1558,8 @@ resolvedDateTimeRangeParams (function, @altertable/data-app/contract): <const Pr
 resolvedDateTimeRangeParams.range.from: Date
 resolvedDateTimeRangeParams.range.to: Date
 RetentionChart (component, @altertable/data-app-react/ui): (props: RetentionChartProps) — Query-defined retention curves with count inspection and dotted incomplete periods. Rates are not recomputed from counts. Compose inside VisualizationWidget.
+RetentionChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
+RetentionChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 RetentionChart.ariaLabel: string — Accessible measure and scope description.
 RetentionChart.unit: string — Population unit, such as users or sessions.
 RetentionChart.formatValue?: ((value: number) => string) — Formats counts; rates use percentage formatting.
@@ -1561,6 +1581,8 @@ RetentionChartSeries.cohortSize: number — Finite, nonnegative starting populat
 RetentionChartSeries.points: readonly RetentionChartPoint[] — Points that break these contracts are skipped and reported as diagnostic warnings.
 ScatterChart (component, @altertable/data-app-react/ui): (props: ScatterChartProps) — Independent finite X/Y observations on linear axes that include zero. Negative and constant coordinates are supported.
 ScatterChart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
+ScatterChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
+ScatterChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 ScatterChart.items: readonly ScatterChartItem[]
 ScatterChart.xLabel: string
 ScatterChart.yLabel: string

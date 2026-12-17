@@ -123,3 +123,37 @@ button.altertable-funnel-step-heading:hover .altertable-funnel-step-label {
   color: var(--atbl-text);
   font-weight: var(--atbl-type-emphasis-weight);
 }
+
+figure.altertable-funnel-flow {
+  margin: 0;
+}
+/* Steps' shape: a heading and a count over a band that narrows step by step. */
+.altertable-funnel-placeholder {
+  display: grid;
+  grid-template-columns: repeat(var(--atbl-funnel-columns), minmax(0, 1fr));
+  min-height: 260px;
+}
+.altertable-funnel-placeholder .altertable-funnel-step {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  align-items: center;
+  gap: 10px;
+  padding-block: var(--atbl-space-xs);
+}
+.altertable-funnel-placeholder .altertable-placeholder-shape {
+  border-radius: var(--atbl-radius-control);
+}
+.altertable-funnel-placeholder .altertable-placeholder-shape:nth-child(1) {
+  width: 45%;
+  height: 14px;
+}
+.altertable-funnel-placeholder .altertable-placeholder-shape:nth-child(2) {
+  width: 60%;
+  height: 30px;
+}
+/* The band runs on across the steps. */
+.altertable-funnel-placeholder .altertable-placeholder-shape:nth-child(3) {
+  max-height: 120px;
+  margin-inline: calc(var(--atbl-space-md) * -1);
+  border-radius: 0;
+}

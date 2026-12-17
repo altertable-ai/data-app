@@ -354,3 +354,19 @@ test('a tap inspects the touched sample', async ({ mobilePage }) => {
     .poll(() => mobilePage.getByRole('tooltip').textContent())
     .toContain('Search');
 });
+
+test('visualizations show they are loading, and say why they are empty', async ({
+  page,
+}) => {
+  await page.goto('/charts');
+  const loading = page.getByRole('figure', { name: 'Loading visits' });
+  await expect.poll(() => loading.getAttribute('aria-busy')).toBe('true');
+  await expect
+    .poll(() => loading.getByRole('status').textContent())
+    .toBe('Loading');
+  await expect.poll(() => loading.textContent()).not.toContain('No data');
+  const empty = page.getByRole('group', { name: 'Empty referrers' });
+  await expect
+    .poll(() => empty.textContent())
+    .toBe('No referrers yetVisits from other sites show up here.');
+});

@@ -7,10 +7,13 @@ import {
   DataWidget,
   FunnelChart,
   FunnelFlow,
+  JourneyChart,
   injectDataAppStyles,
   LineChart,
+  PieChart,
   RankedList,
   RetentionChart,
+  ScatterChart,
   SectionHeading,
   useChartLink,
   type ChartSeries,
@@ -19,7 +22,11 @@ import { Copy, ExternalLink, Filter, Globe, Goal } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { useRows, WithVariants } from '@/dev/fixtures/chart-variants.tsx';
+import {
+  useLoading,
+  useRows,
+  WithVariants,
+} from '@/dev/fixtures/chart-variants.tsx';
 
 // Every chart variant on one page. The controls above the charts switch theme,
 // radius, palette, data, and width, and keep the combination in the URL.
@@ -313,6 +320,7 @@ function WebAnalytics() {
       >
         <FunnelFlow
           ariaLabel="Funnel steps"
+          loading={useLoading()}
           steps={useRows(route)}
           id={step => step.page}
           label={step => step.page}
@@ -345,6 +353,7 @@ function WebAnalytics() {
       >
         <RankedList
           ariaLabel="Top pages"
+          loading={useLoading()}
           rows={useRows(pages)}
           id={row => row.path}
           label={row => row.path}
@@ -394,6 +403,7 @@ function WebAnalytics() {
       >
         <RankedList
           ariaLabel="Top sources"
+          loading={useLoading()}
           rows={useRows(sources)}
           id={row => row.source}
           label={row => (
@@ -425,6 +435,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Median page load time by day"
+            loading={useLoading()}
             rows={useRows(loadTimes)}
             x={row => row.day}
             valueFormat={seconds}
@@ -445,6 +456,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Daily revenue compared with the previous 30 days"
+            loading={useLoading()}
             rows={useRows(revenue)}
             x={row => row.day}
             valueFormat={usd}
@@ -475,6 +487,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Daily signups and activations"
+            loading={useLoading()}
             rows={useRows(signups)}
             x={row => row.day}
             valueFormat={count}
@@ -503,6 +516,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Weekly visits by channel"
+            loading={useLoading()}
             rows={useRows(channels)}
             x={row => row.week}
             valueFormat={count}
@@ -544,6 +558,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Weekly visits by channel, grouped"
+            loading={useLoading()}
             rows={useRows(channels.slice(-6))}
             x={row => row.week}
             valueFormat={count}
@@ -575,6 +590,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Daily p50 latency by service"
+            loading={useLoading()}
             rows={useRows(serviceLatency)}
             x={row => row.day}
             valueFormat={milliseconds}
@@ -596,6 +612,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Rows ingested per hour"
+            loading={useLoading()}
             rows={useRows(ingestion)}
             x={row => row.hour}
             valueFormat={count}
@@ -619,6 +636,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Hourly requests, select a range"
+            loading={useLoading()}
             rows={useRows(traffic)}
             x={row => row.hour}
             valueFormat={count}
@@ -646,6 +664,7 @@ function Charts() {
           <Chart
             ariaLabel="Hourly requests by status"
             link={operations}
+            loading={useLoading()}
             rows={useRows(traffic)}
             x={row => row.hour}
             valueFormat={count}
@@ -659,6 +678,7 @@ function Charts() {
           <Chart
             ariaLabel="Hourly latency percentiles"
             link={operations}
+            loading={useLoading()}
             rows={useRows(traffic)}
             x={row => row.hour}
             valueFormat={milliseconds}
@@ -684,6 +704,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Revenue by country"
+            loading={useLoading()}
             rows={useRows(countries)}
             x={([country]) => country}
             valueFormat={usd}
@@ -723,6 +744,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Revenue by plan"
+            loading={useLoading()}
             rows={useRows(plans)}
             x={row => row.plan}
             valueFormat={usd}
@@ -742,6 +764,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Requests by response time"
+            loading={useLoading()}
             rows={useRows(responseTimes)}
             x={row => row.bucket}
             xFormat={value => `${String(value)} ms`}
@@ -767,6 +790,7 @@ function Charts() {
           description="Filled columns convert; hatching shows the drop-off from the previous step."
         >
           <FunnelChart
+            loading={useLoading()}
             ariaLabel="Activation funnel"
             unit="users"
             steps={[
@@ -775,7 +799,7 @@ function Charts() {
               { id: 'activate', label: 'Activated' },
               { id: 'pay', label: 'Paid' },
             ]}
-            series={[
+            series={useRows([
               {
                 id: 'free',
                 label: 'Free plan',
@@ -786,7 +810,7 @@ function Charts() {
                 label: 'Trial',
                 values: [500, 400, 300, 160],
               },
-            ]}
+            ])}
           />
         </Example>
         <Example
@@ -794,9 +818,10 @@ function Charts() {
           description="Weeks since signup on a numeric axis; the current week is dashed."
         >
           <RetentionChart
+            loading={useLoading()}
             ariaLabel="Weekly signup retention"
             unit="users"
-            series={[
+            series={useRows([
               {
                 id: 'nov2',
                 label: 'Nov 2 signups',
@@ -833,7 +858,7 @@ function Charts() {
                   incomplete: week === 3,
                 })),
               },
-            ]}
+            ])}
           />
         </Example>
       </Grid>
@@ -880,6 +905,7 @@ function Charts() {
         </Example>
         <Example title="LineChart" description="Items with values over time.">
           <LineChart
+            loading={useLoading()}
             ariaLabel="Weekly organic visits"
             unit="visits"
             items={useRows(channels).map(row => ({
@@ -891,6 +917,7 @@ function Charts() {
         </Example>
         <Example title="AreaChart" description="Items as a filled area.">
           <AreaChart
+            loading={useLoading()}
             ariaLabel="Weekly paid visits"
             unit="visits"
             items={useRows(channels).map(row => ({
@@ -902,6 +929,7 @@ function Charts() {
         </Example>
         <Example title="BarChart" description="Items as categories." span={2}>
           <BarChart
+            loading={useLoading()}
             ariaLabel="Revenue by country, items"
             unit="USD"
             items={useRows(countries).map(([country, value]) => ({
@@ -909,6 +937,87 @@ function Charts() {
               label: country,
               value,
             }))}
+          />
+        </Example>
+        <Example title="PieChart" description="Parts of a whole.">
+          <PieChart
+            loading={useLoading()}
+            ariaLabel="Visits by channel"
+            unit="visits"
+            items={useRows([
+              { id: 'organic', label: 'Organic', value: 5400 },
+              { id: 'paid', label: 'Paid', value: 2600 },
+              { id: 'referral', label: 'Referral', value: 1300 },
+              { id: 'email', label: 'Email', value: 700 },
+            ])}
+          />
+        </Example>
+        <Example title="ScatterChart" description="Two measures per workspace.">
+          <ScatterChart
+            loading={useLoading()}
+            ariaLabel="Workspace performance"
+            xLabel="Request volume"
+            yLabel="Response time"
+            xUnit="requests"
+            yUnit="ms"
+            items={useRows(
+              Array.from({ length: 24 }, (_, index) => ({
+                id: `w${index}`,
+                label: `Workspace ${index + 1}`,
+                x: 200 + index * 90 + ((index * 37) % 160),
+                y: 80 + index * 6 + ((index * 53) % 70),
+              }))
+            )}
+          />
+        </Example>
+        <Example
+          title="JourneyChart"
+          description="Paths people take, branch by branch."
+          span={2}
+        >
+          <JourneyChart
+            loading={useLoading()}
+            ariaLabel="Onboarding journey"
+            unit="users"
+            paths={useRows(
+              (
+                [
+                  [
+                    [
+                      'Signed up',
+                      'Workspace created',
+                      'Report created',
+                      'Subscribed',
+                    ],
+                    460,
+                    true,
+                  ],
+                  [
+                    [
+                      'Signed up',
+                      'Workspace created',
+                      'Integration connected',
+                      'Subscribed',
+                    ],
+                    240,
+                    true,
+                  ],
+                  [['Signed up', 'Workspace created'], 180, false],
+                  [
+                    ['Signed up', 'Documentation viewed', 'Workspace created'],
+                    80,
+                    null,
+                  ],
+                  [['Signed up', 'Documentation viewed'], 40, false],
+                ] as const
+              ).map(([events, count, converted], index) => ({
+                id: String(index),
+                steps: events.map(event => ({ event, property: null })),
+                count,
+                converted,
+                truncated: converted === null,
+              }))
+            )}
           />
         </Example>
       </Grid>

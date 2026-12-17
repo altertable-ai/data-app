@@ -1,0 +1,59 @@
+.altertable-placeholder {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  height: 100%;
+}
+.altertable-placeholder-ghost {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+}
+.altertable-placeholder-shape {
+  background: var(--atbl-subtle);
+}
+/* While loading, the shape fades in only when loading takes a moment, then pulses. */
+.altertable-placeholder[data-loading] .altertable-placeholder-ghost {
+  opacity: 0;
+  animation:
+    altertable-skeleton-in 200ms var(--atbl-ease-standard) 200ms forwards,
+    altertable-skeleton-pulse 1.4s ease-in-out 400ms infinite alternate;
+}
+/* Empty, the shape recedes behind what the message says. */
+.altertable-placeholder:not([data-loading]) .altertable-placeholder-ghost {
+  opacity: 0.5;
+  mask-image: radial-gradient(
+    ellipse 70% 80% at 50% 50%,
+    transparent 15%,
+    #000 75%
+  );
+}
+.altertable-placeholder-message {
+  grid-area: 1 / 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--atbl-space-xs);
+  max-width: 36ch;
+  margin: auto;
+  padding: var(--atbl-space-md);
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+}
+.altertable-placeholder-message > * {
+  margin: 0;
+}
+/* The first line reads as the title. */
+.altertable-placeholder-message > :first-child {
+  color: var(--atbl-text);
+  font-weight: 500;
+  font-size: var(--atbl-type-label-size);
+}
+@media (prefers-reduced-motion: reduce) {
+  .altertable-placeholder[data-loading] .altertable-placeholder-ghost {
+    animation: altertable-skeleton-in 1ms 200ms forwards;
+  }
+}

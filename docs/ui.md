@@ -286,6 +286,33 @@ conversion windows, and cohort definitions; these components visualize results.
 Search [REFERENCE.md](../REFERENCE.md) for `FunnelChartSeries`,
 `RetentionChartPoint`, and `JourneyChartPath` before adapting displayed rows.
 
+### Loading and empty states
+
+Every visualization takes `loading` and `empty`. While `loading`, it draws its own
+shape at its final size, pulsing, so nothing moves when data arrives; a `Chart`
+keeps its legend, since that comes from `series`. With no data, the same shape
+recedes behind `empty`, which defaults to "No data". Say why it is empty and what
+to try instead:
+
+```tsx
+<RankedList
+  ariaLabel="Referrers"
+  loading={referrers.loading}
+  rows={referrers.value ?? []}
+  id={row => row.host}
+  label={row => row.host}
+  value={row => row.visits}
+  empty={
+    <>
+      <p>No referrers yet</p>
+      <p>Visits from other sites show up here.</p>
+    </>
+  }
+/>
+```
+
+The first paragraph reads as the title.
+
 ### Legends
 
 `<Chart>` and the product analytics charts include a legend when they draw more

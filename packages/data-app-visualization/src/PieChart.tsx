@@ -16,6 +16,7 @@ import {
 } from './ExplorationActionControl.tsx';
 import { AppIcon } from './icons.ts';
 import { MenuButton, MenuTrigger } from './Menu.tsx';
+import { Placeholder } from './Placeholder.tsx';
 import { Tooltip } from './Tooltip.tsx';
 
 export type PieChartItem = ChartItem;
@@ -36,6 +37,8 @@ export function PieChart<Row extends PieChartItem>({
   showLegend = true,
   formatValue = formatNumber,
   itemActions,
+  loading = false,
+  empty,
 }: PieChartProps<Row>) {
   const items = useValueChartItems('pie', ariaLabel, suppliedItems);
   const chartActions = useChartActions();
@@ -97,10 +100,24 @@ export function PieChart<Row extends PieChartItem>({
   }
   const preview = slices.find(slice => slice.row.id === previewId);
   return (
-    <figure className="altertable-pie-chart" aria-label={ariaLabel}>
-      {items.length === 0 && <span>No data</span>}
-      {items.length > 0 && (
-        <div className="altertable-pie-layout">
+    <figure
+      className="altertable-pie-chart"
+      aria-label={ariaLabel}
+      aria-busy={loading || undefined}
+    >
+      {(loading || items.length === 0) && (
+        <Placeholder
+          loading={loading}
+          empty={empty}
+          shape={
+            <div className="altertable-pie-placeholder">
+              <span className="altertable-placeholder-shape" />
+            </div>
+          }
+        />
+      )}
+      {!loading && items.length > 0 && (
+        <>
           <div className="altertable-pie-plot">
             <Tooltip
               variant="chart"
@@ -316,7 +333,7 @@ export function PieChart<Row extends PieChartItem>({
               })}
             </ChartLegend>
           )}
-        </div>
+        </>
       )}
       {chartActions.feedback}
     </figure>

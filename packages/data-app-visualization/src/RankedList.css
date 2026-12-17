@@ -141,3 +141,21 @@
     transition: none;
   }
 }
+
+/* Rows' shape: a fill that shortens down the list, and a value at the end. */
+.altertable-ranked-placeholder {
+  display: grid;
+  gap: 4px;
+}
+.altertable-ranked-placeholder .altertable-ranked-row {
+  justify-content: space-between;
+}
+.altertable-ranked-placeholder .altertable-placeholder-shape {
+  height: 100%;
+  border-radius: var(--atbl-radius-control);
+}
+.altertable-ranked-placeholder .altertable-placeholder-shape:last-child {
+  flex: none;
+  width: 4ch;
+  height: 12px;
+}

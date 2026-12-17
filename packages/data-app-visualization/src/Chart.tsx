@@ -49,6 +49,7 @@ import {
   type ChartCallout,
   type ChartData,
   type ChartLayout,
+  type ChartMark,
   type ChartSeries,
   type ChartValueFormat,
   type ChartXValue,
@@ -71,6 +72,7 @@ import {
   type ItemActions,
 } from './ExplorationActionControl.tsx';
 import { AppIcon } from './icons.ts';
+import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 import { TooltipSurface } from './TooltipSurface.tsx';
 
 export type { ChartSeries, ChartValueFormat, ChartCallout, ChartXValue };
@@ -116,7 +118,8 @@ export type ChartProps<Row> = {
   className?: string;
   /** Sets theme tokens for this chart, such as `--atbl-chart-bar-radius`. */
   style?: CSSProperties;
-} & HorizontalGridProps;
+} & HorizontalGridProps &
+  DataStateProps;
 
 /** A labeled horizontal line, such as a goal or a limit. */
 export type ChartReference = {
@@ -163,6 +166,8 @@ export function Chart<Row>({
   tooltip,
   onRangeSelect,
   height = 240,
+  loading = false,
+  empty,
   className,
   style,
   horizontalGrid = true,
@@ -202,15 +207,17 @@ export function Chart<Row>({
   const link = useLinkState(store);
   const zoom = data.scale === 'time' ? link.zoom : null;
   const layout = useMemo(
+    // Without rows, axes would only show made-up ticks.
     () =>
-      size &&
-      layoutChart(
-        data,
-        { width: size.width, height },
-        { hidden, zoom, barRadius: size.barRadius },
-        size.measure
-      ),
-    [data, size, height, hidden, zoom]
+      size && !loading && data.keys.length > 0
+        ? layoutChart(
+            data,
+            { width: size.width, height },
+            { hidden, zoom, barRadius: size.barRadius },
+            size.measure
+          )
+        : null,
+    [data, size, height, hidden, zoom, loading]
   );
 
   const activeIndex =
@@ -506,6 +513,7 @@ export function Chart<Row>({
       className={classNames('altertable-chart', className)}
       style={style}
       aria-label={ariaLabel}
+      aria-busy={loading || undefined}
     >
       {showLegend && (
         <ul className="altertable-chart-key" aria-label={`${ariaLabel} series`}>
@@ -604,8 +612,7 @@ export function Chart<Row>({
         }}
         onDoubleClick={() => zoom && zoomTo(null)}
       >
-        {/* Without rows, axes would only show made-up ticks. */}
-        {layout && size && data.keys.length > 0 && (
+        {layout && size && (
           <>
             <svg
               className="altertable-chart-svg"
@@ -708,8 +715,12 @@ export function Chart<Row>({
             )}
           </>
         )}
-        {data.keys.length === 0 && (
-          <p className="altertable-chart-empty">No data</p>
+        {(loading || data.keys.length === 0) && (
+          <Placeholder
+            loading={loading}
+            empty={empty}
+            shape={<PlotShape mark={placeholderMark(series)} />}
+          />
         )}
         {controls && (
           <ChartSamples
@@ -736,6 +747,51 @@ export function Chart<Row>({
         <output className="altertable-chart-copy-status">{copyError}</output>
       )}
     </figure>
+  );
+}
+
+/** The mark a placeholder draws: bars if any series has them, then areas, then lines. */
+function placeholderMark<Row>(series: readonly ChartSeries<Row>[]): ChartMark {
+  const marks = series.map(item => item.mark ?? 'line');
+  return marks.includes('bar')
+    ? 'bar'
+    : marks.includes('area')
+      ? 'area'
+      : 'line';
+}
+
+// A gentle rise, in a 100 by 100 box, for lines and areas.
+const placeholderCurve =
+  'M0 55C2 54.2 8 52 12 50C16 48 20 42.8 24 43C28 43.2 32 48.7 36 51C40 53.3 44 58.8 48 57C52 55.2 56 44.2 60 40C64 35.8 68 33.8 72 32C76 30.2 80 29.5 84 29C88 28.5 93.3 28.3 96 29C98.7 29.7 99.3 32.3 100 33';
+
+// Heights that read as a chart without suggesting a trend.
+const placeholderBars = [46, 62, 54, 72, 58, 80, 66, 52, 70, 60, 76, 64];
+
+type PlotShapeProps = { mark: ChartMark };
+
+/** A plot's gridlines and marks, without values. */
+function PlotShape({ mark }: PlotShapeProps) {
+  return (
+    <div className="altertable-chart-placeholder" data-mark={mark}>
+      {mark === 'bar' ? (
+        placeholderBars.map((height, index) => (
+          <span
+            key={index}
+            className="altertable-placeholder-shape"
+            style={{ height: `${height}%` }}
+          />
+        ))
+      ) : (
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+          <path
+            className="altertable-placeholder-shape"
+            d={
+              mark === 'area' ? `${placeholderCurve}V100H0Z` : placeholderCurve
+            }
+          />
+        </svg>
+      )}
+    </div>
   );
 }
 

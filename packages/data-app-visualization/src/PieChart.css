@@ -139,3 +139,15 @@
     stroke-width: 3px;
   }
 }
+
+/* A ring where the slices go. */
+.altertable-pie-placeholder {
+  display: grid;
+  place-items: center;
+  margin: 12px 0 14px;
+}
+.altertable-pie-placeholder > * {
+  width: min(100%, 220px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}

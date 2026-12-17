@@ -12,6 +12,7 @@ import {
   type JourneyNode,
 } from './journey-flow.ts';
 import { scrollBehavior } from './motion.ts';
+import { Placeholder } from './Placeholder.tsx';
 
 export type { JourneyChartPath } from './journey-flow.ts';
 export type JourneyChartProps = CountChartProps & {
@@ -29,6 +30,8 @@ export function JourneyChart({
   ariaLabel,
   className,
   formatValue = formatNumber,
+  loading = false,
+  empty,
 }: JourneyChartProps) {
   const paths = useShownItems(
     ariaLabel,
@@ -50,9 +53,10 @@ export function JourneyChart({
     <figure
       className={classNames('altertable-journey-chart', className)}
       aria-label={ariaLabel}
+      aria-busy={loading || undefined}
     >
-      {paths.length === 0 ? (
-        <span>No data</span>
+      {loading || paths.length === 0 ? (
+        <Placeholder loading={loading} empty={empty} shape={<JourneyShape />} />
       ) : (
         <JourneyFlow
           key={JSON.stringify(paths)}
@@ -62,6 +66,24 @@ export function JourneyChart({
         />
       )}
     </figure>
+  );
+}
+
+// Branches per step, fewer as paths split off and end.
+const journeyNodes = [2, 3, 3, 2];
+
+/** Steps of branching nodes, without events or counts. */
+function JourneyShape() {
+  return (
+    <div className="altertable-journey-placeholder">
+      {journeyNodes.map((nodes, step) => (
+        <div key={step}>
+          {Array.from({ length: nodes }, (_, node) => (
+            <span key={node} className="altertable-placeholder-shape" />
+          ))}
+        </div>
+      ))}
+    </div>
   );
 }
 

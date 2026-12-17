@@ -27,6 +27,7 @@ import {
 } from './ExplorationActionControl.tsx';
 import { createFunnelFlowRenderer } from './funnel-flow-renderer.ts';
 import { AppIcon } from './icons.ts';
+import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 
 /** Words for what the funnel counts, such as visits or users. */
 export type FunnelFlowUnit = { one: string; other: string };
@@ -59,7 +60,7 @@ export type FunnelFlowProps<Step> = {
   /** The flow color, as a CSS color. */
   tone?: string;
   className?: string;
-};
+} & DataStateProps;
 
 /** People moving through ordered steps, with how many reached each one and where
  * the others went. Narrow containers scroll from one step to the next. */
@@ -77,6 +78,8 @@ export function FunnelFlow<Step>({
   columns = steps.length,
   still = false,
   tone,
+  loading = false,
+  empty,
   className,
 }: FunnelFlowProps<Step>) {
   const format = useMemo(() => formatterFor(valueFormat), [valueFormat]);
@@ -96,6 +99,21 @@ export function FunnelFlow<Step>({
     index < counts.length - 1 ? reached - (counts[index + 1] ?? 0) : 0
   );
   const biggest = biggestDrop(lost);
+  if (loading || steps.length === 0)
+    return (
+      <figure
+        className={classNames('altertable-funnel-flow', className)}
+        aria-label={ariaLabel}
+        aria-busy={loading || undefined}
+        style={tone ? ({ '--atbl-funnel-tone': tone } as CSSProperties) : {}}
+      >
+        <Placeholder
+          loading={loading}
+          empty={empty}
+          shape={<FunnelShape steps={width || 4} />}
+        />
+      </figure>
+    );
   return (
     <div
       className={classNames('altertable-funnel-flow', className)}
@@ -182,6 +200,29 @@ export function FunnelFlow<Step>({
         </ol>
       </div>
       {menu.node}
+    </div>
+  );
+}
+
+type FunnelShapeProps = { steps: number };
+
+/** Step headings over a band that narrows from step to step, without values. */
+function FunnelShape({ steps }: FunnelShapeProps) {
+  return (
+    <div
+      className="altertable-funnel-placeholder"
+      style={{ '--atbl-funnel-columns': steps } as CSSProperties}
+    >
+      {Array.from({ length: steps }, (_, index) => (
+        <div className="altertable-funnel-step" key={index}>
+          <span className="altertable-placeholder-shape" />
+          <span className="altertable-placeholder-shape" />
+          <span
+            className="altertable-placeholder-shape"
+            style={{ height: `${100 * 0.62 ** index}%` }}
+          />
+        </div>
+      ))}
     </div>
   );
 }

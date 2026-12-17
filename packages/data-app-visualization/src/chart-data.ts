@@ -1,5 +1,6 @@
 import { hasLabel, useShownItems } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
+import type { DataStateProps } from './Placeholder.tsx';
 import type { ChartCursorGroup } from './use-chart-cursor-group.tsx';
 
 /** Read a data key: a property, else a nested path such as `a.b` or `a[0]`. */
@@ -34,17 +35,18 @@ export type CartesianChartProps<Row extends CartesianChartItem> =
       /** Share mouse-hover timestamps with charts receiving the same handle. Matches each item's time exactly. */
       cursorGroup?: ChartCursorGroup;
     };
-export type ValueChartProps<Row extends ChartItem = ChartItem> = {
-  /** Ordered samples. Items with blank or repeated IDs or values the chart cannot draw are skipped and reported as diagnostic warnings. */
-  items: readonly Row[];
-  /** Actions available for each displayed item. Domain fields remain available to this callback. */
-  itemActions?: ItemActions<Row>;
-  unit: string;
-  ariaLabel: string;
-  formatValue?: (value: number) => string;
-};
+export type ValueChartProps<Row extends ChartItem = ChartItem> =
+  DataStateProps & {
+    /** Ordered samples. Items with blank or repeated IDs or values the chart cannot draw are skipped and reported as diagnostic warnings. */
+    items: readonly Row[];
+    /** Actions available for each displayed item. Domain fields remain available to this callback. */
+    itemActions?: ItemActions<Row>;
+    unit: string;
+    ariaLabel: string;
+    formatValue?: (value: number) => string;
+  };
 
-export type CountChartProps = {
+export type CountChartProps = DataStateProps & {
   /** Accessible measure and scope description. */
   ariaLabel: string;
   /** Population unit, such as users or sessions. */

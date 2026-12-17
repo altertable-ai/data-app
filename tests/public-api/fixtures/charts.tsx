@@ -244,6 +244,28 @@ function Example() {
           },
         ]}
       />
+      <Chart
+        ariaLabel="Loading visits"
+        loading
+        rows={[]}
+        x={(row: { day: string }) => row.day}
+        series={[
+          { id: 'visits', label: 'Visits', mark: 'bar', value: () => 0 },
+        ]}
+      />
+      <RankedList
+        ariaLabel="Empty referrers"
+        rows={[] as { host: string }[]}
+        id={row => row.host}
+        label={row => row.host}
+        value={() => 0}
+        empty={
+          <>
+            <p>No referrers yet</p>
+            <p>Visits from other sites show up here.</p>
+          </>
+        }
+      />
       <RankedList
         ariaLabel="Exits"
         rows={[

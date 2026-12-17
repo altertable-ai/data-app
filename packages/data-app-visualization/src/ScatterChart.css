@@ -103,3 +103,19 @@
   width: 24px;
   height: 24px;
 }
+
+/* Axes where the plot goes, with a cloud of points. */
+.altertable-scatter-placeholder {
+  position: relative;
+  height: 220px;
+  margin: 44px 12px 24px 48px;
+  border-bottom: 1px solid var(--atbl-border);
+  border-left: 1px solid var(--atbl-border);
+}
+.altertable-scatter-placeholder > * {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  translate: -50% 50%;
+}

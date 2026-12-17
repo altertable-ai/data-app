@@ -97,3 +97,21 @@
   left: 0;
   margin-top: 8px;
 }
+
+/* Columns of branching nodes, where each step's events go. */
+.altertable-journey-placeholder {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(16px, 6%, 48px);
+  min-height: 240px;
+  padding-block: var(--atbl-space-md);
+}
+.altertable-journey-placeholder > div {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+}
+.altertable-journey-placeholder .altertable-placeholder-shape {
+  height: 36px;
+  border-radius: var(--atbl-radius-control);
+}

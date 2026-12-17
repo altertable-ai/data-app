@@ -16,7 +16,7 @@ const controls = {
   palette: ['default', 'colorblind', 'single'],
   // Data apps choose the cursor actions show through one token.
   cursor: ['pointer', 'default'],
-  data: ['empty', 'one', 'few', 'full'],
+  data: ['loading', 'empty', 'one', 'few', 'full'],
   width: ['360', '640', '1024', 'full'],
 } as const;
 
@@ -70,8 +70,12 @@ function optionLabel(name: Control, option: string) {
   if (option === 'colorblind') return 'Colorblind-safe';
   if (name === 'data')
     return (
-      { empty: 'No rows', one: 'One row', few: 'Three rows' }[option] ??
-      'All rows'
+      {
+        loading: 'Loading',
+        empty: 'No rows',
+        one: 'One row',
+        few: 'Three rows',
+      }[option] ?? 'All rows'
     );
   return option[0]!.toUpperCase() + option.slice(1);
 }
@@ -96,11 +100,16 @@ export function useRows<Row>(rows: readonly Row[]): readonly Row[] {
   const { data } = use(VariantsContext);
   if (data === 'few') return rows.slice(0, 3);
   if (data === 'one') return rows.slice(0, 1);
-  if (data === 'empty') return [];
+  if (data === 'empty' || data === 'loading') return [];
   return rows;
 }
 
 type WithVariantsProps = { children: ReactNode };
+
+/** Whether the Data control asks visualizations to show they are loading. */
+export function useLoading() {
+  return use(VariantsContext).data === 'loading';
+}
 
 /** The gallery with its controls above it. */
 export function WithVariants({ children }: WithVariantsProps) {

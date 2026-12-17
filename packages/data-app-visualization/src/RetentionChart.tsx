@@ -133,6 +133,8 @@ export function RetentionChart({
   className,
   formatValue = formatNumber,
   horizontalGrid,
+  loading,
+  empty,
 }: RetentionChartProps) {
   const checked = useMemo(
     () => checkRetentionSeries(suppliedSeries),
@@ -176,6 +178,8 @@ export function RetentionChart({
     <Chart
       className={classNames('altertable-retention-chart', className)}
       ariaLabel={ariaLabel}
+      loading={loading}
+      empty={empty}
       rows={rows}
       x={retentionOffset}
       xFormat={offsetLabel}

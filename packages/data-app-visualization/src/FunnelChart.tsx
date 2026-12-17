@@ -42,6 +42,8 @@ export function FunnelChart({
   className,
   formatValue = formatNumber,
   horizontalGrid,
+  loading,
+  empty,
 }: FunnelChartProps) {
   const series = useShownItems(
     ariaLabel,
@@ -139,6 +141,8 @@ export function FunnelChart({
       )}
       <Chart
         ariaLabel={ariaLabel}
+        loading={loading}
+        empty={empty}
         rows={series.length ? rows : []}
         x={stepId}
         xFormat={stepLabel}
