@@ -7,6 +7,8 @@ import {
   useRef,
   useState,
   type ComponentRef,
+  type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
 } from 'react';
 import { SubmenuTrigger } from 'react-aria-components';
@@ -79,6 +81,9 @@ export type MenuSections = readonly (readonly MenuEntry[] | MenuCheckboxes)[];
 
 /** Where a menu opens: a viewport point, as for a right-click, or beside an element. */
 export type MenuAnchor = { x: number; y: number } | Element;
+
+/** The element a menu returns focus to: an item's control, or the item itself. */
+export type MenuOrigin = HTMLElement | SVGElement;
 
 /** What a visualization asks its host to draw. Call `onClose` once the menu closes,
  * after any selection: the visualization then returns focus to what opened it. */
@@ -303,6 +308,56 @@ export function useMenu() {
     isOpen,
     node: request ? renderMenu(request) : null,
   };
+}
+
+/** How an element that stands for one item opens its menu, the same in every
+ * visualization: a press runs the item's primary action, or opens its menu when
+ * the item has actions of its own; right-click, Shift+F10, or the Menu key
+ * always opens it. A mark that cannot take focus names `origin`, the control
+ * that stands for it, for actions to return focus to. */
+export function itemTriggerProps({
+  primary,
+  pressOpens,
+  open,
+  origin,
+}: {
+  primary: MenuAction | undefined;
+  /** Whether a press without a primary action opens the menu. Copying alone
+   * stays on the context menu, so a press can still inspect. */
+  pressOpens: boolean;
+  open: (origin: MenuOrigin, anchor: MenuAnchor) => void;
+  origin?: () => MenuOrigin | null;
+}) {
+  return {
+    'aria-haspopup': !primary && pressOpens ? ('menu' as const) : undefined,
+    onClick: (event: MouseEvent<MenuOrigin>) => {
+      const target = origin?.() ?? event.currentTarget;
+      if (primary) runAction(primary, target);
+      else if (pressOpens)
+        open(
+          target,
+          // A keyboard press has no pointer position to open at.
+          event.detail === 0 ? target : { x: event.clientX, y: event.clientY }
+        );
+    },
+    onContextMenu: (event: MouseEvent<MenuOrigin>) => {
+      event.preventDefault();
+      open(origin?.() ?? event.currentTarget, {
+        x: event.clientX,
+        y: event.clientY,
+      });
+    },
+    onKeyDown: (event: KeyboardEvent<MenuOrigin>) => {
+      if (!isContextMenuKey(event)) return;
+      event.preventDefault();
+      open(event.currentTarget, event.currentTarget);
+    },
+  };
+}
+
+/** The keys that ask for a context menu: the Menu key, or Shift+F10. */
+export function isContextMenuKey(event: KeyboardEvent<Element>) {
+  return event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10');
 }
 
 /** Runs an action from a plain click: its `onSelect`, then its link, the way

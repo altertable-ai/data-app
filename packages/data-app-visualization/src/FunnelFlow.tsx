@@ -7,27 +7,17 @@ import {
   useSyncExternalStore,
   type ComponentRef,
   type CSSProperties,
-  type KeyboardEvent,
-  type MouseEvent,
   type ReactNode,
 } from 'react';
 
-import {
-  primaryAction,
-  useMenu,
-  withOrigin,
-  type MenuSections,
-  runAction,
-} from './action-menu.tsx';
+import { itemTriggerProps, type MenuSections } from './action-menu.tsx';
 import { formatterFor, type ChartValueFormat } from './chart-model.ts';
 import { classNames } from './classNames.ts';
-import {
-  isContextMenuKey,
-  rowMenu,
-  type ItemActions,
-} from './ExplorationActionControl.tsx';
+import { type ItemActions } from './ExplorationActionControl.tsx';
 import { createFunnelFlowRenderer } from './funnel-flow-renderer.ts';
 import { AppIcon } from './icons.ts';
+import { useItemMenu } from './item-menu.tsx';
+import { nodeText } from './node-text.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 import { fieldReader, type RowField } from './row-field.ts';
 
@@ -85,14 +75,27 @@ export function FunnelFlow<Step>({
   className,
 }: FunnelFlowProps<Step>) {
   const format = useMemo(() => formatterFor(valueFormat), [valueFormat]);
-  const sections = useMemo(
-    () => rowMenu(itemActions, menuEntries),
-    [itemActions, menuEntries]
-  );
-  const menu = useMenu();
   const id = fieldReader(idField);
   const label = fieldReader(labelField);
   const counts = steps.map(fieldReader(countField));
+  function nameOf(step: Step) {
+    return nodeText(label(step)) || id(step);
+  }
+  function reachedText(step: Step) {
+    const reached = counts[steps.indexOf(step)] ?? 0;
+    return `${format(reached)}${unit ? ` ${plural(reached, unit)}` : ''}`;
+  }
+  const menu = useItemMenu<Step>({
+    ariaLabel,
+    itemActions,
+    menu: menuEntries,
+    describe: step => ({ label: nameOf(step), reading: reachedText(step) }),
+    table: () =>
+      [
+        'Step\tReached',
+        ...steps.map(step => `${nameOf(step)}\t${reachedText(step)}`),
+      ].join('\n'),
+  });
   const goal = counts.at(-1) ?? 0;
   const width = Math.max(columns, steps.length);
   const flow = Array.from(
@@ -149,17 +152,8 @@ export function FunnelFlow<Step>({
                   <StepHeading
                     number={index + 1}
                     goal={isGoal}
-                    sections={sections?.(step)}
-                    openMenu={(origin, anchor, entries) =>
-                      menu.open({
-                        origin,
-                        anchor,
-                        label:
-                          origin.querySelector('.altertable-funnel-step-label')
-                            ?.textContent ?? ariaLabel,
-                        sections: withOrigin(entries, origin),
-                      })
-                    }
+                    hasActions={menu.hasActions(step)}
+                    trigger={menu.triggerProps(step)}
                   >
                     {label(step)}
                   </StepHeading>
@@ -325,22 +319,17 @@ function useMediaQuery(query: string) {
 type StepHeadingProps = {
   number: number;
   goal: boolean;
-  sections: MenuSections | undefined;
-  openMenu: (
-    origin: HTMLElement,
-    anchor: HTMLElement | { x: number; y: number },
-    sections: MenuSections
-  ) => void;
+  hasActions: boolean;
+  trigger: ReturnType<typeof itemTriggerProps>;
   children: ReactNode;
 };
 
-/** The step's number and name. With actions, it presses like a button and has a
- * context menu. */
+/** The step's number and name. With actions, it presses like a button. */
 function StepHeading({
   number,
   goal,
-  sections,
-  openMenu,
+  hasActions,
+  trigger,
   children,
 }: StepHeadingProps) {
   const content = (
@@ -355,41 +344,22 @@ function StepHeading({
       )}
     </>
   );
-  const entries = sections && sections.length > 0 ? sections : undefined;
-  if (!entries)
-    return <div className="altertable-funnel-step-heading">{content}</div>;
-  const primary = primaryAction(entries);
+  // Every step has a context menu, for copying when it has no actions.
+  if (!hasActions)
+    return (
+      <div
+        className="altertable-funnel-step-heading"
+        onContextMenu={trigger.onContextMenu}
+      >
+        {content}
+      </div>
+    );
   return (
     <button
       type="button"
       className="altertable-funnel-step-heading"
       data-atbl-focus="ring"
-      aria-haspopup={primary ? undefined : 'menu'}
-      onClick={event => {
-        const origin = event.currentTarget;
-        if (primary) runAction(primary, origin);
-        else
-          openMenu(
-            origin,
-            event.detail === 0
-              ? origin
-              : { x: event.clientX, y: event.clientY },
-            entries
-          );
-      }}
-      onContextMenu={(event: MouseEvent<HTMLElement>) => {
-        event.preventDefault();
-        openMenu(
-          event.currentTarget,
-          { x: event.clientX, y: event.clientY },
-          entries
-        );
-      }}
-      onKeyDown={(event: KeyboardEvent<HTMLElement>) => {
-        if (!isContextMenuKey(event)) return;
-        event.preventDefault();
-        openMenu(event.currentTarget, event.currentTarget, entries);
-      }}
+      {...trigger}
     >
       {content}
     </button>

@@ -3,28 +3,21 @@ import {
   useMemo,
   useState,
   type CSSProperties,
-  type KeyboardEvent,
-  type MouseEvent,
   type ReactNode,
 } from 'react';
 
 import {
-  primaryAction,
-  useMenu,
-  withOrigin,
-  type MenuAnchor,
+  itemTriggerProps,
+  type MenuAction,
   type MenuSections,
-  runAction,
 } from './action-menu.tsx';
 import { Button } from './Button.tsx';
 import { formatterFor, type ChartValueFormat } from './chart-model.ts';
 import { classNames } from './classNames.ts';
-import {
-  isContextMenuKey,
-  rowMenu,
-  type ItemActions,
-} from './ExplorationActionControl.tsx';
+import { type ItemActions } from './ExplorationActionControl.tsx';
 import { AppIcon } from './icons.ts';
+import { useItemMenu } from './item-menu.tsx';
+import { nodeText } from './node-text.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 import { fieldReader, type RowField } from './row-field.ts';
 
@@ -96,16 +89,28 @@ export function RankedList<Row>({
 }: RankedListProps<Row>) {
   const [shown, setShown] = useState(limit ?? Infinity);
   const format = useMemo(() => formatterFor(valueFormat), [valueFormat]);
-  const sections = useMemo(
-    () => rowMenu(itemActions, menuEntries),
-    [itemActions, menuEntries]
-  );
-  const menu = useMenu();
   const id = fieldReader(idField);
   const label = fieldReader(labelField);
   const value = fieldReader(valueField);
   const previous = previousField && fieldReader(previousField);
   const detail = detailField && fieldReader(detailField);
+  function nameOf(row: Row) {
+    return nodeText(label(row)) || id(row);
+  }
+  const menu = useItemMenu<Row>({
+    ariaLabel,
+    itemActions,
+    menu: menuEntries,
+    describe: row => ({
+      label: nameOf(row),
+      reading: `${headings?.value ?? 'Value'}: ${format(value(row))}`,
+    }),
+    table: () =>
+      [
+        `${headings?.label ?? 'Label'}\t${headings?.value ?? 'Value'}`,
+        ...rows.map(row => `${nameOf(row)}\t${format(value(row))}`),
+      ].join('\n'),
+  });
   const values = rows.map(value);
   const max = Math.max(0, ...values);
   const hasChange = previous !== undefined;
@@ -157,20 +162,10 @@ export function RankedList<Row>({
                 detail={detail?.(row)}
                 selected={selected?.(row)}
                 href={href?.(row)}
-                sections={sections?.(row)}
-                openMenu={(origin, anchor, entries) =>
-                  menu.open({
-                    origin,
-                    anchor,
-                    // The row's name, whether the row or its actions button opened it.
-                    label:
-                      origin
-                        .closest('li')
-                        ?.querySelector('.altertable-ranked-label')
-                        ?.textContent ?? ariaLabel,
-                    sections: withOrigin(entries, origin),
-                  })
-                }
+                primary={menu.primary(row)}
+                hasActions={menu.hasActions(row)}
+                trigger={menu.triggerProps(row)}
+                openActions={origin => menu.open(row, origin, origin)}
               >
                 {label(row)}
               </RankedRow>
@@ -246,12 +241,11 @@ type RankedRowProps = {
   detail: ReactNode;
   selected: boolean | undefined;
   href: string | undefined;
-  sections: MenuSections | undefined;
-  openMenu: (
-    origin: HTMLElement,
-    anchor: MenuAnchor,
-    sections: MenuSections
-  ) => void;
+  primary: MenuAction | undefined;
+  hasActions: boolean;
+  trigger: ReturnType<typeof itemTriggerProps>;
+  /** Opens the row's menu from its touch actions button. */
+  openActions: (origin: HTMLElement) => void;
   children: ReactNode;
 };
 
@@ -265,8 +259,10 @@ function RankedRow({
   detail,
   selected,
   href,
-  sections,
-  openMenu,
+  primary,
+  hasActions,
+  trigger,
+  openActions,
   children,
 }: RankedRowProps) {
   const labelId = useId();
@@ -299,22 +295,10 @@ function RankedRow({
       </span>
     </>
   );
-  const entries = sections && sections.length > 0 ? sections : undefined;
-  const primary = entries && primaryAction(entries);
-  const contextMenu = entries && {
-    onContextMenu(event: MouseEvent<HTMLElement>) {
-      event.preventDefault();
-      openMenu(
-        event.currentTarget,
-        { x: event.clientX, y: event.clientY },
-        entries
-      );
-    },
-    onKeyDown(event: KeyboardEvent<HTMLElement>) {
-      if (!isContextMenuKey(event)) return;
-      event.preventDefault();
-      openMenu(event.currentTarget, event.currentTarget, entries);
-    },
+  // Every row has a context menu, for copying when it has no actions.
+  const contextMenu = {
+    onContextMenu: trigger.onContextMenu,
+    onKeyDown: trigger.onKeyDown,
   };
   if (href)
     return (
@@ -327,28 +311,19 @@ function RankedRow({
         {content}
       </a>
     );
-  if (!entries) return <div className="altertable-ranked-row">{content}</div>;
+  if (!hasActions)
+    return (
+      <div className="altertable-ranked-row" {...contextMenu}>
+        {content}
+      </div>
+    );
   const row = (
     <button
       type="button"
       className="altertable-ranked-row"
       data-atbl-focus="inset"
       aria-pressed={selected ?? undefined}
-      aria-haspopup={primary ? undefined : 'menu'}
-      onClick={event => {
-        const origin = event.currentTarget;
-        if (primary) runAction(primary, origin);
-        else
-          openMenu(
-            origin,
-            // A keyboard press has no pointer position to open at.
-            event.detail === 0
-              ? origin
-              : { x: event.clientX, y: event.clientY },
-            entries
-          );
-      }}
-      {...contextMenu}
+      {...trigger}
     >
       {content}
       {primary && <Spoken>{primary.label}</Spoken>}
@@ -366,9 +341,7 @@ function RankedRow({
         className="altertable-ranked-actions"
         aria-labelledby={`${labelId} ${labelId}-actions`}
         aria-haspopup="menu"
-        onClick={event =>
-          openMenu(event.currentTarget, event.currentTarget, entries)
-        }
+        onClick={event => openActions(event.currentTarget)}
       >
         <AppIcon name="moreActions" />
         <span id={`${labelId}-actions`} hidden>

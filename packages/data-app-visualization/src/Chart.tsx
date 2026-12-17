@@ -33,6 +33,8 @@ import {
   type MenuAnchor,
   type MenuSections,
   runAction,
+  isContextMenuKey,
+  itemTriggerProps,
 } from './action-menu.tsx';
 import { Button, PressButton } from './Button.tsx';
 import type { HorizontalGridProps } from './chart-data.ts';
@@ -71,12 +73,9 @@ import {
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
 import { useDataWarning } from './data-warnings.ts';
-import {
-  isContextMenuKey,
-  rowMenu,
-  type ItemActions,
-} from './ExplorationActionControl.tsx';
+import { rowMenu, type ItemActions } from './ExplorationActionControl.tsx';
 import { AppIcon } from './icons.ts';
+import { copyEntries, useCopy } from './item-menu.tsx';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 import { RankedList } from './RankedList.tsx';
 import type { RowField } from './row-field.ts';
@@ -360,58 +359,27 @@ export function Chart<Row>({
   const menu = useMenu();
   const openMenuRequest = menu.open;
   const menuOpen = menu.node !== null;
-  const [copyError, setCopyError] = useState('');
+  const { copy, status: copyStatus } = useCopy();
   // Every sample has a menu: the row's actions, then copying its label and reading.
   const copySections = useCallback(
-    (index: number): MenuSections => {
-      const label = sampleLabel(data, index);
-      const reading = readSample(data, index, hidden, comparisonLabel);
-      async function copy(text: string) {
-        setCopyError('');
-        try {
-          await navigator.clipboard.writeText(text);
-        } catch {
-          setCopyError('Couldn’t copy. Try again.');
-        }
-      }
-      return [
-        [
-          {
-            id: '$copy-label',
-            label: `Copy “${label}”`,
-            icon: <AppIcon name="copy" />,
-            onSelect: () => void copy(label),
-          },
-          {
-            id: '$copy-details',
-            label: 'Copy summary',
-            detail: 'Every series',
-            icon: <AppIcon name="copy" />,
-            onSelect: () => void copy(readingText(ariaLabel, reading)),
-          },
-        ],
-        // The whole chart, apart from the sample above.
-        [
-          {
-            id: '$copy-table',
-            label: 'Copy data',
-            detail: 'As a table',
-            icon: <AppIcon name="table" />,
-            onSelect: () =>
-              void copy(
-                chartTable(
-                  data,
-                  hidden,
-                  comparisonLabel,
-                  layout?.start ?? 0,
-                  layout?.end ?? data.keys.length
-                )
-              ),
-          },
-        ],
-      ];
-    },
-    [data, hidden, comparisonLabel, ariaLabel, layout?.start, layout?.end]
+    (index: number): MenuSections =>
+      copyEntries(copy, {
+        label: sampleLabel(data, index),
+        summary: readingText(
+          ariaLabel,
+          readSample(data, index, hidden, comparisonLabel)
+        ),
+        summaryDetail: 'Every series',
+        table: () =>
+          chartTable(
+            data,
+            hidden,
+            comparisonLabel,
+            layout?.start ?? 0,
+            layout?.end ?? data.keys.length
+          ),
+      }),
+    [copy, data, hidden, comparisonLabel, ariaLabel, layout?.start, layout?.end]
   );
   const openSampleMenu = useCallback(
     (index: number, origin: HTMLElement | null, anchor: MenuAnchor) => {
@@ -689,7 +657,6 @@ export function Chart<Row>({
             data={data}
             series={rowSeries}
             actions={rowActions}
-            copySections={copySections}
           />
         ) : (
           layout &&
@@ -814,9 +781,7 @@ export function Chart<Row>({
       >
         {readout}
       </span>
-      {copyError && (
-        <output className="altertable-chart-copy-status">{copyError}</output>
-      )}
+      {copyStatus}
     </figure>
   );
 }
@@ -913,8 +878,6 @@ type ChartRowsProps<Row> = {
   data: ChartData<Row>;
   series: SeriesData;
   actions: ((row: Row) => MenuSections) | undefined;
-  /** The copy entries every sample's menu ends with. */
-  copySections: (index: number) => MenuSections;
 };
 
 type ChartRow<Row> = { row: Row; index: number };
@@ -925,7 +888,6 @@ function ChartRows<Row>({
   data,
   series,
   actions,
-  copySections,
 }: ChartRowsProps<Row>) {
   const rows = useMemo(
     () => data.rows.map((row, index) => ({ row, index })),
@@ -941,11 +903,8 @@ function ChartRows<Row>({
       value={item => series.values[item.index] ?? 0}
       previous={previous ? item => previous[item.index] : undefined}
       valueFormat={series.short}
-      // The app's actions, then the copy entries every sample's menu ends with.
-      menu={item => [
-        ...(actions?.(item.row) ?? []),
-        ...copySections(item.index),
-      ]}
+      // RankedList ends each row's menu with copying, as samples' menus do.
+      menu={actions && (item => actions(item.row))}
       tone={series.color}
     />
   );
@@ -1023,6 +982,16 @@ const ChartSamples = memo(function ChartSamples<Row>({
       : actionable
         ? `${label}: ${reading}. Actions`
         : `${label}: ${reading}`;
+    const trigger = itemTriggerProps({
+      primary,
+      pressOpens: actionable,
+      open: (origin, anchor) =>
+        openMenu(
+          sampleIndex,
+          origin instanceof HTMLElement ? origin : null,
+          anchor
+        ),
+    });
     samples.push(
       <div key={data.keys[index]} className="altertable-chart-sample">
         <button
@@ -1036,7 +1005,7 @@ const ChartSamples = memo(function ChartSamples<Row>({
           className="altertable-chart-sample-column"
           tabIndex={actionable ? 0 : -1}
           aria-label={name}
-          aria-haspopup={actionable && !primary ? 'menu' : undefined}
+          {...trigger}
           style={
             layout
               ? {
@@ -1047,34 +1016,13 @@ const ChartSamples = memo(function ChartSamples<Row>({
                 }
               : undefined
           }
-          onContextMenu={event => {
-            event.preventDefault();
-            openMenu(sampleIndex, event.currentTarget, {
-              x: event.clientX,
-              y: event.clientY,
-            });
-          }}
           onFocus={() => onInspect(sampleIndex)}
           onBlur={() => {
             if (!menuOpening()) onLeave();
           }}
           onKeyDown={event => {
             move(event, sampleIndex);
-            if (isContextMenuKey(event)) {
-              event.preventDefault();
-              openMenu(sampleIndex, event.currentTarget, event.currentTarget);
-            }
-          }}
-          onClick={event => {
-            if (primary) runAction(primary, event.currentTarget);
-            else if (actionable)
-              openMenu(
-                sampleIndex,
-                event.currentTarget,
-                event.detail > 0
-                  ? { x: event.clientX, y: event.clientY }
-                  : event.currentTarget
-              );
+            trigger.onKeyDown(event);
           }}
         />
         {labels && actionable && (

@@ -210,7 +210,10 @@ test('chart rows keep the copy entries every sample menu has', async ({
     exact: true,
   });
   await plans.scrollIntoViewIfNeeded();
-  await plans.getByText('Starter monthly self-serve').click();
+  // Copying alone stays on the context menu, as on every other item.
+  await plans
+    .getByText('Starter monthly self-serve')
+    .click({ button: 'right' });
   await expect
     .poll(() => page.getByRole('menuitem').allTextContents())
     .toEqual([

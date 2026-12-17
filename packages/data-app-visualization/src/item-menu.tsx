@@ -1,19 +1,16 @@
-import { useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useCallback, useState } from 'react';
 
 import {
   filledSections,
+  itemTriggerProps,
   primaryAction,
   useMenu,
   withOrigin,
   type MenuAnchor,
+  type MenuOrigin,
   type MenuSections,
-  runAction,
 } from './action-menu.tsx';
-import {
-  isContextMenuKey,
-  rowMenu,
-  type ItemActions,
-} from './ExplorationActionControl.tsx';
+import { rowMenu, type ItemActions } from './ExplorationActionControl.tsx';
 import { AppIcon } from './icons.ts';
 
 export type ItemMenuOptions<Item> = {
@@ -27,11 +24,9 @@ export type ItemMenuOptions<Item> = {
   table: () => string;
 };
 
-type MenuOrigin = HTMLElement | SVGElement;
-
-/** One item's menu in a visualization of separate items, such as slices or
- * points: its actions, the app's entries, then copying the item, and apart from
- * those, copying every item. The host draws it. */
+/** One item's menu in a visualization of separate items, such as slices, points,
+ * rows, or steps: its actions, the app's entries, then copying the item, and
+ * apart from those, copying every item. The host draws it. */
 export function useItemMenu<Item>({
   ariaLabel,
   itemActions,
@@ -40,45 +35,18 @@ export function useItemMenu<Item>({
   table,
 }: ItemMenuOptions<Item>) {
   const host = useMenu();
-  const [copyError, setCopyError] = useState('');
+  const { copy, status } = useCopy();
   const declared = rowMenu(itemActions, menu);
-
-  async function copy(text: string) {
-    setCopyError('');
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      setCopyError('Couldn’t copy. Try again.');
-    }
-  }
 
   function sections(item: Item): MenuSections {
     const { label, reading } = describe(item);
     return filledSections([
       ...(declared?.(item) ?? []),
-      [
-        {
-          id: '$copy-label',
-          label: `Copy “${label}”`,
-          icon: <AppIcon name="copy" />,
-          onSelect: () => void copy(label),
-        },
-        {
-          id: '$copy-details',
-          label: 'Copy summary',
-          icon: <AppIcon name="copy" />,
-          onSelect: () => void copy(`${ariaLabel} · ${label}\n${reading}`),
-        },
-      ],
-      [
-        {
-          id: '$copy-table',
-          label: 'Copy data',
-          detail: 'As a table',
-          icon: <AppIcon name="table" />,
-          onSelect: () => void copy(table()),
-        },
-      ],
+      ...copyEntries(copy, {
+        label,
+        summary: `${ariaLabel} · ${label}\n${reading}`,
+        table,
+      }),
     ]);
   }
 
@@ -96,56 +64,97 @@ export function useItemMenu<Item>({
     return primaryAction(declared?.(item) ?? []);
   }
 
-  /** Handlers for an element that stands for `item`: a press runs its primary
-   * action or opens a menu of its actions; the context menu, by right-click,
-   * Shift+F10, or the Menu key, always opens, with copying. A mark that cannot
-   * take focus names `origin`, the control that stands for it, for actions
-   * to return focus to. */
+  /** Whether the item has actions of its own, beyond copying. */
+  function hasActions(item: Item) {
+    return filledSections(declared?.(item) ?? []).length > 0;
+  }
+
+  /** Handlers for an element that stands for `item`, as `itemTriggerProps`. */
   function triggerProps(item: Item, origin?: () => MenuOrigin | null) {
-    const action = primary(item);
-    // Copying alone stays on the context menu, so a press can still inspect.
-    const pressOpens = !action && (declared?.(item).length ?? 0) > 0;
-    return {
-      'aria-haspopup': pressOpens ? ('menu' as const) : undefined,
-      onClick: (event: MouseEvent<MenuOrigin>) => {
-        const target = origin?.() ?? event.currentTarget;
-        if (action) runAction(action, target);
-        else if (pressOpens)
-          open(
-            item,
-            target,
-            // A keyboard press has no pointer position to open at.
-            event.detail === 0 ? target : { x: event.clientX, y: event.clientY }
-          );
-      },
-      onContextMenu: (event: MouseEvent<MenuOrigin>) => {
-        event.preventDefault();
-        open(item, origin?.() ?? event.currentTarget, {
-          x: event.clientX,
-          y: event.clientY,
-        });
-      },
-      onKeyDown: (event: KeyboardEvent<MenuOrigin>) => {
-        if (!isContextMenuKey(event)) return;
-        event.preventDefault();
-        open(item, event.currentTarget, event.currentTarget);
-      },
-    };
+    return itemTriggerProps({
+      primary: primary(item),
+      pressOpens: hasActions(item),
+      open: (target, anchor) => open(item, target, anchor),
+      origin,
+    });
   }
 
   return {
     open,
     primary,
+    hasActions,
     triggerProps,
     /** Whether focus leaving now goes to the menu being opened. */
     isOpen: host.isOpen,
     node: (
       <>
         {host.node}
-        {copyError && (
-          <output className="altertable-chart-copy-status">{copyError}</output>
-        )}
+        {status}
       </>
     ),
   };
+}
+
+/** Copies text to the clipboard, with a status message when it fails. */
+export function useCopy() {
+  const [error, setError] = useState('');
+  const copy = useCallback(async (text: string) => {
+    setError('');
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      setError('Couldn’t copy. Try again.');
+    }
+  }, []);
+  return {
+    copy,
+    status: error ? (
+      <output className="altertable-chart-copy-status">{error}</output>
+    ) : null,
+  };
+}
+
+/** The entries every item's menu ends with: copying the item's name and its
+ * summary, and apart from those, the whole visualization as a table. */
+export function copyEntries(
+  copy: (text: string) => Promise<void>,
+  {
+    label,
+    summary,
+    summaryDetail,
+    table,
+  }: {
+    label: string;
+    summary: string;
+    /** What the summary covers, such as "Every series". */
+    summaryDetail?: string;
+    table: () => string;
+  }
+): MenuSections {
+  return [
+    [
+      {
+        id: '$copy-label',
+        label: `Copy “${label}”`,
+        icon: <AppIcon name="copy" />,
+        onSelect: () => void copy(label),
+      },
+      {
+        id: '$copy-details',
+        label: 'Copy summary',
+        detail: summaryDetail,
+        icon: <AppIcon name="copy" />,
+        onSelect: () => void copy(summary),
+      },
+    ],
+    [
+      {
+        id: '$copy-table',
+        label: 'Copy data',
+        detail: 'As a table',
+        icon: <AppIcon name="table" />,
+        onSelect: () => void copy(table()),
+      },
+    ],
+  ];
 }

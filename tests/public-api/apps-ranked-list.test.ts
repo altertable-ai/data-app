@@ -33,7 +33,13 @@ test('ranked lists read each row, filter on press, and open row menus', async ({
   const menu = page.getByRole('menu', { name: '/pricing' });
   await expect
     .poll(() => menu.getByRole('menuitem').allTextContents())
-    .toEqual(['Filter by page', 'Set as funnel goal']);
+    .toEqual([
+      'Filter by page',
+      'Set as funnel goal',
+      'Copy “/pricing”',
+      'Copy summary',
+      'Copy dataAs a table',
+    ]);
   await menu.getByRole('menuitem', { name: 'Set as funnel goal' }).click();
   await expect
     .poll(() => page.getByLabel('Opened').textContent())
@@ -43,7 +49,7 @@ test('ranked lists read each row, filter on press, and open row menus', async ({
     .toBe('/pricing, change −25%, Visitors 300, Filter by page ');
 });
 
-test('ranked list rows without menu entries stay plain rows', async ({
+test('ranked list rows without actions stay plain rows that offer copying', async ({
   page,
 }) => {
   await page.goto('/charts');
@@ -52,7 +58,14 @@ test('ranked list rows without menu entries stay plain rows', async ({
     .poll(() => list.getByRole('button').allTextContents())
     .toEqual(['/pricing, 40, Open page ']);
   await list.getByText('Left the site').click({ button: 'right' });
-  await expect.poll(() => page.getByRole('menu').count()).toBe(0);
+  await expect
+    .poll(() =>
+      page
+        .getByRole('menu', { name: 'Left the site' })
+        .getByRole('menuitem')
+        .count()
+    )
+    .toBe(3);
 });
 
 test('a row whose primary action is a link follows it on press', async ({
