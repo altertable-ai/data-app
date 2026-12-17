@@ -413,6 +413,7 @@ test('a ComposedChart with parts Chart cannot draw draws its series and reports 
       page.getByRole('status', { name: 'Legacy warnings' }).textContent()
     )
     .toBe(
-      'ComposedChart does not draw Scatter, ReferenceArea, Cell. Use Chart, BarChart for horizontal bars, or ScatterChart for scatter plots.'
+      'ComposedChart does not draw Scatter, ReferenceArea, Cell. Use Chart, BarChart for horizontal bars, or ScatterChart for scatter plots. ' +
+        'ComposedChart skipped <Returns>: it reads only its own parts, so pass them as direct children, or use Chart.'
     );
 });

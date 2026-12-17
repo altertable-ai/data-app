@@ -403,8 +403,14 @@ function UndrawnParts() {
         <ComposedChart.ReferenceArea y1={10} y2={15} />
         <ComposedChart.ReferenceLine y={15} label={{ value: 'Target' }} />
         <ComposedChart.Brush />
+        <Returns />
       </ComposedChart>
       <output aria-label="Legacy warnings">{warnings.join('\n')}</output>
     </VisualizationProvider>
   );
+}
+
+/** An app's own component around a part: ComposedChart cannot read inside it. */
+function Returns() {
+  return <ComposedChart.Line dataKey="returns" />;
 }

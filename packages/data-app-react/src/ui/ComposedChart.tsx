@@ -257,6 +257,20 @@ function Dot(_props: RechartsProps): ReactNode {
   return null;
 }
 
+/** Parts the chart reads and draws. */
+const drawnParts = new Set<unknown>([
+  XAxis,
+  YAxis,
+  Line,
+  Area,
+  Bar,
+  ReferenceLine,
+  Tooltip,
+  Legend,
+  CartesianGrid,
+  Brush,
+]);
+
 /** Undrawn parts by name, for the diagnostics. Brush is left out: dragging to
  * zoom does its work. */
 const undrawnParts = new Map<unknown, string>([
@@ -308,12 +322,13 @@ export function ComposedChart<Row>({
   const spec = useMemo(() => readParts<Row>(children), [children]);
   const undrawn =
     layout === 'vertical' ? [...spec.undrawn, 'vertical layout'] : spec.undrawn;
-  useAuthoringWarning(
-    ariaLabel,
-    undrawn.length
-      ? `ComposedChart does not draw ${undrawn.join(', ')}. Use Chart, BarChart for horizontal bars, or ScatterChart for scatter plots.`
-      : undefined
-  );
+  const warnings = [
+    undrawn.length &&
+      `ComposedChart does not draw ${undrawn.join(', ')}. Use Chart, BarChart for horizontal bars, or ScatterChart for scatter plots.`,
+    spec.skipped.length &&
+      `ComposedChart skipped ${spec.skipped.join(', ')}: it reads only its own parts, so pass them as direct children, or use Chart.`,
+  ].filter(Boolean);
+  useAuthoringWarning(ariaLabel, warnings.join(' ') || undefined);
   // Formatters receive x values as the rows supplied them, as they always did.
   const xFormat = useMemo(() => {
     const { tickFormatter, x, readX } = spec;
@@ -432,6 +447,11 @@ function readParts<Row>(children: ReactNode) {
     const name = undrawnParts.get(part.type);
     if (name) undrawn.add(name);
   }
+  // Parts are read, not rendered, so a part inside an app's own component is lost.
+  const skipped = new Set<string>();
+  for (const part of parts)
+    if (!undrawnParts.has(part.type) && !drawnParts.has(part.type))
+      skipped.add(elementName(part.type));
   // The x axis the series draw against: the one their `xAxisId` names.
   const seriesAxisId = (
     parts.find(part => [Line, Area, Bar].includes(part.type as typeof Bar))
@@ -523,5 +543,14 @@ function readParts<Row>(children: ReactNode) {
     series,
     references,
     undrawn: [...undrawn],
+    skipped: [...skipped],
   };
+}
+
+/** How a skipped child reads in diagnostics, such as `<MyLine>`. */
+function elementName(type: unknown) {
+  if (typeof type === 'string') return `<${type}>`;
+  if (typeof type === 'function')
+    return `<${(type as { displayName?: string }).displayName ?? (type.name || 'Component')}>`;
+  return 'an element';
 }
