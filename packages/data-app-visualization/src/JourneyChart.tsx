@@ -13,6 +13,7 @@ import type { CountChartProps } from './chart-data.ts';
 import { classNames } from './classNames.ts';
 import { hasLabel, useShownItems } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
+import { AppIcon } from './icons.ts';
 import { useItemMenu } from './item-menu.tsx';
 import {
   buildJourneyFlow,
@@ -112,13 +113,29 @@ function JourneyShape() {
       {journeyNodes.map((nodes, step) => (
         <div key={step}>
           {Array.from({ length: nodes }, (_, node) => (
-            <span key={node} className="altertable-placeholder-shape" />
+            <div key={node}>
+              <span className="altertable-placeholder-shape" />
+              <span
+                className="altertable-placeholder-shape"
+                style={{ height: 56 - (step + node) * 8 }}
+              />
+            </div>
           ))}
         </div>
       ))}
     </div>
   );
 }
+
+const barWidth = 8;
+/** The height of a band that carries every starting population. */
+const nodeHeight = 64;
+/** A node's heading, its gap above the bar, and the space between rows. */
+const rowSpacing = nodeHeight + 44 + 28;
+const firstNodeTop = 24 + 44 + 12;
+const minColumnSpacing = 208;
+const maxColumnSpacing = 440;
+const maxLabelWidth = 232;
 
 type JourneyFlowProps = Pick<
   JourneyChartProps,
@@ -152,12 +169,31 @@ function JourneyFlow({
   function percent(count: number) {
     return formatPercent(startingCount > 0 ? count / startingCount : null);
   }
-  const nodeWidth = 176;
-  const nodeHeight = 96;
-  const barWidth = 16;
-  const rowSpacing = nodeHeight + 80;
-  const columnSpacing = nodeWidth + 112;
+  const [containerWidth, setContainerWidth] = useState(0);
+  const [focusKey, setFocusKey] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    const container = scrollRef.current;
+    if (!container) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setContainerWidth(entry?.contentRect.width ?? 0)
+    );
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+  // Columns spread to fill the card, within a readable range, and scroll past it.
+  const columnSpacing =
+    depthCount > 1
+      ? Math.min(
+          maxColumnSpacing,
+          Math.max(
+            minColumnSpacing,
+            (containerWidth - 10 - maxLabelWidth) / (depthCount - 1)
+          )
+        )
+      : maxColumnSpacing;
+  const nodeWidth = Math.min(maxLabelWidth, columnSpacing - 40);
   const width = 34 + nodeWidth + (depthCount - 1) * columnSpacing;
+  const overflowing = containerWidth > 0 && width > containerWidth;
   function columnX(depth: number) {
     return 10 + depth * columnSpacing;
   }
@@ -204,8 +240,8 @@ function JourneyFlow({
     const parent = columns[depth - 1]?.find(node => node.expanded);
     const parentY = parent ? positions.get(parent.key)?.y : undefined;
     const top = Math.max(
-      104,
-      (parentY ?? 104) - (column.length > 1 ? rowSpacing : 0)
+      firstNodeTop,
+      (parentY ?? firstNodeTop) - (column.length > 1 ? rowSpacing : 0)
     );
     column.forEach((node, index) =>
       positions.set(node.key, {
@@ -246,6 +282,8 @@ function JourneyFlow({
     );
     return [
       {
+        source: link.source,
+        target: link.target,
         muted: target.node.outcome === 'end' || target.node.outcome === 'other',
         d: `M${x0},${sourceTop} C${mid},${sourceTop} ${mid},${targetTop} ${x1},${targetTop} L${x1},${targetTop + thickness} C${mid},${targetTop + thickness} ${mid},${sourceTop + thickness} ${x0},${sourceTop + thickness} Z`,
       },
@@ -261,6 +299,15 @@ function JourneyFlow({
   }
   function reading(step: JourneyChartStep) {
     return `${formatValue(step.count)} ${unit} · ${percent(step.count)}`;
+  }
+  // The flows into and out of the event in focus, or else along the open branch.
+  const expandedKeys = new Set(
+    graph.nodes.filter(node => node.expanded).map(node => node.key)
+  );
+  function relatedTo(link: { source: string; target: string }) {
+    return focusKey
+      ? link.source === focusKey || link.target === focusKey
+      : expandedKeys.has(link.source);
   }
   const itemMenu = useItemMenu<JourneyChartStep>({
     ariaLabel,
@@ -284,27 +331,25 @@ function JourneyFlow({
         .join('\n'),
   });
   return (
-    <div ref={scrollRef} className="altertable-journey-scroll">
+    <div
+      ref={scrollRef}
+      className="altertable-journey-scroll"
+      data-overflow={overflowing || undefined}
+    >
       <div
         className="altertable-journey-plot"
         style={{ minWidth: width, minHeight: height }}
       >
         <svg width="100%" height="100%" aria-hidden="true" focusable="false">
-          <path
-            d={links
-              .filter(link => !link.muted)
-              .map(link => link.d)
-              .join(' ')}
-            className="altertable-journey-flow"
-          />
-          <path
-            d={links
-              .filter(link => link.muted)
-              .map(link => link.d)
-              .join(' ')}
-            className="altertable-journey-flow"
-            data-muted
-          />
+          {links.map(link => (
+            <path
+              key={`${link.source}>${link.target}`}
+              d={link.d}
+              className="altertable-journey-flow"
+              data-muted={link.muted || undefined}
+              data-related={relatedTo(link) || undefined}
+            />
+          ))}
         </svg>
         {columns.map((column, depth) => (
           <span
@@ -324,19 +369,19 @@ function JourneyFlow({
           <div
             key={node.key}
             className="altertable-journey-node"
+            data-event={node.outcome === 'event' || undefined}
             style={{
               left: x,
               top: y,
               width: nodeWidth,
               height:
                 startingCount > 0
-                  ? (node.count / startingCount) * nodeHeight
+                  ? Math.max(2, (node.count / startingCount) * nodeHeight)
                   : 0,
             }}
           >
             <div
               className="altertable-journey-bar"
-              data-event={node.outcome === 'event' || undefined}
               aria-hidden="true"
               style={{ width: barWidth }}
             />
@@ -344,6 +389,13 @@ function JourneyFlow({
               type="button"
               className="altertable-journey-label"
               data-atbl-focus="ring"
+              data-expandable={node.expandable || undefined}
+              onPointerEnter={() => setFocusKey(node.key)}
+              onPointerLeave={() =>
+                setFocusKey(key => (key === node.key ? null : key))
+              }
+              onFocus={() => setFocusKey(node.key)}
+              onBlur={() => setFocusKey(key => (key === node.key ? null : key))}
               {...itemMenu.triggerProps(stepOf(node))}
             >
               <span className="altertable-sr-only">
@@ -353,7 +405,8 @@ function JourneyFlow({
                 {node.label}
               </span>
               <span>
-                {formatValue(node.count)} {unit} · {percent(node.count)}
+                <strong>{formatValue(node.count)}</strong> {unit} ·{' '}
+                {percent(node.count)}
               </span>
               {node.hiddenBranchCount ? (
                 <span>
@@ -364,7 +417,7 @@ function JourneyFlow({
             </button>
             {node.expandable && (
               <Button
-                variant="outline"
+                variant="ghost"
                 size="icon-compact"
                 className="altertable-journey-expand"
                 aria-label={`${node.expanded ? 'Less' : 'More'} after ${node.label}, step ${node.depth + 1}`}
@@ -385,7 +438,7 @@ function JourneyFlow({
                   );
                 }}
               >
-                {node.expanded ? '−' : '›'}
+                <AppIcon name="inspect" />
               </Button>
             )}
             {node.outcome === 'other' && (

@@ -1,6 +1,6 @@
 import { formatNumber } from '@altertable/data-app/format';
 import { numberFormat } from '@altertable/data-app/internal';
-import { type ComponentRef, useState } from 'react';
+import { type ComponentRef, type CSSProperties, useState } from 'react';
 
 import type { MenuSections } from './action-menu.tsx';
 import type { ChartItem, ValueChartProps } from './chart-data.ts';
@@ -85,7 +85,7 @@ export function PieChart<Row extends PieChartItem>({
         .join('\n'),
   });
   const activeId = plotOpen && previewId ? previewId : legendId;
-  const active = items.find(item => item.id === activeId);
+  const active = slices.find(slice => slice.row.id === activeId);
   const preview = slices.find(slice => slice.row.id === previewId);
   return (
     <figure
@@ -98,14 +98,23 @@ export function PieChart<Row extends PieChartItem>({
           loading={loading}
           empty={empty}
           shape={
-            <div className="altertable-pie-placeholder">
+            <div className="altertable-pie-body altertable-pie-placeholder">
               <span className="altertable-placeholder-shape" />
+              <div>
+                {placeholderRows.map(width => (
+                  <span
+                    key={width}
+                    className="altertable-placeholder-shape"
+                    style={{ width: `${width}%` }}
+                  />
+                ))}
+              </div>
             </div>
           }
         />
       )}
       {!loading && items.length > 0 && (
-        <>
+        <div className="altertable-pie-body">
           <div className="altertable-pie-plot">
             <Tooltip
               variant="chart"
@@ -166,11 +175,14 @@ export function PieChart<Row extends PieChartItem>({
                 )}
               </svg>
             </Tooltip>
-            {/* The whole, or the part the reader points at. */}
+            {/* The whole, or the share of the part the reader points at; its
+                value is in the highlighted legend row. */}
             {sum > 0 && (
               <p className="altertable-pie-center" aria-hidden="true">
-                <strong>{formatValue(active ? active.value : sum)}</strong>
-                <span>{active ? active.label : unit}</span>
+                <strong>
+                  {active ? percent(active.share) : formatValue(sum)}
+                </strong>
+                <span>{active ? active.row.label : unit}</span>
               </p>
             )}
             {sum === 0 && (
@@ -208,6 +220,10 @@ export function PieChart<Row extends PieChartItem>({
                     <button
                       type="button"
                       data-atbl-focus="ring"
+                      data-active={slice.row.id === activeId || undefined}
+                      style={
+                        { '--atbl-pie-color': slice.color } as CSSProperties
+                      }
                       ref={row => {
                         if (row) legendRows.set(slice.row.id, row);
                         else legendRows.delete(slice.row.id);
@@ -231,15 +247,17 @@ export function PieChart<Row extends PieChartItem>({
               ))}
             </ChartLegend>
           )}
-        </>
+        </div>
       )}
       {itemMenu.node}
     </figure>
   );
 }
 
+/** Widths of the legend rows a loading pie shows, in percent. */
+const placeholderRows = [70, 55, 40, 30];
 const outer = 100;
-const inner = 64;
+const inner = 72;
 
 /** A ring segment from `start` to `end`, in radians, drawn through its middle so
  * a whole ring still closes. */

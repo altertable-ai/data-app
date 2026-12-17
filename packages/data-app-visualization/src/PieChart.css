@@ -1,41 +1,62 @@
 .altertable-pie-chart {
-  container-type: inline-size;
   min-width: 0;
+  container-type: inline-size;
 }
-/* Wide cards put the legend beside a larger pie instead of under it. */
-@container (min-width: 640px) {
-  .altertable-pie-layout:has(> .altertable-chart-legend-container) {
-    display: grid;
-    grid-template-columns: min(420px, 45%) minmax(0, 1fr);
+
+/* The ring and its key, side by side once the card is wide enough to keep
+ * each row next to its slice; stacked on narrow cards. */
+.altertable-pie-body {
+  display: grid;
+  justify-items: center;
+  gap: var(--atbl-space-md);
+  padding-block: var(--atbl-space-sm);
+}
+@container (min-width: 480px) {
+  .altertable-pie-body {
+    grid-template-columns: clamp(168px, 34cqi, 232px) minmax(0, 26rem);
+    justify-content: center;
+    justify-items: stretch;
     align-items: center;
-    column-gap: var(--atbl-space-xl);
-  }
-  .altertable-pie-layout .altertable-pie-legend {
-    margin-block: 12px 14px;
-  }
-  .altertable-pie-layout:has(> .altertable-chart-legend-container)
-    .altertable-pie-plot
-    :is(.altertable-pie-tooltip[data-variant='chart'], svg) {
-    width: 100%;
+    gap: var(--atbl-space-xl);
   }
 }
+
 .altertable-pie-plot {
+  /* The center's text measures against the ring. */
+  container-type: inline-size;
   position: relative;
   display: grid;
   place-items: center;
-  margin: 12px 0 14px;
+  width: 100%;
+  max-width: 232px;
+  margin: 0;
 }
-/* The pie matches the plot height of Cartesian charts in the same row. */
+@container (max-width: 479px) {
+  .altertable-pie-plot {
+    max-width: 176px;
+  }
+}
 .altertable-pie-plot svg {
   display: block;
-  width: min(100%, var(--atbl-internal-plot-height));
+  width: 100%;
+  height: auto;
+}
+.altertable-tooltip-trigger.altertable-pie-tooltip[data-variant='chart'] {
+  width: 100%;
   height: auto;
 }
 .altertable-pie-slice {
   cursor: var(--atbl-cursor-action);
   stroke: var(--atbl-surface);
   stroke-width: 2;
-  transition: opacity var(--atbl-duration-fast) var(--atbl-ease-standard);
+  transform-box: view-box;
+  transform-origin: 110px 110px;
+  transition:
+    opacity var(--atbl-duration-fast) var(--atbl-ease-standard),
+    transform var(--atbl-duration-fast) var(--atbl-ease-standard);
+}
+.altertable-pie-slice[data-active] {
+  transform: scale(1.035);
 }
 .altertable-pie-plot
   svg:has(.altertable-pie-slice[data-active])
@@ -45,6 +66,10 @@
 @media (prefers-reduced-motion: reduce) {
   .altertable-pie-slice {
     transition: none;
+  }
+  /* Dimming the other parts carries the emphasis on its own. */
+  .altertable-pie-slice[data-active] {
+    transform: none;
   }
 }
 .altertable-pie-empty {
@@ -56,88 +81,6 @@
   color: var(--atbl-muted);
   font-size: var(--atbl-type-meta-size);
 }
-.altertable-pie-legend {
-  gap: 0;
-  margin-bottom: 14px;
-}
-.altertable-pie-legend .altertable-chart-legend-overflow {
-  padding-block-start: var(--atbl-space-sm);
-}
-/* Rows keep a hover gutter but their text lines up with the widget heading. */
-.altertable-pie-legend .altertable-tooltip-trigger button {
-  --atbl-control-open-surface: var(--atbl-subtle);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: calc(100% + 8px);
-  min-width: 0;
-  margin-inline: -4px;
-  padding: 8px 4px;
-  border: 0;
-  background: transparent;
-  color: var(--atbl-text);
-  text-align: left;
-  font-size: var(--atbl-type-meta-size);
-  font-variant-numeric: tabular-nums;
-  cursor: var(--atbl-cursor-action);
-}
-.altertable-pie-legend .altertable-tooltip-trigger button:hover,
-.altertable-pie-legend [data-open] > button {
-  background: var(--atbl-subtle);
-}
-.altertable-pie-label {
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-.altertable-pie-menu-indicator {
-  color: var(--atbl-muted);
-  opacity: 0.5;
-}
-.altertable-pie-legend
-  button:is(:hover, :focus-visible, [aria-expanded='true'])
-  .altertable-pie-menu-indicator {
-  color: var(--atbl-text);
-  opacity: 1;
-}
-
-.altertable-tooltip-trigger.altertable-pie-tooltip[data-variant='chart'] {
-  width: min(100%, var(--atbl-internal-plot-height));
-  height: auto;
-}
-
-.altertable-pie-legend .altertable-chart-legend-item {
-  border-bottom: 1px solid var(--atbl-border);
-}
-.altertable-pie-legend .altertable-tooltip-trigger {
-  flex: 1;
-  width: 100%;
-  min-width: 0;
-}
-.altertable-pie-legend .altertable-tooltip-trigger button {
-  font: inherit;
-}
-
-.altertable-pie-value {
-  margin-inline-start: auto;
-}
-.altertable-pie-share {
-  color: var(--atbl-muted);
-  min-inline-size: 4ch;
-  text-align: end;
-}
-
-/* A ring where the slices go. */
-.altertable-pie-placeholder {
-  display: grid;
-  place-items: center;
-  margin: 12px 0 14px;
-}
-.altertable-pie-placeholder > * {
-  width: min(100%, 220px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  mask-image: radial-gradient(closest-side, transparent 63%, #000 64%);
-}
 
 .altertable-pie-center {
   position: absolute;
@@ -145,22 +88,117 @@
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 2px;
+  gap: 4px;
   margin: 0;
   pointer-events: none;
   text-align: center;
 }
 .altertable-pie-center strong {
-  font-size: var(--atbl-type-section-size);
-  font-weight: 600;
+  font-size: 1.5rem;
+  font-weight: var(--atbl-type-heading-weight);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
+  line-height: 1;
+  letter-spacing: -0.02em;
 }
 .altertable-pie-center span {
-  max-width: 110px;
+  max-width: 58cqi;
   overflow: hidden;
   color: var(--atbl-muted);
   font-size: var(--atbl-type-meta-size);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A key, not a table: no rules between rows, and values stay near names. */
+.altertable-pie-legend {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  margin: 0;
+}
+.altertable-pie-legend .altertable-chart-legend-overflow {
+  padding-block-start: var(--atbl-space-sm);
+}
+.altertable-pie-legend .altertable-tooltip-trigger {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+}
+/* Rows keep a hover gutter but their text lines up with the widget heading. */
+.altertable-pie-legend .altertable-tooltip-trigger button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% + 16px);
+  min-width: 0;
+  height: 32px;
+  margin-inline: -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--atbl-radius-control);
+  background: transparent;
+  color: var(--atbl-text);
+  font: inherit;
+  font-size: var(--atbl-type-label-size);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  cursor: var(--atbl-cursor-action);
+  transition: background-color var(--atbl-duration-fast)
+    var(--atbl-ease-standard);
+}
+@media (any-pointer: coarse) {
+  .altertable-pie-legend .altertable-tooltip-trigger button {
+    height: 36px;
+  }
+}
+.altertable-pie-legend button:is(:hover, :focus-visible),
+.altertable-pie-legend [data-open] > button {
+  background: color-mix(in oklab, var(--atbl-text) 5%, transparent);
+}
+/* The row for the part being pointed at, from the ring or the key. */
+.altertable-pie-legend button[data-active] {
+  background: color-mix(
+    in oklab,
+    var(--atbl-pie-color, var(--atbl-text)) 14%,
+    transparent
+  );
+}
+.altertable-pie-legend .altertable-chart-legend-marker {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.altertable-pie-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.altertable-pie-value {
+  margin-inline-start: auto;
+  color: var(--atbl-text);
+  font-weight: var(--atbl-type-label-weight);
+}
+.altertable-pie-share {
+  min-inline-size: 5ch;
+  color: var(--atbl-muted);
+  text-align: end;
+}
+
+/* A ring where the slices go, and rows where the key goes. */
+.altertable-pie-placeholder > span {
+  width: 100%;
+  max-width: 232px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  mask-image: radial-gradient(closest-side, transparent 71%, #000 72%);
+}
+.altertable-pie-placeholder > div {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+}
+.altertable-pie-placeholder > div > span {
+  height: 12px;
+  border-radius: var(--atbl-radius-control);
 }
