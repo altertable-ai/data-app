@@ -22,25 +22,33 @@ only when changing spans or shell composition.
 ## Choose a visualization
 
 Choose the component by the user's question. Compose dataset visuals inside
-`<VisualizationWidget>`; use `<MetricWidget>` for a headline value. Built-in
-charts come from `@altertable/data-app-react/ui`; `<Ranking>`, `<Breakdown>`, and `<Comparison>`
-come from the root `@altertable/data-app-react` entry.
+`<VisualizationWidget>`; use `<MetricWidget>` for a headline value. Charts and
+lists come from `@altertable/data-app-react/ui`; `<Breakdown>` and
+`<Comparison>` come from the root `@altertable/data-app-react` entry.
 
-| Question                         | Component and constraint                                                       |
-| -------------------------------- | ------------------------------------------------------------------------------ |
-| Compare categories               | `<Chart>` with a `bar` series; order rows by rank or meaningful category order |
-| Show leaders                     | `<Ranking>`; tracks scale to the largest visible item                          |
-| Show a time trend                | `<Chart>` with a `line` series; `previous` compares periods                    |
-| Show magnitude over time         | `<Chart>` with an `area` series when fill relative to zero adds meaning        |
-| Show parts of a whole            | `<PieChart>` for a few exclusive parts; include Other                          |
-| Show shares of an observed total | `<Breakdown>` with an explicit total                                           |
-| Combine measures or marks        | `<Chart>` with several series; `axis: 'end'` for a second unit                 |
-| Relate two numeric measures      | `<ScatterChart>` with independent X/Y observations                             |
-| Show ordered step drop-off       | `<FunnelChart>` with counts from one population                                |
-| Show return by elapsed interval  | `<RetentionChart>` with cohort counts and rates                                |
-| Explore event paths              | `<JourneyChart>` with full paths, counts, and outcomes                         |
-| Compare periods                  | `<Comparison>` with a bound metric                                             |
-| Inspect exact values             | `<TableWidget>` with a dataset binding                                         |
+| Question                             | Component and constraint                                                  |
+| ------------------------------------ | ------------------------------------------------------------------------- |
+| Show a time trend                    | `<Chart>` with a `line` series; `previous` compares periods               |
+| Show volume over time                | `<Chart>` with an `area` series, or `bar` for counts per interval         |
+| Compare a few categories             | `<Chart>` with a `bar` series, in rank or the categories' own order       |
+| Rank many items, or items with names | `<RankedList>`: top pages, sources, countries; `previous` adds the change |
+| Split a measure by a few groups      | `<Chart>` with stacked `bar` or `area` series that add up to the total    |
+| Show parts of a whole                | `<PieChart>` for up to about five exclusive parts; include Other          |
+| Show shares of an observed total     | `<Breakdown>` with an explicit total                                      |
+| Combine measures in different units  | `<Chart>` with several series; `axis: 'end'` for the second unit          |
+| Relate two numeric measures          | `<ScatterChart>` with independent X/Y observations                        |
+| Follow people toward one goal        | `<FunnelFlow>` with step counts; `exits` lists where people went          |
+| Compare groups across ordered steps  | `<FunnelChart>` with aligned, nonincreasing counts                        |
+| Show return by elapsed interval      | `<RetentionChart>` with cohort counts and rates                           |
+| Explore event paths                  | `<JourneyChart>` with full paths, counts, and outcomes                    |
+| Compare periods                      | `<Comparison>` with a bound metric                                        |
+| Inspect exact values                 | `<TableWidget>` with a dataset binding                                    |
+
+Avoid a pie with more than about five parts, stacks whose parts do not add up
+to a meaningful total, and a second axis for the same unit: use bars or a
+`<RankedList>`, separate series, or one axis. A bar chart whose category names
+do not fit draws as rows on its own; start with `<RankedList>` when names are
+long or the list is long.
 
 Use widget `views` for alternate representations of one dataset. Check
 [chart input constraints](ui.md#charts) before adapting rows, and keep exact
@@ -144,7 +152,7 @@ filtered data to the text and its related visualization.
 
 ## Custom visuals and controls
 
-`<Ranking>`, `<Breakdown>`, and `<Comparison>`
+`<RankedList>`, `<Breakdown>`, and `<Comparison>`
 compose inside authored widgets. Use [built-in charts](ui.md#charts) from `@altertable/data-app-react/ui`
 inside `<VisualizationWidget dataset={dataset} source={result}>` for displayed rows.
 The dataset owns evidence and empty copy; an empty row selection shows that fallback. A visualization's `views` declaration keeps
