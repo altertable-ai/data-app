@@ -23,3 +23,4 @@ export * from './icons.ts';
 export * from './journey-flow.ts';
 export * from './motion.ts';
 export * from './time-interval.ts';
+export { useScrollFade } from './GradientScroll.tsx';

@@ -16,6 +16,8 @@ export type { FunnelFlowProps, FunnelFlowUnit } from './FunnelFlow.tsx';
 export { RankedList } from './RankedList.tsx';
 export { Skeleton } from './Skeleton.tsx';
 export type { SkeletonProps } from './Skeleton.tsx';
+export { GradientScroll } from './GradientScroll.tsx';
+export type { GradientScrollProps } from './GradientScroll.tsx';
 export type { DataStateProps } from './Placeholder.tsx';
 export type {
   RankedListHeadings,

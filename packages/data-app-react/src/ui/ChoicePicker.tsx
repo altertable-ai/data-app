@@ -1,3 +1,4 @@
+import { GradientScroll } from '@altertable/data-app-visualization';
 import { PressButton as Button } from '@altertable/data-app-visualization/internal';
 import { useAuthoringWarning } from '@altertable/data-app-visualization/internal';
 import { PopoverSurface } from '@altertable/data-app-visualization/internal';
@@ -15,7 +16,6 @@ import {
 } from 'react-aria-components';
 
 import { useShownOptions } from './choice-options.ts';
-import { GradientScroll } from './GradientScroll.tsx';
 import {
   PickerField,
   PickerTriggerContent,

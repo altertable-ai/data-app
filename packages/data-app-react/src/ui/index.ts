@@ -54,8 +54,8 @@ export type {
   MenuProps,
   MenuItemProps,
 } from '@altertable/data-app-visualization/internal';
-export { GradientScroll } from './GradientScroll.tsx';
-export type { GradientScrollProps } from './GradientScroll.tsx';
+export { GradientScroll } from '@altertable/data-app-visualization';
+export type { GradientScrollProps } from '@altertable/data-app-visualization';
 export {
   Tabs,
   TabList,

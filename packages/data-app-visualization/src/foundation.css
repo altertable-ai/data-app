@@ -10,4 +10,5 @@
 @import './SelectionMark.css' layer(atbl.components);
 @import './Menu.css' layer(atbl.components);
 @import './Skeleton.css' layer(atbl.components);
+@import './GradientScroll.css' layer(atbl.components);
 @import './Focus.css' layer(atbl.interaction);

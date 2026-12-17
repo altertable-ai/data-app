@@ -5,5 +5,4 @@
 @import '../ui/Kbd.css' layer(atbl.components);
 @import './AnnotationBar.css' layer(atbl.components);
 @import '../ui/Sheet.css' layer(atbl.components);
-@import '../ui/GradientScroll.css' layer(atbl.components);
 @import '../interaction.css' layer(atbl.interaction);

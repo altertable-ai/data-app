@@ -6,7 +6,6 @@
 @import './ui/SearchInput.css' layer(atbl.components);
 @import './ui/SearchField.css' layer(atbl.components);
 @import './ui/RequestHint.css' layer(atbl.components);
-@import './ui/GradientScroll.css' layer(atbl.components);
 @import './ui/SearchMatch.css' layer(atbl.components);
 @import './ui/ChoicePicker.css' layer(atbl.components);
 @import './ui/FilterControls.css' layer(atbl.components);

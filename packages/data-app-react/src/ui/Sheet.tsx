@@ -1,3 +1,4 @@
+import { GradientScroll } from '@altertable/data-app-visualization';
 import { Button } from '@altertable/data-app-visualization/internal';
 import { classNames } from '@altertable/data-app-visualization/internal';
 import { AppIcon } from '@altertable/data-app-visualization/internal';
@@ -13,8 +14,6 @@ import {
   type RefObject,
   type ComponentProps,
 } from 'react';
-
-import { GradientScroll } from './GradientScroll.tsx';
 
 export type SheetDialogProps = Omit<
   ComponentProps<'dialog'>,

@@ -1,4 +1,5 @@
 import { classNames } from '@altertable/data-app-visualization/internal';
+import { useScrollFade } from '@altertable/data-app-visualization/internal';
 import { appUrlKeys } from '@altertable/data-app/internal';
 import { useMergeRefs } from '@floating-ui/react';
 import {
@@ -18,7 +19,6 @@ import {
   TabPanel as AriaTabPanel,
 } from 'react-aria-components/Tabs';
 
-import { useScrollFade } from './GradientScroll.tsx';
 import { searchParams, subscribeSearch, writeSearch } from './search.ts';
 
 /** React Aria tabs with keyboard and ARIA behavior; pair each Tab and TabPanel by stable id. */

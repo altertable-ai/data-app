@@ -1,3 +1,4 @@
+import { GradientScroll } from '@altertable/data-app-visualization';
 import { PressButton } from '@altertable/data-app-visualization/internal';
 import { AppIcon } from '@altertable/data-app-visualization/internal';
 import {
@@ -32,7 +33,6 @@ import {
 
 import { useDateFormatting } from '../date-formatting.ts';
 import { DateTimeRangeCalendar } from './DateTimeRangeCalendar.tsx';
-import { GradientScroll } from './GradientScroll.tsx';
 import { NumberRangeField } from './NumberField.tsx';
 import { SearchInput } from './SearchInput.tsx';
 import {

@@ -1,3 +1,4 @@
+import { GradientScroll } from '@altertable/data-app-visualization';
 import {
   Button,
   PressButton,
@@ -20,7 +21,6 @@ import { Dialog, DialogTrigger } from 'react-aria-components';
 
 import { ControlBar } from './ui/ControlBar.tsx';
 import { FilterActions } from './ui/FilterActions.tsx';
-import { GradientScroll } from './ui/GradientScroll.tsx';
 import { ControlLabelValue } from './ui/PickerField.tsx';
 import { Sheet } from './ui/Sheet.tsx';
 
