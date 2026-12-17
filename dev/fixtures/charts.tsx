@@ -707,4 +707,14 @@ function Charts() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<Charts />);
+createRoot(document.getElementById('root')!).render(
+  // Keep the gallery off the window edges, narrower on phones.
+  <main
+    style={{
+      padding:
+        'var(--atbl-space-lg) clamp(var(--atbl-space-md), 4vw, var(--atbl-space-xl))',
+    }}
+  >
+    <Charts />
+  </main>
+);
