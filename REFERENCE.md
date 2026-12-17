@@ -358,10 +358,7 @@ Comparison.label: string [variant 2 of 2]
 ComparisonProps (type, @altertable/data-app-react): = props listed as Comparison.*
 ComposedChart (component, @altertable/data-app-react/ui): <Row>(props: ComposedChartProps<Row>) — Deprecated: Use `<Chart>`, which takes series as data and adds comparison and callouts. Lines, areas, and bars declared as parts over shared rows, drawn by `Chart`.
 ComposedChart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
-ComposedChart.barCategoryGap?: unknown
-ComposedChart.barGap?: unknown
-ComposedChart.margin?: unknown
-ComposedChart.syncId?: unknown
+ComposedChart.layout?: unknown — Deprecated: Bars run vertically; use `BarChart` for horizontal bars.
 ComposedChart.data: readonly Row[] — Displayed rows; parts select fields with `dataKey`.
 ComposedChart.ariaLabel: string — Describes the measures and scope for assistive technology.
 ComposedChart.valueFormat?: MetricFormat — Formats values on the axes, tooltip, and callouts. Axis `tickFormatter`s override it for their series.
@@ -370,14 +367,29 @@ ComposedChart.height?: number — Plot height in pixels. Defaults to 240.
 ComposedChart.className?: string
 ComposedChart.children?: ReactNode — `XAxis`, `YAxis`, `Line`, `Area`, `Bar`, and `ReferenceLine` parts, in any order.
 ComposedChart.XAxis: <Row = unknown, Value = unknown>(_props: XAxisProps<Row, Value>)
-ComposedChart.YAxis: (_props: YAxisProps)
+ComposedChart.YAxis: <Row = unknown, Value = number>(_props: YAxisProps & { dataKey?: DataKey<Row, Value>; })
 ComposedChart.Line: <Row = unknown, Value = number | null>(_props: LineProps<Row, Value>)
 ComposedChart.Area: <Row = unknown, Value = number | null>(_props: AreaProps<Row, Value>)
 ComposedChart.Bar: <Row = unknown, Value = number | null>(_props: BarProps<Row, Value>)
-ComposedChart.ReferenceLine: (_props: ReferenceLineProps)
+ComposedChart.ReferenceLine: <X = unknown, Y = unknown>(_props: ReferenceLineProps<X, Y>)
 ComposedChart.Tooltip: (_props: ComposedTooltipProps)
-ComposedChart.Legend: (_props: IgnoredProps<'maxVisibleItems' | 'interactive'>)
+ComposedChart.Legend: (_props: ComposedChartLegendProps)
 ComposedChart.CartesianGrid: (_props: CartesianGridProps)
+ComposedChart.Scatter: <Row = unknown, Value = number>(_props: RechartsProps & { data?: readonly Row[]; dataKey?: DataKey<Row, Value>; })
+ComposedChart.ZAxis: <Row = unknown, Value = unknown>(_props: RechartsProps & { dataKey?: DataKey<Row, Value>; })
+ComposedChart.ReferenceArea: <X = unknown, Y = unknown>(_props: RechartsProps & { x1?: X; x2?: X; y1?: Y; y2?: Y; })
+ComposedChart.ReferenceDot: <X = unknown, Y = unknown>(_props: RechartsProps & { x?: X; y?: Y; })
+ComposedChart.Brush: (_props: RechartsProps)
+ComposedChart.Cell: (_props: RechartsProps)
+ComposedChart.Label: (_props: RechartsProps)
+ComposedChart.LabelList: (_props: RechartsProps)
+ComposedChart.ErrorBar: (_props: RechartsProps)
+ComposedChart.Dot: (_props: RechartsProps)
+ComposedChartLegendProps (type, @altertable/data-app-react/ui): Deprecated: Ignored: charts with several series always show a legend.
+ComposedChartLegendProps.maxVisibleItems?: number
+ComposedChartLegendProps.interactive?: boolean
+ComposedChartLegendProps.formatter?: ((value: unknown, entry: RechartsEntry, index: number) => ReactNode)
+ComposedChartLegendProps.itemSorter?: string | ((entry: RechartsEntry) => string | number) | null
 ComposedChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as ComposedChart.*
 connectionCheck (function, @altertable/data-app/contract): <const Queries extends QueryDefinitions & { connection: QueryDefinitions[string]; }>(queries: CheckedQueries<Queries>): ConnectionOperation — A connectivity probe uses the app's registered connection query.
 connectionCheck.queries.connection: QueryDefinition | (QueryDefinition & CheckedQuery<Queries['connection']>)

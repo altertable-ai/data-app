@@ -201,7 +201,10 @@ export { NumberFilterPicker } from './NumberFilterPicker.tsx';
 export type { NumberFilterPickerProps } from './NumberFilterPicker.tsx';
 
 export { ComposedChart } from './ComposedChart.tsx';
-export type { ComposedChartProps } from './ComposedChart.tsx';
+export type {
+  ComposedChartProps,
+  ComposedChartLegendProps,
+} from './ComposedChart.tsx';
 
 export { ChartLegend } from '@altertable/data-app-visualization';
 export type {

@@ -2,6 +2,7 @@ import {
   ActionMenu,
   BarChart,
   Chart,
+  ComposedChart,
   ChartTooltipContent,
   FunnelFlow,
   injectDataAppStyles,
@@ -367,8 +368,43 @@ function Example() {
         ]}
       />
       <output aria-label="Opened">{opened}</output>
+      <UndrawnParts />
     </>
   );
 }
 
 createRoot(document.getElementById('root')!).render(<Example />);
+
+/** Parts from the Recharts era that Chart cannot draw: the series still draw, and
+ * the chart reports what it left out. */
+function UndrawnParts() {
+  const [warnings, setWarnings] = useState<string[]>([]);
+  return (
+    <VisualizationProvider
+      reportWarning={{
+        warn: (_kind, _name, message) =>
+          setWarnings(current => [...new Set([...current, message])]),
+        clear: () => {},
+      }}
+    >
+      <ComposedChart
+        ariaLabel="Legacy parts"
+        data={[
+          { month: 'Jan', orders: 12, returns: 2 },
+          { month: 'Feb', orders: 18, returns: 3 },
+        ]}
+      >
+        <ComposedChart.XAxis dataKey="month" />
+        <ComposedChart.YAxis />
+        <ComposedChart.Bar dataKey="orders" name="Orders">
+          <ComposedChart.Cell fill="red" />
+        </ComposedChart.Bar>
+        <ComposedChart.Scatter dataKey="returns" />
+        <ComposedChart.ReferenceArea y1={10} y2={15} />
+        <ComposedChart.ReferenceLine y={15} label={{ value: 'Target' }} />
+        <ComposedChart.Brush />
+      </ComposedChart>
+      <output aria-label="Legacy warnings">{warnings.join('\n')}</output>
+    </VisualizationProvider>
+  );
+}

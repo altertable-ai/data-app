@@ -10,7 +10,10 @@ import {
   Chart,
   type ChartReference,
 } from '@altertable/data-app-visualization/internal';
-import { classNames } from '@altertable/data-app-visualization/internal';
+import {
+  classNames,
+  useAuthoringWarning,
+} from '@altertable/data-app-visualization/internal';
 import type { ChartCursorGroup } from '@altertable/data-app-visualization/internal';
 import type { MetricFormat } from '@altertable/data-app/format';
 import {
@@ -30,31 +33,31 @@ type AxisTickFormatter<Value = unknown> = (
   index: number
 ) => ReactNode;
 
-/** Recharts layout and styling props that earlier versions passed through:
- * still accepted so apps compile, and ignored, since the chart lays itself out. */
-type IgnoredProps<Name extends string> = { [Key in Name]?: unknown };
+/** Recharts props that earlier versions passed through, such as layout, styling,
+ * and custom content: still accepted so apps compile, and ignored, since the chart
+ * lays itself out. */
+type RechartsProps = { [prop: string]: unknown };
 
-type XAxisProps<Row, Value> = IgnoredProps<
-  'domain' | 'interval' | 'height' | 'minTickGap' | 'ticks' | 'padding' | 'hide'
-> & {
+type XAxisProps<Row, Value> = RechartsProps & {
   dataKey?: DataKey<Row, Value>;
   /** `number` reads numeric offsets; a `time` or `utc` scale reads epoch milliseconds instead. */
   type?: 'number' | 'category';
-  scale?: 'time' | 'utc' | 'auto' | 'linear';
+  /** `time` and `utc` read epoch milliseconds; other scales are ignored. */
+  scale?: unknown;
   /** Labels each x value, as the rows supply it. */
   tickFormatter?: AxisTickFormatter<Value>;
   xAxisId?: string | number;
-  unit?: string;
+  unit?: string | number;
 };
 
-type YAxisProps = IgnoredProps<'allowDecimals' | 'tickCount' | 'hide'> & {
+type YAxisProps = RechartsProps & {
   yAxisId?: string | number;
   /** `right` draws the axis at the end of the plot, for a second unit. */
   orientation?: 'left' | 'right';
   /** Labels values on this axis and in readings of the series it draws. */
   tickFormatter?: AxisTickFormatter<number>;
   /** Names the quantity in readings of the series this axis draws. */
-  unit?: string;
+  unit?: string | number;
   /** @deprecated Ignored: value axes fit their data with nice ticks. */
   domain?: unknown;
   /** @deprecated Ignored: value axes fit their labels. */
@@ -67,28 +70,26 @@ type YAxisProps = IgnoredProps<'allowDecimals' | 'tickCount' | 'hide'> & {
   dataKey?: unknown;
 };
 
-type SeriesProps<Row, Value> = IgnoredProps<
-  | 'type'
-  | 'dot'
-  | 'activeDot'
-  | 'strokeWidth'
-  | 'strokeDasharray'
-  | 'fillOpacity'
-  | 'opacity'
-  | 'radius'
-  | 'maxBarSize'
-  | 'connectNulls'
-  | 'isAnimationActive'
-> & {
+type SeriesProps<Row, Value> = RechartsProps & {
+  /** @deprecated Ignored: marks draw their own shapes. */
+  shape?: RechartsRender;
+  /** @deprecated Ignored. */
+  activeBar?: RechartsRender;
+  /** @deprecated Ignored. */
+  dot?: RechartsRender;
+  /** @deprecated Ignored. */
+  activeDot?: RechartsRender;
+  /** @deprecated Ignored: the tooltip reads every value. */
+  label?: RechartsRender;
   dataKey: DataKey<Row, Value>;
   /** Legend and tooltip label; defaults to the data key. */
-  name?: string;
+  name?: string | number;
   /** Stable ID; linked charts highlight series with the same ID. */
   id?: string;
   /** The x axis to draw against, when the chart declares several. */
   xAxisId?: string | number;
   yAxisId?: string | number;
-  unit?: string;
+  unit?: string | number;
   hide?: boolean;
 };
 
@@ -102,14 +103,59 @@ type AreaProps<Row, Value> = SeriesProps<Row, Value> & {
 type BarProps<Row, Value> = AreaProps<Row, Value>;
 type PartProps<Row> = BarProps<Row, unknown> & LineProps<Row, unknown>;
 
-type ReferenceLineProps = IgnoredProps<'stroke' | 'strokeDasharray'> & {
-  y: number;
-  label?: string | { value?: string };
+type ReferenceLineProps<X, Y> = RechartsProps & {
+  /** The value the line marks; lines at an `x` are not drawn. */
+  y?: Y;
+  x?: X;
+  /** Text, or an object with a `value`; other labels are not drawn. */
+  label?: unknown;
   yAxisId?: string | number;
 };
 
 /** @deprecated Ignored: charts always show inspection tooltips. */
-type ComposedTooltipProps = IgnoredProps<'axisId' | 'formatter' | 'cursor'>;
+type ComposedTooltipProps = RechartsProps & {
+  /** @deprecated Ignored: use `tooltip` on `Chart`. */
+  content?: ReactNode | ((props: RechartsTooltipState) => ReactNode);
+};
+
+/** What Recharts passed to custom tooltip content: still typed so earlier
+ * callbacks compile. */
+type RechartsTooltipState = {
+  active?: boolean;
+  label?: unknown;
+  payload: readonly RechartsEntry[];
+};
+
+/** A series as Recharts described it to legend and tooltip callbacks. */
+type RechartsEntry = RechartsProps & {
+  name?: string | number;
+  value?: unknown;
+  dataKey?: unknown;
+  color?: string;
+};
+
+/** @deprecated Ignored: charts with several series always show a legend. */
+export type ComposedChartLegendProps = RechartsProps & {
+  maxVisibleItems?: number;
+  interactive?: boolean;
+  formatter?: (
+    value: unknown,
+    entry: RechartsEntry,
+    index: number
+  ) => ReactNode;
+  itemSorter?: ((entry: RechartsEntry) => number | string) | string | null;
+};
+
+/** Props Recharts passed to custom shapes, dots, and labels; spread onto your own
+ * Recharts elements. */
+// oxlint-disable-next-line no-explicit-any -- Recharts typed these as any.
+type RechartsShapeProps = any;
+
+/** @deprecated Ignored: marks draw their own shapes. */
+type RechartsRender =
+  | ReactNode
+  | object
+  | ((props: RechartsShapeProps) => ReactNode);
 
 /** Parts are read, not rendered: ComposedChart turns them into one `Chart`. */
 function XAxis<Row = unknown, Value = unknown>(
@@ -117,7 +163,9 @@ function XAxis<Row = unknown, Value = unknown>(
 ): ReactNode {
   return null;
 }
-function YAxis(_props: YAxisProps): ReactNode {
+function YAxis<Row = unknown, Value = number>(
+  _props: YAxisProps & { dataKey?: DataKey<Row, Value> }
+): ReactNode {
   return null;
 }
 function Line<Row = unknown, Value = number | null>(
@@ -135,7 +183,9 @@ function Bar<Row = unknown, Value = number | null>(
 ): ReactNode {
   return null;
 }
-function ReferenceLine(_props: ReferenceLineProps): ReactNode {
+function ReferenceLine<X = unknown, Y = unknown>(
+  _props: ReferenceLineProps<X, Y>
+): ReactNode {
   return null;
 }
 /** @deprecated Charts always show inspection tooltips. */
@@ -143,20 +193,90 @@ function Tooltip(_props: ComposedTooltipProps): ReactNode {
   return null;
 }
 /** @deprecated Charts with several series always show a legend. */
-function Legend(
-  _props: IgnoredProps<'maxVisibleItems' | 'interactive'>
-): ReactNode {
+function Legend(_props: ComposedChartLegendProps): ReactNode {
   return null;
 }
-type CartesianGridProps = { strokeDasharray?: string };
+type CartesianGridProps = RechartsProps;
 
 /** @deprecated Use `horizontalGrid` on ComposedChart. */
 function CartesianGrid(_props: CartesianGridProps): ReactNode {
   return null;
 }
 
+/** Parts that Chart cannot draw: accepted so apps compile, and reported to the
+ * app's diagnostics when used. */
+/** @deprecated Not drawn: use `ScatterChart` for scatter plots. */
+function Scatter<Row = unknown, Value = number>(
+  _props: RechartsProps & {
+    data?: readonly Row[];
+    dataKey?: DataKey<Row, Value>;
+  }
+): ReactNode {
+  return null;
+}
+/** @deprecated Not drawn. */
+function ZAxis<Row = unknown, Value = unknown>(
+  _props: RechartsProps & { dataKey?: DataKey<Row, Value> }
+): ReactNode {
+  return null;
+}
+/** @deprecated Not drawn: use `ReferenceLine`. */
+function ReferenceArea<X = unknown, Y = unknown>(
+  _props: RechartsProps & { x1?: X; x2?: X; y1?: Y; y2?: Y }
+): ReactNode {
+  return null;
+}
+/** @deprecated Not drawn: use `ReferenceLine`. */
+function ReferenceDot<X = unknown, Y = unknown>(
+  _props: RechartsProps & { x?: X; y?: Y }
+): ReactNode {
+  return null;
+}
+/** @deprecated Drag across the plot to zoom instead. */
+function Brush(_props: RechartsProps): ReactNode {
+  return null;
+}
+/** @deprecated Not drawn: series take one color. */
+function Cell(_props: RechartsProps): ReactNode {
+  return null;
+}
+/** @deprecated Not drawn: the tooltip reads every value. */
+function Label(_props: RechartsProps): ReactNode {
+  return null;
+}
+/** @deprecated Not drawn: the tooltip reads every value. */
+function LabelList(_props: RechartsProps): ReactNode {
+  return null;
+}
+/** @deprecated Not drawn. */
+function ErrorBar(_props: RechartsProps): ReactNode {
+  return null;
+}
+/** @deprecated Not drawn. */
+function Dot(_props: RechartsProps): ReactNode {
+  return null;
+}
+
+/** Undrawn parts by name, for the diagnostics. Brush is left out: dragging to
+ * zoom does its work. */
+const undrawnParts = new Map<unknown, string>([
+  [Scatter, 'Scatter'],
+  [ZAxis, 'ZAxis'],
+  [ReferenceArea, 'ReferenceArea'],
+  [ReferenceDot, 'ReferenceDot'],
+  [Cell, 'Cell'],
+  [Label, 'Label'],
+  [LabelList, 'LabelList'],
+  [ErrorBar, 'ErrorBar'],
+  [Dot, 'Dot'],
+]);
+
 export type ComposedChartProps<Row = unknown> = HorizontalGridProps &
-  IgnoredProps<'margin' | 'barGap' | 'barCategoryGap' | 'syncId'> & {
+  RechartsProps & {
+    /** Name the plot in its widget instead. */
+    title?: never;
+    /** @deprecated Bars run vertically; use `BarChart` for horizontal bars. */
+    layout?: unknown;
     /** Displayed rows; parts select fields with `dataKey`. */
     data: readonly Row[];
     /** Describes the measures and scope for assistive technology. */
@@ -183,8 +303,17 @@ export function ComposedChart<Row>({
   className,
   horizontalGrid,
   children,
+  layout,
 }: ComposedChartProps<Row>) {
   const spec = useMemo(() => readParts<Row>(children), [children]);
+  const undrawn =
+    layout === 'vertical' ? [...spec.undrawn, 'vertical layout'] : spec.undrawn;
+  useAuthoringWarning(
+    ariaLabel,
+    undrawn.length
+      ? `ComposedChart does not draw ${undrawn.join(', ')}. Use Chart, BarChart for horizontal bars, or ScatterChart for scatter plots.`
+      : undefined
+  );
   // Formatters receive x values as the rows supplied them, as they always did.
   const xFormat = useMemo(() => {
     const { tickFormatter, x, readX } = spec;
@@ -223,6 +352,16 @@ ComposedChart.ReferenceLine = ReferenceLine;
 ComposedChart.Tooltip = Tooltip;
 ComposedChart.Legend = Legend;
 ComposedChart.CartesianGrid = CartesianGrid;
+ComposedChart.Scatter = Scatter;
+ComposedChart.ZAxis = ZAxis;
+ComposedChart.ReferenceArea = ReferenceArea;
+ComposedChart.ReferenceDot = ReferenceDot;
+ComposedChart.Brush = Brush;
+ComposedChart.Cell = Cell;
+ComposedChart.Label = Label;
+ComposedChart.LabelList = LabelList;
+ComposedChart.ErrorBar = ErrorBar;
+ComposedChart.Dot = Dot;
 
 function noValue() {
   return null;
@@ -233,6 +372,18 @@ function nodeText(node: ReactNode) {
   return typeof node === 'string' || typeof node === 'number'
     ? String(node)
     : '';
+}
+
+function labelText(label: unknown) {
+  if (typeof label === 'string' || typeof label === 'number')
+    return String(label);
+  if (typeof label === 'object' && label !== null && 'value' in label)
+    return labelText(label.value);
+  return '';
+}
+
+function unitText(unit: string | number | undefined) {
+  return unit === undefined ? undefined : String(unit);
 }
 
 function xKey(value: ChartXValue) {
@@ -270,6 +421,17 @@ function formatTick<Value>(format: AxisTickFormatter<Value>) {
 
 function readParts<Row>(children: ReactNode) {
   const parts = partElements(children);
+  // Series may nest undrawn parts, such as a Bar's Cells or a Line's LabelList.
+  const undrawn = new Set<string>();
+  for (const part of [
+    ...parts,
+    ...parts.flatMap(part =>
+      partElements((part.props as { children?: ReactNode }).children)
+    ),
+  ]) {
+    const name = undrawnParts.get(part.type);
+    if (name) undrawn.add(name);
+  }
   // The x axis the series draw against: the one their `xAxisId` names.
   const seriesAxisId = (
     parts.find(part => [Line, Area, Bar].includes(part.type as typeof Bar))
@@ -305,14 +467,16 @@ function readParts<Row>(children: ReactNode) {
   const ids = new Set<string>();
   parts.forEach((part, index) => {
     if (part.type === ReferenceLine) {
-      const props = part.props as ReferenceLineProps;
+      const props = part.props as ReferenceLineProps<unknown, unknown>;
+      const value = toValue(props.y);
+      if (value === null) {
+        undrawn.add('ReferenceLine without a y value');
+        return;
+      }
       const axis = yAxisOf(props.yAxisId);
       references.push({
-        value: props.y,
-        label:
-          typeof props.label === 'string'
-            ? props.label
-            : (props.label?.value ?? ''),
+        value,
+        label: labelText(props.label),
         axis: axis && axis === endAxis ? 'end' : 'start',
       });
       return;
@@ -335,8 +499,8 @@ function readParts<Row>(children: ReactNode) {
     const format = axis?.tickFormatter;
     const base = {
       id,
-      label: props.name ?? keyName(props.dataKey, index),
-      unit: props.unit ?? axis?.unit,
+      label: String(props.name ?? keyName(props.dataKey, index)),
+      unit: unitText(props.unit ?? axis?.unit),
       axis: axis && axis === endAxis ? ('end' as const) : ('start' as const),
       valueFormat: format ? formatTick(format) : undefined,
       value: (row: Row) => toValue(readKey(row, props.dataKey)),
@@ -358,5 +522,6 @@ function readParts<Row>(children: ReactNode) {
     tickFormatter: xAxis?.tickFormatter,
     series,
     references,
+    undrawn: [...undrawn],
   };
 }

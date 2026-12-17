@@ -394,3 +394,25 @@ test('chart toolbar and scatter tooltip slots draw app content in place', async 
     .poll(() => page.getByRole('tooltip').textContent())
     .toBe('Workspace 1Requests: 1,000 requestsCost: 20 USD20 USD per 1,000');
 });
+
+test('a ComposedChart with parts Chart cannot draw draws its series and reports the rest', async ({
+  page,
+}) => {
+  await page.goto('/charts');
+  const chart = page.getByRole('figure', { name: 'Legacy parts', exact: true });
+  await expect
+    .poll(() =>
+      chart
+        .getByRole('button')
+        .evaluateAll(buttons => buttons.map(button => button.ariaLabel))
+    )
+    .toEqual(['Jan: 12', 'Feb: 18']);
+  await expect.poll(() => chart.textContent()).toContain('Target');
+  await expect
+    .poll(() =>
+      page.getByRole('status', { name: 'Legacy warnings' }).textContent()
+    )
+    .toBe(
+      'ComposedChart does not draw Scatter, ReferenceArea, Cell. Use Chart, BarChart for horizontal bars, or ScatterChart for scatter plots.'
+    );
+});
