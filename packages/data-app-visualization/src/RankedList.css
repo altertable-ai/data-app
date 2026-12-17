@@ -5,6 +5,8 @@
 }
 .altertable-ranked-list > ul {
   display: grid;
+  /* Long names shorten to the list's width instead of widening it. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   margin: 0;
   padding: 0;
@@ -77,14 +79,16 @@
   }
 }
 .altertable-ranked-label {
-  display: flex;
+  /* Inline content, so a long name ends in an ellipsis. */
   flex: 1;
-  align-items: center;
-  gap: var(--atbl-space-xs);
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.altertable-ranked-label > :is(svg, img, span:has(> svg)) {
+  margin-inline-end: var(--atbl-space-xs);
+  vertical-align: -0.2em;
 }
 .altertable-ranked-detail,
 .altertable-ranked-change,
