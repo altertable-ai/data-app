@@ -18,7 +18,6 @@ export type JourneyNode = {
   depth: number;
   outcome: 'event' | 'converted' | 'drop-off' | 'truncated' | 'end' | 'other';
   count: number;
-  pathKeys: string[];
   branchKeys?: string[];
   expandable?: boolean;
   expanded?: boolean;
@@ -32,20 +31,14 @@ const journeyOutcomeLabels = {
   end: 'End of path',
 } as const;
 
-function journeyNodes(
-  path: JourneyChartPath
-): Omit<JourneyNode, 'count' | 'pathKeys'>[] {
-  const nodes: Omit<JourneyNode, 'count' | 'pathKeys'>[] = path.steps.map(
-    (step, depth) => ({
-      key: JSON.stringify([depth, 'event', step.event, step.property]),
-      label:
-        step.property === null
-          ? step.event
-          : `${step.event} · ${step.property}`,
-      depth,
-      outcome: 'event',
-    })
-  );
+function journeyNodes(path: JourneyChartPath): Omit<JourneyNode, 'count'>[] {
+  const nodes: Omit<JourneyNode, 'count'>[] = path.steps.map((step, depth) => ({
+    key: JSON.stringify([depth, 'event', step.event, step.property]),
+    label:
+      step.property === null ? step.event : `${step.event} · ${step.property}`,
+    depth,
+    outcome: 'event',
+  }));
   const outcome = path.truncated
     ? 'truncated'
     : path.converted === false
@@ -74,7 +67,6 @@ export function buildJourneyFlow(
       source: string;
       target: string;
       count: number;
-      pathKeys: string[];
     }
   >();
   for (const path of paths) {
@@ -109,11 +101,9 @@ export function buildJourneyFlow(
       const current = nodes.get(node.key) ?? {
         ...node,
         count: 0,
-        pathKeys: [],
       };
       current.count += path.count;
       if ('expandable' in node && node.expandable) current.expandable = true;
-      current.pathKeys.push(path.id);
       nodes.set(node.key, current);
       const previous = sequence[index - 1];
       if (!previous) return;
@@ -123,10 +113,8 @@ export function buildJourneyFlow(
         source: previous.key,
         target: node.key,
         count: 0,
-        pathKeys: [],
       };
       link.count += path.count;
-      link.pathKeys.push(path.id);
       links.set(key, link);
     });
   }
@@ -166,7 +154,6 @@ export function limitJourneyFlow(
       outcome: 'other',
       hiddenBranchCount: hidden.length,
       count: hidden.reduce((sum, node) => sum + node.count, 0),
-      pathKeys: [...new Set(hidden.flatMap(node => node.pathKeys))],
     });
   }
   const links = new Map<string, (typeof graph.links)[number]>();
@@ -177,14 +164,12 @@ export function limitJourneyFlow(
     const existing = links.get(key);
     if (existing) {
       existing.count += link.count;
-      existing.pathKeys.push(...link.pathKeys);
     } else {
       links.set(key, {
         ...link,
         key,
         source,
         target,
-        pathKeys: [...link.pathKeys],
       });
     }
   }

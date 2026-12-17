@@ -172,9 +172,7 @@ type MenuEntriesProps = {
 };
 
 function MenuEntries({ label, sections, onClose }: MenuEntriesProps) {
-  const shown = sections.filter(section =>
-    'kind' in section ? section.items.length > 0 : section.length > 0
-  );
+  const shown = filledSections(sections);
   return (
     // A menu opened on request takes focus, as a native context menu does.
     // oxlint-disable-next-line jsx-a11y/no-autofocus -- Menus move focus to their first item.
@@ -260,8 +258,6 @@ function MenuEntryItem({ entry }: MenuEntryItemProps) {
   );
 }
 
-/** Opens one menu at a time through the host's renderer, and returns focus to the
- * element that opened it once the menu closes. */
 /** The sections with entries: an empty one would draw a stray separator, and a
  * menu with none would open blank. */
 export function filledSections(sections: MenuSections): MenuSections {
@@ -270,6 +266,8 @@ export function filledSections(sections: MenuSections): MenuSections {
   );
 }
 
+/** Opens one menu at a time through the host's renderer, and returns focus to the
+ * element that opened it once the menu closes. */
 export function useMenu() {
   const { renderMenu } = use(VisualizationContext);
   const [request, setRequest] = useState<MenuRequest | null>(null);

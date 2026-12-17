@@ -1,6 +1,5 @@
 import { useMergeRefs } from '@floating-ui/react';
 import {
-  useCallback,
   useRef,
   use,
   useLayoutEffect,
@@ -107,39 +106,37 @@ export function ExplorationActionControl({
           {primary.label}
         </Button>
       )}
-      {actions.length > 0 && (
-        <span aria-hidden={hiddenMenuTrigger || undefined}>
-          <MenuTrigger>
-            <MenuButton
-              ref={mergedTrigger}
-              variant="ghost"
-              size="icon-compact"
-              className="altertable-exploration-action-trigger"
-              onContextMenu={event =>
-                explorationMenuEvents(menuTrigger).onContextMenu(event)
-              }
-              onKeyDown={event =>
-                explorationMenuEvents(menuTrigger).onKeyDown(event)
-              }
-              data-context-only={hiddenMenuTrigger || undefined}
-              excludeFromTabOrder={hiddenMenuTrigger}
-              aria-hidden={hiddenMenuTrigger || undefined}
-              preventFocusOnPress={hiddenMenuTrigger}
-              aria-label={`${ariaLabel}: more actions`}
-            >
-              <AppIcon
-                name={indicator === 'chevron' ? 'disclosure' : 'moreActions'}
-              />
-            </MenuButton>
-            <ExplorationActionMenu
-              actions={actions}
-              ariaLabel={ariaLabel}
-              triggerRef={menuTrigger}
-              placement={indicator === 'chevron' ? 'bottom' : 'bottom start'}
+      <span aria-hidden={hiddenMenuTrigger || undefined}>
+        <MenuTrigger>
+          <MenuButton
+            ref={mergedTrigger}
+            variant="ghost"
+            size="icon-compact"
+            className="altertable-exploration-action-trigger"
+            onContextMenu={event =>
+              explorationMenuEvents(menuTrigger).onContextMenu(event)
+            }
+            onKeyDown={event =>
+              explorationMenuEvents(menuTrigger).onKeyDown(event)
+            }
+            data-context-only={hiddenMenuTrigger || undefined}
+            excludeFromTabOrder={hiddenMenuTrigger}
+            aria-hidden={hiddenMenuTrigger || undefined}
+            preventFocusOnPress={hiddenMenuTrigger}
+            aria-label={`${ariaLabel}: more actions`}
+          >
+            <AppIcon
+              name={indicator === 'chevron' ? 'disclosure' : 'moreActions'}
             />
-          </MenuTrigger>
-        </span>
-      )}
+          </MenuButton>
+          <ExplorationActionMenu
+            actions={actions}
+            ariaLabel={ariaLabel}
+            triggerRef={menuTrigger}
+            placement={indicator === 'chevron' ? 'bottom' : 'bottom start'}
+          />
+        </MenuTrigger>
+      </span>
     </span>
   );
 }
@@ -213,54 +210,6 @@ export function ExplorationActionMenu({
   );
 }
 
-/** Adds clipboard utilities derived only from the displayed chart item. */
-export function useChartActions() {
-  const [error, setError] = useState('');
-  // Stable so memoized chart marks keep their actions across hover renders.
-  const actions = useCallback(
-    (
-      declared: readonly ExplorationAction[],
-      label: string,
-      summary: string,
-      /** Offer copying even without declared actions, as a point's context menu does. */
-      clipboard = false
-    ): readonly ExplorationAction[] => {
-      if (!declared.length && !clipboard) return declared;
-      async function copy(text: string) {
-        setError('');
-        try {
-          await navigator.clipboard.writeText(text);
-        } catch {
-          setError('Couldn’t copy. Try again.');
-        }
-      }
-      const primary = getPrimaryExplorationAction(declared);
-      return [
-        ...declared.map(action => ({ ...action, primary: action === primary })),
-        {
-          id: '$copy-label',
-          label: `Copy “${label}”`,
-          group: 'clipboard',
-          onSelect: () => void copy(label),
-        },
-        {
-          id: '$copy-details',
-          label: 'Copy summary',
-          group: 'clipboard',
-          onSelect: () => void copy(`${label}\n${summary}`),
-        },
-      ];
-    },
-    []
-  );
-  return {
-    actions,
-    feedback: error ? (
-      <output className="altertable-chart-copy-status">{error}</output>
-    ) : null,
-  };
-}
-
 export function openExplorationMenu(
   trigger: RefObject<ComponentRef<'button'> | null>,
   event: { preventDefault: () => void; currentTarget?: EventTarget | null },
@@ -290,7 +239,6 @@ export function pressMenuTrigger(
   if (pointer) setInteractionModality('pointer');
 }
 
-/** The keys that ask for a context menu: the Menu key, or Shift+F10. */
 /** One menu per row: its exploration actions, then the host's entries. */
 export function rowMenu<Row>(
   itemActions: ItemActions<Row> | undefined,
@@ -304,6 +252,7 @@ export function rowMenu<Row>(
     ]);
 }
 
+/** The keys that ask for a context menu: the Menu key, or Shift+F10. */
 export function isContextMenuKey(event: KeyboardEvent<Element>) {
   return event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10');
 }
