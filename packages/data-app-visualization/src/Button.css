@@ -1,13 +1,16 @@
 .altertable-button {
+  /* Without text-box trimming, a slight lift brings the label near its optical center. */
+  --atbl-internal-label-lift: 0.075em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--atbl-control-gap);
   min-height: var(--atbl-control-height);
-  /* Lowercase labels center below their caps; a slight lift centers them optically. */
-  padding: calc(var(--atbl-control-padding-block) - 0.075em)
+  padding: calc(
+      var(--atbl-control-padding-block) - var(--atbl-internal-label-lift)
+    )
     var(--atbl-control-padding-inline)
-    calc(var(--atbl-control-padding-block) + 0.075em);
+    calc(var(--atbl-control-padding-block) + var(--atbl-internal-label-lift));
   border: 1px solid var(--atbl-border);
   border-radius: var(--atbl-radius-control);
   background: var(--atbl-surface);
@@ -23,6 +26,13 @@
     border-color var(--atbl-duration-fast) var(--atbl-ease-standard),
     color var(--atbl-duration-fast) var(--atbl-ease-standard);
   -webkit-tap-highlight-color: transparent;
+}
+/* Trimmed to its caps and baseline, a label centers optically in any font. */
+@supports (text-box: trim-both cap alphabetic) {
+  .altertable-button {
+    --atbl-internal-label-lift: 0px;
+    text-box: trim-both cap alphabetic;
+  }
 }
 .altertable-button[data-size='icon'] {
   flex: none;
@@ -72,9 +82,15 @@
 
 .altertable-button[data-size='compact'] {
   min-height: var(--atbl-control-compact-height);
-  padding: calc(var(--atbl-control-padding-block) * 2 / 3 - 0.075em)
+  padding: calc(
+      var(--atbl-control-padding-block) * 2 / 3 -
+        var(--atbl-internal-label-lift)
+    )
     calc(var(--atbl-control-padding-inline) * 2 / 3)
-    calc(var(--atbl-control-padding-block) * 2 / 3 + 0.075em);
+    calc(
+      var(--atbl-control-padding-block) * 2 / 3 +
+        var(--atbl-internal-label-lift)
+    );
   font-size: var(--atbl-type-meta-size);
 }
 .altertable-button[data-size='icon-compact'] {

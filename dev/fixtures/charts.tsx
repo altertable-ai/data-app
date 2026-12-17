@@ -1136,9 +1136,7 @@ function Charts() {
             toolbar={state =>
               state.zoom && (
                 <>
-                  <span
-                    style={{ alignSelf: 'center', color: 'var(--atbl-muted)' }}
-                  >
+                  <span>
                     {Math.round(
                       (state.zoom.end.getTime() - state.zoom.start.getTime()) /
                         hour

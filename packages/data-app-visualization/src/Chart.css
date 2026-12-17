@@ -250,8 +250,13 @@
 .altertable-chart-toolbar {
   display: flex;
   flex: none;
+  align-items: center;
   gap: var(--atbl-space-xs);
   margin-inline-start: auto;
+  /* Text an app adds reads as a note beside the controls, like the axis. */
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
+  line-height: var(--atbl-type-label-leading);
 }
 /* A toolbar with nothing to show, such as reset zoom before any zoom, takes no row. */
 .altertable-chart-toolbar:empty,
