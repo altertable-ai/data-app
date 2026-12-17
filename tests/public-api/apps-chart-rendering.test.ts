@@ -102,6 +102,14 @@ test('product analytics charts preserve frontend funnel stacks, numeric retentio
     expect(
       await journey.getByRole('region', { name: /Report created/ }).count()
     ).toBe(0);
+    // A phone-width journey lists its steps instead of scrolling sideways.
+    await expect
+      .poll(() =>
+        journey
+          .locator('.altertable-journey-scroll')
+          .evaluate(element => element.scrollWidth <= element.clientWidth)
+      )
+      .toBe(true);
     await activateBranch('More after Workspace created, step 2');
     await expect
       .poll(() =>
@@ -352,4 +360,23 @@ test('filled areas suppress internal pointer outlines while preserving keyboard 
       plot.evaluate(element => getComputedStyle(element).outlineStyle)
     )
     .toBe('solid');
+});
+
+test('a phone-width funnel stacks its steps instead of scrolling sideways', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto('/charts');
+  const funnel = page.getByRole('list', { name: 'Funnel steps', exact: true });
+  await funnel.scrollIntoViewIfNeeded();
+  const steps = await funnel
+    .getByRole('listitem')
+    .filter({ has: page.locator('.altertable-funnel-step-header') })
+    .evaluateAll(items => items.map(item => item.getBoundingClientRect()));
+  expect(steps.length).toBeGreaterThan(1);
+  for (const [index, step] of steps.entries()) {
+    expect(step.right).toBeLessThanOrEqual(320);
+    const next = steps[index + 1];
+    if (next) expect(next.top).toBeGreaterThanOrEqual(step.bottom - 1);
+  }
 });

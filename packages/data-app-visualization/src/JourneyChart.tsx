@@ -217,6 +217,7 @@ function JourneyFlow({
   const nodeWidth = Math.min(maxLabelWidth, columnSpacing - 40);
   const width = 34 + nodeWidth + (depthCount - 1) * columnSpacing;
   const overflowing = containerWidth > 0 && width > containerWidth;
+  const stacked = containerWidth > 0 && containerWidth < 480;
   function columnX(depth: number) {
     return 10 + depth * columnSpacing;
   }
@@ -358,6 +359,107 @@ function JourneyFlow({
         .map(cells => cells.join('\t'))
         .join('\n'),
   });
+  function renderNode(node: JourneyNode, style: CSSProperties) {
+    return (
+      <div
+        key={node.key}
+        className="altertable-journey-node"
+        data-event={node.outcome === 'event' || undefined}
+        style={style}
+      >
+        <div
+          className="altertable-journey-bar"
+          aria-hidden="true"
+          style={stacked ? undefined : { width: barWidth }}
+        />
+        <button
+          type="button"
+          className="altertable-journey-label"
+          data-atbl-focus="ring"
+          data-expandable={node.expandable || undefined}
+          onPointerEnter={() => setFocusKey(node.key)}
+          onPointerLeave={() =>
+            setFocusKey(key => (key === node.key ? null : key))
+          }
+          onFocus={() => setFocusKey(node.key)}
+          onBlur={() => setFocusKey(key => (key === node.key ? null : key))}
+          {...itemMenu.triggerProps(stepOf(node))}
+        >
+          <span className="altertable-sr-only">Step {node.depth + 1}: </span>
+          {card(stepOf(node))}
+        </button>
+        {node.expandable && (
+          <Button
+            variant="ghost"
+            size="icon-compact"
+            className="altertable-journey-expand"
+            aria-label={`${node.expanded ? 'Less' : 'More'} after ${node.label}, step ${node.depth + 1}`}
+            aria-expanded={Boolean(node.expanded)}
+            onClick={() => {
+              pendingDepth.current = node.expanded ? null : node.depth + 1;
+              setVisibleEventsByDepth(limits =>
+                Object.fromEntries(
+                  Object.entries(limits).filter(
+                    ([depth]) => Number(depth) <= node.depth
+                  )
+                )
+              );
+              setExpandedBranch(
+                node.expanded
+                  ? (node.branchKeys ?? []).slice(0, -1)
+                  : (node.branchKeys ?? [])
+              );
+            }}
+          >
+            <AppIcon name="inspect" />
+          </Button>
+        )}
+        {node.outcome === 'other' && (
+          <Button
+            size="compact"
+            variant="ghost"
+            className="altertable-journey-more"
+            aria-label={`Show more events at step ${node.depth + 1}`}
+            onClick={() =>
+              setVisibleEventsByDepth(limits => ({
+                ...limits,
+                [node.depth]: (limits[node.depth] ?? 3) + 3,
+              }))
+            }
+          >
+            Show more events
+          </Button>
+        )}
+      </div>
+    );
+  }
+  function stageLabel(column: readonly JourneyNode[], depth: number) {
+    return column.length > 0 &&
+      column.every(node => node.outcome !== 'event' && node.outcome !== 'other')
+      ? 'Outcome'
+      : `Step ${depth + 1}`;
+  }
+  // A narrow card lists each step's events under it instead of scrolling a flow.
+  if (stacked)
+    return (
+      <div className="altertable-journey-scroll" ref={scrollRef}>
+        <div className="altertable-journey-plot" data-stacked>
+          {columns.map((column, depth) => (
+            <section key={depth} className="altertable-journey-column">
+              <span className="altertable-journey-stage">
+                {stageLabel(column, depth)}
+              </span>
+              {column.map(node =>
+                renderNode(node, {
+                  '--atbl-internal-journey-share': `${startingCount > 0 ? (node.count / startingCount) * 100 : 0}%`,
+                } as CSSProperties)
+              )}
+            </section>
+          ))}
+        </div>
+        {itemMenu.node}
+      </div>
+    );
   return (
     <div
       ref={scrollRef}
@@ -403,96 +505,20 @@ function JourneyFlow({
             className="altertable-journey-stage"
             style={{ left: columnX(depth) }}
           >
-            {column.length > 0 &&
-            column.every(
-              node => node.outcome !== 'event' && node.outcome !== 'other'
-            )
-              ? 'Outcome'
-              : `Step ${depth + 1}`}
+            {stageLabel(column, depth)}
           </span>
         ))}
-        {[...positions.values()].map(({ node, x, y }) => (
-          <div
-            key={node.key}
-            className="altertable-journey-node"
-            data-event={node.outcome === 'event' || undefined}
-            style={{
-              left: x,
-              top: y,
-              width: nodeWidth,
-              height:
-                startingCount > 0
-                  ? Math.max(2, (node.count / startingCount) * nodeHeight)
-                  : 0,
-            }}
-          >
-            <div
-              className="altertable-journey-bar"
-              aria-hidden="true"
-              style={{ width: barWidth }}
-            />
-            <button
-              type="button"
-              className="altertable-journey-label"
-              data-atbl-focus="ring"
-              data-expandable={node.expandable || undefined}
-              onPointerEnter={() => setFocusKey(node.key)}
-              onPointerLeave={() =>
-                setFocusKey(key => (key === node.key ? null : key))
-              }
-              onFocus={() => setFocusKey(node.key)}
-              onBlur={() => setFocusKey(key => (key === node.key ? null : key))}
-              {...itemMenu.triggerProps(stepOf(node))}
-            >
-              <span className="altertable-sr-only">
-                Step {node.depth + 1}:{' '}
-              </span>
-              {card(stepOf(node))}
-            </button>
-            {node.expandable && (
-              <Button
-                variant="ghost"
-                size="icon-compact"
-                className="altertable-journey-expand"
-                aria-label={`${node.expanded ? 'Less' : 'More'} after ${node.label}, step ${node.depth + 1}`}
-                aria-expanded={Boolean(node.expanded)}
-                onClick={() => {
-                  pendingDepth.current = node.expanded ? null : node.depth + 1;
-                  setVisibleEventsByDepth(limits =>
-                    Object.fromEntries(
-                      Object.entries(limits).filter(
-                        ([depth]) => Number(depth) <= node.depth
-                      )
-                    )
-                  );
-                  setExpandedBranch(
-                    node.expanded
-                      ? (node.branchKeys ?? []).slice(0, -1)
-                      : (node.branchKeys ?? [])
-                  );
-                }}
-              >
-                <AppIcon name="inspect" />
-              </Button>
-            )}
-            {node.outcome === 'other' && (
-              <Button
-                size="compact"
-                variant="ghost"
-                className="altertable-journey-more"
-                aria-label={`Show more events at step ${node.depth + 1}`}
-                onClick={() =>
-                  setVisibleEventsByDepth(limits => ({
-                    ...limits,
-                    [node.depth]: (limits[node.depth] ?? 3) + 3,
-                  }))
-                }
-              >
-                Show more events
-              </Button>
-            )}
-          </div>
-        ))}
+        {[...positions.values()].map(({ node, x, y }) =>
+          renderNode(node, {
+            left: x,
+            top: y,
+            width: nodeWidth,
+            height:
+              startingCount > 0
+                ? Math.max(2, (node.count / startingCount) * nodeHeight)
+                : 0,
+          })
+        )}
       </div>
       {itemMenu.node}
     </div>

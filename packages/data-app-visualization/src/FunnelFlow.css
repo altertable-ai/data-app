@@ -1,4 +1,5 @@
 .altertable-funnel-flow {
+  container-type: inline-size;
   --atbl-funnel-tone: var(--atbl-chart-1);
   --atbl-funnel-columns: 1;
   --atbl-funnel-header: 6rem;
@@ -156,6 +157,44 @@ figure.altertable-funnel-flow {
   max-height: 120px;
   margin-inline: calc(var(--atbl-space-md) * -1);
   border-radius: 0;
+}
+
+/* A narrow container stacks the steps, each over a bar of how many reached it,
+   instead of scrolling a flow sideways. */
+@container (max-width: 480px) {
+  .altertable-funnel-flow {
+    scroll-snap-type: none;
+  }
+  .altertable-funnel-flow-track {
+    min-width: 0;
+  }
+  .altertable-funnel-flow-canvas {
+    display: none;
+  }
+  .altertable-funnel-flow ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .altertable-funnel-step {
+    padding: var(--atbl-space-md) 0;
+  }
+  .altertable-funnel-step + .altertable-funnel-step {
+    border-top: 1px dashed
+      color-mix(in oklab, var(--atbl-text) 20%, transparent);
+    border-left: 0;
+  }
+  .altertable-funnel-step-header {
+    height: auto;
+  }
+  .altertable-funnel-step-flow {
+    height: 10px;
+    margin-block: var(--atbl-space-sm);
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      var(--atbl-funnel-tone) var(--atbl-internal-funnel-reach, 0%),
+      color-mix(in oklab, var(--atbl-funnel-tone) 14%, transparent) 0
+    );
+  }
 }
 
 /* Step headings meet the 44px touch target on touch screens. */

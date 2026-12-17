@@ -135,7 +135,15 @@ export function FunnelFlow<Step>({
             const isGoal = index === steps.length - 1;
             const content = exits?.(step, index);
             return (
-              <li key={id(step)} className="altertable-funnel-step">
+              <li
+                key={id(step)}
+                className="altertable-funnel-step"
+                style={
+                  {
+                    '--atbl-internal-funnel-reach': `${(reached / Math.max(1, counts[0] ?? 0)) * 100}%`,
+                  } as CSSProperties
+                }
+              >
                 <div className="altertable-funnel-step-header">
                   <StepHeading
                     number={index + 1}
@@ -169,7 +177,8 @@ export function FunnelFlow<Step>({
                     </p>
                   )}
                 </div>
-                {/* The flow runs between the numbers and what comes after. */}
+                {/* The flow runs between the numbers and what comes after; in a
+                    narrow container, each step draws its own share of the first. */}
                 <div className="altertable-funnel-step-flow" />
                 <div className="altertable-funnel-step-exits">
                   {isGoal ? (

@@ -213,6 +213,58 @@ svg:has(path[data-related]) .altertable-journey-flow:not([data-related]) {
   margin-top: 8px;
 }
 
+/* A narrow card: each step lists its events as rows, each over a bar as wide
+   as its share of the start. */
+.altertable-journey-plot[data-stacked] {
+  display: grid;
+  gap: var(--atbl-space-md);
+}
+.altertable-journey-column {
+  display: grid;
+  gap: 4px;
+}
+[data-stacked] .altertable-journey-stage {
+  position: static;
+  margin-bottom: var(--atbl-space-xs);
+  font-size: var(--atbl-type-meta-size);
+}
+[data-stacked] .altertable-journey-node {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+[data-stacked] .altertable-journey-bar {
+  z-index: -1;
+  width: max(4px, var(--atbl-internal-journey-share, 0%));
+  border-radius: var(--atbl-radius-control);
+  background: color-mix(in oklab, var(--atbl-muted) 18%, transparent);
+}
+[data-stacked] .altertable-journey-node[data-event] .altertable-journey-bar {
+  background: color-mix(in oklab, var(--atbl-journey-tone) 22%, transparent);
+}
+[data-stacked]
+  :is(
+    .altertable-journey-label,
+    .altertable-journey-expand,
+    .altertable-journey-more
+  ) {
+  position: static;
+  margin: 0;
+}
+[data-stacked] .altertable-journey-label,
+[data-stacked] .altertable-journey-label[data-expandable] {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  padding: 6px 10px;
+}
+[data-stacked] .altertable-journey-more {
+  flex-basis: 100%;
+  justify-self: start;
+}
+
 /* Columns of headings over slim bars, where each step's events go. */
 .altertable-journey-placeholder {
   display: grid;
