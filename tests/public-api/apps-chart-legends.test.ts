@@ -244,3 +244,45 @@ test('hiding a stacked series lowers the series above it to the baseline', async
   await expect.poll(() => bars.count()).toBe(1);
   await expect.poll(fillsBaseAtH3).toBe(true);
 });
+
+test('pointing between two legend items always reaches one of them', async ({
+  page,
+}) => {
+  await openChartExamples(page, ['LineChart — many series', 'Standalone pie']);
+  const lists = [
+    page
+      .getByRole('region', {
+        name: 'LineChart — many series basic example',
+        exact: true,
+      })
+      .getByRole('list')
+      .first(),
+    page.getByRole('list', { name: 'Standalone pie plot legend', exact: true }),
+  ];
+  for (const list of lists) {
+    await list.scrollIntoViewIfNeeded();
+    const missed = await list.evaluate(element => {
+      const buttons = [...element.querySelectorAll('button')].filter(
+        button => !button.closest('.altertable-chart-legend-overflow')
+      );
+      const misses: string[] = [];
+      for (const [index, button] of buttons.entries()) {
+        const next = buttons[index + 1];
+        if (!next) break;
+        const a = button.getBoundingClientRect();
+        const b = next.getBoundingClientRect();
+        // The midpoint of the gap between two neighbours: beside each other on a
+        // row, or one above the other in a column. A wrap to a new row has none.
+        const sameRow = Math.abs(a.top - b.top) < 1;
+        if (!sameRow && Math.abs(a.left - b.left) > 1) continue;
+        const x = sameRow ? (a.right + b.left) / 2 : a.left + a.width / 2;
+        const y = sameRow ? a.top + a.height / 2 : (a.bottom + b.top) / 2;
+        const hit = document.elementFromPoint(x, y)?.closest('button');
+        if (hit !== button && hit !== next)
+          misses.push(button.textContent ?? '');
+      }
+      return misses;
+    });
+    expect(missed).toEqual([]);
+  }
+});

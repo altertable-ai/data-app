@@ -115,8 +115,9 @@
 
 /* A key, not a table: no rules between rows, and values stay near names. */
 .altertable-pie-legend {
+  --atbl-internal-pie-legend-gap: 2px;
   display: grid;
-  gap: 2px;
+  gap: var(--atbl-internal-pie-legend-gap);
   width: 100%;
   margin: 0;
 }
@@ -130,6 +131,7 @@
 }
 /* Rows keep a hover gutter but their text lines up with the widget heading. */
 .altertable-pie-legend .altertable-tooltip-trigger button {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -154,6 +156,12 @@
   .altertable-pie-legend .altertable-tooltip-trigger button {
     height: 36px;
   }
+}
+/* Each row also takes the gap below it, so moving between two never misses. */
+.altertable-pie-legend .altertable-tooltip-trigger button::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 calc(-1 * var(--atbl-internal-pie-legend-gap));
 }
 .altertable-pie-legend button:is(:hover, :focus-visible),
 .altertable-pie-legend [data-open] > button {

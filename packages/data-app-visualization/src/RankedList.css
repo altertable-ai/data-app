@@ -4,10 +4,11 @@
   font-size: var(--atbl-type-body-size);
 }
 .altertable-ranked-list > ul {
+  --atbl-internal-ranked-gap: 4px;
   display: grid;
   /* Long names shorten to the list's width instead of widening it. */
   grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
+  gap: var(--atbl-internal-ranked-gap);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -40,11 +41,11 @@
   text-align: start;
   text-decoration: none;
 }
-/* Rows also take the gaps around them, so moving between two never misses. */
+/* Each row also takes the gap below it, so moving between two never misses. */
 .altertable-ranked-row:is(button, a)::before {
   content: '';
   position: absolute;
-  inset: -2px 0;
+  inset: 0 0 calc(-1 * var(--atbl-internal-ranked-gap));
   z-index: -2;
 }
 .altertable-ranked-row:is(button, a) {

@@ -265,7 +265,8 @@
   flex-wrap: wrap;
   /* Long names shorten to the chart's width instead of widening it. */
   contain: inline-size;
-  gap: 0 var(--atbl-space-sm);
+  --atbl-internal-key-gap: var(--atbl-space-sm);
+  gap: 0 var(--atbl-internal-key-gap);
   margin: -4px -4px 0;
   padding: 0;
   list-style: none;
@@ -289,12 +290,20 @@
   color: var(--atbl-muted);
   text-decoration: line-through;
 }
+/* Each item also takes the gap after it, so moving between two never misses. */
+.altertable-chart-key-toggle::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  inset-inline-end: calc(-1 * var(--atbl-internal-key-gap));
+}
 .altertable-chart-key-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .altertable-chart-key-toggle {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--atbl-space-xs);
