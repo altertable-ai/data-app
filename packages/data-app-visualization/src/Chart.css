@@ -99,8 +99,8 @@
 }
 .altertable-chart-callout text {
   fill: var(--atbl-text);
-  font-size: 13px;
-  font-weight: var(--atbl-type-heading-weight);
+  font-size: var(--atbl-type-label-size);
+  font-weight: var(--atbl-type-label-weight);
   paint-order: stroke;
   stroke: var(--atbl-surface);
   stroke-width: 4px;
@@ -108,7 +108,6 @@
 }
 .altertable-chart-callout[data-kind='last'] text {
   fill: currentColor;
-  font-size: 14px;
 }
 .altertable-chart-reference line {
   stroke: var(--atbl-muted);
@@ -117,7 +116,7 @@
 }
 .altertable-chart-reference text {
   fill: var(--atbl-muted);
-  font-size: 11px;
+  font-size: var(--atbl-chart-axis-font-size);
   paint-order: stroke;
   stroke: var(--atbl-surface);
   stroke-width: 3px;
@@ -232,15 +231,20 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.altertable-chart-toolbar {
-  position: absolute;
-  top: 0;
-  right: 0;
+.altertable-chart-header {
   display: flex;
-  gap: var(--atbl-space-xs);
+  align-items: center;
+  gap: var(--atbl-space-xs) var(--atbl-space-sm);
+  min-width: 0;
 }
-.altertable-chart-toolbar:empty {
-  display: none;
+.altertable-chart-header > .altertable-chart-key {
+  flex: 1;
+}
+.altertable-chart-toolbar {
+  display: flex;
+  flex: none;
+  gap: var(--atbl-space-xs);
+  margin-inline-start: auto;
 }
 .altertable-chart-key {
   display: flex;
@@ -338,7 +342,7 @@
 }
 .altertable-chart-tooltip-value {
   color: var(--atbl-text);
-  font-weight: var(--atbl-type-heading-weight);
+  font-weight: var(--atbl-type-label-weight);
   text-align: end;
 }
 .altertable-chart-tooltip-more {
@@ -358,7 +362,7 @@
   color: var(--atbl-muted);
 }
 .altertable-chart-change {
-  font-weight: var(--atbl-type-heading-weight);
+  font-weight: var(--atbl-type-label-weight);
 }
 .altertable-chart-change[data-direction='up']::before {
   content: '▲ ';

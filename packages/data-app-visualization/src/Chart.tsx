@@ -556,6 +556,15 @@ export function Chart<Row>({
 
   const readout =
     activeIndex === undefined ? '' : `${activeLabel}: ${activeReading}`;
+  const toolbarContent = toolbar({
+    zoom: zoom && { start: new Date(zoom[0]), end: new Date(zoom[1]) },
+    resetZoom: () => zoomTo(null),
+  });
+  const hasToolbar =
+    toolbarContent !== null &&
+    toolbarContent !== undefined &&
+    toolbarContent !== false &&
+    toolbarContent !== '';
 
   return (
     <figure
@@ -564,70 +573,84 @@ export function Chart<Row>({
       aria-label={ariaLabel}
       aria-busy={loading || undefined}
     >
-      {showLegend && (
-        <ul className="altertable-chart-key" aria-label={`${ariaLabel} series`}>
-          {legendSeries.map(item => (
-            <li
-              key={item.id}
-              data-inactive={hidden.has(item.id) || undefined}
-              onPointerEnter={() => store?.update({ series: item.id })}
-              onPointerLeave={() => store?.update({ series: null })}
+      {(showLegend || hasToolbar) && (
+        // The toolbar shares the legend's row, so it never covers the plot.
+        <div className="altertable-chart-header">
+          {showLegend && (
+            <ul
+              className="altertable-chart-key"
+              aria-label={`${ariaLabel} series`}
             >
-              <button
-                type="button"
-                className="altertable-chart-key-toggle"
-                data-atbl-focus="ring"
-                data-atbl-control="default"
-                aria-pressed={!hidden.has(item.id)}
-                onFocus={() => store?.update({ series: item.id })}
-                onBlur={() => store?.update({ series: null })}
-                onClick={() => toggle(item.id)}
-              >
-                <ChartLegend.Marker
-                  kind={item.mark === 'line' ? 'line' : item.mark}
-                  color={item.color}
-                />
-                <span className="altertable-chart-key-label" title={item.label}>
-                  {item.label}
-                </span>
-              </button>
-            </li>
-          ))}
-          {hasComparison && (
-            <li>
-              <svg
-                aria-hidden="true"
-                focusable="false"
-                viewBox="0 0 20 12"
-                className="altertable-chart-legend-marker"
-              >
-                {/* Drawn as the plot draws it: a paler bar beside bars, dashes
+              {legendSeries.map(item => (
+                <li
+                  key={item.id}
+                  data-inactive={hidden.has(item.id) || undefined}
+                  onPointerEnter={() => store?.update({ series: item.id })}
+                  onPointerLeave={() => store?.update({ series: null })}
+                >
+                  <button
+                    type="button"
+                    className="altertable-chart-key-toggle"
+                    data-atbl-focus="ring"
+                    data-atbl-control="default"
+                    aria-pressed={!hidden.has(item.id)}
+                    onFocus={() => store?.update({ series: item.id })}
+                    onBlur={() => store?.update({ series: null })}
+                    onClick={() => toggle(item.id)}
+                  >
+                    <ChartLegend.Marker
+                      kind={item.mark === 'line' ? 'line' : item.mark}
+                      color={item.color}
+                    />
+                    <span
+                      className="altertable-chart-key-label"
+                      title={item.label}
+                    >
+                      {item.label}
+                    </span>
+                  </button>
+                </li>
+              ))}
+              {hasComparison && (
+                <li>
+                  <svg
+                    aria-hidden="true"
+                    focusable="false"
+                    viewBox="0 0 20 12"
+                    className="altertable-chart-legend-marker"
+                  >
+                    {/* Drawn as the plot draws it: a paler bar beside bars, dashes
                     beside lines. */}
-                {comparisonOnBars ? (
-                  <rect
-                    x="6"
-                    y="2"
-                    width="8"
-                    height="10"
-                    rx="1.5"
-                    fill={`color-mix(in oklab, ${comparedColor} 50%, var(--atbl-surface))`}
-                  />
-                ) : (
-                  <path
-                    d="M1 6H19"
-                    stroke="var(--atbl-muted)"
-                    strokeWidth="2"
-                    strokeDasharray="3 3"
-                    strokeLinecap="round"
-                  />
-                )}
-              </svg>
-              <span className="altertable-chart-key-label">
-                {comparisonLabel}
-              </span>
-            </li>
+                    {comparisonOnBars ? (
+                      <rect
+                        x="6"
+                        y="2"
+                        width="8"
+                        height="10"
+                        rx="1.5"
+                        fill={`color-mix(in oklab, ${comparedColor} 50%, var(--atbl-surface))`}
+                      />
+                    ) : (
+                      <path
+                        d="M1 6H19"
+                        stroke="var(--atbl-muted)"
+                        strokeWidth="2"
+                        strokeDasharray="3 3"
+                        strokeLinecap="round"
+                      />
+                    )}
+                  </svg>
+                  <span className="altertable-chart-key-label">
+                    {comparisonLabel}
+                  </span>
+                </li>
+              )}
+            </ul>
           )}
-        </ul>
+          {hasToolbar && (
+            <div className="altertable-chart-toolbar">{toolbarContent}</div>
+          )}
+        </div>
       )}
       {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Pointer inspection of the whole plot; every value is also a button or reachable by keyboard. */}
       <div
@@ -742,15 +765,6 @@ export function Chart<Row>({
                 }
               />
             )}
-            <div className="altertable-chart-toolbar">
-              {toolbar({
-                zoom: zoom && {
-                  start: new Date(zoom[0]),
-                  end: new Date(zoom[1]),
-                },
-                resetZoom: () => zoomTo(null),
-              })}
-            </div>
           </>
         )}
         {(loading || data.keys.length === 0) && (
