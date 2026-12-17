@@ -435,7 +435,7 @@ test('a ComposedChart with parts Chart cannot draw draws its series and reports 
       [
         'ComposedChart does not draw Scatter, ReferenceArea, Cell. Use Chart, or ScatterChart for scatter plots. ' +
           'ComposedChart skipped <Returns>: it reads only its own parts, so pass them as direct children, or use Chart.',
-        'ComposedChart draws a vertical layout as columns. Use BarChart for horizontal bars.',
+        'ComposedChart draws a vertical layout as columns. Use Chart, which draws bars as rows when their names do not fit, or RankedList.',
       ].join('\n')
     );
 });

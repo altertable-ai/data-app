@@ -20,7 +20,6 @@ import {
   Children,
   Fragment,
   isValidElement,
-  useMemo,
   type ReactElement,
   type ReactNode,
 } from 'react';
@@ -320,13 +319,12 @@ export function ComposedChart<Row>({
   layout,
 }: ComposedChartProps<Row>) {
   const vertical = layout === 'vertical';
-  const spec = useMemo(
-    () => readParts<Row>(children, vertical),
-    [children, vertical]
-  );
+  // Parts arrive as new elements on every render, so there is nothing to memoize;
+  // Chart's own memos keep hover renders cheap.
+  const spec = readParts<Row>(children, vertical);
   const warnings = [
     vertical &&
-      'ComposedChart draws a vertical layout as columns. Use BarChart for horizontal bars.',
+      'ComposedChart draws a vertical layout as columns. Use Chart, which draws bars as rows when their names do not fit, or RankedList.',
     spec.undrawn.length &&
       `ComposedChart does not draw ${spec.undrawn.join(', ')}. Use Chart, or ScatterChart for scatter plots.`,
     spec.skipped.length &&
@@ -334,13 +332,7 @@ export function ComposedChart<Row>({
   ].filter(Boolean);
   useAuthoringWarning(ariaLabel, warnings.join(' ') || undefined);
   // Formatters receive x values as the rows supplied them, as they always did.
-  const xFormat = useMemo(() => {
-    const { tickFormatter, x, readX } = spec;
-    if (!tickFormatter) return undefined;
-    const supplied = new Map(data.map(row => [xKey(x(row)), readX(row)]));
-    return (value: ChartXValue) =>
-      nodeText(tickFormatter(supplied.get(xKey(value)) ?? value, 0));
-  }, [spec, data]);
+  const xFormat = suppliedXFormat(spec, data);
   const [first, ...rest] = spec.series;
   return (
     <Chart
@@ -360,6 +352,18 @@ export function ComposedChart<Row>({
       }
     />
   );
+}
+
+/** Formats x values as the rows supplied them, as tick formatters always got. */
+function suppliedXFormat<Row>(
+  spec: ReturnType<typeof readParts<Row>>,
+  data: readonly Row[]
+) {
+  const { tickFormatter, x, readX } = spec;
+  if (!tickFormatter) return undefined;
+  const supplied = new Map(data.map(row => [xKey(x(row)), readX(row)]));
+  return (value: ChartXValue) =>
+    nodeText(tickFormatter(supplied.get(xKey(value)) ?? value, 0));
 }
 
 ComposedChart.XAxis = XAxis;

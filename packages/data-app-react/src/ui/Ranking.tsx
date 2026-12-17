@@ -56,7 +56,8 @@ export function Ranking({
       // RankedList formats values as text; a formatter that returns markup reads as a count.
       valueFormat={value => {
         const text = formatValue(value);
-        return typeof text === 'string' ? text : formatCount(value);
+        if (typeof text === 'string') return text;
+        return typeof text === 'number' ? String(text) : formatCount(value);
       }}
     />
   );
