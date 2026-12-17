@@ -17,6 +17,7 @@ import {
   useMenu,
   withOrigin,
   type MenuSections,
+  runAction,
 } from './action-menu.tsx';
 import { formatterFor, type ChartValueFormat } from './chart-model.ts';
 import { classNames } from './classNames.ts';
@@ -366,7 +367,7 @@ function StepHeading({
       aria-haspopup={primary ? undefined : 'menu'}
       onClick={event => {
         const origin = event.currentTarget;
-        if (primary) primary.onSelect?.(origin);
+        if (primary) runAction(primary, origin);
         else
           openMenu(
             origin,

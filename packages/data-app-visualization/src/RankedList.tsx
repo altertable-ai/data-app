@@ -14,6 +14,7 @@ import {
   withOrigin,
   type MenuAnchor,
   type MenuSections,
+  runAction,
 } from './action-menu.tsx';
 import { Button } from './Button.tsx';
 import { formatterFor, type ChartValueFormat } from './chart-model.ts';
@@ -161,8 +162,11 @@ export function RankedList<Row>({
                   menu.open({
                     origin,
                     anchor,
+                    // The row's name, whether the row or its actions button opened it.
                     label:
-                      origin.querySelector('.altertable-ranked-label')
+                      origin
+                        .closest('li')
+                        ?.querySelector('.altertable-ranked-label')
                         ?.textContent ?? ariaLabel,
                     sections: withOrigin(entries, origin),
                   })
@@ -318,7 +322,6 @@ function RankedRow({
         className="altertable-ranked-row"
         data-atbl-focus="inset"
         href={href}
-        aria-haspopup={entries ? 'menu' : undefined}
         {...contextMenu}
       >
         {content}
@@ -334,7 +337,7 @@ function RankedRow({
       aria-haspopup={primary ? undefined : 'menu'}
       onClick={event => {
         const origin = event.currentTarget;
-        if (primary) primary.onSelect?.(origin);
+        if (primary) runAction(primary, origin);
         else
           openMenu(
             origin,

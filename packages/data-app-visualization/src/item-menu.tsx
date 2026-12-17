@@ -7,6 +7,7 @@ import {
   withOrigin,
   type MenuAnchor,
   type MenuSections,
+  runAction,
 } from './action-menu.tsx';
 import {
   isContextMenuKey,
@@ -108,7 +109,7 @@ export function useItemMenu<Item>({
       'aria-haspopup': pressOpens ? ('menu' as const) : undefined,
       onClick: (event: MouseEvent<MenuOrigin>) => {
         const target = origin?.() ?? event.currentTarget;
-        if (action) action.onSelect?.(target);
+        if (action) runAction(action, target);
         else if (pressOpens)
           open(
             item,

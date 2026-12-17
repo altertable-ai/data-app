@@ -334,7 +334,7 @@ function Example() {
         menu={row =>
           row.page === null
             ? [[]]
-            : [[{ id: 'open', label: 'Open page', onSelect() {} }]]
+            : [[{ id: 'open', label: 'Open page', href: '#exit-pricing' }]]
         }
       />
       <FunnelFlow

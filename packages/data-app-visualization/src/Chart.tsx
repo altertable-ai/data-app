@@ -32,6 +32,7 @@ import {
   withOrigin,
   type MenuAnchor,
   type MenuSections,
+  runAction,
 } from './action-menu.tsx';
 import { Button, PressButton } from './Button.tsx';
 import type { HorizontalGridProps } from './chart-data.ts';
@@ -445,7 +446,7 @@ export function Chart<Row>({
     );
   }
   function runPrimaryAction() {
-    if (primary) primary.onSelect?.(surface.current ?? undefined);
+    if (primary) runAction(primary, surface.current ?? undefined);
     else if (actionable) openMenu();
   }
 
@@ -1065,7 +1066,7 @@ const ChartSamples = memo(function ChartSamples<Row>({
             }
           }}
           onClick={event => {
-            if (primary) primary.onSelect?.(event.currentTarget);
+            if (primary) runAction(primary, event.currentTarget);
             else if (actionable)
               openMenu(
                 sampleIndex,

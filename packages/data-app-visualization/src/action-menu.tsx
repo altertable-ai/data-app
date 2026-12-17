@@ -21,7 +21,6 @@ import {
   MenuSeparator,
 } from './Menu.tsx';
 
-/** A command in a menu: it runs `onSelect` or opens `href`. */
 /** An entry that runs `onSelect`, follows `href`, or both: never neither. */
 export type MenuAction = {
   kind?: 'action';
@@ -306,6 +305,15 @@ export function useMenu() {
     isOpen,
     node: request ? renderMenu(request) : null,
   };
+}
+
+/** Runs an action from a plain click: its `onSelect`, then its link, the way
+ * choosing it from a menu would. */
+export function runAction(action: MenuAction, origin?: Element) {
+  action.onSelect?.(origin);
+  if (action.href === undefined) return;
+  if (action.newTab) window.open(action.href, '_blank', 'noopener,noreferrer');
+  else window.location.assign(action.href);
 }
 
 /** The action a plain click runs: a sole action, or the one marked primary. */

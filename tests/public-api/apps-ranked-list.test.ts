@@ -54,3 +54,14 @@ test('ranked list rows without menu entries stay plain rows', async ({
   await list.getByText('Left the site').click({ button: 'right' });
   await expect.poll(() => page.getByRole('menu').count()).toBe(0);
 });
+
+test('a row whose primary action is a link follows it on press', async ({
+  page,
+}) => {
+  await page.goto('/charts');
+  const list = page.getByRole('list', { name: 'Exits' });
+  await list.getByRole('button', { name: /^\/pricing/ }).click();
+  await expect
+    .poll(() => page.evaluate(() => location.hash))
+    .toBe('#exit-pricing');
+});
