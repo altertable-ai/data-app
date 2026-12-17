@@ -1,5 +1,5 @@
 import {
-  WarningReporterContext,
+  VisualizationProvider,
   type WarningReporter,
 } from '@altertable/data-app-visualization';
 import {
@@ -81,7 +81,7 @@ export function DataAppProvider<const Queries extends QueryDefinitions>({
 
   return (
     <DataAppContext value={app}>
-      <WarningReporterContext value={diagnosticsReporter}>
+      <VisualizationProvider reportWarning={diagnosticsReporter}>
         <I18nProvider locale={app.dateFormatting?.locale ?? 'en-US'}>
           <QueryClientProvider client={client}>
             <PageRefreshProvider>
@@ -89,7 +89,7 @@ export function DataAppProvider<const Queries extends QueryDefinitions>({
             </PageRefreshProvider>
           </QueryClientProvider>
         </I18nProvider>
-      </WarningReporterContext>
+      </VisualizationProvider>
     </DataAppContext>
   );
 }

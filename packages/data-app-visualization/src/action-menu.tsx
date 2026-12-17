@@ -1,0 +1,321 @@
+import {
+  createContext,
+  Fragment,
+  use,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+} from 'react';
+import { SubmenuTrigger } from 'react-aria-components';
+
+import type { WarningReporter } from './data-warnings.ts';
+import { WarningReporterContext } from './data-warnings.ts';
+import {
+  Menu,
+  MenuItem,
+  MenuPopover,
+  MenuSection,
+  MenuSeparator,
+} from './Menu.tsx';
+
+/** A command in a menu: it runs `onSelect` or opens `href`. */
+export type MenuAction = {
+  kind?: 'action';
+  id: string;
+  label: string;
+  icon?: ReactNode;
+  /** Secondary text, such as a shortcut or a count. */
+  detail?: string;
+  /** Runs the action; `origin` is the element the menu or click came from. */
+  onSelect?: (origin?: Element) => void;
+  /** Runs on a plain click of the item it belongs to, without opening the menu.
+   * An item with a single action makes it primary. */
+  primary?: boolean;
+  href?: string;
+  /** Opens `href` in a new tab. */
+  newTab?: boolean;
+  disabled?: boolean;
+  /** Marks an action that removes or discards something. */
+  destructive?: boolean;
+};
+
+/** A nested menu. */
+export type MenuSubmenu = {
+  kind: 'submenu';
+  id: string;
+  label: string;
+  icon?: ReactNode;
+  sections: MenuSections;
+};
+
+/** Options that each turn on or off, kept together in their own section. */
+export type MenuCheckboxes = {
+  kind: 'checkboxes';
+  items: readonly {
+    id: string;
+    label: string;
+    checked: boolean;
+    disabled?: boolean;
+  }[];
+  onChange: (id: string, checked: boolean) => void;
+};
+
+export type MenuEntry = MenuAction | MenuSubmenu;
+
+/** Groups of entries; a separator falls between non-empty groups. */
+export type MenuSections = readonly (readonly MenuEntry[] | MenuCheckboxes)[];
+
+/** Where a menu opens: a viewport point, as for a right-click, or beside an element. */
+export type MenuAnchor = { x: number; y: number } | Element;
+
+/** What a visualization asks its host to draw. Call `onClose` once the menu closes,
+ * after any selection: the visualization then returns focus to what opened it. */
+export type MenuRequest = {
+  /** Names what the menu is for, such as the inspected sample. */
+  label: string;
+  sections: MenuSections;
+  anchor: MenuAnchor;
+  onClose: () => void;
+};
+
+/** Draws a requested menu. Hosts pass their own to match the rest of their interface. */
+export type MenuRenderer = (request: MenuRequest) => ReactNode;
+
+type VisualizationSettings = {
+  renderMenu: MenuRenderer;
+};
+
+const VisualizationContext = createContext<VisualizationSettings>({
+  renderMenu: request => <ActionMenu {...request} />,
+});
+
+export type VisualizationProviderProps = {
+  /** Draws every menu that visualizations open. Defaults to `ActionMenu`. */
+  renderMenu?: MenuRenderer;
+  /** Receives data the visualizations could not draw and props that broke their contract. */
+  reportWarning?: WarningReporter;
+  children: ReactNode;
+};
+
+/** Sets how the visualizations inside draw menus and report warnings. Settings left
+ * out come from the nearest provider above. */
+export function VisualizationProvider({
+  renderMenu,
+  reportWarning,
+  children,
+}: VisualizationProviderProps) {
+  const parent = use(VisualizationContext);
+  const parentReporter = use(WarningReporterContext);
+  const settings = useMemo(
+    () => ({ renderMenu: renderMenu ?? parent.renderMenu }),
+    [renderMenu, parent.renderMenu]
+  );
+  return (
+    <VisualizationContext value={settings}>
+      <WarningReporterContext value={reportWarning ?? parentReporter}>
+        {children}
+      </WarningReporterContext>
+    </VisualizationContext>
+  );
+}
+
+/** The package's menu, for hosts that wrap or extend it. */
+export function ActionMenu({ label, sections, anchor, onClose }: MenuRequest) {
+  const point = useRef<ComponentRef<'span'>>(null);
+  const element = anchor instanceof Element ? anchor : null;
+  const triggerRef = useMemo(
+    () => (element ? { current: element } : point),
+    [element]
+  );
+  return (
+    <>
+      {!(anchor instanceof Element) && (
+        <span
+          ref={point}
+          aria-hidden="true"
+          className="altertable-menu-point"
+          style={{ left: anchor.x, top: anchor.y }}
+        />
+      )}
+      <MenuPopover
+        isOpen
+        onOpenChange={open => {
+          if (!open) onClose();
+        }}
+        triggerRef={triggerRef}
+        placement="bottom start"
+        offset={element ? undefined : 2}
+        className="altertable-exploration-action-menu"
+      >
+        <MenuEntries label={label} sections={sections} onClose={onClose} />
+      </MenuPopover>
+    </>
+  );
+}
+
+type MenuEntriesProps = {
+  label: string;
+  sections: MenuSections;
+  onClose?: () => void;
+};
+
+function MenuEntries({ label, sections, onClose }: MenuEntriesProps) {
+  const shown = sections.filter(section =>
+    'kind' in section ? section.items.length > 0 : section.length > 0
+  );
+  return (
+    // A menu opened on request takes focus, as a native context menu does.
+    // oxlint-disable-next-line jsx-a11y/no-autofocus -- Menus move focus to their first item.
+    <Menu aria-label={label} autoFocus="first" onClose={onClose}>
+      {shown.map((section, index) => (
+        <Fragment key={index}>
+          {index > 0 && <MenuSeparator />}
+          {'kind' in section ? (
+            <MenuSection
+              selectionMode="multiple"
+              selectedKeys={section.items
+                .filter(item => item.checked)
+                .map(item => item.id)}
+              onSelectionChange={keys => {
+                const selected =
+                  keys === 'all'
+                    ? new Set(section.items.map(item => item.id))
+                    : keys;
+                for (const item of section.items)
+                  if (selected.has(item.id) !== item.checked)
+                    section.onChange(item.id, !item.checked);
+              }}
+            >
+              {section.items.map(item => (
+                <MenuItem key={item.id} id={item.id} isDisabled={item.disabled}>
+                  {item.label}
+                </MenuItem>
+              ))}
+            </MenuSection>
+          ) : (
+            <MenuSection>
+              {section.map(entry => (
+                <MenuEntryItem key={entry.id} entry={entry} />
+              ))}
+            </MenuSection>
+          )}
+        </Fragment>
+      ))}
+    </Menu>
+  );
+}
+
+type MenuEntryItemProps = { entry: MenuEntry };
+
+function MenuEntryItem({ entry }: MenuEntryItemProps) {
+  const content = (
+    <>
+      {entry.icon && (
+        <span className="altertable-menu-icon" aria-hidden="true">
+          {entry.icon}
+        </span>
+      )}
+      <span className="altertable-menu-label">{entry.label}</span>
+      {entry.kind !== 'submenu' && entry.detail && (
+        <span className="altertable-menu-detail">{entry.detail}</span>
+      )}
+    </>
+  );
+  if (entry.kind === 'submenu')
+    return (
+      <SubmenuTrigger>
+        <MenuItem id={entry.id} textValue={entry.label}>
+          {content}
+        </MenuItem>
+        <MenuPopover placement="end top">
+          <MenuEntries label={entry.label} sections={entry.sections} />
+        </MenuPopover>
+      </SubmenuTrigger>
+    );
+  return (
+    <MenuItem
+      id={entry.id}
+      textValue={entry.label}
+      isDisabled={entry.disabled}
+      href={entry.href}
+      target={entry.href && entry.newTab ? '_blank' : undefined}
+      rel={entry.href && entry.newTab ? 'noopener noreferrer' : undefined}
+      data-destructive={entry.destructive || undefined}
+      onAction={entry.onSelect}
+    >
+      {content}
+    </MenuItem>
+  );
+}
+
+/** Opens one menu at a time through the host's renderer, and returns focus to the
+ * element that opened it once the menu closes. */
+export function useMenu() {
+  const { renderMenu } = use(VisualizationContext);
+  const [request, setRequest] = useState<MenuRequest | null>(null);
+  // Read during the blur that opening causes, before the state update renders.
+  const opening = useRef(false);
+  const open = useCallback(
+    ({
+      origin,
+      ...menu
+    }: Omit<MenuRequest, 'onClose'> & { origin: HTMLElement | null }) => {
+      opening.current = true;
+      setRequest({
+        ...menu,
+        onClose() {
+          opening.current = false;
+          setRequest(null);
+          origin?.focus({ preventScroll: true });
+        },
+      });
+    },
+    []
+  );
+  return {
+    open,
+    /** Whether focus leaving now goes to the menu being opened. */
+    isOpen: () => opening.current,
+    node: request ? renderMenu(request) : null,
+  };
+}
+
+/** The action a plain click runs: a sole action, or the one marked primary. */
+export function primaryAction(sections: MenuSections): MenuAction | undefined {
+  const actions = sections.flatMap(section =>
+    'kind' in section
+      ? []
+      : section.filter((entry): entry is MenuAction => entry.kind !== 'submenu')
+  );
+  const entries = sections.reduce(
+    (count, section) =>
+      count + ('kind' in section ? section.items.length : section.length),
+    0
+  );
+  return entries === 1 && actions.length === 1
+    ? actions[0]
+    : actions.find(action => action.primary);
+}
+
+/** Binds each action to the element it was asked for from, so a host renderer can
+ * run `onSelect()` without knowing it. */
+export function withOrigin(
+  sections: MenuSections,
+  origin: Element | undefined
+): MenuSections {
+  return sections.map(section =>
+    'kind' in section
+      ? section
+      : section.map(entry =>
+          entry.kind === 'submenu'
+            ? { ...entry, sections: withOrigin(entry.sections, origin) }
+            : {
+                ...entry,
+                onSelect: entry.onSelect && (() => entry.onSelect?.(origin)),
+              }
+        )
+  );
+}

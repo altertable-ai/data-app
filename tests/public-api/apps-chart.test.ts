@@ -129,6 +129,44 @@ test('category charts skip repeated categories and run the inspected row’s act
     .toBe('France');
 });
 
+test('hosts extend chart menus and tooltips', async ({ page }) => {
+  await page.goto('/charts');
+  const chart = page.getByRole('figure', {
+    name: 'Countries with host menus',
+    exact: true,
+  });
+  const japan = chart.getByRole('button', { name: /^Japan: \d/ });
+  await japan.focus();
+  // The app's tooltip keeps the chart's reading and adds its own line.
+  await expect
+    .poll(() => page.getByRole('tooltip').textContent())
+    .toBe('Japan80Share 40%Filter by Japan');
+  // A click runs the primary entry; the context menu lists every entry, then
+  // the host's, after the chart's copying.
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(() => page.getByLabel('Opened').textContent())
+    .toBe('filter Japan');
+  await japan.focus();
+  await page.keyboard.press('Shift+F10');
+  const menu = page.getByRole('menu', { name: 'Japan' });
+  await expect
+    .poll(() => menu.getByRole('menuitem').allTextContents())
+    .toEqual([
+      'Filter by Japan',
+      'Pin to',
+      'Copy “Japan”',
+      'Copy summary',
+      'Added by the host',
+    ]);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
+  await page.getByRole('menuitem', { name: 'Home' }).click();
+  await expect
+    .poll(() => page.getByLabel('Opened').textContent())
+    .toBe('pin Japan');
+});
+
 /** Axis labels of a chart's plot, with their horizontal extents. */
 async function bottomLabels(chart: Locator) {
   return chart

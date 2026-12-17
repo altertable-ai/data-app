@@ -236,7 +236,19 @@ missing periods only where zero is the true value.
   time or category, highlighting a series ID, and zooming show in all of them.
 - Dragging across a time chart zooms in; pass `onRangeSelect` to apply the
   range instead, such as to a date filter.
-- `itemActions` run on the inspected row, by click or Enter.
+- `itemActions` run on the inspected row, by click or Enter. Every sample also
+  has a context menu, by right-click, Shift+F10, or the Menu key, which lists
+  the actions and copying.
+- `menu` adds entries to that menu: sections of actions with an `icon`,
+  `href`, or `detail`, `kind: 'submenu'` entries, and
+  `kind: 'checkboxes'` sections. Mark one action `primary` to run it on click.
+- `tooltip` draws the inspected sample's reading; the chart still places it.
+  Render `<ChartTooltipContent reading={reading} />` inside to add to the default.
+
+To draw every menu another way, wrap charts in `<VisualizationProvider
+renderMenu={request => …}>`. The request names the menu, its sections, and its
+anchor; call `request.onClose()` once it closes. Extend the default by
+rendering `<ActionMenu {...request} sections={…} />`.
 
 ### Product analytics charts
 

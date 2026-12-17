@@ -226,6 +226,25 @@ export { DateDisplay } from './DateDisplay.tsx';
 export type { DateDisplayProps } from './DateDisplay.tsx';
 export { useDateFormatting } from '../date-formatting.ts';
 
+export {
+  VisualizationProvider,
+  ActionMenu,
+  ChartTooltipContent,
+} from '@altertable/data-app-visualization';
+export type {
+  VisualizationProviderProps,
+  MenuRenderer,
+  MenuRequest,
+  MenuAnchor,
+  MenuSections,
+  MenuEntry,
+  MenuAction,
+  MenuSubmenu,
+  MenuCheckboxes,
+  ChartReading,
+  ChartReadingValue,
+  ChartTooltipContentProps,
+} from '@altertable/data-app-visualization';
 export { ExplorationActionControl } from '@altertable/data-app-visualization/internal';
 export type {
   ExplorationActionControlProps,

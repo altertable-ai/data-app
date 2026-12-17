@@ -1,8 +1,11 @@
 import {
+  ActionMenu,
   BarChart,
   Chart,
+  ChartTooltipContent,
   injectDataAppStyles,
   useChartLink,
+  VisualizationProvider,
 } from '@altertable/data-app-react/ui';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -104,6 +107,64 @@ function Example() {
           },
         ]}
       />
+      {/* A host draws menus its own way, here by extending the package's menu. */}
+      <VisualizationProvider
+        renderMenu={request => (
+          <ActionMenu
+            {...request}
+            sections={[
+              ...request.sections,
+              [{ id: 'host', label: 'Added by the host' }],
+            ]}
+          />
+        )}
+      >
+        <Chart
+          ariaLabel="Countries with host menus"
+          rows={countries.slice(0, 2)}
+          x={row => row.country}
+          menu={row => [
+            [
+              {
+                id: 'filter',
+                label: `Filter by ${row.country}`,
+                primary: true,
+                onSelect: () => setOpened(`filter ${row.country}`),
+              },
+              {
+                id: 'pin',
+                kind: 'submenu',
+                label: 'Pin to',
+                sections: [
+                  [
+                    {
+                      id: 'home',
+                      label: 'Home',
+                      onSelect: () => setOpened(`pin ${row.country}`),
+                    },
+                  ],
+                ],
+              },
+            ],
+          ]}
+          tooltip={reading => (
+            <>
+              <ChartTooltipContent reading={reading} />
+              <span>
+                Share {reading.values[0]?.value === 120 ? '60%' : '40%'}
+              </span>
+            </>
+          )}
+          series={[
+            {
+              id: 'revenue',
+              label: 'Revenue',
+              mark: 'bar',
+              value: row => row.revenue,
+            },
+          ]}
+        />
+      </VisualizationProvider>
       <Chart
         ariaLabel="Daily visits"
         rows={visits}

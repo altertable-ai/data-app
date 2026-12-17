@@ -198,6 +198,7 @@
 .altertable-chart-sample-label:is(
   :hover,
   [aria-expanded='true'],
+  [data-pressed],
   :focus-visible
 ) {
   color: var(--atbl-text);
@@ -231,21 +232,6 @@
   margin: 0;
   color: var(--atbl-muted);
   font-size: var(--atbl-type-meta-size);
-}
-/* An anchor only places menus: it outranks the button's touch-target size. */
-.altertable-chart .altertable-button.altertable-chart-menu-anchor {
-  position: absolute;
-  width: 1px;
-  min-width: 0;
-  height: 1px;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  /* Same color as the label it becomes, so the swap does not animate. */
-  color: var(--atbl-muted);
-  opacity: 0;
-  pointer-events: none;
 }
 .altertable-chart-key {
   display: flex;

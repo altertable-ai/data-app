@@ -68,6 +68,11 @@ AbsoluteOrRelativeDateTime.…: plus props inherited from built-in
 ActionBuilder (class, @altertable/data-app-react): <Row, Input>
 ActionBuilder.detail: <DestinationInput, Own>(config: DetailAction<Row, Input, DestinationInput, Own>) => ActionDeclaration<Row, Input>
 ActionBuilder.filter: <Patch extends object, const Values extends NoInfer<Patch>, Value extends string = never>(config: ActionCondition<Row> & { label: string; target: FilterTarget<Patch>; values: (row: Row) => Values & NoInfer<Patch>; breakdown?: { ...; } | undefined; }) => ActionDeclaration<...>
+ActionMenu (component, @altertable/data-app-react/ui): (props: MenuRequest) — The package's menu, for hosts that wrap or extend it.
+ActionMenu.label: string — Names what the menu is for, such as the inspected sample.
+ActionMenu.sections: MenuSections
+ActionMenu.anchor: MenuAnchor
+ActionMenu.onClose: () => void
 AnnotationTarget (component, @altertable/data-app-react): (props: AnnotationTargetProps) — A stable feedback target for app-owned content outside the built-in widgets.
 AnnotationTarget.annotationId: string
 AnnotationTarget.label: string
@@ -184,7 +189,9 @@ Chart.valueFormat?: ChartValueFormat — Formats values on the axis, tooltip, an
 Chart.comparisonLabel?: string — Names the period that series' `previous` values come from.
 Chart.link?: ChartLink — Moves with other charts given the same link: hover, highlight, and zoom.
 Chart.references?: readonly ChartReference[] — Horizontal lines at meaningful values, such as a target.
-Chart.itemActions?: ItemActions<Row> — Actions for the row under the reader's pointer or keyboard focus.
+Chart.itemActions?: ItemActions<Row> — Actions for the row under the reader's pointer or keyboard focus. A sole action, or the one marked `primary`, runs when the reader clicks the sample.
+Chart.tooltip?: ((reading: ChartReading<Row>) => ReactNode) — Draws the tooltip's content for the inspected sample; the chart places it. Wrap `ChartTooltipContent` to add to the default.
+Chart.menu?: ((row: Row) => MenuSections) — More entries for a row's menu, after its actions and before copying: icons, links, submenus, and checkboxes. An entry may be `primary` too.
 Chart.onRangeSelect?: ((range: { start: Date; end: Date; }) => void) — Dragging across a time chart selects a range. Without this, the drag zooms in.
 Chart.height?: number — Plot height in pixels, without the legend. Defaults to 240.
 Chart.className?: string
@@ -214,6 +221,24 @@ ChartLegendProps (type, @altertable/data-app-react/ui): = props listed as ChartL
 ChartLink (type, @altertable/data-app-react/ui): Charts that move together. Create with `useChartLink` and pass to each chart's `link`.
 chartPaletteColor (function, @altertable/data-app-react): (index: number): string — Select a palette slot by zero-based position, wrapping after the last slot.
 ChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as Chart.*
+ChartReading (type, @altertable/data-app-react/ui): <Row> — What the reader is inspecting: one sample, read across the series they left on.
+ChartReading.row: Row
+ChartReading.index: number — The sample's position among the chart's rows.
+ChartReading.label: string — The sample's name, such as "Mon, Nov 9, 2026" or a category.
+ChartReading.comparisonLabel: string — Names the period that `previous` values come from.
+ChartReading.values: readonly ChartReadingValue[] — One value per shown series, in chart order.
+ChartReadingValue (type, @altertable/data-app-react/ui)
+ChartReadingValue.id: string
+ChartReadingValue.label: string
+ChartReadingValue.color: string — The series color, as a CSS color.
+ChartReadingValue.mark: ChartMark
+ChartReadingValue.value: number | null — The value, or null where the sample has none.
+ChartReadingValue.text: string — The value formatted with its unit.
+ChartReadingValue.previous: number | null — The comparison value, or null without one.
+ChartReadingValue.previousText: string | null
+ChartReadingValue.change: string | null — Change from `previous`, such as "+12.4%", or null when either is missing.
+ChartReadingValue.detail: string | null
+ChartReadingValue.partial: boolean — Whether the sample is still accumulating, as the current period does.
 ChartReference (type, @altertable/data-app-react/ui): A labeled horizontal line, such as a goal or a limit.
 ChartReference.value: number
 ChartReference.label: string
@@ -235,6 +260,9 @@ ChartSeries.previous?: ((row: Row) => number | null | undefined) [variants 1, 2 
 ChartSeries.mark: 'area' | 'bar' [variants 2, 3 of 3]
 ChartSeries.hatched?: boolean [variants 2, 3 of 3] — Fills with diagonal stripes, for a remainder or lost portion.
 ChartSeries.stack: string [variant 3 of 3] — Series with the same stack ID add up.
+ChartTooltipContent (component, @altertable/data-app-react/ui): (props: ChartTooltipContentProps) — The chart's own tooltip content, for custom tooltips that add to it. Many series read best as the largest values and a count of the rest.
+ChartTooltipContent.reading: ChartReading<unknown>
+ChartTooltipContentProps (type, @altertable/data-app-react/ui): = props listed as ChartTooltipContent.*
 ChartValueFormat (type, @altertable/data-app-react/ui): = ((value: number) => string) | MetricFormat — How a chart formats values: a metric format, or a function for other units.
 ChartXValue (type, @altertable/data-app-react/ui): = string | number | Date — What every chart row maps to on the horizontal axis: a time, a number such as a period offset, or a category name. ISO date strings read as times.
 Checkbox (component, @altertable/data-app-react/ui): (props: CheckboxProps)
@@ -1081,6 +1109,22 @@ LiveIntervalSeconds (type, @altertable/data-app-react/ui): = 30 | 60 | 300
 matchSearchText (function, @altertable/data-app-react/ui): (text: string, query: string): SearchMatchValue — Highlight literal query terms in supplied text without filtering or reordering results.
 Menu (component, @altertable/data-app-react/ui): <T extends object>(props: MenuProps<T>) — Actions by default; single selection creates radio items, multiple creates checkbox items.
 Menu.…: plus props inherited from @react-types/shared, react-aria, react-aria-components
+MenuAction (type, @altertable/data-app-react/ui): A command in a menu: it runs `onSelect` or opens `href`.
+MenuAction.kind?: 'action'
+MenuAction.id: string
+MenuAction.label: string
+MenuAction.icon?: ReactNode
+MenuAction.detail?: string — Secondary text, such as a shortcut or a count.
+MenuAction.onSelect?: ((origin?: Element | undefined) => void) — Runs the action; `origin` is the element the menu or click came from.
+MenuAction.primary?: boolean — Runs on a plain click of the item it belongs to, without opening the menu. An item with a single action makes it primary.
+MenuAction.href?: string
+MenuAction.newTab?: boolean — Opens `href` in a new tab.
+MenuAction.disabled?: boolean
+MenuAction.destructive?: boolean — Marks an action that removes or discards something.
+MenuAnchor (type, @altertable/data-app-react/ui): Where a menu opens: a viewport point, as for a right-click, or beside an element.
+MenuAnchor.x: number [variant 2 of 2]
+MenuAnchor.y: number [variant 2 of 2]
+MenuAnchor.…: plus props inherited from built-in
 MenuButton (component, @altertable/data-app-react/ui): (props: Omit<ComponentProps<typeof import('react-aria-components').Button>, 'className'> & Pick<ButtonProps, 'variant'> & ButtonSizeProps & { className?: string; }) — React Aria trigger behavior with the same presentation as the native Button.
 MenuButton.variant?: 'elevated' | 'ghost' | 'inline' | 'outline' | 'primary' — Inline actions retain button semantics without a padded control surface.
 MenuButton.size?: 'compact' | 'default' [variant 1 of 4]
@@ -1089,6 +1133,24 @@ MenuButton.aria-label?: string [variants 2, 3 of 4] — Defines a string value t
 MenuButton.aria-labelledby?: string [variants 2, 3 of 4] — Identifies the element (or elements) that labels the current element.
 MenuButton.size: 'icon' | 'icon-compact' [variants 2, 3, 4 of 4]
 MenuButton.…: plus props inherited from @react-types/shared, React, react-aria, react-aria-components
+MenuCheckboxes (type, @altertable/data-app-react/ui): Options that each turn on or off, kept together in their own section.
+MenuCheckboxes.kind: 'checkboxes'
+MenuCheckboxes.items: readonly { id: string; label: string; checked: boolean; disabled?: boolean | undefined; }[]
+MenuCheckboxes.onChange: (id: string, checked: boolean) => void
+MenuEntry (type, @altertable/data-app-react/ui)
+MenuEntry.kind?: 'action' [variant 1 of 2]
+MenuEntry.id: string
+MenuEntry.label: string
+MenuEntry.icon?: ReactNode
+MenuEntry.detail?: string [variant 1 of 2] — Secondary text, such as a shortcut or a count.
+MenuEntry.onSelect?: ((origin?: Element | undefined) => void) [variant 1 of 2] — Runs the action; `origin` is the element the menu or click came from.
+MenuEntry.primary?: boolean [variant 1 of 2] — Runs on a plain click of the item it belongs to, without opening the menu. An item with a single action makes it primary.
+MenuEntry.href?: string [variant 1 of 2]
+MenuEntry.newTab?: boolean [variant 1 of 2] — Opens `href` in a new tab.
+MenuEntry.disabled?: boolean [variant 1 of 2]
+MenuEntry.destructive?: boolean [variant 1 of 2] — Marks an action that removes or discards something.
+MenuEntry.kind: 'submenu' [variant 2 of 2]
+MenuEntry.sections: MenuSections [variant 2 of 2]
 MenuItem (component, @altertable/data-app-react/ui): <T extends object>(props: MenuItemProps<T>)
 MenuItem.…: plus props inherited from @react-types/shared, react-aria-components
 MenuItemProps (type, @altertable/data-app-react/ui): <T> = props listed as MenuItem.*
@@ -1097,10 +1159,19 @@ MenuPopover.…: plus props inherited from @react-types/shared, React, react-ari
 MenuPopoverProps (type, @altertable/data-app-react/ui)
 MenuPopoverProps.…: plus props inherited from @react-types/shared, React, react-aria, react-aria-components, react-stately
 MenuProps (type, @altertable/data-app-react/ui): <T> = props listed as Menu.*
+MenuRenderer (type, @altertable/data-app-react/ui): = (request: MenuRequest) => ReactNode — Draws a requested menu. Hosts pass their own to match the rest of their interface.
+MenuRequest (type, @altertable/data-app-react/ui): = props listed as ActionMenu.* — What a visualization asks its host to draw. Call `onClose` once the menu closes, after any selection: the visualization then returns focus to what opened it.
 MenuSection (function, @altertable/data-app-react/ui): <T>(props: MenuSectionProps<T> & React.RefAttributes<HTMLElement>): ReactElement<unknown, string | JSXElementConstructor<any>> | null — A MenuSection represents a section within a Menu.
 MenuSection.props.…: plus props inherited from @react-types/shared, React, react-aria-components
+MenuSections (type, @altertable/data-app-react/ui): = readonly (MenuCheckboxes | readonly MenuEntry[])[] — Groups of entries; a separator falls between non-empty groups.
 MenuSeparator (component, @altertable/data-app-react/ui): (props: ComponentProps<typeof import('react-aria-components').Separator>)
 MenuSeparator.…: plus props inherited from @react-types/shared, React, react-aria, react-aria-components
+MenuSubmenu (type, @altertable/data-app-react/ui): A nested menu.
+MenuSubmenu.kind: 'submenu'
+MenuSubmenu.id: string
+MenuSubmenu.label: string
+MenuSubmenu.icon?: ReactNode
+MenuSubmenu.sections: MenuSections
 MenuTrigger (component, @altertable/data-app-react/ui): (props: MenuTriggerProps)
 MenuTrigger.…: plus props inherited from react-aria-components, react-stately
 MenuTriggerProps (type, @altertable/data-app-react/ui): = props listed as MenuTrigger.*
@@ -1746,6 +1817,11 @@ ViewSource.loading: true [variant 1 of 2]
 ViewSource.loading?: false [variant 2 of 2]
 ViewSource.data: Data [variant 2 of 2]
 ViewSource.input: Input [variant 2 of 2]
+VisualizationProvider (component, @altertable/data-app-react/ui): (props: VisualizationProviderProps) — Sets how the visualizations inside draw menus and report warnings. Settings left out come from the nearest provider above.
+VisualizationProvider.renderMenu?: MenuRenderer — Draws every menu that visualizations open. Defaults to `ActionMenu`.
+VisualizationProvider.reportWarning?: WarningReporter — Receives data the visualizations could not draw and props that broke their contract.
+VisualizationProvider.children: ReactNode
+VisualizationProviderProps (type, @altertable/data-app-react/ui): = props listed as VisualizationProvider.*
 VisualizationWidget (component, @altertable/data-app-react): <Row, Data, Input>(props: VisualizationWidgetProps<Row, Data, Input>)
 VisualizationWidget.skeleton?: SkeletonContent
 VisualizationWidget.headingLevel?: 2 | 3 | 4 | 5 | 6 — Document outline level. The widget title keeps the shared widget-heading appearance.

@@ -16,6 +16,7 @@ import {
   setInteractionModality,
 } from 'react-aria-components';
 
+import type { MenuAction, MenuSections } from './action-menu.tsx';
 import { Button } from './Button.tsx';
 import { classNames } from './classNames.ts';
 import { AppIcon } from './icons.ts';
@@ -318,6 +319,29 @@ export function explorationMenuEvents(
       }
     },
   };
+}
+
+/** Exploration actions as menu sections, with clipboard utilities kept apart. */
+export function explorationSections(
+  actions: readonly ExplorationAction[]
+): MenuSections {
+  function entry(action: ExplorationAction): MenuAction {
+    return {
+      id: action.id,
+      label: action.label,
+      primary: action.primary,
+      onSelect: origin =>
+        action.onSelect(
+          origin instanceof HTMLElement || origin instanceof SVGElement
+            ? origin
+            : undefined
+        ),
+    };
+  }
+  return [
+    actions.filter(action => action.group !== 'clipboard').map(entry),
+    actions.filter(action => action.group === 'clipboard').map(entry),
+  ];
 }
 
 /** The direct action for an item, when the action declaration supplies one. */

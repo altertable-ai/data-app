@@ -8,6 +8,12 @@ export type {
   ChartCallout,
   ChartXValue,
 } from './Chart.tsx';
+export { ChartTooltipContent } from './chart-reading.tsx';
+export type {
+  ChartReading,
+  ChartReadingValue,
+  ChartTooltipContentProps,
+} from './chart-reading.tsx';
 export { useChartLink } from './chart-link.ts';
 export type { ChartLink } from './chart-link.ts';
 export { LineChart } from './LineChart.tsx';
@@ -44,5 +50,16 @@ export type {
 } from './RetentionChart.tsx';
 export { JourneyChart } from './JourneyChart.tsx';
 export type { JourneyChartProps, JourneyChartPath } from './JourneyChart.tsx';
-export { WarningReporterContext } from './data-warnings.ts';
+export { VisualizationProvider, ActionMenu } from './action-menu.tsx';
+export type {
+  VisualizationProviderProps,
+  MenuRenderer,
+  MenuRequest,
+  MenuAnchor,
+  MenuSections,
+  MenuEntry,
+  MenuAction,
+  MenuSubmenu,
+  MenuCheckboxes,
+} from './action-menu.tsx';
 export type { WarningReporter, WarningKind } from './data-warnings.ts';

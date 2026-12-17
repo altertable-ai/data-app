@@ -28,6 +28,44 @@
   border-radius: var(--atbl-radius-control);
   outline: none;
 }
+/* Link items read as commands, like their neighbors. */
+a.altertable-menu-item {
+  color: inherit;
+  text-decoration: none;
+}
+.altertable-menu-icon {
+  display: inline-flex;
+  flex: none;
+  width: var(--atbl-control-icon-size);
+  height: var(--atbl-control-icon-size);
+  color: var(--atbl-muted);
+}
+.altertable-menu-icon > svg {
+  width: 100%;
+  height: 100%;
+}
+.altertable-menu-label {
+  flex: 1;
+  min-width: 0;
+}
+.altertable-menu-detail {
+  color: var(--atbl-muted);
+  font-variant-numeric: tabular-nums;
+}
+.altertable-menu-item[data-destructive],
+.altertable-menu-item[data-destructive] .altertable-menu-icon {
+  color: var(--atbl-danger);
+}
+.altertable-menu-item[data-disabled] {
+  opacity: var(--atbl-control-disabled-opacity);
+}
+/* Where a menu asked for at a point, such as a right-click, opens. */
+.altertable-menu-point {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
 .altertable-menu-separator {
   height: 1px;
   margin: 4px 0;

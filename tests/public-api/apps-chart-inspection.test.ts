@@ -165,7 +165,7 @@ test('chart menus show the focus ring only when the keyboard opens them', async 
   expect(await item.getAttribute('data-focus-visible')).toBeNull();
   // Named for the inspected sample, once.
   expect(await page.getByRole('menu').getAttribute('aria-label')).toMatch(
-    /^[^]+\d{4}[^]* actions$/
+    /^[^]+\d{4}[^]*\d$/
   );
   expect(await page.getByRole('menu').getAttribute('aria-label')).not.toMatch(
     /actions actions/

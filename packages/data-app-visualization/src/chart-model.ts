@@ -65,7 +65,7 @@ export type ChartSeries<Row> = ChartSeriesBase<Row> &
       } & (ComparableSeries<Row> | StackedSeries))
   );
 
-type ChartMark = 'line' | 'area' | 'bar';
+export type ChartMark = 'line' | 'area' | 'bar';
 
 /** What every chart row maps to on the horizontal axis: a time, a number such as
  * a period offset, or a category name. ISO date strings read as times. */

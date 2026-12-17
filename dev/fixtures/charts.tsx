@@ -14,6 +14,7 @@ import {
   type ChartSeries,
 } from '@altertable/data-app-react/ui';
 import { applyAppearance } from '@altertable/data-app/appearance';
+import { ExternalLink, Filter } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -491,12 +492,23 @@ function Charts() {
             rows={countries}
             x={([country]) => country}
             valueFormat={usd}
-            itemActions={([country]) => [
-              {
-                id: 'open',
-                label: `Open ${country}`,
-                onSelect: () => console.info(country),
-              },
+            menu={([country]) => [
+              [
+                {
+                  id: 'filter',
+                  label: `Filter by ${country}`,
+                  icon: <Filter />,
+                  primary: true,
+                  onSelect: () => console.info('filter', country),
+                },
+                {
+                  id: 'open',
+                  label: `Open ${country}`,
+                  icon: <ExternalLink />,
+                  href: `https://en.wikipedia.org/wiki/${country}`,
+                  newTab: true,
+                },
+              ],
             ]}
             series={[
               {

@@ -1,6 +1,7 @@
 /** Shared with sibling Altertable packages; not a public API. */
 export * from './index.ts';
 export * from './Button.tsx';
+export * from './action-menu.tsx';
 export * from './ChartTooltip.tsx';
 export * from './ExplorationActionControl.tsx';
 export * from './HintTooltip.tsx';
