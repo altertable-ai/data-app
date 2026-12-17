@@ -25,7 +25,7 @@
   gap: var(--atbl-control-gap);
   padding: var(--atbl-dropdown-item-padding-block)
     var(--atbl-dropdown-item-padding-inline);
-  border-radius: var(--atbl-radius-control);
+  border-radius: var(--atbl-radius-dropdown-item);
   outline: none;
 }
 /* Link items read as commands, like their neighbors. */

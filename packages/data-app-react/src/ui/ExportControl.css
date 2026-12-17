@@ -18,7 +18,7 @@
   gap: 16px;
   padding: var(--atbl-dropdown-item-padding-block)
     var(--atbl-dropdown-item-padding-inline);
-  border-radius: var(--atbl-radius-control);
+  border-radius: var(--atbl-radius-dropdown-item);
   font-size: var(--atbl-type-label-size);
   outline: none;
 }

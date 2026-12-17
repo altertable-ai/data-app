@@ -83,6 +83,12 @@
     var(--atbl-control-padding-inline) * 3 / 4
   );
   --atbl-dropdown-item-gap: 2px;
+  /* Concentric with the dropdown's corner: its radius less the padding and
+     border between them. */
+  --atbl-radius-dropdown-item: max(
+    0px,
+    calc(var(--atbl-radius-surface) - var(--atbl-dropdown-padding) - 1px)
+  );
 
   /* Control, widget, and overlay corner radii. */
   --atbl-radius-control: 7px;
