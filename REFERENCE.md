@@ -1586,7 +1586,7 @@ RankedListHeadings.detail?: string — Names the `detail` column.
 RankedListHeadings.value: string
 RankedListProps (type, @altertable/data-app-react/ui): <Row> = props listed as RankedList.*
 RankedListRise (type, @altertable/data-app-react/ui): = 'bad' | 'good' | 'neutral' — What it means for a value to go up: green when good, red when bad.
-Ranking (component, @altertable/data-app-react): (props: RankingProps) — Ordered values scaled to the largest visible item, not shares of a whole. Items without a finite, nonnegative value are skipped and reported as diagnostic warnings.
+Ranking (component, @altertable/data-app-react): (props: RankingProps) — Deprecated: Use `<RankedList>` from `@altertable/data-app-react/ui`, which adds the change since a previous period, row actions, and "Show more". Ordered values scaled to the largest visible item, not shares of a whole. Items without a finite, nonnegative value are skipped and reported as diagnostic warnings.
 Ranking.items: readonly RankingItem[]
 Ranking.formatValue?: ((value: number) => ReactNode)
 Ranking.…: plus props inherited from React

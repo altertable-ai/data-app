@@ -45,7 +45,6 @@
 @import './ui/TextContent.css' layer(atbl.components);
 @import './ui/TextWidget.css' layer(atbl.components);
 @import './ui/Breakdown.css' layer(atbl.components);
-@import './ui/Ranking.css' layer(atbl.components);
 @import './ui/WidgetDisclosure.css' layer(atbl.components);
 @import './ui/Comparison.css' layer(atbl.components);
 @import './ui/UpdatedAt.css' layer(atbl.components);
