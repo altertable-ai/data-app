@@ -686,6 +686,7 @@ export function Chart<Row>({
                   grid={horizontalGrid}
                   labelControls={actionControls && hasLabelRoom(layout)}
                   references={references}
+                  measure={size.measure}
                   highlighted={highlighted}
                 />
                 <ChartActiveLayer
@@ -1261,8 +1262,13 @@ type ChartPlotProps = {
   /** Sample label menus replace the axis labels. */
   labelControls: boolean;
   references: readonly ChartReference[] | undefined;
+  measure: (text: string) => number;
   highlighted: string | null;
 };
+
+const referenceHeight = 18;
+const referencePadding = 6;
+const referenceInset = 8;
 
 /** Everything that changes with data, size, or view; inspection never re-renders it. */
 const ChartPlot = memo(function ChartPlot({
@@ -1270,6 +1276,7 @@ const ChartPlot = memo(function ChartPlot({
   grid,
   labelControls,
   references,
+  measure,
   highlighted,
 }: ChartPlotProps) {
   const { plot, axes, xTicks, shapes } = layout;
@@ -1481,15 +1488,39 @@ const ChartPlot = memo(function ChartPlot({
         if (!axis) return null;
         const y = axis.toY(reference.value);
         if (y < plot.top || y > plot.bottom) return null;
+        // The label sits on its line in a chip of the surface, so marks under it
+        // and the axis labels beside the plot never run into it.
+        const width = measure(reference.label) + 2 * referencePadding;
+        const chipY = Math.min(
+          Math.max(y, plot.top + referenceHeight / 2),
+          plot.bottom - referenceHeight / 2
+        );
+        const chipX = plot.right - referenceInset - width;
         return (
           <g
             key={`${reference.label}:${reference.value}`}
             className="altertable-chart-reference"
           >
             <line x1={plot.left} x2={plot.right} y1={y} y2={y} />
-            <text x={plot.right - 4} y={y - 6} textAnchor="end">
-              {reference.label}
-            </text>
+            {reference.label && (
+              <>
+                <rect
+                  x={chipX}
+                  y={chipY - referenceHeight / 2}
+                  width={width}
+                  height={referenceHeight}
+                  rx={referenceHeight / 2}
+                />
+                <text
+                  x={chipX + width / 2}
+                  y={chipY}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                >
+                  {reference.label}
+                </text>
+              </>
+            )}
           </g>
         );
       })}

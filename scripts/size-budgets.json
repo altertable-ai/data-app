@@ -1,6 +1,6 @@
 {
   "packages/data-app-runtime/dist/index.js": {
-    "gzip": 411540,
+    "gzip": 411640,
     "loadedBy": "every hosted app, once per page"
   },
   "packages/data-app-embed/dist/runtime-html.js": {

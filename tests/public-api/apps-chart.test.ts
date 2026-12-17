@@ -443,3 +443,20 @@ test('a ComposedChart with parts Chart cannot draw draws its series and reports 
       ].join('\n')
     );
 });
+
+test('a reference label sits on its line, inside the plot', async ({
+  page,
+}) => {
+  await page.goto('/charts');
+  const reference = page
+    .getByRole('figure', { name: 'Legacy parts', exact: true })
+    .locator('.altertable-chart-reference');
+  await expect.poll(() => reference.count()).toBe(1);
+  const line = await reference.locator('line').boundingBox();
+  const label = await reference.locator('text').boundingBox();
+  if (!line || !label) throw new Error('The reference is not drawn.');
+  // Clear of the axis labels beyond the plot's end.
+  expect(label.x + label.width).toBeLessThan(line.x + line.width - 4);
+  // Centered on the value it marks, so it never reads as another line's.
+  expect(Math.abs(label.y + label.height / 2 - line.y)).toBeLessThan(2);
+});
