@@ -65,9 +65,8 @@
   position: absolute;
 }
 
-.altertable-selectable-bars,
-.altertable-pie-chart,
-.altertable-trend-chart {
+.altertable-chart,
+.altertable-pie-chart {
   position: relative;
 }
 .altertable-chart-copy-status {

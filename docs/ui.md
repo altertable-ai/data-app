@@ -165,28 +165,24 @@ Selection indicators derive from `selectionMode`; do not add checkbox markup.
 ## Charts
 
 Choose a chart using the [visualization guide](widgets.md#choose-a-visualization).
-Import `<BarChart>`, `<LineChart>`, `<AreaChart>`, `<PieChart>`, or `<ScatterChart>` from
-`@altertable/data-app-react/ui`; `<ComposedChart>` exposes the series primitives for custom plots.
+Import `<Chart>`, `<PieChart>`, or `<ScatterChart>` from
+`@altertable/data-app-react/ui`. `<Chart>` draws lines, areas, and bars over time
+or categories; see [time series and category charts](#time-series-and-category-charts).
 Compose the visual inside `<VisualizationWidget dataset={dataset} source={result}>`
 so rows, loading state, evidence, and inspection come from that dataset.
-Pass ordered items with unique, nonblank IDs, nonblank labels, and finite
-numbers; label a null dimension, such as `'Unknown'`, in the query. Bar and pie
-values must be nonnegative. Charts skip other items, report a diagnostic
-warning, and their widget tells viewers how many items are not shown; fix the
-query or mapping that produced them. Use `formatValue` for
-domain formatting.
+Label a null dimension, such as `'Unknown'`, in the query. Charts skip rows they
+cannot draw, report a diagnostic warning, and their widget tells viewers how
+many items are not shown; fix the query or mapping that produced them.
 
-Use `showYAxis` on interactive bar charts when readers need a numeric scale,
-including counts, ratios, and monetary amounts. Keep category names in the labels.
 Match `valueFormat` to the measure: `{ kind: 'count' }`, `{ kind: 'ratio' }`
 (fractions displayed as percentages), or `{ kind: 'currency', currency: 'USD' }`.
-The format applies consistently to the axis and tooltips. For other units, use
-the default number scale and name the unit in the chart title; `formatValue`
-customizes inspected values. For ranked categories, use `scrollToEnd={false}`
-to begin with the leading item; the default keeps the latest samples in view.
+The format applies consistently to the axis, tooltips, and callouts. For other
+units, pass a function, such as `` value => `${value.toFixed(2)}s` ``.
 
-Line and area charts space samples equally; include missing periods and use
-composed charts for irregular intervals. Distinguish missing observations from zero.
+`<LineChart>`, `<AreaChart>`, and `<BarChart>` are deprecated: they draw one
+series of `{ id, label, value, time? }` items with `<Chart>`. Move to `<Chart>`
+when you next change a chart.
+
 Pie slices represent mutually exclusive parts of one total; shares
 use the sum of supplied items, so include Other when showing a subset of the
 whole. Scatter points represent independent X/Y observations.

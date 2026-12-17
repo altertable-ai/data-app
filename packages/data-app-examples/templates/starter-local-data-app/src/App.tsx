@@ -4,7 +4,7 @@ import {
   DataSection,
   VisualizationWidget,
 } from '@altertable/data-app-react';
-import { BarChart } from '@altertable/data-app-react/ui';
+import { Chart } from '@altertable/data-app-react/ui';
 
 import { dataContext } from '#app/data-context.ts';
 import { operations } from '#app/operations.ts';
@@ -34,17 +34,20 @@ const countsContent = sampleCountsView.content(result => (
     title="Samples by group"
   >
     {rows => (
-      <BarChart
+      <Chart
         ariaLabel="Sample counts by group"
-        unit="samples"
+        rows={rows}
+        x={row => row.groupName}
         valueFormat={{ kind: 'count' }}
-        showYAxis
-        scrollToEnd={false}
-        items={rows.map(row => ({
-          id: row.groupName,
-          label: row.groupName,
-          value: row.sampleCount,
-        }))}
+        series={[
+          {
+            id: 'samples',
+            label: 'Samples',
+            unit: 'samples',
+            mark: 'bar',
+            value: row => row.sampleCount,
+          },
+        ]}
       />
     )}
   </VisualizationWidget>

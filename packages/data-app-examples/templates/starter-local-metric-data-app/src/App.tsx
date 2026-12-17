@@ -7,8 +7,7 @@ import {
   Grid,
   GridItem,
 } from '@altertable/data-app-react';
-import { BarChart } from '@altertable/data-app-react/ui';
-import { formatCount } from '@altertable/data-app/format';
+import { Chart } from '@altertable/data-app-react/ui';
 
 import { sampleDataContext } from '#app/data-context.ts';
 import { operations } from '#app/operations.ts';
@@ -69,16 +68,20 @@ const groupContent = sampleCountsView.content(result => (
     actions={groupActions}
   >
     {(rows, actions) => (
-      <BarChart
+      <Chart
         ariaLabel="Sample counts by group"
-        unit="samples"
-        items={rows.map(row => ({
-          ...row,
-          id: row.groupName,
-          label: `${row.groupName} · ${formatCount(row.sampleCount, { compact: true })}`,
-          value: row.sampleCount,
-        }))}
-        horizontalGrid={false}
+        rows={rows}
+        x={row => row.groupName}
+        valueFormat={{ kind: 'count' }}
+        series={[
+          {
+            id: 'samples',
+            label: 'Samples',
+            unit: 'samples',
+            mark: 'bar',
+            value: row => row.sampleCount,
+          },
+        ]}
         itemActions={actions}
       />
     )}

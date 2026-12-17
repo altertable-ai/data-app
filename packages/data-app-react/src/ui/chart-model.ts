@@ -20,6 +20,8 @@ type ChartSeriesBase<Row> = {
   /** Stable across renders and charts: links highlight series with the same ID. */
   id: string;
   label: string;
+  /** Names the quantity in readings, such as `requests` in "Monday: 12 requests". Axes omit it. */
+  unit?: string;
   /** Missing values return null and break the line instead of reading as zero. */
   value: (row: Row) => number | null | undefined;
   /** Defaults to the palette slot of the series' position. */
@@ -41,7 +43,8 @@ type ComparableSeries<Row> = {
 type StackedSeries = {
   /** Series with the same stack ID add up. */
   stack: string;
-  previous?: { readonly 'Compare unstacked series only.': never };
+  /** Compare unstacked series only: a dashed outline cannot follow a stacked segment. */
+  previous?: never;
 };
 
 /** One measure, read from each row and drawn as a line, filled area, or bars. */
@@ -72,6 +75,8 @@ export type SeriesData = {
   stack: string | null;
   callouts: readonly ChartCallout[];
   format: (value: number) => string;
+  /** The formatted value with its unit, for readings. */
+  read: (value: number) => string;
   /** Formats this series' value axis. */
   axisFormat: ChartValueFormat | undefined;
   /** Value per sample; NaN where missing. */
@@ -172,6 +177,10 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
         : null;
     const base = new Float64Array(rows.length);
     const top = new Float64Array(rows.length);
+    const format =
+      spec.valueFormat === undefined
+        ? chartFormat
+        : formatterFor(spec.valueFormat);
     const stackKey =
       spec.stack == null ? null : `${axis}:${mark}:${spec.stack}`;
     let stack = stackKey == null ? undefined : stacks.get(stackKey);
@@ -207,10 +216,8 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
       color: spec.color ?? chartPaletteColor(position),
       callouts: spec.callouts ?? [],
       axisFormat: spec.valueFormat ?? input.valueFormat,
-      format:
-        spec.valueFormat === undefined
-          ? chartFormat
-          : formatterFor(spec.valueFormat),
+      format,
+      read: spec.unit ? value => `${format(value)} ${spec.unit}` : format,
       values,
       previous,
       base,

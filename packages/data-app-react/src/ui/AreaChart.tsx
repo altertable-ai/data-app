@@ -2,17 +2,16 @@ import {
   type CartesianChartItem,
   type CartesianChartProps,
 } from './chart-data.ts';
-import { TrendChart } from './TrendChart.tsx';
+import { ItemChart } from './ItemChart.tsx';
 
 export type AreaChartItem = CartesianChartItem;
 export type AreaChartProps<Row extends AreaChartItem = AreaChartItem> =
   CartesianChartProps<Row>;
 
-/** Ordered finite samples filled to a zero baseline, including negative values.
- * Samples are equally spaced; supply missing periods explicitly.
- * Compose inside VisualizationWidget; hover/touch tooltips need no caller state. */
+/** One measure filled to zero over items with times, or over item labels.
+ * @deprecated Use `<Chart>` with `mark: 'area'`, which reads rows directly and draws several series, comparisons, and callouts. */
 export function AreaChart<Row extends AreaChartItem>(
   props: AreaChartProps<Row>
 ) {
-  return <TrendChart {...props} kind="area" />;
+  return <ItemChart {...props} mark="area" />;
 }

@@ -3,71 +3,17 @@ import {
   useEffect,
   useId,
   useMemo,
-  useState,
   useSyncExternalStore,
 } from 'react';
 
-type Cursor = { source: string; time: number };
-type CursorStore = {
-  snapshot: () => Cursor | null;
-  subscribe: (listener: () => void) => () => void;
-  publish: (source: string, time: number) => void;
-  clear: (source: string) => void;
-};
-const groupBrand: unique symbol = Symbol('ChartCursorGroup');
-/** Opaque shared-cursor handle. Create with useChartCursorGroup and pass through chart cursorGroup props. */
-export type ChartCursorGroup = { readonly [groupBrand]: true };
-const stores = new WeakMap<ChartCursorGroup, CursorStore>();
+import { chartLinkStore, useChartLink, type ChartLink } from './chart-link.ts';
 
-function createGroup(): ChartCursorGroup {
-  const group: ChartCursorGroup = { [groupBrand]: true };
-  let cursor: Cursor | null = null;
-  const listeners = new Set<() => void>();
-  function notify() {
-    for (const listener of listeners) listener();
-  }
-  stores.set(group, {
-    snapshot: () => cursor,
-    subscribe: listener => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    publish: (source, time) => {
-      if (
-        !Number.isFinite(time) ||
-        (cursor?.source === source && cursor.time === time)
-      )
-        return;
-      cursor = { source, time };
-      notify();
-    },
-    clear: source => {
-      if (cursor?.source !== source) return;
-      cursor = null;
-      notify();
-    },
-  });
-  return group;
-}
+/** @deprecated Use `ChartLink`. Cursor groups are chart links, so old and new charts link together. */
+export type ChartCursorGroup = ChartLink;
 
-/** Creates a stable shared mouse-hover cursor handle. Pass it explicitly to each participating chart's cursorGroup prop.
- * Peers indicate exact timestamp matches while tooltips remain local. Mouse leave clears the cursor.
- * Each hook call creates an independent group; handles can be passed through component props.
- * @example
- * function Dashboard() {
- *   const operations = useChartCursorGroup();
- *   const samples = [{ id: 'noon', label: '12:00', time: 1767268800000, value: 42 }];
- *   return <>
- *     <BarChart cursorGroup={operations} items={samples} unit="requests" ariaLabel="Traffic" />
- *     <LineChart cursorGroup={operations} items={samples} unit="ms" ariaLabel="Latency" />
- *   </>;
- * }
- */
+/** @deprecated Use `useChartLink()`, which also links series highlight and zoom. */
 export function useChartCursorGroup(): ChartCursorGroup {
-  const [group] = useState(createGroup);
-  return group;
+  return useChartLink();
 }
 
 function emptySubscribe() {
@@ -94,26 +40,30 @@ export const noLinkedChartCursor: LinkedChartCursor = {
 export function useLinkedChartCursor(
   group?: ChartCursorGroup
 ): LinkedChartCursor {
-  const store = group == null ? undefined : stores.get(group);
+  const store = group == null ? undefined : chartLinkStore(group);
   const id = useId();
-  const cursor = useMemo<LinkedChartCursor>(
-    () =>
-      store
-        ? {
-            setTime: time => {
-              if (time != null) store.publish(id, time);
-              else store.clear(id);
-            },
-            reset: () => store.clear(id),
-            subscribe: store.subscribe,
-            peerTime: () => {
-              const current = store.snapshot();
-              return current?.source !== id ? current?.time : undefined;
-            },
-          }
-        : noLinkedChartCursor,
-    [store, id]
-  );
+  const cursor = useMemo<LinkedChartCursor>(() => {
+    if (!store) return noLinkedChartCursor;
+    function reset() {
+      if (store?.read().position?.source === id)
+        store.update({ position: null });
+    }
+    return {
+      setTime: time => {
+        if (time != null && Number.isFinite(time))
+          store.update({ position: { source: id, key: time } });
+        else reset();
+      },
+      reset,
+      subscribe: store.subscribe,
+      peerTime: () => {
+        const position = store.read().position;
+        return position?.source !== id && typeof position?.key === 'number'
+          ? position.key
+          : undefined;
+      },
+    };
+  }, [store, id]);
   useEffect(() => cursor.reset, [cursor]);
   return cursor;
 }

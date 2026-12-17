@@ -127,11 +127,54 @@
   border-radius: var(--atbl-radius-control);
   outline-offset: 2px;
 }
-.altertable-chart-surface[data-zoomable] {
+.altertable-chart-frame[data-zoomable] {
   cursor: crosshair;
 }
-.altertable-chart-surface[data-actionable] {
+.altertable-chart-samples {
+  display: contents;
+}
+.altertable-chart-sample-column {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: var(--atbl-radius-control);
+  background: none;
+  color: inherit;
+  cursor: inherit;
+  touch-action: pan-y;
+}
+.altertable-chart-sample-column:not([data-atbl-focus]) {
+  outline: none;
+}
+.altertable-chart-sample-column[data-atbl-control='action'] {
   cursor: var(--atbl-cursor-action);
+}
+.altertable-chart-sample-column:not([style]) {
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.altertable-chart-sample-label {
+  --atbl-control-hover-surface: transparent;
+  --atbl-control-open-surface: transparent;
+  --atbl-control-pressed-surface: transparent;
+  position: absolute;
+  gap: 4px;
+  justify-content: center;
+  min-width: 0;
+  padding-inline: 2px;
+  color: var(--atbl-muted);
+  font-size: var(--atbl-chart-axis-font-size);
+}
+.altertable-chart-sample-label > svg {
+  flex: none;
+  color: inherit;
+}
+.altertable-chart-sample-label > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .altertable-chart-reset {
   position: absolute;
@@ -160,6 +203,9 @@
   height: 1px;
   padding: 0;
   border: 0;
+  overflow: hidden;
+  /* Same color as the label it becomes, so the swap does not animate. */
+  color: var(--atbl-muted);
   opacity: 0;
   pointer-events: none;
 }

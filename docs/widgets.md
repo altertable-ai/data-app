@@ -26,21 +26,21 @@ Choose the component by the user's question. Compose dataset visuals inside
 charts come from `@altertable/data-app-react/ui`; `<Ranking>`, `<Breakdown>`, and `<Comparison>`
 come from the root `@altertable/data-app-react` entry.
 
-| Question                         | Component and constraint                                                        |
-| -------------------------------- | ------------------------------------------------------------------------------- |
-| Compare categories               | `<BarChart>` for nonnegative values; order by rank or meaningful category order |
-| Show leaders                     | `<Ranking>`; tracks scale to the largest visible item                           |
-| Show a time trend                | `<LineChart>` for equally spaced samples                                        |
-| Show magnitude over time         | `<AreaChart>` when fill relative to zero adds meaning                           |
-| Show parts of a whole            | `<PieChart>` for a few exclusive parts; include Other                           |
-| Show shares of an observed total | `<Breakdown>` with an explicit total                                            |
-| Combine measures or marks        | `<ComposedChart>`; label units and use separate axes when needed                |
-| Relate two numeric measures      | `<ScatterChart>` with independent X/Y observations                              |
-| Show ordered step drop-off       | `<FunnelChart>` with counts from one population                                 |
-| Show return by elapsed interval  | `<RetentionChart>` with cohort counts and rates                                 |
-| Explore event paths              | `<JourneyChart>` with full paths, counts, and outcomes                          |
-| Compare periods                  | `<Comparison>` with a bound metric                                              |
-| Inspect exact values             | `<TableWidget>` with a dataset binding                                          |
+| Question                         | Component and constraint                                                       |
+| -------------------------------- | ------------------------------------------------------------------------------ |
+| Compare categories               | `<Chart>` with a `bar` series; order rows by rank or meaningful category order |
+| Show leaders                     | `<Ranking>`; tracks scale to the largest visible item                          |
+| Show a time trend                | `<Chart>` with a `line` series; `previous` compares periods                    |
+| Show magnitude over time         | `<Chart>` with an `area` series when fill relative to zero adds meaning        |
+| Show parts of a whole            | `<PieChart>` for a few exclusive parts; include Other                          |
+| Show shares of an observed total | `<Breakdown>` with an explicit total                                           |
+| Combine measures or marks        | `<Chart>` with several series; `axis: 'end'` for a second unit                 |
+| Relate two numeric measures      | `<ScatterChart>` with independent X/Y observations                             |
+| Show ordered step drop-off       | `<FunnelChart>` with counts from one population                                |
+| Show return by elapsed interval  | `<RetentionChart>` with cohort counts and rates                                |
+| Explore event paths              | `<JourneyChart>` with full paths, counts, and outcomes                         |
+| Compare periods                  | `<Comparison>` with a bound metric                                             |
+| Inspect exact values             | `<TableWidget>` with a dataset binding                                         |
 
 Use widget `views` for alternate representations of one dataset. Check
 [chart input constraints](ui.md#charts) before adapting rows, and keep exact
@@ -49,7 +49,7 @@ values available in a table when they matter.
 ## Declare datasets and metrics
 
 The sample-count example below uses the views from [views](views.md).
-Use `<BarChart>` from `@altertable/data-app-react/ui`.
+Use `<Chart>` from `@altertable/data-app-react/ui`.
 Bind reusable selections to the view whose operation returns them. Declare evidence references directly;
 the view validates them against its own context. A dataset's columns supply formatted
 table cells and the raw values that CSV export, sorting, and column filters use.
@@ -88,15 +88,18 @@ const countsContent = sampleCountsView.content(result => (
     <TableWidget dataset={sampleCounts} source={result} />
     <VisualizationWidget dataset={sampleCounts} source={result}>
       {rows => (
-        <BarChart
+        <Chart
           ariaLabel="Sample counts by group"
-          unit="samples"
-          items={rows.map(row => ({
-            ...row,
-            id: row.groupName,
-            label: row.groupName,
-            value: row.sampleCount,
-          }))}
+          rows={rows}
+          x={row => row.groupName}
+          series={[
+            {
+              id: 'sampleCount',
+              label: 'Samples',
+              mark: 'bar',
+              value: row => row.sampleCount,
+            },
+          ]}
         />
       )}
     </VisualizationWidget>
@@ -193,15 +196,18 @@ const sampleContent = sampleCountsView.content(result => (
     actions={groupActions}
   >
     {(rows, actions) => (
-      <BarChart
+      <Chart
         ariaLabel="Sample counts by group"
-        unit="samples"
-        items={rows.map(row => ({
-          ...row,
-          id: row.groupName,
-          label: row.groupName,
-          value: row.sampleCount,
-        }))}
+        rows={rows}
+        x={row => row.groupName}
+        series={[
+          {
+            id: 'sampleCount',
+            label: 'Samples',
+            mark: 'bar',
+            value: row => row.sampleCount,
+          },
+        ]}
         itemActions={actions}
       />
     )}
@@ -210,8 +216,7 @@ const sampleContent = sampleCountsView.content(result => (
 ```
 
 `groupView` is the destination from the detail-view example.
-Keep domain fields when adapting chart items so action mappings retain IDs and
-scope. Pass dataset actions to `<TableWidget>` or `<VisualizationWidget>`;
+Pass dataset actions to `<TableWidget>` or `<VisualizationWidget>`;
 metric actions use `metric.actions()` and `<MetricWidget>`. Actions must belong
 to the binding rendered by the widget. Metric mappings receive `undefined` for
 the row and displayed input as their second argument.

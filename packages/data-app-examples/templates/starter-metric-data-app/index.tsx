@@ -10,9 +10,8 @@ import {
   GridItem,
   mountDataApp,
 } from '@altertable/data-app-react';
-import { BarChart } from '@altertable/data-app-react/ui';
+import { Chart } from '@altertable/data-app-react/ui';
 import { choiceFilter, parseCount } from '@altertable/data-app/contract';
-import { formatCount } from '@altertable/data-app/format';
 export const dataApp = defineDataApp({
   // Replace the demo title, description, and scope labels with the app's identity.
   title: 'Sample metric',
@@ -171,16 +170,20 @@ const groupContent = sampleCountsView.content(result => (
     actions={groupActions}
   >
     {(rows, actions) => (
-      <BarChart
+      <Chart
         ariaLabel="Sample counts by group"
-        unit="samples"
-        items={rows.map(row => ({
-          ...row,
-          id: row.groupName,
-          label: `${row.groupName} · ${formatCount(row.sampleCount, { compact: true })}`,
-          value: row.sampleCount,
-        }))}
-        horizontalGrid={false}
+        rows={rows}
+        x={row => row.groupName}
+        valueFormat={{ kind: 'count' }}
+        series={[
+          {
+            id: 'samples',
+            label: 'Samples',
+            unit: 'samples',
+            mark: 'bar',
+            value: row => row.sampleCount,
+          },
+        ]}
         itemActions={actions}
       />
     )}

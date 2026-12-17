@@ -148,14 +148,18 @@ count, and their average.
    const countsContent = sampleCountsView.content(result => (
      <VisualizationWidget dataset={sampleCounts} source={result}>
        {rows => (
-         <BarChart
+         <Chart
            ariaLabel="Sample counts by group"
-           unit="samples"
-           items={rows.map(row => ({
-             id: row.groupName,
-             label: row.groupName,
-             value: row.sampleCount,
-           }))}
+           rows={rows}
+           x={row => row.groupName}
+           series={[
+             {
+               id: 'sampleCount',
+               label: 'Samples',
+               mark: 'bar',
+               value: row => row.sampleCount,
+             },
+           ]}
          />
        )}
      </VisualizationWidget>

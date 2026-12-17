@@ -1,3 +1,4 @@
+import type { Locator } from 'playwright';
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
@@ -23,7 +24,7 @@ test('keyboard inspection reads every series, its comparison, and the change', a
   await page.keyboard.press('Escape');
   await expect.poll(() => tooltip.count()).toBe(0);
   // Callouts label the highest and the latest value on the plot.
-  const svgText = await chart.textContent();
+  const svgText = await chart.locator('svg').last().textContent();
   expect(svgText).toContain('3.34s');
   expect(svgText).toContain('0.87s');
 });
@@ -108,7 +109,11 @@ test('category charts skip repeated categories and run the inspected row’s act
     name: 'Revenue by country',
     exact: true,
   });
-  await chart.getByRole('application').focus();
+  // Each category with an action is a tab stop named with its reading.
+  expect(await chart.getByRole('button', { name: /^Japan: \d/ }).count()).toBe(
+    1
+  );
+  await chart.getByRole('button', { name: /^Japan: \d/ }).focus();
   await expect
     .poll(() => page.getByRole('tooltip').textContent())
     .toContain('Japan');
@@ -117,9 +122,109 @@ test('category charts skip repeated categories and run the inspected row’s act
   await page.keyboard.press('ArrowLeft');
   await expect
     .poll(() => page.getByRole('tooltip').textContent())
-    .toContain('FranceRevenue120');
+    .toContain('France120');
   await page.keyboard.press('Enter');
   await expect
     .poll(() => page.getByLabel('Opened').textContent())
     .toBe('France');
+});
+
+/** Axis labels of a chart's plot, with their horizontal extents. */
+async function bottomLabels(chart: Locator) {
+  return chart
+    .locator('svg')
+    .last()
+    .locator('text[text-anchor="middle"]')
+    .evaluateAll(texts =>
+      texts.map(text => {
+        const box = text.getBoundingClientRect();
+        return {
+          label: text.textContent ?? '',
+          left: box.left,
+          right: box.right,
+        };
+      })
+    );
+}
+
+test('time and category axes fit their labels without overlap at desktop and phone widths', async ({
+  page,
+}) => {
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/charts');
+    for (const name of ['Daily visits', 'Revenue by plan']) {
+      const chart = page.getByRole('figure', { name, exact: true });
+      await chart.scrollIntoViewIfNeeded();
+      const labels = await bottomLabels(chart);
+      const frame = (await chart.boundingBox())!;
+      expect(labels.length).toBeGreaterThan(name === 'Daily visits' ? 2 : 0);
+      for (const [index, label] of labels.entries()) {
+        expect(label.left).toBeGreaterThanOrEqual(frame.x - 1);
+        expect(label.right).toBeLessThanOrEqual(frame.x + frame.width + 1);
+        const next = labels[index + 1];
+        if (next) expect(next.left).toBeGreaterThan(label.right);
+      }
+    }
+  }
+  const visits = await bottomLabels(
+    page.getByRole('figure', { name: 'Daily visits', exact: true })
+  );
+  expect(visits.map(label => label.label).join(' ')).toMatch(/Oct.*Dec/);
+});
+
+test('value axes and readings follow the chart format', async ({ page }) => {
+  await page.goto('/charts');
+  const plans = page.getByRole('figure', {
+    name: 'Revenue by plan',
+    exact: true,
+  });
+  expect(await plans.locator('svg').last().textContent()).toContain('$200k');
+  await plans.getByRole('application').focus();
+  await expect
+    .poll(() => page.getByRole('tooltip').textContent())
+    .toContain('Education and nonprofit discount$12,800.00');
+
+  const legacy = page.getByRole('figure', {
+    name: 'Legacy conversion',
+    exact: true,
+  });
+  expect(await legacy.locator('svg').last().textContent()).toContain('40%');
+  await legacy.getByRole('application').focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect
+    .poll(() => page.getByRole('tooltip').textContent())
+    .toBe('Email0% conversion');
+});
+
+test('a chart measures its axes when rows arrive after an empty result', async ({
+  page,
+}) => {
+  await page.goto('/charts');
+  const chart = page.getByRole('figure', {
+    name: 'Arriving visits',
+    exact: true,
+  });
+  await expect.poll(() => chart.textContent()).toContain('No data');
+  await page.getByRole('button', { name: 'Load visits' }).click();
+  await expect
+    .poll(async () => (await bottomLabels(chart)).length)
+    .toBeGreaterThan(2);
+});
+
+test('a tap inspects the touched sample', async ({ mobilePage }) => {
+  await mobilePage.goto('/charts');
+  const chart = mobilePage.getByRole('figure', {
+    name: 'Legacy conversion',
+    exact: true,
+  });
+  await chart.scrollIntoViewIfNeeded();
+  const box = (await chart.getByRole('application').boundingBox())!;
+  await mobilePage.touchscreen.tap(
+    box.x + box.width / 6,
+    box.y + box.height / 2
+  );
+  await expect
+    .poll(() => mobilePage.getByRole('tooltip').textContent())
+    .toContain('Search');
 });

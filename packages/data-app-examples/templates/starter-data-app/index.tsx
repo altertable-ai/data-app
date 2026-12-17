@@ -7,7 +7,7 @@ import {
   mountDataApp,
   VisualizationWidget,
 } from '@altertable/data-app-react';
-import { BarChart } from '@altertable/data-app-react/ui';
+import { Chart } from '@altertable/data-app-react/ui';
 import { choiceFilter } from '@altertable/data-app/contract';
 
 export const dataApp = defineDataApp({
@@ -110,17 +110,20 @@ const countsContent = sampleCountsView.content(
       title="Samples by group"
     >
       {rows => (
-        <BarChart
+        <Chart
           ariaLabel="Sample counts by group"
-          unit="samples"
+          rows={rows}
+          x={row => row.groupName}
           valueFormat={{ kind: 'count' }}
-          showYAxis
-          scrollToEnd={false}
-          items={rows.map(row => ({
-            id: row.groupName,
-            label: row.groupName,
-            value: row.sampleCount,
-          }))}
+          series={[
+            {
+              id: 'samples',
+              label: 'Samples',
+              unit: 'samples',
+              mark: 'bar',
+              value: row => row.sampleCount,
+            },
+          ]}
         />
       )}
     </VisualizationWidget>

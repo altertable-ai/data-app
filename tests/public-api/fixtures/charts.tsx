@@ -1,4 +1,5 @@
 import {
+  BarChart,
   Chart,
   injectDataAppStyles,
   useChartLink,
@@ -20,6 +21,17 @@ const countries = [
   { country: 'France', revenue: 999 },
 ];
 
+const visits = Array.from({ length: 90 }, (_, index) => ({
+  day: new Date(Date.UTC(2026, 9, 1) + index * day).toISOString().slice(0, 10),
+  visits: 1000 + ((index * 37) % 400),
+}));
+const plans = [
+  { plan: 'Enterprise annual with premium support', revenue: 182_000 },
+  { plan: 'Business monthly self-serve', revenue: 96_500 },
+  { plan: 'Starter monthly self-serve', revenue: 41_200 },
+  { plan: 'Education and nonprofit discount', revenue: 12_800 },
+];
+
 function seconds(value: number) {
   return `${value.toFixed(2)}s`;
 }
@@ -28,6 +40,7 @@ function Example() {
   const link = useChartLink();
   const [opened, setOpened] = useState('none');
   const [range, setRange] = useState('none');
+  const [arrived, setArrived] = useState(false);
   return (
     <>
       <Chart
@@ -89,6 +102,47 @@ function Example() {
             mark: 'bar',
             value: row => row.revenue,
           },
+        ]}
+      />
+      <Chart
+        ariaLabel="Daily visits"
+        rows={visits}
+        x={row => row.day}
+        valueFormat={{ kind: 'count' }}
+        series={[{ id: 'visits', label: 'Visits', value: row => row.visits }]}
+      />
+      <Chart
+        ariaLabel="Revenue by plan"
+        rows={plans}
+        x={row => row.plan}
+        valueFormat={{ kind: 'currency', currency: 'USD' }}
+        series={[
+          {
+            id: 'revenue',
+            label: 'Revenue',
+            mark: 'bar',
+            value: row => row.revenue,
+          },
+        ]}
+      />
+      <button type="button" onClick={() => setArrived(true)}>
+        Load visits
+      </button>
+      <Chart
+        ariaLabel="Arriving visits"
+        rows={arrived ? visits : []}
+        x={row => row.day}
+        series={[{ id: 'visits', label: 'Visits', value: row => row.visits }]}
+      />
+      <BarChart
+        ariaLabel="Legacy conversion"
+        unit="conversion"
+        valueFormat={{ kind: 'ratio' }}
+        showYAxis
+        items={[
+          { id: 'a', label: 'Search', value: 0.42 },
+          { id: 'b', label: 'Email', value: 0 },
+          { id: 'c', label: 'Ads', value: 0.18 },
         ]}
       />
       <output aria-label="Opened">{opened}</output>

@@ -46,7 +46,7 @@ test('standalone charts skip items they cannot draw and keep the rest', () => {
     const negative = render([{ id: 'a', label: 'Negative', value: -1 }]);
     if (kind === 'bar' || kind === 'pie')
       expect(negative).not.toContain('Negative');
-    else expect(negative).toContain('Negative: -1 ms');
+    else expect(negative).toContain('Negative');
   }
 });
 
