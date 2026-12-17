@@ -2,6 +2,7 @@ import { formatNumber, formatPercent } from '@altertable/data-app/format';
 import {
   type ComponentRef,
   type ReactNode,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -159,6 +160,12 @@ type JourneyFlowProps = Pick<
     formatValue: (value: number) => string;
   };
 
+/** Bands deepen near their events and ease off between them; a band into an
+ * outcome fades from the journey's tone to the outcome's gray. */
+const flowGradients = (['event', 'outcome'] as const).flatMap(into =>
+  [false, true].map(related => ({ into, related }))
+);
+
 function JourneyFlow({
   ariaLabel,
   paths,
@@ -271,6 +278,7 @@ function JourneyFlow({
     280,
     ...[...positions.values()].map(position => position.y + nodeHeight + 40)
   );
+  const gradientId = useId();
   const outgoingOffsets = new Map<string, number>();
   const incomingOffsets = new Map<string, number>();
   const orderedLinks = [...graph.links].sort(
@@ -300,7 +308,7 @@ function JourneyFlow({
       {
         source: link.source,
         target: link.target,
-        muted: target.node.outcome === 'end' || target.node.outcome === 'other',
+        into: target.node.outcome === 'event' ? 'event' : 'outcome',
         d: `M${x0},${sourceTop} C${mid},${sourceTop} ${mid},${targetTop} ${x1},${targetTop} L${x1},${targetTop + thickness} C${mid},${targetTop + thickness} ${mid},${sourceTop + thickness} ${x0},${sourceTop + thickness} Z`,
       },
     ];
@@ -361,15 +369,33 @@ function JourneyFlow({
         style={{ minWidth: width, minHeight: height }}
       >
         <svg width="100%" height="100%" aria-hidden="true" focusable="false">
-          {links.map(link => (
-            <path
-              key={`${link.source}>${link.target}`}
-              d={link.d}
-              className="altertable-journey-flow"
-              data-muted={link.muted || undefined}
-              data-related={relatedTo(link) || undefined}
-            />
-          ))}
+          <defs>
+            {flowGradients.map(({ into, related }) => (
+              <linearGradient
+                key={`${into}-${related}`}
+                id={`${gradientId}-${into}-${related}`}
+                className="altertable-journey-gradient"
+                data-into={into}
+                data-related={related || undefined}
+              >
+                <stop offset="0" />
+                <stop offset="0.5" />
+                <stop offset="1" />
+              </linearGradient>
+            ))}
+          </defs>
+          {links.map(link => {
+            const related = relatedTo(link);
+            return (
+              <path
+                key={`${link.source}>${link.target}`}
+                d={link.d}
+                className="altertable-journey-flow"
+                fill={`url(#${gradientId}-${link.into}-${related})`}
+                data-related={related || undefined}
+              />
+            );
+          })}
         </svg>
         {columns.map((column, depth) => (
           <span

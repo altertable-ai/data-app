@@ -60,23 +60,79 @@
   background: var(--atbl-journey-tone);
 }
 
-/* Bands carry one tone; the ones through the event in focus deepen. */
+/* Bands carry one tone, deepest at their events; the ones through the event in
+ * focus deepen further. A band into an outcome fades to the outcome's gray. */
 .altertable-journey-flow {
-  fill: color-mix(in oklab, var(--atbl-journey-tone) 22%, transparent);
-  transition:
-    fill var(--atbl-duration-fast) var(--atbl-ease-standard),
-    opacity var(--atbl-duration-fast) var(--atbl-ease-standard);
+  transition: opacity var(--atbl-duration-fast) var(--atbl-ease-standard);
 }
-.altertable-journey-flow[data-muted] {
-  fill: color-mix(in oklab, var(--atbl-text) 8%, transparent);
+.altertable-journey-gradient {
+  --atbl-internal-journey-from: color-mix(
+    in oklab,
+    var(--atbl-journey-tone) 34%,
+    transparent
+  );
+  --atbl-internal-journey-middle: color-mix(
+    in oklab,
+    var(--atbl-journey-tone) 16%,
+    transparent
+  );
+  --atbl-internal-journey-to: color-mix(
+    in oklab,
+    var(--atbl-journey-tone) 30%,
+    transparent
+  );
 }
-.altertable-journey-flow[data-related] {
-  fill: color-mix(in oklab, var(--atbl-journey-tone) 42%, transparent);
+.altertable-journey-gradient[data-related] {
+  --atbl-internal-journey-from: color-mix(
+    in oklab,
+    var(--atbl-journey-tone) 60%,
+    transparent
+  );
+  --atbl-internal-journey-middle: color-mix(
+    in oklab,
+    var(--atbl-journey-tone) 34%,
+    transparent
+  );
+  --atbl-internal-journey-to: color-mix(
+    in oklab,
+    var(--atbl-journey-tone) 54%,
+    transparent
+  );
 }
-.altertable-journey-flow[data-muted][data-related] {
-  fill: color-mix(in oklab, var(--atbl-text) 16%, transparent);
+.altertable-journey-gradient[data-into='outcome'] {
+  --atbl-internal-journey-middle: color-mix(
+    in oklab,
+    var(--atbl-muted) 16%,
+    transparent
+  );
+  --atbl-internal-journey-to: color-mix(
+    in oklab,
+    var(--atbl-muted) 22%,
+    transparent
+  );
 }
-svg:has([data-related]) .altertable-journey-flow:not([data-related]) {
+.altertable-journey-gradient[data-into='outcome'][data-related] {
+  --atbl-internal-journey-middle: color-mix(
+    in oklab,
+    var(--atbl-muted) 30%,
+    transparent
+  );
+  --atbl-internal-journey-to: color-mix(
+    in oklab,
+    var(--atbl-muted) 42%,
+    transparent
+  );
+}
+.altertable-journey-gradient > stop:nth-child(1) {
+  stop-color: var(--atbl-internal-journey-from);
+}
+.altertable-journey-gradient > stop:nth-child(2) {
+  stop-color: var(--atbl-internal-journey-middle);
+}
+.altertable-journey-gradient > stop:nth-child(3) {
+  stop-color: var(--atbl-internal-journey-to);
+}
+svg:has(path[data-related]) .altertable-journey-flow:not([data-related]) {
   opacity: var(--atbl-internal-chart-muted-opacity);
 }
 
