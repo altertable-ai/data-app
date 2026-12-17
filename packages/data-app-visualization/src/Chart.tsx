@@ -31,7 +31,7 @@ import {
   type MenuAnchor,
   type MenuSections,
 } from './action-menu.tsx';
-import { PressButton } from './Button.tsx';
+import { Button, PressButton } from './Button.tsx';
 import type { HorizontalGridProps } from './chart-data.ts';
 import {
   chartLinkStore,
@@ -743,15 +743,14 @@ export function Chart<Row>({
               />
             )}
             {zoom && (
-              <button
-                type="button"
+              <Button
+                variant="elevated"
+                size="compact"
                 className="altertable-chart-reset"
-                data-atbl-focus="ring"
-                data-atbl-control="default"
                 onClick={() => zoomTo(null)}
               >
                 Reset zoom
-              </button>
+              </Button>
             )}
           </>
         )}

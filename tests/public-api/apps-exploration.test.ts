@@ -288,8 +288,9 @@ test('pie slice details retain displayed input while a refresh completes and res
   page,
 }) => {
   await page.goto('/exploration');
+  // A sole action runs when its legend row is pressed.
   const trigger = page.getByRole('button', {
-    name: 'Europe: 10 orders. View orders',
+    name: 'Europe 10 orders, 66.7%',
     exact: true,
   });
   await trigger.waitFor();
@@ -398,9 +399,6 @@ test('nested details replace one sheet and close to the original dashboard trigg
     exact: true,
   });
   await trigger.click();
-  await page
-    .getByRole('menuitem', { name: 'View orders', exact: true })
-    .click();
   const detail = page.getByRole('dialog', {
     name: 'Contributing orders',
     exact: true,
@@ -508,9 +506,6 @@ test('browser Back closes a detail and recovers its mounted dashboard trigger', 
   });
   await trigger.click();
   await page
-    .getByRole('menuitem', { name: 'View orders', exact: true })
-    .click();
-  await page
     .getByRole('dialog', { name: 'Contributing orders', exact: true })
     .waitFor();
   await page.goBack();
@@ -573,19 +568,16 @@ test('bar and pie hit targets open menus with multiple actions and restore stabl
   await expect
     .poll(() => bar.evaluate(element => document.activeElement === element))
     .toBe(true);
-  const slice = page.getByRole('button', {
-    name: 'Europe: 10 orders. Actions',
-    exact: true,
-  });
-  await slice.press('Enter');
-  await menu
-    .getByRole('menuitem', { name: 'View orders', exact: true })
-    .click();
-  await sheet.getByRole('button', { name: 'Close panel', exact: true }).click();
+  // A pie part acts from its legend row, which the keyboard reaches.
   const legend = page.getByRole('button', {
     name: 'Europe 10 orders, 66.7%',
     exact: true,
   });
+  await legend.press('Enter');
+  await menu
+    .getByRole('menuitem', { name: 'View orders', exact: true })
+    .click();
+  await sheet.getByRole('button', { name: 'Close panel', exact: true }).click();
   await expect
     .poll(() => legend.evaluate(element => document.activeElement === element))
     .toBe(true);
@@ -644,20 +636,20 @@ test('shared metric records links select the dashboard metric when story visuals
   expect(errors).toEqual([]);
 });
 
-test('pie ellipsis, slice context menu, and legend keyboard menu share actions at the correct origin', async ({
+test('pie slice context menu and legend keyboard menu share actions at the correct origin', async ({
   page,
 }) => {
   await page.goto('/exploration?menus=1&primary=1');
-  const slice = page.getByRole('button', {
-    name: 'Europe: 10 orders. View orders',
-    exact: true,
-  });
+  // Slices are pointer targets; the legend row is the keyboard's.
+  const slice = page
+    .getByRole('figure', { name: 'Order shares', exact: true })
+    .locator('.altertable-pie-slice')
+    .first();
   const legend = page.getByRole('button', {
     name: 'Europe 10 orders, 66.7%',
     exact: true,
   });
-  const more = legend;
-  await more.click();
+  await legend.press('Shift+F10');
   const menu = page.getByRole('menu');
   const choices = await menu.getByRole('menuitem').allTextContents();
   expect(choices).toEqual([
@@ -665,15 +657,16 @@ test('pie ellipsis, slice context menu, and legend keyboard menu share actions a
     'Filter region',
     'Copy “Europe”',
     'Copy summary',
+    'Copy dataAs a table',
   ]);
-  const triggerBox = await more.boundingBox();
+  const triggerBox = await legend.boundingBox();
   const menuBox = await menu.boundingBox();
   expect(Math.abs(menuBox!.x - triggerBox!.x)).toBeLessThan(12);
   await page.keyboard.press('Escape');
   const sliceBox = await slice.boundingBox();
   const point = {
-    x: sliceBox!.x + sliceBox!.width * 0.6,
-    y: sliceBox!.y + sliceBox!.height * 0.55,
+    x: sliceBox!.x + sliceBox!.width * 0.85,
+    y: sliceBox!.y + sliceBox!.height * 0.2,
   };
   await page.mouse.click(point.x, point.y, { button: 'right' });
   await expect
@@ -724,12 +717,23 @@ test('single-action pie slices and legend labels retain pointer menus and return
   page,
 }) => {
   await page.goto('/exploration');
-  for (const name of [
-    'Europe: 10 orders. View orders',
-    'Europe 10 orders, 66.7%',
+  const legend = page.getByRole('button', {
+    name: 'Europe 10 orders, 66.7%',
+    exact: true,
+  });
+  for (const target of [
+    page
+      .getByRole('figure', { name: 'Order shares', exact: true })
+      .locator('.altertable-pie-slice')
+      .first(),
+    legend,
   ]) {
-    const target = page.getByRole('button', { name, exact: true });
-    await target.click({ button: 'right' });
+    // The middle of a donut slice's box can fall in the hole, so aim at the ring.
+    const box = (await target.boundingBox())!;
+    await target.click({
+      button: 'right',
+      position: { x: box.width * 0.85, y: box.height * 0.2 },
+    });
     const menu = page.getByRole('menu');
     await menu
       .getByRole('menuitem', { name: 'View orders', exact: true })
@@ -742,9 +746,10 @@ test('single-action pie slices and legend labels retain pointer menus and return
     await detail
       .getByRole('button', { name: 'Close panel', exact: true })
       .click();
+    // A slice takes no focus, so focus returns to its legend row.
     await expect
       .poll(() =>
-        target.evaluate(element => document.activeElement === element)
+        legend.evaluate(element => document.activeElement === element)
       )
       .toBe(true);
   }
@@ -880,7 +885,9 @@ test('the entire legend row copies displayed values without success notification
   await legend.waitFor();
   await legend.scrollIntoViewIfNeeded();
   const row = await legend.boundingBox();
-  await page.mouse.click(row!.x + row!.width - 5, row!.y + row!.height / 2);
+  await page.mouse.click(row!.x + row!.width - 5, row!.y + row!.height / 2, {
+    button: 'right',
+  });
   await page
     .getByRole('menuitem', { name: 'Copy “Europe”', exact: true })
     .click();
@@ -888,13 +895,13 @@ test('the entire legend row copies displayed values without success notification
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toBe('Europe');
   expect(await page.getByText('Label copied', { exact: true }).count()).toBe(0);
-  await legend.click();
+  await legend.press('Shift+F10');
   await page
     .getByRole('menuitem', { name: 'Copy summary', exact: true })
     .click();
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toBe('Europe\n10 orders · 66.7%');
+    .toBe('Order shares · Europe\n10 orders · 66.7%');
   expect(await page.getByText('Details copied', { exact: true }).count()).toBe(
     0
   );
@@ -918,7 +925,7 @@ test('copy failures show feedback instead of reporting success', async ({
       name: 'Europe 10 orders, 66.7%',
       exact: true,
     })
-    .click();
+    .press('Shift+F10');
   await page
     .getByRole('menuitem', { name: 'Copy “Europe”', exact: true })
     .click();
@@ -936,11 +943,12 @@ test('alternate visualization views retain detail and atomic filter actions', as
     name: 'Alternate shares',
     exact: true,
   });
-  const mark = chart.getByRole('button', {
-    name: 'Europe: 10 USD. Actions',
+  // The legend reads and acts on every part; its row opens the part's menu.
+  const legend = chart.getByRole('button', {
+    name: 'Europe 10 USD, 66.7%',
     exact: true,
   });
-  await mark.click();
+  await legend.click();
   await page
     .getByRole('menuitem', { name: 'View orders', exact: true })
     .click();
@@ -954,15 +962,11 @@ test('alternate visualization views retain detail and atomic filter actions', as
   await detail
     .getByRole('button', { name: 'Close panel', exact: true })
     .click();
-  const legend = chart.getByRole('button', {
-    name: 'Europe 10 USD, 66.7%',
-    exact: true,
-  });
   await expect
     .poll(() => legend.evaluate(element => document.activeElement === element))
     .toBe(true);
   const before = page.url();
-  await mark.click();
+  await legend.click();
   await page.getByRole('menuitem', { name: 'Drill down', exact: true }).click();
   await expect
     .poll(() => new URL(page.url()).searchParams.get('revenue-by'))

@@ -1,6 +1,7 @@
 import { numberFormat } from '@altertable/data-app/internal';
 import { useRef, type ComponentRef } from 'react';
 
+import type { MenuSections } from './action-menu.tsx';
 import { useScatterChartItems } from './chart-data.ts';
 import type { ScatterChartItem, HorizontalGridProps } from './chart-data.ts';
 import { valueTicks } from './chart-model.ts';
@@ -10,19 +11,27 @@ import {
   sampleProps,
 } from './chart-sample-window.tsx';
 import { ChartTooltip } from './ChartTooltip.tsx';
+import type { ItemActions } from './ExplorationActionControl.tsx';
+import { useItemMenu } from './item-menu.tsx';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 export type { ScatterChartItem } from './chart-data.ts';
-export type ScatterChartProps = HorizontalGridProps &
-  DataStateProps & {
-    items: readonly ScatterChartItem[];
-    xLabel: string;
-    yLabel: string;
-    xUnit: string;
-    yUnit: string;
-    ariaLabel: string;
-    formatX?: (value: number) => string;
-    formatY?: (value: number) => string;
-  };
+export type ScatterChartProps<Row extends ScatterChartItem = ScatterChartItem> =
+  HorizontalGridProps &
+    DataStateProps & {
+      items: readonly Row[];
+      /** Actions for a point. A sole action, or the one marked `primary`, runs on
+       * press; every point also has a menu that copies it and every point. */
+      itemActions?: ItemActions<Row>;
+      /** More entries for a point's menu, after its actions and before copying. */
+      menu?: (item: Row) => MenuSections;
+      xLabel: string;
+      yLabel: string;
+      xUnit: string;
+      yUnit: string;
+      ariaLabel: string;
+      formatX?: (value: number) => string;
+      formatY?: (value: number) => string;
+    };
 
 function formatNumber(value: number) {
   return numberFormat(undefined, { maximumFractionDigits: 1 }).format(value);
@@ -46,7 +55,7 @@ function scale(values: readonly number[]) {
  * Negative and constant coordinates are supported. Axis labels and units describe
  * tooltips as well as the plot; formatX/formatY format ticks and tooltip values.
  * Compose inside VisualizationWidget; hover/touch tooltips need no caller state. */
-export function ScatterChart({
+export function ScatterChart<Row extends ScatterChartItem>({
   items: suppliedItems,
   xLabel,
   yLabel,
@@ -56,10 +65,31 @@ export function ScatterChart({
   formatX = formatNumber,
   formatY = formatNumber,
   horizontalGrid = true,
+  itemActions,
+  menu,
   loading = false,
   empty,
-}: ScatterChartProps) {
+}: ScatterChartProps<Row>) {
   const items = useScatterChartItems(ariaLabel, suppliedItems);
+  function reading(item: Row) {
+    return `${xLabel} ${formatX(item.x)} ${xUnit}, ${yLabel} ${formatY(item.y)} ${yUnit}`;
+  }
+  const itemMenu = useItemMenu<Row>({
+    ariaLabel,
+    itemActions,
+    menu,
+    describe: item => ({
+      label: item.label,
+      reading: `${xLabel}: ${formatX(item.x)} ${xUnit}\n${yLabel}: ${formatY(item.y)} ${yUnit}`,
+    }),
+    table: () =>
+      [
+        ['Label', `${xLabel} (${xUnit})`, `${yLabel} (${yUnit})`],
+        ...items.map(item => [item.label, String(item.x), String(item.y)]),
+      ]
+        .map(cells => cells.join('\t'))
+        .join('\n'),
+  });
   const xScale = scale(items.map(item => item.x));
   const yScale = scale(items.map(item => item.y));
   const plotRef = useRef<ComponentRef<'div'>>(null);
@@ -150,7 +180,8 @@ export function ScatterChart({
                       type="button"
                       tabIndex={-1}
                       className="altertable-scatter-point"
-                      aria-label={`${item.label}: ${xLabel} ${formatX(item.x)} ${xUnit}, ${yLabel} ${formatY(item.y)} ${yUnit}`}
+                      aria-label={`${item.label}: ${reading(item)}`}
+                      {...itemMenu.triggerProps(item)}
                     >
                       <span />
                     </button>
@@ -165,6 +196,7 @@ export function ScatterChart({
           </p>
         </>
       )}
+      {itemMenu.node}
     </figure>
   );
 }

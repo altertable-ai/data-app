@@ -32,6 +32,7 @@
   height: auto;
 }
 .altertable-pie-slice {
+  cursor: var(--atbl-cursor-action);
   stroke: var(--atbl-surface);
   stroke-width: 2;
   transition: opacity var(--atbl-duration-fast) var(--atbl-ease-standard);
@@ -78,7 +79,9 @@
   text-align: left;
   font-size: var(--atbl-type-meta-size);
   font-variant-numeric: tabular-nums;
+  cursor: var(--atbl-cursor-action);
 }
+.altertable-pie-legend .altertable-tooltip-trigger button:hover,
 .altertable-pie-legend [data-open] > button {
   background: var(--atbl-subtle);
 }
@@ -121,23 +124,6 @@
   color: var(--atbl-muted);
   min-inline-size: 4ch;
   text-align: end;
-}
-.altertable-pie-slice:focus {
-  outline: none;
-}
-.altertable-pie-plot
-  svg:has(.altertable-pie-slice:focus-visible)
-  .altertable-pie-slice:not(:focus-visible) {
-  opacity: var(--atbl-internal-chart-muted-opacity);
-}
-.altertable-pie-slice:focus-visible {
-  filter: brightness(1.15);
-}
-@media (forced-colors: active) {
-  .altertable-pie-slice:focus-visible {
-    stroke: Highlight;
-    stroke-width: 3px;
-  }
 }
 
 /* A ring where the slices go. */

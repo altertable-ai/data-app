@@ -1120,6 +1120,8 @@ JourneyChart.formatValue?: ((value: number) => string) — Formats counts; rates
 JourneyChart.className?: string
 JourneyChart.paths: readonly JourneyChartPath[] — Full paths and their population counts. Branches and outcomes are derived internally.
 JourneyChart.tone?: string — The flow color, as a CSS color.
+JourneyChart.itemActions?: ItemActions<JourneyChartStep> — Actions for a step's event. A sole action, or the one marked `primary`, runs on press; every event also has a menu that copies it and every event.
+JourneyChart.menu?: ((step: JourneyChartStep) => MenuSections) — More entries for an event's menu, after its actions and before copying.
 JourneyChartPath (type, @altertable/data-app-react/ui): Aggregated route; repeated events remain distinct by depth and prefix.
 JourneyChartPath.id: string — Unique, nonblank path ID.
 JourneyChartPath.steps: readonly { event: string; property: string | null; }[] — At least one nonblank event; null property means no property grouping.
@@ -1127,6 +1129,11 @@ JourneyChartPath.count: number — Finite, nonnegative population following this
 JourneyChartPath.converted: boolean | null — True: converted; false: dropped off; null: no conversion classification.
 JourneyChartPath.truncated: boolean — Stops at the last loaded event, without adding an outcome or expand control.
 JourneyChartProps (type, @altertable/data-app-react/ui): = props listed as JourneyChart.*
+JourneyChartStep (type, @altertable/data-app-react/ui): An event at one step of the journey, and how many reached it there.
+JourneyChartStep.label: string — The event, or an outcome such as "Drop-off".
+JourneyChartStep.step: number — Counted from 1.
+JourneyChartStep.count: number
+JourneyChartStep.outcome: 'converted' | 'drop-off' | 'end' | 'event' | 'other' | 'truncated'
 LineChart (component, @altertable/data-app-react/ui): <Row extends LineChartItem>(props: LineChartProps<Row>) — Deprecated: Use `<Chart>`, which reads rows directly and draws several series, comparisons, and callouts. One measure as a line over items with times, or over item labels.
 LineChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 LineChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
@@ -1434,6 +1441,7 @@ PieChart.unit: string
 PieChart.ariaLabel: string
 PieChart.formatValue?: ((value: number) => string)
 PieChart.showLegend?: boolean — Omit the built-in key when composing a separate ChartLegend.
+PieChart.menu?: ((item: Row) => MenuSections) — More entries for a part's menu, after its actions and before copying.
 PieChartItem (type, @altertable/data-app-react/ui)
 PieChartItem.id: string
 PieChartItem.label: string
@@ -1591,11 +1599,13 @@ RetentionChartSeries.label: string
 RetentionChartSeries.cohortSize: number — Finite, nonnegative starting population.
 RetentionChartSeries.points: readonly RetentionChartPoint[] — Points that break these contracts are skipped and reported as diagnostic warnings.
 RowField (type, @altertable/data-app-react/ui): <Row, Value> = ((row: NoInfer<Row>) => Value) | FieldOf<NoInfer<Row>, Value> — Reads a value from each row: the name of a field that holds it, such as `'revenue'`, or a function for anything computed.
-ScatterChart (component, @altertable/data-app-react/ui): (props: ScatterChartProps) — Independent finite X/Y observations on linear axes that include zero. Negative and constant coordinates are supported.
+ScatterChart (component, @altertable/data-app-react/ui): <Row extends ScatterChartItem>(props: ScatterChartProps<Row>) — Independent finite X/Y observations on linear axes that include zero. Negative and constant coordinates are supported.
 ScatterChart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
 ScatterChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 ScatterChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
-ScatterChart.items: readonly ScatterChartItem[]
+ScatterChart.items: readonly Row[]
+ScatterChart.itemActions?: ItemActions<Row> — Actions for a point. A sole action, or the one marked `primary`, runs on press; every point also has a menu that copies it and every point.
+ScatterChart.menu?: ((item: Row) => MenuSections) — More entries for a point's menu, after its actions and before copying.
 ScatterChart.xLabel: string
 ScatterChart.yLabel: string
 ScatterChart.xUnit: string
@@ -1608,7 +1618,7 @@ ScatterChartItem.id: string
 ScatterChartItem.label: string
 ScatterChartItem.x: number
 ScatterChartItem.y: number
-ScatterChartProps (type, @altertable/data-app-react/ui): = props listed as ScatterChart.*
+ScatterChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as ScatterChart.*
 SearchAttribute (type, @altertable/data-app-react/ui): <Item>
 SearchAttribute.name: string
 SearchAttribute.getter: (item: Item) => string

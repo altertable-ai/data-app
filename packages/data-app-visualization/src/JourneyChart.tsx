@@ -7,10 +7,13 @@ import {
   type CSSProperties,
 } from 'react';
 
+import type { MenuSections } from './action-menu.tsx';
 import { Button } from './Button.tsx';
 import type { CountChartProps } from './chart-data.ts';
 import { classNames } from './classNames.ts';
 import { hasLabel, useShownItems } from './data-warnings.ts';
+import type { ItemActions } from './ExplorationActionControl.tsx';
+import { useItemMenu } from './item-menu.tsx';
 import {
   buildJourneyFlow,
   limitJourneyFlow,
@@ -28,6 +31,21 @@ export type JourneyChartProps = CountChartProps & {
   paths: readonly JourneyChartPath[];
   /** The flow color, as a CSS color. */
   tone?: string;
+  /** Actions for a step's event. A sole action, or the one marked `primary`,
+   * runs on press; every event also has a menu that copies it and every event. */
+  itemActions?: ItemActions<JourneyChartStep>;
+  /** More entries for an event's menu, after its actions and before copying. */
+  menu?: (step: JourneyChartStep) => MenuSections;
+};
+
+/** An event at one step of the journey, and how many reached it there. */
+export type JourneyChartStep = {
+  /** The event, or an outcome such as "Drop-off". */
+  label: string;
+  /** Counted from 1. */
+  step: number;
+  count: number;
+  outcome: JourneyNode['outcome'];
 };
 
 /** Path exploration with two initial steps, expandable prefixes, and three events per depth.
@@ -41,6 +59,8 @@ export function JourneyChart({
   loading = false,
   empty,
   tone,
+  itemActions,
+  menu,
 }: JourneyChartProps) {
   const paths = useShownItems(
     ariaLabel,
@@ -70,9 +90,12 @@ export function JourneyChart({
       ) : (
         <JourneyFlow
           key={JSON.stringify(paths)}
+          ariaLabel={ariaLabel}
           paths={paths}
           unit={unit}
           formatValue={formatValue}
+          itemActions={itemActions}
+          menu={menu}
         />
       )}
     </figure>
@@ -97,13 +120,21 @@ function JourneyShape() {
   );
 }
 
+type JourneyFlowProps = Pick<
+  JourneyChartProps,
+  'ariaLabel' | 'paths' | 'unit' | 'itemActions' | 'menu'
+> & {
+  formatValue: (value: number) => string;
+};
+
 function JourneyFlow({
+  ariaLabel,
   paths,
   unit,
   formatValue,
-}: Pick<JourneyChartProps, 'paths' | 'unit'> & {
-  formatValue: (value: number) => string;
-}) {
+  itemActions,
+  menu,
+}: JourneyFlowProps) {
   const [expandedBranch, setExpandedBranch] = useState<string[]>([]);
   const [visibleEventsByDepth, setVisibleEventsByDepth] = useState<
     Record<number, number>
@@ -220,6 +251,38 @@ function JourneyFlow({
       },
     ];
   });
+  function stepOf(node: JourneyNode): JourneyChartStep {
+    return {
+      label: node.label,
+      step: node.depth + 1,
+      count: node.count,
+      outcome: node.outcome,
+    };
+  }
+  function reading(step: JourneyChartStep) {
+    return `${formatValue(step.count)} ${unit} · ${percent(step.count)}`;
+  }
+  const itemMenu = useItemMenu<JourneyChartStep>({
+    ariaLabel,
+    itemActions,
+    menu,
+    describe: step => ({
+      label: step.label,
+      reading: `Step ${step.step}: ${reading(step)}`,
+    }),
+    table: () =>
+      [
+        ['Step', 'Event', unit, 'Share'],
+        ...graph.nodes.map(node => [
+          String(node.depth + 1),
+          node.label,
+          String(node.count),
+          percent(node.count),
+        ]),
+      ]
+        .map(cells => cells.join('\t'))
+        .join('\n'),
+  });
   return (
     <div ref={scrollRef} className="altertable-journey-scroll">
       <div
@@ -277,7 +340,12 @@ function JourneyFlow({
               aria-hidden="true"
               style={{ width: barWidth }}
             />
-            <div className="altertable-journey-label">
+            <button
+              type="button"
+              className="altertable-journey-label"
+              data-atbl-focus="ring"
+              {...itemMenu.triggerProps(stepOf(node))}
+            >
               <span className="altertable-sr-only">
                 Step {node.depth + 1}:{' '}
               </span>
@@ -293,7 +361,7 @@ function JourneyFlow({
                   {node.hiddenBranchCount === 1 ? 'event' : 'events'}
                 </span>
               ) : null}
-            </div>
+            </button>
             {node.expandable && (
               <Button
                 variant="outline"
@@ -339,6 +407,7 @@ function JourneyFlow({
           </div>
         ))}
       </div>
+      {itemMenu.node}
     </div>
   );
 }

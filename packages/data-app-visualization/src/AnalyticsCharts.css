@@ -61,6 +61,10 @@
   fill: color-mix(in oklab, var(--atbl-muted) 16%, var(--atbl-surface));
 }
 .altertable-journey-label {
+  font: inherit;
+  text-align: start;
+  cursor: var(--atbl-cursor-action);
+  transition: border-color var(--atbl-duration-fast) var(--atbl-ease-standard);
   position: absolute;
   bottom: 100%;
   margin-bottom: 8px;
@@ -77,6 +81,9 @@
   background: var(--atbl-surface);
   color: var(--atbl-muted);
   overflow-wrap: anywhere;
+}
+.altertable-journey-label:hover {
+  border-color: color-mix(in oklab, var(--atbl-text) 28%, transparent);
 }
 .altertable-journey-name {
   display: -webkit-box;

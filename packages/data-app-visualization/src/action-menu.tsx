@@ -270,7 +270,9 @@ export function useMenu() {
     ({
       origin,
       ...menu
-    }: Omit<MenuRequest, 'onClose'> & { origin: HTMLElement | null }) => {
+    }: Omit<MenuRequest, 'onClose'> & {
+      origin: HTMLElement | SVGElement | null;
+    }) => {
       const sections = filledSections(menu.sections);
       if (sections.length === 0) return;
       opening.current = true;

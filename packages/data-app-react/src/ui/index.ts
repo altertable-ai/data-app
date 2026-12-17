@@ -214,6 +214,7 @@ export type {
 export { JourneyChart } from '@altertable/data-app-visualization';
 export type {
   JourneyChartProps,
+  JourneyChartStep,
   JourneyChartPath,
 } from '@altertable/data-app-visualization';
 

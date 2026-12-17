@@ -62,7 +62,11 @@ export type {
   RetentionChartSeries,
 } from './RetentionChart.tsx';
 export { JourneyChart } from './JourneyChart.tsx';
-export type { JourneyChartProps, JourneyChartPath } from './JourneyChart.tsx';
+export type {
+  JourneyChartProps,
+  JourneyChartPath,
+  JourneyChartStep,
+} from './JourneyChart.tsx';
 export { VisualizationProvider, ActionMenu } from './action-menu.tsx';
 export type {
   VisualizationProviderProps,

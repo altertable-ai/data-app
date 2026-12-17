@@ -190,6 +190,12 @@ Pie slices represent mutually exclusive parts of one total; shares
 use the sum of supplied items, so include Other when showing a subset of the
 whole. Scatter points represent independent X/Y observations.
 
+Pie slices, scatter points, and journey events take `itemActions` and `menu`,
+like bars and ranked rows. A sole or `primary` action runs on press; other
+actions open on press. The context menu, by right-click, Shift+F10, or the Menu
+key, always opens and adds copying. Keyboard users reach a pie's parts through
+its legend rows.
+
 Use `useSvgId()` for stable IDs when composing custom SVG definitions.
 
 ### Time series and category charts

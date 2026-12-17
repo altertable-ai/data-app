@@ -237,14 +237,6 @@
   position: absolute;
   top: 0;
   right: 0;
-  padding: 2px 8px;
-  border: 1px solid var(--atbl-border);
-  border-radius: var(--atbl-radius-control);
-  background: var(--atbl-surface);
-  color: var(--atbl-text);
-  font: inherit;
-  font-size: var(--atbl-type-meta-size);
-  cursor: var(--atbl-cursor-action);
 }
 .altertable-chart-key {
   display: flex;

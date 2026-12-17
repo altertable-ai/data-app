@@ -80,10 +80,10 @@ export function useValueChartItems<Row extends ChartItem>(
   });
 }
 
-export function useScatterChartItems(
+export function useScatterChartItems<Row extends ScatterChartItem>(
   ariaLabel: string,
-  items: readonly ScatterChartItem[]
-): readonly ScatterChartItem[] {
+  items: readonly Row[]
+): readonly Row[] {
   return useShownItems(ariaLabel, 'items', items, (item, unique) =>
     !hasLabel(item.label)
       ? 'with a blank label'
