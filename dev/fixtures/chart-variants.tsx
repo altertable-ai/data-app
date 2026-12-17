@@ -14,6 +14,8 @@ const controls = {
   density: ['comfortable', 'compact', 'spacious'],
   elevation: ['subtle', 'flat', 'raised'],
   palette: ['default', 'colorblind', 'single'],
+  // Data apps choose the cursor actions show through one token.
+  cursor: ['pointer', 'default'],
   data: ['full', 'few', 'one', 'empty'],
   width: ['full', '1024', '640', '360'],
 } as const;
@@ -28,6 +30,7 @@ const labels: Record<Control, string> = {
   density: 'Density',
   elevation: 'Elevation',
   palette: 'Palette',
+  cursor: 'Action cursor',
   data: 'Data',
   width: 'Width',
 };
@@ -82,11 +85,23 @@ type WithVariantsProps = { children: ReactNode };
 export function WithVariants({ children }: WithVariantsProps) {
   const [variants, setVariants] = useState(readVariants);
   useEffect(() => {
-    const { palette, data: _data, width: _width, ...appearance } = variants;
-    return applyAppearance({
+    const {
+      palette,
+      cursor,
+      data: _data,
+      width: _width,
+      ...appearance
+    } = variants;
+    const root = document.documentElement.style;
+    root.setProperty('--atbl-cursor-action', cursor);
+    const clear = applyAppearance({
       ...appearance,
       chartColors: palettes[palette],
     });
+    return () => {
+      root.removeProperty('--atbl-cursor-action');
+      clear();
+    };
   }, [variants]);
   function change(name: Control, value: string) {
     const next = { ...variants, [name]: value };
