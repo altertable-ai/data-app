@@ -7,6 +7,7 @@ import {
   PieChart,
   type ComposedChartProps,
   type LineChartProps,
+  type MenuAction,
 } from '@altertable/data-app-react/ui';
 
 // Compile public declarations as an app would: existing item props and composable row props.
@@ -116,3 +117,17 @@ const incompatibleAxisAccessor: Parameters<
   dataKey: row => row.observedAt,
 };
 void incompatibleAxisAccessor;
+
+// Every menu entry acts: it runs, links, or both.
+const runs: MenuAction = { id: 'filter', label: 'Filter', onSelect: () => {} };
+const links: MenuAction = { id: 'open', label: 'Open', href: '/pages' };
+// @ts-expect-error A menu entry that neither runs nor links does nothing.
+const inert: MenuAction = { id: 'goal', label: 'Set as goal' };
+// @ts-expect-error newTab only applies to a link.
+const newTabWithoutLink: MenuAction = {
+  id: 'x',
+  label: 'X',
+  onSelect: () => {},
+  newTab: true,
+};
+void [runs, links, inert, newTabWithoutLink];
