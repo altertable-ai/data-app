@@ -1,9 +1,17 @@
-import { ChoicePicker, FilterBar } from '@altertable/data-app-react/ui';
+import { Button } from '@altertable/data-app-react';
+import { ChoicePicker, FilterBar, Sheet } from '@altertable/data-app-react/ui';
 import {
   applyAppearance,
   type AppearanceOptions,
 } from '@altertable/data-app/appearance';
-import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  use,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 
 /** Every display setting the gallery can switch, kept in the URL so a combination
  * can be shared, reloaded, or opened by an agent. */
@@ -133,6 +141,28 @@ export function WithVariants({ children }: WithVariantsProps) {
       clear();
     };
   }, [variants]);
+  const narrow = useSyncExternalStore(
+    onNarrowChange,
+    () => narrowQuery.matches,
+    () => false
+  );
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const changed = (Object.keys(controls) as Control[]).filter(
+    name => variants[name] !== defaults[name]
+  ).length;
+  const pickers = (Object.keys(controls) as Control[]).map(name => (
+    <ChoicePicker
+      key={name}
+      selectionMode="single"
+      label={labels[name]}
+      options={controls[name].map(option => ({
+        id: option,
+        label: optionLabel(name, option),
+      }))}
+      value={variants[name]}
+      onChange={value => change(name, value)}
+    />
+  ));
   function change(name: Control, value: string) {
     const next = { ...variants, [name]: value };
     const params = new URLSearchParams(location.search);
@@ -145,32 +175,27 @@ export function WithVariants({ children }: WithVariantsProps) {
   }
   return (
     <VariantsContext value={variants}>
-      {/* The SDK's own filter controls, so the gallery dogfoods them too. */}
-      <FilterBar
-        aria-label="Display variants"
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 1,
-          marginBottom: 'var(--atbl-space-lg)',
-          paddingBlock: 'var(--atbl-space-sm)',
-          background: 'var(--atbl-background)',
-        }}
-      >
-        {(Object.keys(controls) as Control[]).map(name => (
-          <ChoicePicker
-            key={name}
-            selectionMode="single"
-            label={labels[name]}
-            options={controls[name].map(option => ({
-              id: option,
-              label: optionLabel(name, option),
-            }))}
-            value={variants[name]}
-            onChange={value => change(name, value)}
-          />
-        ))}
-      </FilterBar>
+      {/* The SDK's own filter controls, so the gallery dogfoods them too. On a
+          phone they move into the SDK's sheet, behind one button. */}
+      {narrow ? (
+        <div style={stickyBar}>
+          <Button onClick={() => setSheetOpen(true)}>
+            Display{changed ? ` · ${changed} changed` : ''}
+          </Button>
+          <Sheet
+            open={sheetOpen}
+            onOpenChange={setSheetOpen}
+            title="Display variants"
+            description="Theme, density, palette, data, and width for every chart."
+          >
+            <FilterBar aria-label="Display variants">{pickers}</FilterBar>
+          </Sheet>
+        </div>
+      ) : (
+        <FilterBar aria-label="Display variants" style={stickyBar}>
+          {pickers}
+        </FilterBar>
+      )}
       <div
         style={{
           maxWidth:
@@ -182,3 +207,18 @@ export function WithVariants({ children }: WithVariantsProps) {
     </VariantsContext>
   );
 }
+
+const narrowQuery = matchMedia('(max-width: 640px)');
+function onNarrowChange(notify: () => void) {
+  narrowQuery.addEventListener('change', notify);
+  return () => narrowQuery.removeEventListener('change', notify);
+}
+
+const stickyBar = {
+  position: 'sticky',
+  top: 0,
+  zIndex: 1,
+  marginBottom: 'var(--atbl-space-lg)',
+  paddingBlock: 'var(--atbl-space-sm)',
+  background: 'var(--atbl-background)',
+} as const;
