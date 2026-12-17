@@ -403,12 +403,28 @@ test('a ComposedChart with parts Chart cannot draw draws its series and reports 
     )
     .toEqual(['Jan: 12', 'Feb: 18']);
   await expect.poll(() => chart.textContent()).toContain('Target');
+  // A vertical layout reads its categories from the Y axis, as columns.
+  const vertical = page.getByRole('figure', {
+    name: 'Vertical layout',
+    exact: true,
+  });
+  await expect
+    .poll(() =>
+      vertical
+        .getByRole('button')
+        .evaluateAll(buttons => buttons.map(button => button.ariaLabel))
+    )
+    .toEqual(['Sales: 4', 'Support: -2']);
+  await expect.poll(() => vertical.textContent()).toContain('Neutral');
   await expect
     .poll(() =>
       page.getByRole('status', { name: 'Legacy warnings' }).textContent()
     )
     .toBe(
-      'ComposedChart does not draw Scatter, ReferenceArea, Cell. Use Chart, BarChart for horizontal bars, or ScatterChart for scatter plots. ' +
-        'ComposedChart skipped <Returns>: it reads only its own parts, so pass them as direct children, or use Chart.'
+      [
+        'ComposedChart does not draw Scatter, ReferenceArea, Cell. Use Chart, or ScatterChart for scatter plots. ' +
+          'ComposedChart skipped <Returns>: it reads only its own parts, so pass them as direct children, or use Chart.',
+        'ComposedChart draws a vertical layout as columns. Use BarChart for horizontal bars.',
+      ].join('\n')
     );
 });

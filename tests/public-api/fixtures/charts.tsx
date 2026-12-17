@@ -405,6 +405,19 @@ function UndrawnParts() {
         <ComposedChart.Brush />
         <Returns />
       </ComposedChart>
+      <ComposedChart
+        ariaLabel="Vertical layout"
+        layout="vertical"
+        data={[
+          { team: 'Sales', score: 4 },
+          { team: 'Support', score: -2 },
+        ]}
+      >
+        <ComposedChart.XAxis type="number" />
+        <ComposedChart.YAxis type="category" dataKey="team" />
+        <ComposedChart.Bar dataKey="score" />
+        <ComposedChart.ReferenceLine x={0} label="Neutral" />
+      </ComposedChart>
       <output aria-label="Legacy warnings">{warnings.join('\n')}</output>
     </VisualizationProvider>
   );

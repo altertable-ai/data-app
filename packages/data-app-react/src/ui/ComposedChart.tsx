@@ -319,12 +319,16 @@ export function ComposedChart<Row>({
   children,
   layout,
 }: ComposedChartProps<Row>) {
-  const spec = useMemo(() => readParts<Row>(children), [children]);
-  const undrawn =
-    layout === 'vertical' ? [...spec.undrawn, 'vertical layout'] : spec.undrawn;
+  const vertical = layout === 'vertical';
+  const spec = useMemo(
+    () => readParts<Row>(children, vertical),
+    [children, vertical]
+  );
   const warnings = [
-    undrawn.length &&
-      `ComposedChart does not draw ${undrawn.join(', ')}. Use Chart, BarChart for horizontal bars, or ScatterChart for scatter plots.`,
+    vertical &&
+      'ComposedChart draws a vertical layout as columns. Use BarChart for horizontal bars.',
+    spec.undrawn.length &&
+      `ComposedChart does not draw ${spec.undrawn.join(', ')}. Use Chart, or ScatterChart for scatter plots.`,
     spec.skipped.length &&
       `ComposedChart skipped ${spec.skipped.join(', ')}: it reads only its own parts, so pass them as direct children, or use Chart.`,
   ].filter(Boolean);
@@ -434,8 +438,10 @@ function formatTick<Value>(format: AxisTickFormatter<Value>) {
   return (value: Value) => nodeText(format(value, 0));
 }
 
-function readParts<Row>(children: ReactNode) {
-  const parts = partElements(children);
+function readParts<Row>(children: ReactNode, vertical: boolean) {
+  const elements = partElements(children);
+  // A vertical layout runs categories down the Y axis: read it as columns.
+  const parts = vertical ? elements.map(transpose) : elements;
   // Series may nest undrawn parts, such as a Bar's Cells or a Line's LabelList.
   const undrawn = new Set<string>();
   for (const part of [
@@ -545,6 +551,22 @@ function readParts<Row>(children: ReactNode) {
     undrawn: [...undrawn],
     skipped: [...skipped],
   };
+}
+
+/** Swaps a part's axes, so a vertical layout reads as columns: the Y axis gives the
+ * categories, the X axis the values, and a line at an `x` marks a value. */
+function transpose(part: ReactElement<object>): ReactElement<object> {
+  const type =
+    part.type === XAxis ? YAxis : part.type === YAxis ? XAxis : part.type;
+  const props = { ...(part.props as RechartsProps) };
+  for (const [a, b] of [
+    ['x', 'y'],
+    ['xAxisId', 'yAxisId'],
+  ] as const)
+    [props[a], props[b]] = [props[b], props[a]];
+  // Axis types and the category key follow the swap; `right` has no meaning now.
+  if (type === YAxis) delete props.orientation;
+  return { ...part, type, props };
 }
 
 /** How a skipped child reads in diagnostics, such as `<MyLine>`. */
