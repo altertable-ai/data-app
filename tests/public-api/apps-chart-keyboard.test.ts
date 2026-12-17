@@ -53,3 +53,19 @@ test('scatter points take one tab stop and arrow keys move between them', async 
     .poll(() => menu.getByRole('menuitem').first().textContent())
     .toBe('Open workspace');
 });
+
+test('scatter tick labels fit their gutter in full', async ({ page }) => {
+  await page.goto('/charts');
+  const ticks = page
+    .getByRole('figure', { name: 'Workspaces by cost', exact: true })
+    .locator('.altertable-scatter-gridline > span');
+  await expect.poll(() => ticks.count()).toBeGreaterThan(1);
+  await expect
+    .poll(() =>
+      ticks.evaluateAll(labels =>
+        labels.every(label => label.scrollWidth <= label.clientWidth)
+      )
+    )
+    .toBe(true);
+  expect(await ticks.allTextContents()).toContain('1,000,000');
+});

@@ -1,9 +1,11 @@
 import { numberFormat } from '@altertable/data-app/internal';
 import {
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ComponentRef,
+  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
@@ -118,6 +120,20 @@ export function ScatterChart<Row extends ScatterChartItem>({
   const xScale = scale(items.map(item => item.x));
   const yScale = scale(items.map(item => item.y));
   const plotRef = useRef<ComponentRef<'div'>>(null);
+  // The y-axis gutter fits the widest tick label, up to a third of the chart,
+  // so formatted ticks such as "1,000 ms" read in full.
+  const [gutter, setGutter] = useState<number | null>(null);
+  const tickText = yScale.ticks.map(tickY).join('\n');
+  useLayoutEffect(() => {
+    const plot = plotRef.current;
+    if (!plot) return;
+    const labels = plot.querySelectorAll<HTMLElement>(
+      '.altertable-scatter-gridline > span'
+    );
+    const widest = Math.max(0, ...[...labels].map(label => label.scrollWidth));
+    const limit = (plot.parentElement?.clientWidth ?? Infinity) / 3;
+    setGutter(Math.ceil(Math.min(limit, Math.max(40, widest))));
+  }, [tickText, loading]);
   // One point is in the tab order; arrow keys move between points from left
   // to right, so every point and its actions are reachable by keyboard.
   const order = useMemo(
@@ -167,7 +183,16 @@ export function ScatterChart<Row extends ScatterChartItem>({
             {yLabel}
             {yUnit && ` (${yUnit})`}
           </p>
-          <div className="altertable-scatter-axes">
+          <div
+            className="altertable-scatter-axes"
+            style={
+              gutter === null
+                ? undefined
+                : ({
+                    '--atbl-internal-scatter-gutter': `${gutter}px`,
+                  } as CSSProperties)
+            }
+          >
             <div className="altertable-scatter-plot" ref={plotRef}>
               {yScale.ticks.map((value, index) => (
                 <div

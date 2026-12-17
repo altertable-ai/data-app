@@ -137,9 +137,10 @@ function Example() {
         xUnit="requests"
         yUnit="USD"
         items={[
-          { id: 'b', label: 'Workspace B', x: 300, y: 9 },
-          { id: 'a', label: 'Workspace A', x: 100, y: 4 },
+          { id: 'b', label: 'Workspace B', x: 300, y: 1_250_000 },
+          { id: 'a', label: 'Workspace A', x: 100, y: 400_000 },
         ]}
+        formatY={value => value.toLocaleString('en-US')}
         itemActions={item => [
           {
             id: 'open',
