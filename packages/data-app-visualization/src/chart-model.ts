@@ -236,7 +236,6 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
     : null;
 
   const chartFormat = formatterFor(input.valueFormat);
-  const stacks = new Map<string, { up: Float64Array; down: Float64Array }>();
   const series = input.series.map((spec, position): SeriesData => {
     const mark = spec.mark ?? 'line';
     const axis = spec.axis ?? 'start';
@@ -246,8 +245,6 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
       typeof previousValue === 'function'
         ? new Float64Array(rows.length)
         : null;
-    const base = new Float64Array(rows.length);
-    const top = new Float64Array(rows.length);
     const valueFormat = spec.valueFormat ?? input.valueFormat;
     const format =
       spec.valueFormat === undefined
@@ -255,14 +252,6 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
         : formatterFor(spec.valueFormat);
     const stackKey =
       spec.stack == null ? null : `${axis}:${mark}:${spec.stack}`;
-    let stack = stackKey == null ? undefined : stacks.get(stackKey);
-    if (stackKey != null && !stack) {
-      stack = {
-        up: new Float64Array(rows.length),
-        down: new Float64Array(rows.length),
-      };
-      stacks.set(stackKey, stack);
-    }
     const readValue = fieldReader(spec.value);
     const detail = spec.detail;
     const details = detail ? rows.map(row => detail(row) || null) : null;
@@ -276,15 +265,6 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
       values[index] = value;
       if (previous && typeof previousValue === 'function')
         previous[index] = toNumber(previousValue(row));
-      if (stack && Number.isFinite(value)) {
-        const side = value >= 0 ? stack.up : stack.down;
-        base[index] = side[index] ?? 0;
-        side[index] = (side[index] ?? 0) + value;
-        top[index] = side[index] ?? 0;
-      } else {
-        base[index] = 0;
-        top[index] = value;
-      }
     }
     return {
       id: spec.id,
@@ -302,8 +282,8 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
       read: spec.unit ? value => `${format(value)} ${spec.unit}` : format,
       values,
       previous,
-      base,
-      top,
+      base: new Float64Array(rows.length),
+      top: values,
       details,
       partial: partialFlags?.includes(1) ? partialFlags : null,
     };
@@ -314,9 +294,57 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
     keys,
     interval,
     xLabel,
-    series,
+    series: stackSeries(series, noneHidden),
     skipped: input.rows.length - rows.length,
   };
+}
+
+const noneHidden: ReadonlySet<string> = new Set();
+
+/** The chart with each stack rebuilt from its shown series, so hiding one
+ * lowers the series above it instead of leaving a gap. */
+export function stackShown<Row>(
+  data: ChartData<Row>,
+  hidden: ReadonlySet<string>
+): ChartData<Row> {
+  const hidesStacked = data.series.some(
+    item => item.stack != null && !isSeriesShown(item, hidden)
+  );
+  return hidesStacked
+    ? { ...data, series: stackSeries(data.series, hidden) }
+    : data;
+}
+
+/** Sets each stacked series' base and top: shown series in a stack add up,
+ * positive values upward and negative ones downward. */
+function stackSeries(
+  series: readonly SeriesData[],
+  hidden: ReadonlySet<string>
+): SeriesData[] {
+  const stacks = new Map<string, { up: Float64Array; down: Float64Array }>();
+  return series.map(item => {
+    if (item.stack == null || !isSeriesShown(item, hidden)) return item;
+    const length = item.values.length;
+    let stack = stacks.get(item.stack);
+    if (!stack) {
+      stack = { up: new Float64Array(length), down: new Float64Array(length) };
+      stacks.set(item.stack, stack);
+    }
+    const base = new Float64Array(length);
+    const top = new Float64Array(length);
+    for (let index = 0; index < length; index++) {
+      const value = item.values[index] ?? NaN;
+      if (!Number.isFinite(value)) {
+        top[index] = value;
+        continue;
+      }
+      const side = value >= 0 ? stack.up : stack.down;
+      base[index] = side[index] ?? 0;
+      side[index] = (side[index] ?? 0) + value;
+      top[index] = side[index] ?? 0;
+    }
+    return { ...item, base, top };
+  });
 }
 
 /** Nice evenly spaced ticks that cover [min, max]. */

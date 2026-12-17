@@ -193,3 +193,40 @@ test('authored legends describe measures without controls and pie legends can be
     .click();
   expect(await categories.getByRole('listitem').count()).toBe(3);
 });
+
+test('hiding a stacked series lowers the series above it to the baseline', async ({
+  page,
+}) => {
+  await openChartExamples(page, ['Sparse stacked bars']);
+  const chart = page.getByRole('figure', {
+    name: 'Sparse stacked bars',
+    exact: true,
+  });
+  const bars = chart.locator('path.altertable-chart-bars');
+  await expect.poll(() => bars.count()).toBe(2);
+  const tick = chart.locator('svg text', { hasText: /^H3$/ });
+  // Whether the last bar series fills the plot just above the baseline at H3,
+  // where Organization B sits on Organization A until A is hidden.
+  async function fillsBaseAtH3() {
+    const label = (await tick.boundingBox())!;
+    const bottom = await bars.evaluateAll(paths =>
+      Math.max(...paths.map(path => path.getBoundingClientRect().bottom))
+    );
+    return bars.last().evaluate(
+      (path, point) => {
+        const svgPath = path as SVGPathElement;
+        const local = new DOMPoint(point.x, point.y).matrixTransform(
+          svgPath.getScreenCTM()!.inverse()
+        );
+        return svgPath.isPointInFill(local);
+      },
+      { x: label.x + label.width / 2, y: bottom - 2 }
+    );
+  }
+  expect(await fillsBaseAtH3()).toBe(false);
+  await chart
+    .getByRole('button', { name: 'Organization A', exact: true })
+    .click();
+  await expect.poll(() => bars.count()).toBe(1);
+  await expect.poll(fillsBaseAtH3).toBe(true);
+});

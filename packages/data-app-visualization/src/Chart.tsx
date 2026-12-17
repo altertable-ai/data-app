@@ -1,5 +1,6 @@
 import {
   FloatingPortal,
+  autoUpdate,
   flip,
   offset,
   shift,
@@ -42,6 +43,7 @@ import {
 } from './chart-link.ts';
 import {
   buildChartData,
+  stackShown,
   calloutSamples,
   isSeriesShown,
   layoutChart,
@@ -208,22 +210,22 @@ export function Chart<Row>({
   );
   const [inspection, setInspection] = useState<Inspection>({ kind: 'idle' });
 
-  const data = useMemo(
+  const built = useMemo(
     () =>
       buildChartData({ rows, x, xFormat, categorical, series, valueFormat }),
     [rows, x, xFormat, categorical, series, valueFormat]
   );
   useDataWarning(
     ariaLabel,
-    data.skipped
-      ? `${data.skipped} rows with a blank or repeated x value were skipped.`
+    built.skipped
+      ? `${built.skipped} rows with a blank or repeated x value were skipped.`
       : undefined,
-    data.skipped
+    built.skipped
   );
   // Parts of a series, such as a funnel's drop-off, share their owner's entry.
   const legendSeries = useMemo(
-    () => data.series.filter(item => item.owner === item.id),
-    [data]
+    () => built.series.filter(item => item.owner === item.id),
+    [built]
   );
   // Only current series stay hidden, and never all of them, however the series change.
   const hidden = useMemo(() => {
@@ -232,6 +234,7 @@ export function Chart<Row>({
       ? emptyHidden
       : new Set(kept.map(item => item.id));
   }, [legendSeries, hiddenIds]);
+  const data = useMemo(() => stackShown(built, hidden), [built, hidden]);
   const link = useLinkState(store);
   const zoomStart = suppliedZoom?.start.getTime();
   const zoomEnd = suppliedZoom?.end.getTime();
@@ -263,8 +266,11 @@ export function Chart<Row>({
     [data, size, height, hidden, zoom, loading]
   );
 
+  // Rows that shrink while a sample is inspected end the inspection, so no
+  // reading, tooltip or menu ever gets a row that is gone.
   const activeIndex =
-    inspection.kind === 'pointer' || inspection.kind === 'keyboard'
+    (inspection.kind === 'pointer' || inspection.kind === 'keyboard') &&
+    inspection.index < data.rows.length
       ? inspection.index
       : undefined;
   const peerIndex =
@@ -543,7 +549,10 @@ export function Chart<Row>({
   const comparedColor =
     data.series.find(item => item.previous)?.color ?? 'var(--atbl-muted)';
   // One bar series whose category names no longer fit reads as rows instead.
-  const rowSeries = layout && barRowSeries(data, hidden, layout);
+  const rowSeries = useMemo(
+    () => layout && barRowSeries(data, layout),
+    [data, layout]
+  );
   // An empty chart has nothing to toggle; a loading one keeps its key in place.
   const showLegend =
     !rowSeries &&
@@ -558,8 +567,14 @@ export function Chart<Row>({
   }
   const highlighted = link.series;
 
+  // Announces keyboard steps on the plot. Pointer moves stay silent, and sample
+  // buttons already name themselves when focused.
   const readout =
-    activeIndex === undefined ? '' : `${activeLabel}: ${activeReading}`;
+    activeIndex !== undefined &&
+    inspection.kind === 'keyboard' &&
+    !actionControls
+      ? `${activeLabel}: ${activeReading}`
+      : '';
   const toolbarContent = toolbar({
     zoom: zoom && { start: new Date(zoom[0]), end: new Date(zoom[1]) },
     resetZoom: () => zoomTo(null),
@@ -877,18 +892,14 @@ function sampleStep(key: string, current: number, start: number, end: number) {
     : Math.min(end - 1, Math.max(start, target));
 }
 
-/** The bar series a category chart draws as rows: one series of non-negative
- * bars whose names would be thinned out or shortened. Rows give each name its
- * own line. */
-function barRowSeries<Row>(
-  data: ChartData<Row>,
-  hidden: ReadonlySet<string>,
-  layout: ChartLayout
-) {
+/** The bar series a category chart draws as rows: its only series, of
+ * non-negative bars whose names would be thinned out or shortened. Rows give
+ * each name its own line. A chart with more series keeps its columns and its
+ * key, so a hidden series can be shown again. */
+function barRowSeries<Row>(data: ChartData<Row>, layout: ChartLayout) {
   if (data.scale !== 'category') return null;
-  const shown = data.series.filter(item => isSeriesShown(item, hidden));
-  const [only] = shown;
-  if (shown.length !== 1 || !only || only.mark !== 'bar') return null;
+  const [only, ...others] = data.series;
+  if (!only || others.length > 0 || only.mark !== 'bar') return null;
   // Rows grow from zero; a negative bar keeps its columns around the baseline.
   if (only.values.some(value => value < 0)) return null;
   const thinned = layout.xTicks.length < layout.end - layout.start;
@@ -1713,6 +1724,8 @@ function ChartTooltip<Row>({
   } = useFloating({
     placement: touch ? 'top' : 'right-start',
     strategy: 'fixed',
+    // Follows the plot when the page scrolls or resizes under a keyboard reading.
+    whileElementsMounted: autoUpdate,
     middleware: [
       offset(touch ? 12 : { mainAxis: 16, crossAxis: 0 }),
       flip({ fallbackPlacements: ['left-start', 'top', 'bottom'] }),
@@ -1721,6 +1734,7 @@ function ChartTooltip<Row>({
   });
   useLayoutEffect(() => {
     setPositionReference({
+      contextElement: frame.current ?? undefined,
       getBoundingClientRect() {
         const rect = frame.current?.getBoundingClientRect();
         return new DOMRect(
