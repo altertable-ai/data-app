@@ -237,6 +237,12 @@
   gap: var(--atbl-space-xs) var(--atbl-space-sm);
   min-width: 0;
 }
+/* Without a legend, the toolbar sits right on the plot's top margin, which
+   already leaves room above the highest value. */
+.altertable-chart-header:not(:has(> .altertable-chart-key)) {
+  justify-content: flex-end;
+  margin-bottom: calc(-1 * var(--atbl-space-sm));
+}
 .altertable-chart-header > .altertable-chart-key {
   flex: 1;
 }
