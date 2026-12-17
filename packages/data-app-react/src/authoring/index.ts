@@ -47,7 +47,10 @@ export type {
   TableFilters,
   TableColumnFilter,
 } from '../ui/TableWidget.tsx';
-export { chartColor, chartPaletteColor } from '../ui/chartColor.ts';
+export {
+  chartColor,
+  chartPaletteColor,
+} from '@altertable/data-app-visualization/internal';
 export { Breakdown } from '../ui/Breakdown.tsx';
 export type { BreakdownItem, BreakdownProps } from '../ui/Breakdown.tsx';
 export { Ranking } from '../ui/Ranking.tsx';
@@ -82,10 +85,16 @@ export type {
 } from '../ui/data-identifiers.tsx';
 export { IconButton } from '../ui/IconButton.tsx';
 export type { IconButtonProps } from '../ui/IconButton.tsx';
-export { Tooltip, TooltipProvider } from '../ui/Tooltip.tsx';
-export type { TooltipProps, TooltipProviderProps } from '../ui/Tooltip.tsx';
-export { Button } from '../ui/Button.tsx';
-export type { ButtonProps } from '../ui/Button.tsx';
+export {
+  Tooltip,
+  TooltipProvider,
+} from '@altertable/data-app-visualization/internal';
+export type {
+  TooltipProps,
+  TooltipProviderProps,
+} from '@altertable/data-app-visualization/internal';
+export { Button } from '@altertable/data-app-visualization/internal';
+export type { ButtonProps } from '@altertable/data-app-visualization/internal';
 export type { MetricDefinition } from '../ui/metric.ts';
 export type { MetricValues } from '@altertable/data-app/internal';
 

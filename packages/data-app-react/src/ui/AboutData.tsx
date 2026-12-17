@@ -1,3 +1,9 @@
+import {
+  Button,
+  type ButtonProps,
+} from '@altertable/data-app-visualization/internal';
+import { AppIcon } from '@altertable/data-app-visualization/internal';
+import { Tooltip } from '@altertable/data-app-visualization/internal';
 import { type DisclosedQuery } from '@altertable/data-app/contract';
 import { assertAuthoring } from '@altertable/data-app/internal';
 import { useMergeRefs } from '@floating-ui/react';
@@ -16,10 +22,8 @@ import {
 } from 'react';
 
 import { DateFormattingContext } from '../date-formatting.ts';
-import { Button, type ButtonProps } from './Button.tsx';
 import { type DataContext, type GlossaryEntry } from './data-context.ts';
 import { EmptyState } from './EmptyState.tsx';
-import { AppIcon } from './icons.ts';
 import { useInspectionDefaults } from './InspectionContext.tsx';
 import { InspectionOwner, InspectionVisual } from './InspectionProvider.tsx';
 import { Kbd } from './Kbd.tsx';
@@ -34,7 +38,6 @@ import {
   TabPanels,
   TabPanel,
 } from './Tabs.tsx';
-import { Tooltip } from './Tooltip.tsx';
 
 export type InspectionRecords = { scope: string; content: ReactNode };
 

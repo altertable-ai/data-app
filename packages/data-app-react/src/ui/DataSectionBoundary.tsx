@@ -1,8 +1,8 @@
+import { Button } from '@altertable/data-app-visualization/internal';
 import { DataAppError } from '@altertable/data-app/client';
 import { type DataView, assertAuthoring } from '@altertable/data-app/internal';
 import { type ReactNode, type ComponentProps } from 'react';
 
-import { Button } from './Button.tsx';
 import { DataBoundary } from './DataBoundary.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { type EmptyContent } from './presentation.ts';

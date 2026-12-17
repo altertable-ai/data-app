@@ -1,4 +1,11 @@
 import {
+  Button,
+  PressButton,
+} from '@altertable/data-app-visualization/internal';
+import { AppIcon } from '@altertable/data-app-visualization/internal';
+import { PopoverSurface } from '@altertable/data-app-visualization/internal';
+import { Tooltip } from '@altertable/data-app-visualization/internal';
+import {
   Children,
   startTransition,
   useEffect,
@@ -11,15 +18,11 @@ import {
 } from 'react';
 import { Dialog, DialogTrigger } from 'react-aria-components';
 
-import { Button, PressButton } from './ui/Button.tsx';
 import { ControlBar } from './ui/ControlBar.tsx';
 import { FilterActions } from './ui/FilterActions.tsx';
 import { GradientScroll } from './ui/GradientScroll.tsx';
-import { AppIcon } from './ui/icons.ts';
 import { ControlLabelValue } from './ui/PickerField.tsx';
-import { PopoverSurface } from './ui/PopoverSurface.tsx';
 import { Sheet } from './ui/Sheet.tsx';
-import { Tooltip } from './ui/Tooltip.tsx';
 
 export type ActiveFilterControl = {
   id: string;

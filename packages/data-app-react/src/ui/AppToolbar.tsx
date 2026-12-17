@@ -1,11 +1,11 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
+import { AppIcon } from '@altertable/data-app-visualization/internal';
 import { type DataView } from '@altertable/data-app/internal';
 import { type ComponentProps, type ReactNode } from 'react';
 
-import { classNames } from './classNames.ts';
 import { type CsvExportSource } from './csv-export.ts';
 import { ExportControl } from './ExportControl.tsx';
 import { IconButton } from './IconButton.tsx';
-import { AppIcon } from './icons.ts';
 import { LiveControl, type LiveControlProps } from './LiveControl.tsx';
 import { PresentStory } from './PresentStory.tsx';
 import { RefreshControl } from './RefreshControl.tsx';

@@ -1,7 +1,7 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
 import { KEY_SEPARATOR } from '@altertable/data-app/internal';
 import type { ComponentProps } from 'react';
 
-import { classNames } from './classNames.ts';
 import type { SearchMatchValue } from './searchItems.ts';
 
 export type SearchMatchProps = {

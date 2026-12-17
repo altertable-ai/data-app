@@ -72,10 +72,12 @@ const authoring = [
 ] as const;
 const entryPoints = authoring.map(([specifier, source]) => {
   for (const { directory, manifest } of packages)
-    for (const [subpath, target] of Object.entries(manifest.exports)) {
+    for (const [subpath, target] of Object.entries(
+      manifest.exports as Record<string, { types?: string }>
+    )) {
       const name =
         subpath === '.' ? manifest.name : manifest.name + subpath.slice(1);
-      if (name === specifier)
+      if (name === specifier && target.types)
         return {
           specifier,
           file: resolve(root, directory, target.types),

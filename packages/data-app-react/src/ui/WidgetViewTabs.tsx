@@ -1,6 +1,6 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
 import { type ReactNode, type ComponentProps } from 'react';
 
-import { classNames } from './classNames.ts';
 import { EmptyState } from './EmptyState.tsx';
 import { type EmptyContent } from './presentation.ts';
 import {

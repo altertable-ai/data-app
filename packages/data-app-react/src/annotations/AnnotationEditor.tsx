@@ -1,7 +1,7 @@
+import { Button } from '@altertable/data-app-visualization/internal';
 import { ArrowUp } from 'lucide-react';
 import { type ComponentRef, type CSSProperties, type Ref } from 'react';
 
-import { Button } from '../ui/Button.tsx';
 import { Kbd } from '../ui/Kbd.tsx';
 import { isPlainKeyEvent } from '../ui/keyboard.ts';
 import {

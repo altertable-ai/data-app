@@ -1,10 +1,16 @@
+import {
+  Button,
+  type ButtonProps,
+} from '@altertable/data-app-visualization/internal';
+import {
+  AppIcon,
+  type AppIconName,
+} from '@altertable/data-app-visualization/internal';
+import { Tooltip } from '@altertable/data-app-visualization/internal';
 import { type ReactNode, type RefObject, type ComponentProps } from 'react';
 
-import { Button, type ButtonProps } from './Button.tsx';
-import { AppIcon, type AppIconName } from './icons.ts';
 import { Kbd } from './Kbd.tsx';
 import { ariaKeyShortcuts, type Shortcut } from './shortcuts.ts';
-import { Tooltip } from './Tooltip.tsx';
 
 export type IconButtonProps = Omit<
   ComponentProps<'button'>,

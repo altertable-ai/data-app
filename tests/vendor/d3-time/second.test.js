@@ -2,7 +2,7 @@ import assert from 'assert';
 
 import { it } from 'vitest';
 
-import { timeSecond } from '@/packages/data-app-react/src/ui/time-interval.ts';
+import { timeSecond } from '@/packages/data-app-visualization/src/time-interval.ts';
 import { local, utc } from '@/tests/vendor/d3-time/date.js';
 
 it('timeSecond.floor(date) returns seconds', () => {

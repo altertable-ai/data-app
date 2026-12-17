@@ -1,3 +1,6 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
+import { AppIcon } from '@altertable/data-app-visualization/internal';
+import { PopoverSurface } from '@altertable/data-app-visualization/internal';
 import { type ComponentProps } from 'react';
 import {
   Button as AriaButton,
@@ -7,10 +10,7 @@ import {
   SelectValue,
 } from 'react-aria-components';
 
-import { classNames } from './classNames.ts';
 import { IconButton } from './IconButton.tsx';
-import { AppIcon } from './icons.ts';
-import { PopoverSurface } from './PopoverSurface.tsx';
 
 export type LiveIntervalSeconds = 30 | 60 | 300;
 

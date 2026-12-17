@@ -1,3 +1,4 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
 import { appUrlKeys } from '@altertable/data-app/internal';
 import { useMergeRefs } from '@floating-ui/react';
 import {
@@ -17,7 +18,6 @@ import {
   TabPanel as AriaTabPanel,
 } from 'react-aria-components/Tabs';
 
-import { classNames } from './classNames.ts';
 import { useScrollFade } from './GradientScroll.tsx';
 import { searchParams, subscribeSearch, writeSearch } from './search.ts';
 

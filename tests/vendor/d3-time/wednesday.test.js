@@ -5,7 +5,7 @@ import { it } from 'vitest';
 import {
   timeWednesday,
   timeWednesdays,
-} from '@/packages/data-app-react/src/ui/time-interval.ts';
+} from '@/packages/data-app-visualization/src/time-interval.ts';
 import { local } from '@/tests/vendor/d3-time/date.js';
 
 it('timeWednesdays in an alias for timeWednesday.range', () => {

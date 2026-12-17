@@ -5,7 +5,7 @@ import { it } from 'vitest';
 import {
   timeMinute,
   timeTicks,
-} from '@/packages/data-app-react/src/ui/time-interval.ts';
+} from '@/packages/data-app-visualization/src/time-interval.ts';
 import { local } from '@/tests/vendor/d3-time/date.js';
 
 it('timeTicks(start, stop, interval) respects the specified interval', () => {

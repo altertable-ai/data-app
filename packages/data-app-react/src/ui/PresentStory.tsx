@@ -1,3 +1,5 @@
+import { AppIcon } from '@altertable/data-app-visualization/internal';
+import { Tooltip } from '@altertable/data-app-visualization/internal';
 import type { ThemeController } from '@altertable/data-app/appearance';
 import { appUrlKeys } from '@altertable/data-app/internal';
 import { useMergeRefs } from '@floating-ui/react';
@@ -17,13 +19,11 @@ import { AboutData, type AboutEmpty } from './AboutData.tsx';
 import type { DataContext } from './data-context.ts';
 import { GradientScroll } from './GradientScroll.tsx';
 import { IconButton } from './IconButton.tsx';
-import { AppIcon } from './icons.ts';
 import { InspectionVisual } from './InspectionProvider.tsx';
 import { searchParams, subscribeSearch, writeSearch } from './search.ts';
 import { isEditingTarget, shortcuts, useShortcut } from './shortcuts.ts';
 import { storySteps, type StoryFinding } from './story.ts';
 import { ThemeToggle } from './ThemeToggle.tsx';
-import { Tooltip } from './Tooltip.tsx';
 
 export type StoryStep = {
   id: string;

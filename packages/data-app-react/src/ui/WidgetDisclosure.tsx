@@ -1,7 +1,6 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
+import { AppIcon } from '@altertable/data-app-visualization/internal';
 import { type ReactNode, type ComponentProps } from 'react';
-
-import { classNames } from './classNames.ts';
-import { AppIcon } from './icons.ts';
 
 export type WidgetDisclosureProps = {
   label: ReactNode;

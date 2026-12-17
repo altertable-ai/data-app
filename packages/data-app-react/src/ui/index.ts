@@ -47,13 +47,13 @@ export {
   MenuItem,
   MenuSection,
   MenuSeparator,
-} from './Menu.tsx';
+} from '@altertable/data-app-visualization/internal';
 export type {
   MenuTriggerProps,
   MenuPopoverProps,
   MenuProps,
   MenuItemProps,
-} from './Menu.tsx';
+} from '@altertable/data-app-visualization/internal';
 export { GradientScroll } from './GradientScroll.tsx';
 export type { GradientScrollProps } from './GradientScroll.tsx';
 export {
@@ -80,17 +80,26 @@ export type { PresentStoryProps } from './PresentStory.tsx';
 export type { StoryFinding } from './story.ts';
 export { Checkbox } from './Checkbox.tsx';
 export type { CheckboxProps } from './Checkbox.tsx';
-export { AppIcon } from './icons.ts';
-export type { AppIconName, AppIconProps } from './icons.ts';
+export { AppIcon } from '@altertable/data-app-visualization/internal';
+export type {
+  AppIconName,
+  AppIconProps,
+} from '@altertable/data-app-visualization/internal';
 export { Sheet } from './Sheet.tsx';
 export type { SheetProps } from './Sheet.tsx';
 export { HelpPopover } from './HelpPopover.tsx';
 export type { HelpPopoverProps } from './HelpPopover.tsx';
 export { injectDataAppStyles } from '../styles.ts';
-export { Tooltip, TooltipProvider } from './Tooltip.tsx';
-export type { TooltipProps, TooltipProviderProps } from './Tooltip.tsx';
+export {
+  Tooltip,
+  TooltipProvider,
+} from '@altertable/data-app-visualization/internal';
+export type {
+  TooltipProps,
+  TooltipProviderProps,
+} from '@altertable/data-app-visualization/internal';
 
-export { Chart } from './Chart.tsx';
+export { Chart } from '@altertable/data-app-visualization';
 export type {
   ChartProps,
   ChartReference,
@@ -98,21 +107,36 @@ export type {
   ChartValueFormat,
   ChartCallout,
   ChartXValue,
-} from './Chart.tsx';
-export { useChartLink } from './chart-link.ts';
-export type { ChartLink } from './chart-link.ts';
-export { LineChart } from './LineChart.tsx';
-export type { LineChartProps, LineChartItem } from './LineChart.tsx';
-export { AreaChart } from './AreaChart.tsx';
-export type { AreaChartProps, AreaChartItem } from './AreaChart.tsx';
-export { PieChart } from './PieChart.tsx';
-export type { PieChartProps, PieChartItem } from './PieChart.tsx';
-export { ScatterChart } from './ScatterChart.tsx';
-export type { ScatterChartProps, ScatterChartItem } from './ScatterChart.tsx';
-export { BarChart } from './BarChart.tsx';
-export { useChartCursorGroup } from './use-chart-cursor-group.tsx';
-export type { ChartCursorGroup } from './use-chart-cursor-group.tsx';
-export type { BarChartProps, BarChartItem } from './BarChart.tsx';
+} from '@altertable/data-app-visualization';
+export { useChartLink } from '@altertable/data-app-visualization';
+export type { ChartLink } from '@altertable/data-app-visualization';
+export { LineChart } from '@altertable/data-app-visualization';
+export type {
+  LineChartProps,
+  LineChartItem,
+} from '@altertable/data-app-visualization';
+export { AreaChart } from '@altertable/data-app-visualization';
+export type {
+  AreaChartProps,
+  AreaChartItem,
+} from '@altertable/data-app-visualization';
+export { PieChart } from '@altertable/data-app-visualization';
+export type {
+  PieChartProps,
+  PieChartItem,
+} from '@altertable/data-app-visualization';
+export { ScatterChart } from '@altertable/data-app-visualization';
+export type {
+  ScatterChartProps,
+  ScatterChartItem,
+} from '@altertable/data-app-visualization';
+export { BarChart } from '@altertable/data-app-visualization';
+export { useChartCursorGroup } from '@altertable/data-app-visualization';
+export type { ChartCursorGroup } from '@altertable/data-app-visualization';
+export type {
+  BarChartProps,
+  BarChartItem,
+} from '@altertable/data-app-visualization';
 
 export type { CsvExport, CsvTable } from './csv-export.ts';
 export type {
@@ -161,29 +185,32 @@ export type { NumberFilterPickerProps } from './NumberFilterPicker.tsx';
 export { ComposedChart } from './ComposedChart.tsx';
 export type { ComposedChartProps } from './ComposedChart.tsx';
 
-export { ChartLegend } from './ChartLegend.tsx';
+export { ChartLegend } from '@altertable/data-app-visualization';
 export type {
   ChartLegendProps,
   ChartLegendItemProps,
   ChartLegendMarkerProps,
   ChartLegendLabelProps,
   ChartLegendMarkerKind,
-} from './ChartLegend.tsx';
+} from '@altertable/data-app-visualization';
 
-export { FunnelChart } from './FunnelChart.tsx';
+export { FunnelChart } from '@altertable/data-app-visualization';
 export type {
   FunnelChartProps,
   FunnelChartStep,
   FunnelChartSeries,
-} from './FunnelChart.tsx';
-export { RetentionChart } from './RetentionChart.tsx';
+} from '@altertable/data-app-visualization';
+export { RetentionChart } from '@altertable/data-app-visualization';
 export type {
   RetentionChartProps,
   RetentionChartPoint,
   RetentionChartSeries,
-} from './RetentionChart.tsx';
-export { JourneyChart } from './JourneyChart.tsx';
-export type { JourneyChartProps, JourneyChartPath } from './JourneyChart.tsx';
+} from '@altertable/data-app-visualization';
+export { JourneyChart } from '@altertable/data-app-visualization';
+export type {
+  JourneyChartProps,
+  JourneyChartPath,
+} from '@altertable/data-app-visualization';
 
 export { useSvgId } from './useSvgId.ts';
 
@@ -199,12 +226,12 @@ export { DateDisplay } from './DateDisplay.tsx';
 export type { DateDisplayProps } from './DateDisplay.tsx';
 export { useDateFormatting } from '../date-formatting.ts';
 
-export { ExplorationActionControl } from './ExplorationActionControl.tsx';
+export { ExplorationActionControl } from '@altertable/data-app-visualization/internal';
 export type {
   ExplorationActionControlProps,
   ExplorationAction,
   ItemActions,
-} from './ExplorationActionControl.tsx';
+} from '@altertable/data-app-visualization/internal';
 
 export {
   dateTimeRangeFilter,

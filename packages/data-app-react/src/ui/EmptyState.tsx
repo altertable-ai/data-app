@@ -1,4 +1,5 @@
-import { classNames } from './classNames.ts';
+import { classNames } from '@altertable/data-app-visualization/internal';
+
 import { type EmptyContent } from './presentation.ts';
 
 export type EmptyStateProps = EmptyContent & {

@@ -2,7 +2,7 @@ import assert from 'assert';
 
 import { it } from 'vitest';
 
-import { timeYear } from '@/packages/data-app-react/src/ui/time-interval.ts';
+import { timeYear } from '@/packages/data-app-visualization/src/time-interval.ts';
 import { local } from '@/tests/vendor/d3-time/date.js';
 
 it('timeYear.every(n).floor(date) returns integer multiples of n years', () => {

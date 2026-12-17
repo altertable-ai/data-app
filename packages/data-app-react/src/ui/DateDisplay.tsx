@@ -1,3 +1,4 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
 import {
   formatDate,
   formatDateTime,
@@ -7,7 +8,6 @@ import {
 import { type ComponentProps } from 'react';
 
 import { useDateFormatting } from '../date-formatting.ts';
-import { classNames } from './classNames.ts';
 import { DateTimeTooltip } from './DateTimeTooltip.tsx';
 
 export type DateDisplayProps = {

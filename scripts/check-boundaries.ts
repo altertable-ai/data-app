@@ -154,13 +154,15 @@ for (const { directory, manifest } of packages) {
 // A missing entry would give app bundles a second SDK with separate React contexts.
 const appEntries = packages
   .filter(({ manifest }) =>
-    ['@altertable/data-app', '@altertable/data-app-react'].includes(
-      manifest.name
-    )
+    [
+      '@altertable/data-app',
+      '@altertable/data-app-react',
+      '@altertable/data-app-visualization',
+    ].includes(manifest.name)
   )
   .flatMap(({ manifest }) =>
     Object.keys(manifest.exports)
-      .filter(subpath => subpath !== './internal')
+      .filter(subpath => subpath !== './internal' && !subpath.endsWith('.css'))
       .map(subpath => manifest.name + subpath.slice(1))
   );
 assert.deepEqual(

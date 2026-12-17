@@ -1,3 +1,14 @@
+import { PressButton } from '@altertable/data-app-visualization/internal';
+import { AppIcon } from '@altertable/data-app-visualization/internal';
+import {
+  Menu,
+  MenuItem,
+  MenuPopover,
+  MenuSeparator,
+  MenuTrigger,
+} from '@altertable/data-app-visualization/internal';
+import { PopoverSurface } from '@altertable/data-app-visualization/internal';
+import { SelectionMark } from '@altertable/data-app-visualization/internal';
 import { formatNumber } from '@altertable/data-app/format';
 import { dateTimeFormat } from '@altertable/data-app/internal';
 import { parseDate, today } from '@internationalized/date';
@@ -20,21 +31,10 @@ import {
 } from 'react-aria-components';
 
 import { useDateFormatting } from '../date-formatting.ts';
-import { PressButton } from './Button.tsx';
 import { DateTimeRangeCalendar } from './DateTimeRangeCalendar.tsx';
 import { GradientScroll } from './GradientScroll.tsx';
-import { AppIcon } from './icons.ts';
-import {
-  Menu,
-  MenuItem,
-  MenuPopover,
-  MenuSeparator,
-  MenuTrigger,
-} from './Menu.tsx';
 import { NumberRangeField } from './NumberField.tsx';
-import { PopoverSurface } from './PopoverSurface.tsx';
 import { SearchInput } from './SearchInput.tsx';
-import { SelectionMark } from './SelectionMark.tsx';
 import {
   isActiveFilter,
   type ColumnSummary,

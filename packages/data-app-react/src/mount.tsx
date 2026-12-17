@@ -1,7 +1,12 @@
 import {
+  WarningReporterContext,
+  type WarningReporter,
+} from '@altertable/data-app-visualization';
+import {
   getDataAppTransport,
   getDataAppNavigation,
 } from '@altertable/data-app/client';
+import { appDiagnostics } from '@altertable/data-app/client';
 import {
   dataAppTitle,
   type DataAppDefinition,
@@ -76,13 +81,22 @@ export function DataAppProvider<const Queries extends QueryDefinitions>({
 
   return (
     <DataAppContext value={app}>
-      <I18nProvider locale={app.dateFormatting?.locale ?? 'en-US'}>
-        <QueryClientProvider client={client}>
-          <PageRefreshProvider>
-            <InspectionProvider>{children}</InspectionProvider>
-          </PageRefreshProvider>
-        </QueryClientProvider>
-      </I18nProvider>
+      <WarningReporterContext value={diagnosticsReporter}>
+        <I18nProvider locale={app.dateFormatting?.locale ?? 'en-US'}>
+          <QueryClientProvider client={client}>
+            <PageRefreshProvider>
+              <InspectionProvider>{children}</InspectionProvider>
+            </PageRefreshProvider>
+          </QueryClientProvider>
+        </I18nProvider>
+      </WarningReporterContext>
     </DataAppContext>
   );
 }
+
+/** Visualizations report skipped data and broken props as app diagnostics. */
+const diagnosticsReporter: WarningReporter = {
+  warn: (kind, name, message, identity) =>
+    appDiagnostics.warn(kind, name, message, identity),
+  clear: (kind, name, identity) => appDiagnostics.clear(kind, name, identity),
+};

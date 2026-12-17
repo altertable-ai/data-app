@@ -1,3 +1,4 @@
+import { useShownItems } from '@altertable/data-app-visualization/internal';
 import type {
   DimensionMember,
   DimensionOption,
@@ -10,7 +11,6 @@ import type {
 import { dimensionMemberKey } from '@altertable/data-app/internal';
 
 import { ChoicePicker, type ChoiceOption } from './ChoicePicker.tsx';
-import { useShownItems } from './data-warnings.ts';
 import { FilterBar } from './FilterBar.tsx';
 import type { ControlLabelPlacement } from './PickerField.tsx';
 import { Select } from './Select.tsx';

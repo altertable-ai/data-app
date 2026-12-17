@@ -1,5 +1,5 @@
-import { Button } from './Button.tsx';
-import { Tooltip } from './Tooltip.tsx';
+import { Button } from '@altertable/data-app-visualization/internal';
+import { Tooltip } from '@altertable/data-app-visualization/internal';
 
 export type FilterActionsProps = {
   onClear?: () => void;

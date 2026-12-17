@@ -1,0 +1,76 @@
+{
+  "name": "@altertable/data-app-visualization",
+  "version": "0.84.0",
+  "description": "Linked, comparable charts for Altertable data apps and React hosts.",
+  "keywords": [
+    "altertable",
+    "charts",
+    "data-visualization",
+    "react",
+    "react-components",
+    "time-series",
+    "analytics",
+    "dashboard",
+    "typescript"
+  ],
+  "homepage": "https://github.com/altertable-ai/data-app",
+  "bugs": {
+    "url": "https://github.com/altertable-ai/data-app/issues"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Altertable",
+    "url": "https://altertable.ai"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/altertable-ai/data-app.git",
+    "directory": "packages/data-app-visualization"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./internal": {
+      "types": "./dist/types/internal.d.ts",
+      "import": "./dist/internal.js"
+    },
+    "./styles.css": {
+      "import": "./dist/styles.css",
+      "default": "./dist/styles.css"
+    },
+    "./foundation.css": {
+      "import": "./dist/foundation.css",
+      "default": "./dist/foundation.css"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "scripts": {
+    "build": "bun ../../scripts/build.ts data-app-visualization",
+    "typecheck": "bun ../../node_modules/typescript/bin/tsc --noEmit -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@altertable/data-app": "0.84.0",
+    "@floating-ui/react": "0.27.20",
+    "lucide-react": "1.73.0",
+    "react-aria-components": "1.22.1"
+  },
+  "peerDependencies": {
+    "react": ">=19.2.0",
+    "react-dom": ">=19.2.0"
+  }
+}

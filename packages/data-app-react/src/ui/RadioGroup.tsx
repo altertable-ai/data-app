@@ -1,3 +1,4 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
 import { type ChoiceOption } from '@altertable/data-app/internal';
 import { type ReactNode, type ComponentProps } from 'react';
 import {
@@ -6,8 +7,7 @@ import {
   Label,
 } from 'react-aria-components';
 
-import { classNames } from './classNames.ts';
-import { useShownOptions } from './data-warnings.ts';
+import { useShownOptions } from './choice-options.ts';
 
 export type RadioGroupProps = Omit<
   ComponentProps<typeof AriaRadioGroup>,

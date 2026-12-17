@@ -1,3 +1,5 @@
+import { Button } from '@altertable/data-app-visualization/internal';
+import { TooltipProvider } from '@altertable/data-app-visualization/internal';
 import { type Theme } from '@altertable/data-app/appearance';
 import {
   parseDataAppAnnotationDraft,
@@ -32,11 +34,9 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
-import { Button } from '../ui/Button.tsx';
 import { Kbd } from '../ui/Kbd.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import { shortcuts } from '../ui/shortcuts.ts';
-import { TooltipProvider } from '../ui/Tooltip.tsx';
 import { AnnotationTooltip } from './AnnotationTooltip.tsx';
 
 export type AnnotationBarHandle = {

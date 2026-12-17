@@ -1,10 +1,10 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
 import { formatMetric, type MetricFormat } from '@altertable/data-app/format';
 import type { MetricReading } from '@altertable/data-app/internal';
 import type { ReactNode, ComponentProps } from 'react';
 
 import { useDateFormatting } from '../date-formatting.ts';
 import type { InspectionRecords } from './AboutData.tsx';
-import { classNames } from './classNames.ts';
 import {
   comparisonChange,
   type MetricComparison,

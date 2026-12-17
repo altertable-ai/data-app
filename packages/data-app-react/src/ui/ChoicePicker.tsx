@@ -1,3 +1,7 @@
+import { PressButton as Button } from '@altertable/data-app-visualization/internal';
+import { useAuthoringWarning } from '@altertable/data-app-visualization/internal';
+import { PopoverSurface } from '@altertable/data-app-visualization/internal';
+import { SelectionMark } from '@altertable/data-app-visualization/internal';
 import { assertAuthoring } from '@altertable/data-app/internal';
 import type { ChoiceOption } from '@altertable/data-app/internal';
 import { useEffect, useId, useRef, useState, type ComponentRef } from 'react';
@@ -9,20 +13,17 @@ import {
   type Selection,
 } from 'react-aria-components';
 
-import { PressButton as Button } from './Button.tsx';
-import { useAuthoringWarning, useShownOptions } from './data-warnings.ts';
+import { useShownOptions } from './choice-options.ts';
 import { GradientScroll } from './GradientScroll.tsx';
 import {
   PickerField,
   PickerTriggerContent,
   type ControlLabelPlacement,
 } from './PickerField.tsx';
-import { PopoverSurface } from './PopoverSurface.tsx';
 import { RequestHint } from './RequestHint.tsx';
 import { SearchInput } from './SearchInput.tsx';
 import { searchItems } from './searchItems.ts';
 import { SearchMatch } from './SearchMatch.tsx';
-import { SelectionMark } from './SelectionMark.tsx';
 import { Skeleton } from './Skeleton.tsx';
 export type { ChoiceOption } from '@altertable/data-app/internal';
 

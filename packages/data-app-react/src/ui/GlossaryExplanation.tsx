@@ -1,9 +1,9 @@
+import { AppIcon } from '@altertable/data-app-visualization/internal';
 import { type DisclosedQuery } from '@altertable/data-app/contract';
 import { type ReactNode, type ComponentProps } from 'react';
 
 import { AboutData, type AboutEmpty } from './AboutData.tsx';
 import { type DataContext, type GlossaryEntry } from './data-context.ts';
-import { AppIcon } from './icons.ts';
 
 export type GlossaryExplanationProps = {
   entry: GlossaryEntry;

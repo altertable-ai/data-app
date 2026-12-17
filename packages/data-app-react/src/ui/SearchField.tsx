@@ -1,3 +1,6 @@
+import { Button } from '@altertable/data-app-visualization/internal';
+import { classNames } from '@altertable/data-app-visualization/internal';
+import { AppIcon } from '@altertable/data-app-visualization/internal';
 import { useMergeRefs } from '@floating-ui/react';
 import {
   useEffect,
@@ -8,9 +11,6 @@ import {
   type ComponentProps,
 } from 'react';
 
-import { Button } from './Button.tsx';
-import { classNames } from './classNames.ts';
-import { AppIcon } from './icons.ts';
 import { SearchInput } from './SearchInput.tsx';
 
 export type SearchFieldProps = {

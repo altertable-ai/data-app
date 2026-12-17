@@ -1,6 +1,5 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
 import { type ComponentProps } from 'react';
-
-import { classNames } from './classNames.ts';
 
 export type ShimmerTextProps = Omit<ComponentProps<'span'>, 'children'> & {
   children: string;

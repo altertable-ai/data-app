@@ -1,6 +1,6 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
 import { type ComponentProps } from 'react';
 
-import { classNames } from './classNames.ts';
 import { shortcutLabel, type Shortcut } from './shortcuts.ts';
 
 export type KbdProps = ComponentProps<'kbd'> & { shortcut?: Shortcut };

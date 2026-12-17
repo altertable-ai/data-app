@@ -1,3 +1,7 @@
+import {
+  ExplorationActionControl,
+  type ItemActions,
+} from '@altertable/data-app-visualization/internal';
 import { formatMetric } from '@altertable/data-app/format';
 import type { MetricValues } from '@altertable/data-app/internal';
 import type { DataReading } from '@altertable/data-app/internal';
@@ -21,10 +25,6 @@ import {
   type DataValueProps as DisplayValueProps,
 } from './ui/DataValue.tsx';
 import { withWidgetBoundary } from './ui/DataWidget.tsx';
-import {
-  ExplorationActionControl,
-  type ItemActions,
-} from './ui/ExplorationActionControl.tsx';
 import type { MetricDefinition } from './ui/metric.ts';
 import {
   MetricWidget as DisplayMetric,

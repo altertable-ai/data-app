@@ -1,7 +1,7 @@
+import { Button } from '@altertable/data-app-visualization/internal';
+import { AppIcon } from '@altertable/data-app-visualization/internal';
 import { type ComponentRef, type Ref } from 'react';
 
-import { Button } from '../ui/Button.tsx';
-import { AppIcon } from '../ui/icons.ts';
 import { Kbd } from '../ui/Kbd.tsx';
 import { shortcuts, ariaKeyShortcuts } from '../ui/shortcuts.ts';
 import { AnnotationTooltip } from './AnnotationTooltip.tsx';

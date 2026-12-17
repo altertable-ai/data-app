@@ -2,18 +2,13 @@
 
 @import './shared.css';
 @import './ui/DateTimeRangePicker.css' layer(atbl.components);
-@import './ui/PopoverSurface.css' layer(atbl.components);
 @import './ui/PeriodSummary.css' layer(atbl.components);
 @import './ui/SearchInput.css' layer(atbl.components);
-@import './ui/Button.css' layer(atbl.components);
 @import './ui/SearchField.css' layer(atbl.components);
-@import './ui/Tooltip.css' layer(atbl.components);
 @import './ui/RequestHint.css' layer(atbl.components);
 @import './ui/GradientScroll.css' layer(atbl.components);
-@import './ui/SelectionMark.css' layer(atbl.components);
 @import './ui/SearchMatch.css' layer(atbl.components);
 @import './ui/ChoicePicker.css' layer(atbl.components);
-@import './ui/Menu.css' layer(atbl.components);
 @import './ui/FilterControls.css' layer(atbl.components);
 @import './ui/Field.css' layer(atbl.components);
 @import './ui/Checkbox.css' layer(atbl.components);
@@ -57,13 +52,7 @@
 @import './ui/data-identifiers.css' layer(atbl.components);
 @import './ui/GlossaryDefinition.css' layer(atbl.components);
 @import './ui/ExportControl.css' layer(atbl.components);
-@import './ui/ChartLegend.css' layer(atbl.components);
-@import './ui/Chart.css' layer(atbl.components);
-@import './ui/PieChart.css' layer(atbl.components);
-@import './ui/ScatterChart.css' layer(atbl.components);
-@import './ui/AnalyticsCharts.css' layer(atbl.components);
 @import './annotations/colors.css' layer(atbl.components);
 @import './annotations/AnnotationBar.css' layer(atbl.components);
 @import './annotations/AnnotationControls.css' layer(atbl.components);
-@import './ui/Focus.css' layer(atbl.interaction);
 @import './interaction.css' layer(atbl.interaction);

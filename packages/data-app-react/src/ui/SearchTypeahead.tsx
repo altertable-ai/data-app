@@ -1,4 +1,9 @@
 import {
+  AppIcon,
+  type AppIconName,
+} from '@altertable/data-app-visualization/internal';
+import { PopoverContainerContext } from '@altertable/data-app-visualization/internal';
+import {
   autoUpdate,
   flip,
   FloatingPortal,
@@ -18,8 +23,6 @@ import {
   type ComponentRef,
 } from 'react';
 
-import { AppIcon, type AppIconName } from './icons.ts';
-import { PopoverContainerContext } from './PopoverSurface.tsx';
 import { SearchField, type SearchFieldProps } from './SearchField.tsx';
 import { matchSearchText } from './searchItems.ts';
 import { SearchMatch } from './SearchMatch.tsx';

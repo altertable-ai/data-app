@@ -1,3 +1,7 @@
+import type {
+  ExplorationAction,
+  ItemActions,
+} from '@altertable/data-app-visualization/internal';
 import { assertAuthoring } from '@altertable/data-app/internal';
 
 import {
@@ -11,10 +15,6 @@ import {
   targetAvailable,
   applyFilter,
 } from './exploration.ts';
-import type {
-  ExplorationAction,
-  ItemActions,
-} from './ui/ExplorationActionControl.tsx';
 
 type ActionCondition<Row> = { label: string; when?: (row: Row) => boolean };
 /** A detail interaction: the destination and the fields a row supplies. */

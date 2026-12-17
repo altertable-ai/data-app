@@ -1,8 +1,8 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
+import { TooltipProvider } from '@altertable/data-app-visualization/internal';
 import { type ReactNode, type ComponentProps } from 'react';
 
 import { AppFooter } from './AppFooter.tsx';
-import { classNames } from './classNames.ts';
-import { TooltipProvider } from './Tooltip.tsx';
 
 export type AppLayoutProps = {
   children: ReactNode;

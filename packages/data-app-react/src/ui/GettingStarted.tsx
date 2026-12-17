@@ -1,3 +1,5 @@
+import { Button } from '@altertable/data-app-visualization/internal';
+import { AppIcon } from '@altertable/data-app-visualization/internal';
 import type { DataClient } from '@altertable/data-app/client';
 import type { ConnectionOperation } from '@altertable/data-app/contract';
 import { useMemo } from 'react';
@@ -5,10 +7,8 @@ import { useMemo } from 'react';
 import { createDataHooks } from '../hooks.ts';
 import { usePageRefresh } from '../page-refresh.tsx';
 import { useDeclaredResult } from '../view-runtime.tsx';
-import { Button } from './Button.tsx';
 import { createDataContext as registerContext } from './data-context.ts';
 import type { DataContext } from './data-context.ts';
-import { AppIcon } from './icons.ts';
 import { DataApp } from './StaticDataApp.tsx';
 
 const connectionContext = registerContext({})({

@@ -1,3 +1,12 @@
+import { AppIcon } from '@altertable/data-app-visualization/internal';
+import {
+  MenuTrigger,
+  MenuButton,
+  MenuPopover,
+  Menu,
+  MenuItem,
+} from '@altertable/data-app-visualization/internal';
+import { Tooltip } from '@altertable/data-app-visualization/internal';
 import { useState } from 'react';
 
 import {
@@ -6,16 +15,7 @@ import {
   type CsvTableSource,
 } from './csv-export.ts';
 import { IconButton } from './IconButton.tsx';
-import { AppIcon } from './icons.ts';
-import {
-  MenuTrigger,
-  MenuButton,
-  MenuPopover,
-  Menu,
-  MenuItem,
-} from './Menu.tsx';
 import { Toast } from './Toast.tsx';
-import { Tooltip } from './Tooltip.tsx';
 
 /** Runs CSV downloads for a toolbar control or a host action; failures render a retryable toast. */
 export function useCsvExport(csv: CsvExportSource | undefined) {

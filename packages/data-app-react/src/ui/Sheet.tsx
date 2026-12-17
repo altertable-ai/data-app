@@ -1,3 +1,7 @@
+import { Button } from '@altertable/data-app-visualization/internal';
+import { classNames } from '@altertable/data-app-visualization/internal';
+import { AppIcon } from '@altertable/data-app-visualization/internal';
+import { PopoverContainerContext } from '@altertable/data-app-visualization/internal';
 import { useMergeRefs } from '@floating-ui/react';
 import {
   type ComponentRef,
@@ -10,11 +14,7 @@ import {
   type ComponentProps,
 } from 'react';
 
-import { Button } from './Button.tsx';
-import { classNames } from './classNames.ts';
 import { GradientScroll } from './GradientScroll.tsx';
-import { AppIcon } from './icons.ts';
-import { PopoverContainerContext } from './PopoverSurface.tsx';
 
 export type SheetDialogProps = Omit<
   ComponentProps<'dialog'>,

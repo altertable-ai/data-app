@@ -1,3 +1,5 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
+import { AppIcon } from '@altertable/data-app-visualization/internal';
 import { type ReportingPeriod } from '@altertable/data-app/contract';
 import {
   formatDateRange,
@@ -8,8 +10,6 @@ import {
 import { fixedUnitMilliseconds } from '@altertable/data-app/internal';
 
 import { useDateFormatting } from '../date-formatting.ts';
-import { classNames } from './classNames.ts';
-import { AppIcon } from './icons.ts';
 export { type ReportingPeriod } from '@altertable/data-app/contract';
 
 export type PeriodComparison =

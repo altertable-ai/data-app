@@ -1,7 +1,7 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
 import { type ReactNode, type ComponentProps } from 'react';
 
 import { AltertableLogo } from './AltertableLogo.tsx';
-import { classNames } from './classNames.ts';
 
 export type AppFooterProps = ComponentProps<'footer'> & {
   attribution?: ReactNode;

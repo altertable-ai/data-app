@@ -186,7 +186,7 @@
     },
     {
       "files": [
-        "packages/{data-app,data-app-react,data-app-embed,data-app-worker,data-app-runtime}/src/**",
+        "packages/{data-app,data-app-react,data-app-visualization,data-app-embed,data-app-worker,data-app-runtime}/src/**",
         "packages/data-app-bun/src/preview/*.tsx"
       ],
       "rules": {

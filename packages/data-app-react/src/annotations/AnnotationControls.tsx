@@ -1,3 +1,4 @@
+import { scrollBehavior } from '@altertable/data-app-visualization/internal';
 import {
   DataAppError,
   getDataAppNavigation,
@@ -26,7 +27,6 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
-import { scrollBehavior } from '../ui/motion.ts';
 import { shortcuts, useShortcut } from '../ui/shortcuts.ts';
 import {
   annotationControlsReducer,

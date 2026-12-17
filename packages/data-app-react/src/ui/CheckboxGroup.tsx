@@ -1,8 +1,8 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
+import { useAuthoringWarning } from '@altertable/data-app-visualization/internal';
 import { type ComponentProps } from 'react';
 
 import { CheckboxGroupContext } from './Checkbox.tsx';
-import { classNames } from './classNames.ts';
-import { useAuthoringWarning } from './data-warnings.ts';
 
 export type CheckboxGroupProps = Omit<
   ComponentProps<'fieldset'>,

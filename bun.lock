@@ -152,6 +152,7 @@
       "version": "0.84.0",
       "dependencies": {
         "@altertable/data-app": "0.84.0",
+        "@altertable/data-app-visualization": "0.84.0",
         "@floating-ui/react": "0.27.20",
         "@internationalized/date": "3.12.4",
         "@tanstack/react-query": "5.107.1",
@@ -172,6 +173,7 @@
       "devDependencies": {
         "@altertable/data-app": "0.84.0",
         "@altertable/data-app-react": "0.84.0",
+        "@altertable/data-app-visualization": "0.84.0",
         "react": "19.3.1",
         "react-dom": "19.3.1",
       },
@@ -181,6 +183,20 @@
       "version": "0.84.0",
       "dependencies": {
         "typescript": "5.9.3",
+      },
+    },
+    "packages/data-app-visualization": {
+      "name": "@altertable/data-app-visualization",
+      "version": "0.84.0",
+      "dependencies": {
+        "@altertable/data-app": "0.84.0",
+        "@floating-ui/react": "0.27.20",
+        "lucide-react": "1.73.0",
+        "react-aria-components": "1.22.1",
+      },
+      "peerDependencies": {
+        "react": ">=19.2.0",
+        "react-dom": ">=19.2.0",
       },
     },
     "packages/data-app-worker": {
@@ -207,6 +223,8 @@
     "@altertable/data-app-runtime": ["@altertable/data-app-runtime@workspace:packages/data-app-runtime"],
 
     "@altertable/data-app-upgrade": ["@altertable/data-app-upgrade@workspace:packages/data-app-upgrade"],
+
+    "@altertable/data-app-visualization": ["@altertable/data-app-visualization@workspace:packages/data-app-visualization"],
 
     "@altertable/data-app-worker": ["@altertable/data-app-worker@workspace:packages/data-app-worker"],
 

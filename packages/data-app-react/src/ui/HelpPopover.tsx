@@ -1,3 +1,4 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
 import {
   autoUpdate,
   flip,
@@ -25,7 +26,6 @@ import {
 } from 'react';
 
 import { type DataAppStyleHooks } from '../style-contract.ts';
-import { classNames } from './classNames.ts';
 
 type HelpPopoverTriggerProps = Omit<
   ComponentProps<'button'>,

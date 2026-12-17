@@ -6,15 +6,15 @@ import {
   dataAppStyleClasses,
   dataAppStyleTokens,
 } from '@/packages/data-app-react/src/style-contract.ts';
+// Data app UI builds on the visualization package's tokens, controls, and charts.
+const uiPackages = 'packages/{data-app-react,data-app-visualization}';
 const files = await Array.fromAsync(
-  new Glob('packages/data-app-react/src/**/*.css').scan('.')
+  new Glob(`${uiPackages}/src/**/*.css`).scan('.')
 );
 const sources = await Promise.all(files.map(path => Bun.file(path).text()));
 const tokenConsumers = await Promise.all(
   (
-    await Array.fromAsync(
-      new Glob('packages/data-app-react/src/**/*.{ts,tsx}').scan('.')
-    )
+    await Array.fromAsync(new Glob(`${uiPackages}/src/**/*.{ts,tsx}`).scan('.'))
   ).map(path => Bun.file(path).text())
 );
 const styles = [...sources, ...tokenConsumers].join('\n');
@@ -31,17 +31,24 @@ for (const [index, source] of sources.entries()) {
         match[2],
       `${files[index]}: unresolved token ${match[1]}`
     );
-  if (files[index]!.startsWith('packages/data-app-react/src/ui/'))
+  if (
+    files[index]!.startsWith('packages/data-app-react/src/ui/') ||
+    files[index]!.startsWith('packages/data-app-visualization/src/')
+  )
     assert(
       !/box-shadow:[^;]*rgb\(/.test(source),
       `${files[index]}: hardcoded shadow color`
     );
 }
 for (const [name, hook] of Object.entries(dataAppStyleClasses)) {
-  const source = await Bun.file(
-    hook.kind === 'root'
-      ? `packages/data-app-react/src/ui/${hook.component.split('.')[0]}.tsx`
-      : 'packages/data-app-react/src/base.css'
+  const component = `${hook.component?.split('.')[0]}.tsx`;
+  const react = Bun.file(`packages/data-app-react/src/ui/${component}`);
+  const source = await (
+    hook.kind !== 'root'
+      ? Bun.file('packages/data-app-visualization/src/base.css')
+      : (await react.exists())
+        ? react
+        : Bun.file(`packages/data-app-visualization/src/${component}`)
   ).text();
   assert(
     new RegExp(String.raw`(?<![\w-])${name}(?![\w-])`).test(source),
@@ -59,7 +66,7 @@ for (const name of dataAppStyleTokens) {
 const controls =
   /<(button|summary|AriaButton|ListBoxItem|DateSegment|CalendarCell|AriaTab|AriaTabPanel)\b([^>]*?)>/g;
 for await (const path of new Glob(
-  'packages/data-app-react/src/{ui,annotations}/*.tsx'
+  `{packages/data-app-react/src/{ui,annotations},packages/data-app-visualization/src}/*.tsx`
 ).scan('.')) {
   const source = await Bun.file(path).text();
   for (const [, tag, attributes] of source.matchAll(controls)) {

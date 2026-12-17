@@ -1,6 +1,5 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
 import { type ElementType, type ReactNode, type ComponentProps } from 'react';
-
-import { classNames } from './classNames.ts';
 
 export type SectionHeadingProps = {
   children: ReactNode;

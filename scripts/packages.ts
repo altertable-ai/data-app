@@ -5,6 +5,7 @@ import manifest from '@/packages/data-app-manifest/package.json';
 import react from '@/packages/data-app-react/package.json';
 import runtime from '@/packages/data-app-runtime/package.json';
 import upgrade from '@/packages/data-app-upgrade/package.json';
+import visualization from '@/packages/data-app-visualization/package.json';
 import worker from '@/packages/data-app-worker/package.json';
 import core from '@/packages/data-app/package.json';
 
@@ -12,6 +13,7 @@ import core from '@/packages/data-app/package.json';
 export const packages = [
   manifest,
   core,
+  visualization,
   embed,
   react,
   runtime,

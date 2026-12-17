@@ -207,6 +207,26 @@
           "type": "json",
           "path": "packages/data-app-runtime/package.json",
           "jsonpath": "$.devDependencies['@altertable/data-app-react']"
+        },
+        {
+          "type": "json",
+          "path": "packages/data-app-visualization/package.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "packages/data-app-visualization/package.json",
+          "jsonpath": "$.dependencies['@altertable/data-app']"
+        },
+        {
+          "type": "json",
+          "path": "packages/data-app-react/package.json",
+          "jsonpath": "$.dependencies['@altertable/data-app-visualization']"
+        },
+        {
+          "type": "json",
+          "path": "packages/data-app-runtime/package.json",
+          "jsonpath": "$.devDependencies['@altertable/data-app-visualization']"
         }
       ]
     }

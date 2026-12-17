@@ -137,8 +137,8 @@ try {
       assert(paths.has(path), `${manifest.name}: missing ${path}`);
     assert.equal(
       paths.has('THIRD_PARTY_NOTICES'),
-      manifest.name === '@altertable/data-app-react',
-      `${manifest.name}: only React ships the vendored d3 notices`
+      manifest.name === '@altertable/data-app-visualization',
+      `${manifest.name}: only visualization ships the vendored d3 notices`
     );
     assert(
       ![...paths].some(path => /^(src|tests)\//.test(path)),
@@ -489,6 +489,7 @@ await assert.rejects(copyExample('../escape', process.argv[1]), /Unknown data ap
       '--no-save',
       archive(''),
       archive('-react'),
+      archive('-visualization'),
       archive('-bun'),
       archive('-manifest'),
     ],
@@ -550,10 +551,30 @@ export { createDataClient } from '@altertable/data-app/client';
     ],
     reactHost
   );
+  // Other React hosts take the charts without data app clients or React bindings.
+  const visualizationOnly = join(temporary, 'visualization-only');
+  const visualizationNames = await install(visualizationOnly, [
+    archive(''),
+    archive('-visualization'),
+    'react@19.2.0',
+    'react-dom@19.2.0',
+    '@types/react@19.3.0',
+    '@types/react-dom@19.3.0',
+  ]);
+  excludes(visualizationNames, [
+    '@altertable/data-app-react',
+    '@tanstack/react-query',
+    '@altertable/data-app-embed',
+  ]);
+  await typecheck(
+    visualizationOnly,
+    `export { Chart, VisualizationProvider, ActionMenu } from '@altertable/data-app-visualization';`
+  );
   const authoring = join(temporary, 'react-authoring');
   const authoringNames = await install(authoring, [
     archive(''),
     archive('-react'),
+    archive('-visualization'),
     'react@19.2.0',
     'react-dom@19.2.0',
     '@types/react@19.3.0',
@@ -678,6 +699,7 @@ export { dataAppRuntimePlugin } from '@altertable/data-app-runtime/esbuild';`
   const previewNames = await install(previewRuntime, [
     archive(''),
     archive('-react'),
+    archive('-visualization'),
     archive('-bun'),
     archive('-manifest'),
     'react@19.2.0',
@@ -697,6 +719,7 @@ export { dataAppRuntimePlugin } from '@altertable/data-app-runtime/esbuild';`
       dependencies: {
         '@altertable/data-app': archive(''),
         '@altertable/data-app-react': archive('-react'),
+        '@altertable/data-app-visualization': archive('-visualization'),
         '@altertable/data-app-bun': archive('-bun'),
         '@altertable/data-app-manifest': archive('-manifest'),
         react: '19.2.0',
@@ -705,6 +728,7 @@ export { dataAppRuntimePlugin } from '@altertable/data-app-runtime/esbuild';`
       // Resolve internal dependencies from this release before it is published.
       overrides: {
         '@altertable/data-app': archive(''),
+        '@altertable/data-app-visualization': archive('-visualization'),
         '@altertable/data-app-manifest': archive('-manifest'),
       },
     })

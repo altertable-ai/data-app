@@ -42,7 +42,7 @@ Components meet WCAG 2.2 AA for mouse, touch, keyboard, screen reader, and speec
 
 ## CSS
 
-- Keep defaults in `tokens.css` and `appearance.css`, with optional native `var()` fallbacks.
+- Keep defaults in the visualization package's `tokens.css` and `appearance.css`, with optional native `var()` fallbacks.
 - Reuse focus and state rules, and keep geometry local.
 - Add styles through `styles.css` with explicit injection. Importing a module must not modify the DOM.
 - Update `style-contract.ts` for public styling hooks.

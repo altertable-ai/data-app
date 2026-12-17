@@ -1,6 +1,8 @@
+import {
+  AppIcon,
+  type AppIconName,
+} from '@altertable/data-app-visualization/internal';
 import type { ReactNode } from 'react';
-
-import { AppIcon, type AppIconName } from './icons.ts';
 
 /** Inline labels sit with the value; above and beside labels have a separate layout slot. */
 export type ControlLabelPlacement = 'inline' | 'above' | 'beside';

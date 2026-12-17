@@ -1,3 +1,17 @@
+import {
+  chartField,
+  type HorizontalGridProps,
+} from '@altertable/data-app-visualization/internal';
+import type {
+  ChartSeries,
+  ChartXValue,
+} from '@altertable/data-app-visualization/internal';
+import {
+  Chart,
+  type ChartReference,
+} from '@altertable/data-app-visualization/internal';
+import { classNames } from '@altertable/data-app-visualization/internal';
+import type { ChartCursorGroup } from '@altertable/data-app-visualization/internal';
 import type { MetricFormat } from '@altertable/data-app/format';
 import {
   Children,
@@ -7,12 +21,6 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-
-import { chartField, type HorizontalGridProps } from './chart-data.ts';
-import type { ChartSeries, ChartXValue } from './chart-model.ts';
-import { Chart, type ChartReference } from './Chart.tsx';
-import { classNames } from './classNames.ts';
-import type { ChartCursorGroup } from './use-chart-cursor-group.tsx';
 
 /** A field name, or a function that reads the value from a row. */
 type DataKey<Row, Value = unknown> = string | number | ((row: Row) => Value);

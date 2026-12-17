@@ -1,7 +1,6 @@
+import { Button } from '@altertable/data-app-visualization/internal';
+import { AppIcon } from '@altertable/data-app-visualization/internal';
 import { type ReactNode } from 'react';
-
-import { Button } from './Button.tsx';
-import { AppIcon } from './icons.ts';
 
 type ToastProps = {
   state: 'updating' | 'error' | 'notice';

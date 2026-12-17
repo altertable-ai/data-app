@@ -1,5 +1,3 @@
-import { appDiagnostics, type AppWarning } from '@altertable/data-app/client';
-import type { ChoiceOption } from '@altertable/data-app/internal';
 import {
   createContext,
   use,
@@ -8,6 +6,24 @@ import {
   useId,
   useState,
 } from 'react';
+
+/** Where visualizations report data they could not draw and props that broke their
+ * contract. Data apps connect it to their diagnostics; other hosts may log or ignore. */
+export type WarningReporter = {
+  warn(
+    kind: WarningKind,
+    name: string,
+    message: string,
+    identity: string
+  ): void;
+  clear(kind: WarningKind, name: string, identity: string): void;
+};
+export type WarningKind = 'data' | 'authoring';
+
+/** Receives warnings from the visualizations it contains. Without one, warnings are dropped. */
+export const WarningReporterContext = createContext<
+  WarningReporter | undefined
+>(undefined);
 
 type HiddenItems = { name: string; hidden: number };
 
@@ -106,16 +122,17 @@ export function uniqueIds() {
 
 /** Report a warning while the reporting component stays mounted. */
 function useAppWarning(
-  kind: AppWarning['kind'],
+  kind: WarningKind,
   name: string,
   message: string | undefined
 ) {
+  const reporter = use(WarningReporterContext);
   const identity = useId();
   useEffect(() => {
-    if (!message) return;
-    appDiagnostics.warn(kind, name, message, identity);
-    return () => appDiagnostics.clear(kind, name, identity);
-  }, [kind, name, message, identity]);
+    if (!message || !reporter) return;
+    reporter.warn(kind, name, message, identity);
+    return () => reporter.clear(kind, name, identity);
+  }, [reporter, kind, name, message, identity]);
 }
 
 /** Report content that rendered without some of its data. Pass `hidden`, the number of
@@ -157,15 +174,4 @@ export function useShownItems<Item>(
   const checked = keepItems(noun, items, item => check(item, unique));
   useDataWarning(name, checked.warning, items.length - checked.items.length);
   return checked.warning ? checked.items : items;
-}
-
-/** Choice options a picker can offer: blank or repeated IDs and blank labels are skipped
- * and reported, instead of failing the control. */
-export function useShownOptions(
-  name: string,
-  options: readonly ChoiceOption[]
-): readonly ChoiceOption[] {
-  return useShownItems(name, 'options', options, (option, unique) =>
-    hasLabel(option.label) ? unique(option.id) : 'with a blank label'
-  );
 }

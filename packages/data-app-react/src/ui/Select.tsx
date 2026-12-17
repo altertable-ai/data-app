@@ -1,3 +1,10 @@
+import { PressButton } from '@altertable/data-app-visualization/internal';
+import { classNames } from '@altertable/data-app-visualization/internal';
+import { useAuthoringWarning } from '@altertable/data-app-visualization/internal';
+import type { AppIconName } from '@altertable/data-app-visualization/internal';
+import { PopoverSurface } from '@altertable/data-app-visualization/internal';
+import { SelectionMark } from '@altertable/data-app-visualization/internal';
+import { Tooltip } from '@altertable/data-app-visualization/internal';
 import { type ChoiceOption } from '@altertable/data-app/internal';
 import { useId } from 'react';
 import {
@@ -8,17 +15,11 @@ import {
   ListBoxItem,
 } from 'react-aria-components';
 
-import { PressButton } from './Button.tsx';
-import { classNames } from './classNames.ts';
-import { useAuthoringWarning, useShownOptions } from './data-warnings.ts';
-import type { AppIconName } from './icons.ts';
+import { useShownOptions } from './choice-options.ts';
 import {
   PickerTriggerContent,
   type ControlLabelPlacement,
 } from './PickerField.tsx';
-import { PopoverSurface } from './PopoverSurface.tsx';
-import { SelectionMark } from './SelectionMark.tsx';
-import { Tooltip } from './Tooltip.tsx';
 
 export type SelectProps = {
   label: string;

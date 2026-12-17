@@ -1,3 +1,4 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
 import { useMergeRefs } from '@floating-ui/react';
 import {
   useCallback,
@@ -6,8 +7,6 @@ import {
   type ComponentProps,
   type ComponentRef,
 } from 'react';
-
-import { classNames } from './classNames.ts';
 
 export type GradientScrollProps = ComponentProps<'div'> & {
   axis?: 'vertical' | 'horizontal';

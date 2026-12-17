@@ -176,11 +176,33 @@ for (const { directory, manifest } of packages) {
     );
     define.DATA_APP_PREVIEW_HTML = JSON.stringify(html);
   }
+  const targets: readonly { import: string; types?: string }[] = Object.values(
+    manifest.exports
+  );
+  // Stylesheet exports are bundled from the same path under src.
+  for (const target of targets.filter(target =>
+    target.import.endsWith('.css')
+  )) {
+    const name = target.import.slice('./dist/'.length);
+    const styles = await bundle({
+      entrypoints: [resolve(directory, 'src', name)],
+      target: 'browser',
+      minify: !development,
+    });
+    const stylesheet = styles.outputs.find(output =>
+      output.path.endsWith('.css')
+    );
+    if (!stylesheet) throw new Error(`Missing stylesheet: ${name}`);
+    await mkdir(outdir, { recursive: true });
+    await Bun.write(resolve(outdir, name), await stylesheet.text());
+  }
   const entry = Object.fromEntries(
-    Object.values(manifest.exports).map(target => {
-      const name = target.import.slice('./dist/'.length).replace(/\.js$/, '');
-      return [name, resolve(directory, 'src', `${name}.ts`)];
-    })
+    targets
+      .filter(target => target.import.endsWith('.js'))
+      .map(target => {
+        const name = target.import.slice('./dist/'.length).replace(/\.js$/, '');
+        return [name, resolve(directory, 'src', `${name}.ts`)];
+      })
   );
   const specialized =
     manifest.name === '@altertable/data-app-bun' ||
@@ -252,12 +274,15 @@ for (const { directory, manifest } of packages) {
   }
   if (development) {
     await rm(tsconfig);
-    for (const [subpath, target] of Object.entries(manifest.exports)) {
+    for (const [subpath, target] of Object.entries(
+      manifest.exports as Record<string, { import: string; types?: string }>
+    )) {
       const name = manifest.name + (subpath === '.' ? '' : subpath.slice(1));
       aliases[name] = resolve(outdir, target.import.slice('./dist/'.length));
-      declarationPaths[name] = [
-        resolve(outdir, target.types.slice('./dist/'.length)),
-      ];
+      if (target.types)
+        declarationPaths[name] = [
+          resolve(outdir, target.types.slice('./dist/'.length)),
+        ];
     }
   }
 }

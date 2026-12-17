@@ -1,8 +1,7 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
+import { SelectionMark } from '@altertable/data-app-visualization/internal';
 import { assertAuthoring } from '@altertable/data-app/internal';
 import { createContext, use, useId, type ReactNode } from 'react';
-
-import { classNames } from './classNames.ts';
-import { SelectionMark } from './SelectionMark.tsx';
 
 export const CheckboxGroupContext = createContext<{
   values: readonly string[];

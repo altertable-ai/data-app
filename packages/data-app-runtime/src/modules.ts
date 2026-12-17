@@ -15,6 +15,7 @@ export const RUNTIME_MODULES = [
   '@altertable/data-app/format',
   '@altertable/data-app-react',
   '@altertable/data-app-react/ui',
+  '@altertable/data-app-visualization',
 ] as const;
 
 export type RuntimeModule = (typeof RUNTIME_MODULES)[number];

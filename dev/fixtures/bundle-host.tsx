@@ -32,7 +32,7 @@ import {
 } from '@altertable/data-app/contract';
 import { KEY_SEPARATOR } from '@altertable/data-app/internal';
 
-import '@/packages/data-app-react/src/ui/Tooltip.css';
+import '@/packages/data-app-visualization/src/Tooltip.css';
 import '@/packages/data-app-react/src/ui/Kbd.css';
 
 import {

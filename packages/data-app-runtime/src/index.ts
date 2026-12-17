@@ -1,6 +1,7 @@
 import * as dataApp from '@altertable/data-app';
 import * as dataAppReact from '@altertable/data-app-react';
 import * as ui from '@altertable/data-app-react/ui';
+import * as visualization from '@altertable/data-app-visualization';
 import * as appearance from '@altertable/data-app/appearance';
 import * as client from '@altertable/data-app/client';
 import * as config from '@altertable/data-app/config';
@@ -26,6 +27,7 @@ const modules = {
   '@altertable/data-app/format': format,
   '@altertable/data-app-react': dataAppReact,
   '@altertable/data-app-react/ui': ui,
+  '@altertable/data-app-visualization': visualization,
 } satisfies Record<RuntimeModule, object>;
 
 function requireModule(name: string) {

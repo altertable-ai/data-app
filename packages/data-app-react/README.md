@@ -52,4 +52,4 @@ for apps with queries, filters, and bound widgets.
 
 ## License
 
-[MIT](LICENSE). Vendored code is covered by [third-party notices](THIRD_PARTY_NOTICES).
+[MIT](LICENSE).

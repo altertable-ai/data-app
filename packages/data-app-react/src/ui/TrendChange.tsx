@@ -1,4 +1,5 @@
-import { AppIcon } from './icons.ts';
+import { AppIcon } from '@altertable/data-app-visualization/internal';
+
 import type { comparisonChange } from './metric-comparison.ts';
 
 const directionText = { up: 'Up', down: 'Down', flat: 'No change' } as const;

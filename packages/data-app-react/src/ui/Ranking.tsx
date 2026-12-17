@@ -1,8 +1,10 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
+import {
+  hasLabel,
+  useShownItems,
+} from '@altertable/data-app-visualization/internal';
 import { formatCount } from '@altertable/data-app/format';
 import { type ReactNode, type ComponentProps } from 'react';
-
-import { classNames } from './classNames.ts';
-import { hasLabel, useShownItems } from './data-warnings.ts';
 
 export type RankingItem = {
   id: string;

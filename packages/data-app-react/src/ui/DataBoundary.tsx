@@ -1,8 +1,8 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
+import { AppIcon } from '@altertable/data-app-visualization/internal';
 import { type DataView } from '@altertable/data-app/internal';
 import { type ReactNode, type ComponentProps } from 'react';
 
-import { classNames } from './classNames.ts';
-import { AppIcon } from './icons.ts';
 import { WidgetStatusContext } from './RequestHint.tsx';
 import { useDelayedLoading } from './useDelayedLoading.ts';
 

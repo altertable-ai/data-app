@@ -49,6 +49,7 @@ for the files you touch.
 | Authorization and local serving | `packages/data-app-bun/src`                           |
 | Iframe hosting and bootstrap    | `packages/data-app-embed`, `packages/data-app-worker` |
 | React bindings and UI           | `packages/data-app-react/src`                         |
+| Charts, menus, tooltips, tokens | `packages/data-app-visualization/src`                 |
 | Starter templates               | `packages/data-app-examples/templates`                |
 | App authoring guides            | `docs`                                                |
 | Build and release tooling       | `scripts`                                             |

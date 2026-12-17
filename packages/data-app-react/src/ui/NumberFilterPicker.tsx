@@ -1,3 +1,5 @@
+import { PressButton } from '@altertable/data-app-visualization/internal';
+import { PopoverSurface } from '@altertable/data-app-visualization/internal';
 import {
   type NumberFilter,
   type NumberOperator,
@@ -7,7 +9,6 @@ import { numberOperatorLabels } from '@altertable/data-app/internal';
 import { useState } from 'react';
 import { DialogTrigger, Dialog } from 'react-aria-components';
 
-import { PressButton } from './Button.tsx';
 import {
   NumberField,
   NumberRangeField,
@@ -18,7 +19,6 @@ import {
   PickerTriggerContent,
   type ControlLabelPlacement,
 } from './PickerField.tsx';
-import { PopoverSurface } from './PopoverSurface.tsx';
 import { Select } from './Select.tsx';
 
 export type NumberFilterPickerProps = {

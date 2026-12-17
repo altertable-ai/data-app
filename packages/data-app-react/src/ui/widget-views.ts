@@ -1,6 +1,5 @@
+import { useAuthoringWarning } from '@altertable/data-app-visualization/internal';
 import { assertAuthoring } from '@altertable/data-app/internal';
-
-import { useAuthoringWarning } from './data-warnings.ts';
 
 /** The selected tab, or the first one when the selection names no tab. */
 export function useSelectedWidgetView(

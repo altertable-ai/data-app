@@ -1,3 +1,7 @@
+import { Button } from '@altertable/data-app-visualization/internal';
+import { classNames } from '@altertable/data-app-visualization/internal';
+import { AppIcon } from '@altertable/data-app-visualization/internal';
+import { PopoverSurface } from '@altertable/data-app-visualization/internal';
 /* eslint-disable jsx-a11y/prefer-tag-over-role -- The editable combobox owns a custom listbox and calendar popup, not a native select. */
 import {
   parseDateTimeBound,
@@ -30,8 +34,6 @@ import {
 } from 'react';
 
 import { useDateFormatting } from '../date-formatting.ts';
-import { Button } from './Button.tsx';
-import { classNames } from './classNames.ts';
 import {
   formatDateTimeRangeInputDate,
   editDateTimeRangeInputSegment,
@@ -45,9 +47,7 @@ import {
   type PickerCalendarSelection,
 } from './date-time-range-picker-state.ts';
 import { DateTimeRangeCalendar } from './DateTimeRangeCalendar.tsx';
-import { AppIcon } from './icons.ts';
 import { PickerField, type ControlLabelPlacement } from './PickerField.tsx';
-import { PopoverSurface } from './PopoverSurface.tsx';
 
 export type DateTimeRangePickerProps = {
   value: DateTimeRange | null;

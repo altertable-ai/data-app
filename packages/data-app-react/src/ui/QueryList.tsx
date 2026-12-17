@@ -1,3 +1,7 @@
+import { Button } from '@altertable/data-app-visualization/internal';
+import { classNames } from '@altertable/data-app-visualization/internal';
+import { AppIcon } from '@altertable/data-app-visualization/internal';
+import { Tooltip } from '@altertable/data-app-visualization/internal';
 import { type DisclosedQuery } from '@altertable/data-app/contract';
 import {
   useEffect,
@@ -5,11 +9,6 @@ import {
   type ReactNode,
   type ComponentProps,
 } from 'react';
-
-import { Button } from './Button.tsx';
-import { classNames } from './classNames.ts';
-import { AppIcon } from './icons.ts';
-import { Tooltip } from './Tooltip.tsx';
 
 export type QueryListProps = {
   queries?: DisclosedQuery[];

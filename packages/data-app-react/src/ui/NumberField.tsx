@@ -1,3 +1,4 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
 import { useState, type ComponentProps } from 'react';
 import {
   NumberField as AriaNumberField,
@@ -5,8 +6,6 @@ import {
   Input,
   Group,
 } from 'react-aria-components';
-
-import { classNames } from './classNames.ts';
 
 export type NumberFieldProps = Omit<
   ComponentProps<typeof AriaNumberField>,

@@ -5,7 +5,7 @@ import { it } from 'vitest';
 import {
   utcSaturday,
   utcSaturdays,
-} from '@/packages/data-app-react/src/ui/time-interval.ts';
+} from '@/packages/data-app-visualization/src/time-interval.ts';
 import { utc } from '@/tests/vendor/d3-time/date.js';
 
 it('utcSaturdays in an alias for utcSaturday.range', () => {

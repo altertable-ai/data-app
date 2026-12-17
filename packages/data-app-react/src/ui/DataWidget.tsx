@@ -1,3 +1,10 @@
+import { Button } from '@altertable/data-app-visualization/internal';
+import { classNames } from '@altertable/data-app-visualization/internal';
+import {
+  HiddenItemsContext,
+  useHiddenItemCount,
+} from '@altertable/data-app-visualization/internal';
+import { AppIcon } from '@altertable/data-app-visualization/internal';
 import {
   appDiagnostics,
   getDataAppTransport,
@@ -21,12 +28,8 @@ import {
 import { getAnnotationProps } from '../annotations/getAnnotationProps.ts';
 import type { InspectionRecords } from './AboutData.tsx';
 import { AboutData } from './AboutData.tsx';
-import { Button } from './Button.tsx';
-import { classNames } from './classNames.ts';
 import { ContentSkeletonBody } from './ContentSkeleton.tsx';
-import { HiddenItemsContext, useHiddenItemCount } from './data-warnings.ts';
 import { EmptyState } from './EmptyState.tsx';
-import { AppIcon } from './icons.ts';
 import { InspectionVisual } from './InspectionProvider.tsx';
 import { LoadingStatus } from './LoadingStatus.tsx';
 import type { EmptyContent, BoundWidgetReading } from './presentation.ts';

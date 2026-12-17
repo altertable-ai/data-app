@@ -1,9 +1,9 @@
+import { Button } from '@altertable/data-app-visualization/internal';
+import { AppIcon } from '@altertable/data-app-visualization/internal';
+import { Tooltip } from '@altertable/data-app-visualization/internal';
 import { createContext } from 'react';
 
-import { Button } from './Button.tsx';
-import { AppIcon } from './icons.ts';
 import { ShimmerText } from './ShimmerText.tsx';
-import { Tooltip } from './Tooltip.tsx';
 
 /** Idle keeps the same reserved space as refresh and failure. Initial loading belongs to skeletons. */
 export type WidgetStatus =
