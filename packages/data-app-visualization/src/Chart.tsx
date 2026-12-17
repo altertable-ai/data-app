@@ -111,6 +111,10 @@ export type ChartProps<Row> = {
   /** Draws the tooltip's content for the inspected sample; the chart places it.
    * Wrap `ChartTooltipContent` to add to the default. */
   tooltip?: (reading: ChartReading<Row>) => ReactNode;
+  /** Draws controls over the plot's top end, such as Reset zoom. Render
+   * `<ChartToolbarContent {...state} />` inside to extend the default; return
+   * `null` to draw none, such as when the widget header resets the zoom. */
+  toolbar?: (state: ChartToolbarState) => ReactNode;
   /** More entries for a row's menu, after its actions and before copying: icons,
    * links, submenus, and checkboxes. An entry may be `primary` too. */
   menu?: (row: Row) => MenuSections;
@@ -178,6 +182,7 @@ export function Chart<Row>({
   itemActions,
   menu: menuEntries,
   tooltip,
+  toolbar = state => <ChartToolbarContent {...state} />,
   zoom: suppliedZoom,
   onZoomChange,
   hiddenSeries,
@@ -448,7 +453,7 @@ export function Chart<Row>({
   function isControl(event: PointerEvent<ComponentRef<'div'>>) {
     return (
       event.target instanceof Element &&
-      event.target.closest('.altertable-chart-reset') !== null
+      event.target.closest('.altertable-chart-toolbar') !== null
     );
   }
   function onPointerDown(event: PointerEvent<ComponentRef<'div'>>) {
@@ -742,16 +747,15 @@ export function Chart<Row>({
                 }
               />
             )}
-            {zoom && (
-              <Button
-                variant="elevated"
-                size="compact"
-                className="altertable-chart-reset"
-                onClick={() => zoomTo(null)}
-              >
-                Reset zoom
-              </Button>
-            )}
+            <div className="altertable-chart-toolbar">
+              {toolbar({
+                zoom: zoom && {
+                  start: new Date(zoom[0]),
+                  end: new Date(zoom[1]),
+                },
+                resetZoom: () => zoomTo(null),
+              })}
+            </div>
           </>
         )}
         {(loading || data.keys.length === 0) && (
@@ -1641,5 +1645,22 @@ function ChartTooltip<Row>({
         {hint && <span className="altertable-chart-tooltip-hint">{hint}</span>}
       </TooltipSurface>
     </FloatingPortal>
+  );
+}
+
+export type ChartToolbarState = {
+  /** The time window shown, or null when every row is. */
+  zoom: ChartRange | null;
+  resetZoom: () => void;
+};
+
+/** The chart's own toolbar: Reset zoom, while zoomed in. */
+export function ChartToolbarContent({ zoom, resetZoom }: ChartToolbarState) {
+  return (
+    zoom && (
+      <Button variant="elevated" size="compact" onClick={resetZoom}>
+        Reset zoom
+      </Button>
+    )
   );
 }

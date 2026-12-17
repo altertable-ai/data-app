@@ -1,6 +1,7 @@
 import { formatNumber, formatPercent } from '@altertable/data-app/format';
 import {
   type ComponentRef,
+  type ReactNode,
   useLayoutEffect,
   useRef,
   useState,
@@ -37,6 +38,9 @@ export type JourneyChartProps = CountChartProps & {
   itemActions?: ItemActions<JourneyChartStep>;
   /** More entries for an event's menu, after its actions and before copying. */
   menu?: (step: JourneyChartStep) => MenuSections;
+  /** Draws an event's heading, inside the button that opens its menu, so keep it
+   * text. Render `<JourneyCardContent step={step} />` inside to extend it. */
+  card?: (step: JourneyChartStep) => ReactNode;
 };
 
 /** An event at one step of the journey, and how many reached it there. */
@@ -46,7 +50,15 @@ export type JourneyChartStep = {
   /** Counted from 1. */
   step: number;
   count: number;
+  /** The count, formatted, such as "880". */
+  countText: string;
+  /** The count with its unit, such as "880 users". */
+  text: string;
+  /** The share of everyone who started, such as "88%". */
+  shareText: string;
   outcome: JourneyNode['outcome'];
+  /** Events past this step that the chart folds away. */
+  hiddenEvents: number;
 };
 
 /** Path exploration with two initial steps, expandable prefixes, and three events per depth.
@@ -62,6 +74,7 @@ export function JourneyChart({
   tone,
   itemActions,
   menu,
+  card = step => <JourneyCardContent step={step} />,
 }: JourneyChartProps) {
   const paths = useShownItems(
     ariaLabel,
@@ -97,6 +110,7 @@ export function JourneyChart({
           formatValue={formatValue}
           itemActions={itemActions}
           menu={menu}
+          card={card}
         />
       )}
     </figure>
@@ -140,9 +154,10 @@ const maxLabelWidth = 232;
 type JourneyFlowProps = Pick<
   JourneyChartProps,
   'ariaLabel' | 'paths' | 'unit' | 'itemActions' | 'menu'
-> & {
-  formatValue: (value: number) => string;
-};
+> &
+  Required<Pick<JourneyChartProps, 'card'>> & {
+    formatValue: (value: number) => string;
+  };
 
 function JourneyFlow({
   ariaLabel,
@@ -151,6 +166,7 @@ function JourneyFlow({
   formatValue,
   itemActions,
   menu,
+  card,
 }: JourneyFlowProps) {
   const [expandedBranch, setExpandedBranch] = useState<string[]>([]);
   const [visibleEventsByDepth, setVisibleEventsByDepth] = useState<
@@ -294,11 +310,15 @@ function JourneyFlow({
       label: node.label,
       step: node.depth + 1,
       count: node.count,
+      countText: formatValue(node.count),
+      text: `${formatValue(node.count)} ${unit}`,
+      shareText: percent(node.count),
       outcome: node.outcome,
+      hiddenEvents: node.hiddenBranchCount ?? 0,
     };
   }
   function reading(step: JourneyChartStep) {
-    return `${formatValue(step.count)} ${unit} · ${percent(step.count)}`;
+    return `${step.text} · ${step.shareText}`;
   }
   // The flows into and out of the event in focus, or else along the open branch.
   const expandedKeys = new Set(
@@ -401,19 +421,7 @@ function JourneyFlow({
               <span className="altertable-sr-only">
                 Step {node.depth + 1}:{' '}
               </span>
-              <span className="altertable-journey-name" title={node.label}>
-                {node.label}
-              </span>
-              <span>
-                <strong>{formatValue(node.count)}</strong> {unit} ·{' '}
-                {percent(node.count)}
-              </span>
-              {node.hiddenBranchCount ? (
-                <span>
-                  {node.hiddenBranchCount} hidden{' '}
-                  {node.hiddenBranchCount === 1 ? 'event' : 'events'}
-                </span>
-              ) : null}
+              {card(stepOf(node))}
             </button>
             {node.expandable && (
               <Button
@@ -462,5 +470,29 @@ function JourneyFlow({
       </div>
       {itemMenu.node}
     </div>
+  );
+}
+
+export type JourneyCardContentProps = { step: JourneyChartStep };
+
+/** The journey's own event heading: the event, its count and share, and how many
+ * events it folds away. */
+export function JourneyCardContent({ step }: JourneyCardContentProps) {
+  return (
+    <>
+      <span className="altertable-journey-name" title={step.label}>
+        {step.label}
+      </span>
+      <span>
+        <strong>{step.countText}</strong>
+        {step.text.slice(step.countText.length)} · {step.shareText}
+      </span>
+      {step.hiddenEvents > 0 && (
+        <span>
+          {step.hiddenEvents} hidden{' '}
+          {step.hiddenEvents === 1 ? 'event' : 'events'}
+        </span>
+      )}
+    </>
   );
 }

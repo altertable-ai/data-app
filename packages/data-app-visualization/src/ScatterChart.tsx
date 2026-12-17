@@ -1,5 +1,5 @@
 import { numberFormat } from '@altertable/data-app/internal';
-import { useRef, type ComponentRef } from 'react';
+import { useRef, type ComponentRef, type ReactNode } from 'react';
 
 import type { MenuSections } from './action-menu.tsx';
 import { useScatterChartItems } from './chart-data.ts';
@@ -24,6 +24,9 @@ export type ScatterChartProps<Row extends ScatterChartItem = ScatterChartItem> =
       itemActions?: ItemActions<Row>;
       /** More entries for a point's menu, after its actions and before copying. */
       menu?: (item: Row) => MenuSections;
+      /** Draws the tooltip for a point; the chart places it. Render
+       * `<ScatterTooltipContent reading={reading} />` inside to extend it. */
+      tooltip?: (reading: ScatterReading<Row>) => ReactNode;
       xLabel: string;
       yLabel: string;
       xUnit: string;
@@ -67,6 +70,7 @@ export function ScatterChart<Row extends ScatterChartItem>({
   horizontalGrid = true,
   itemActions,
   menu,
+  tooltip = reading => <ScatterTooltipContent reading={reading} />,
   loading = false,
   empty,
 }: ScatterChartProps<Row>) {
@@ -151,17 +155,18 @@ export function ScatterChart<Row extends ScatterChartItem>({
                 }}
                 content={index => {
                   const item = items[index];
-                  return item ? (
-                    <>
-                      <strong>{item.label}</strong>
-                      <span>
-                        {xLabel}: {formatX(item.x)} {xUnit}
-                      </span>
-                      <span>
-                        {yLabel}: {formatY(item.y)} {yUnit}
-                      </span>
-                    </>
-                  ) : null;
+                  return item
+                    ? tooltip({
+                        row: item,
+                        label: item.label,
+                        x: item.x,
+                        y: item.y,
+                        xText: `${formatX(item.x)} ${xUnit}`,
+                        yText: `${formatY(item.y)} ${yUnit}`,
+                        xLabel,
+                        yLabel,
+                      })
+                    : null;
                 }}
               >
                 {items.map((item, index) => (
@@ -231,5 +236,35 @@ function ScatterShape() {
         />
       ))}
     </div>
+  );
+}
+
+/** One point, with its coordinates formatted. */
+export type ScatterReading<Row> = {
+  row: Row;
+  label: string;
+  x: number;
+  y: number;
+  /** X with its unit, such as "1,200 requests". */
+  xText: string;
+  yText: string;
+  xLabel: string;
+  yLabel: string;
+};
+
+export type ScatterTooltipContentProps = { reading: ScatterReading<unknown> };
+
+/** The scatter's own tooltip content, for custom tooltips that add to it. */
+export function ScatterTooltipContent({ reading }: ScatterTooltipContentProps) {
+  return (
+    <>
+      <strong>{reading.label}</strong>
+      <span>
+        {reading.xLabel}: {reading.xText}
+      </span>
+      <span>
+        {reading.yLabel}: {reading.yText}
+      </span>
+    </>
   );
 }

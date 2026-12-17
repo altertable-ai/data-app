@@ -6,6 +6,8 @@ import {
   FunnelFlow,
   injectDataAppStyles,
   RankedList,
+  ScatterChart,
+  ScatterTooltipContent,
   useChartLink,
   type ChartRange,
   VisualizationProvider,
@@ -88,6 +90,29 @@ function Example() {
   return (
     <>
       <Chart
+        ariaLabel="Toolbar slot"
+        rows={days}
+        x="day"
+        toolbar={state => (
+          <output aria-label="Zoomed">{String(!!state.zoom)}</output>
+        )}
+        series={[{ id: 'load', label: 'Load', value: 'seconds' }]}
+      />
+      <ScatterChart
+        ariaLabel="Tooltip slot"
+        xLabel="Requests"
+        yLabel="Cost"
+        xUnit="requests"
+        yUnit="USD"
+        items={[{ id: 'w1', label: 'Workspace 1', x: 1000, y: 20 }]}
+        tooltip={reading => (
+          <>
+            <ScatterTooltipContent reading={reading} />
+            <span>{(reading.y / reading.x) * 1000} USD per 1,000</span>
+          </>
+        )}
+      />
+      <Chart
         ariaLabel="Load time"
         link={link}
         rows={days}
@@ -146,7 +171,13 @@ function Example() {
             {...request}
             sections={[
               ...request.sections,
-              [{ id: 'host', label: 'Added by the host' }],
+              [
+                {
+                  id: 'host',
+                  label: 'Added by the host',
+                  onSelect: () => setOpened('host'),
+                },
+              ],
             ]}
           />
         )}

@@ -22,6 +22,7 @@ import {
 } from './Menu.tsx';
 
 /** A command in a menu: it runs `onSelect` or opens `href`. */
+/** An entry that runs `onSelect`, follows `href`, or both: never neither. */
 export type MenuAction = {
   kind?: 'action';
   id: string;
@@ -29,18 +30,27 @@ export type MenuAction = {
   icon?: ReactNode;
   /** Secondary text, such as a shortcut or a count. */
   detail?: string;
-  /** Runs the action; `origin` is the element the menu or click came from. */
-  onSelect?: (origin?: Element) => void;
   /** Runs on a plain click of the item it belongs to, without opening the menu.
    * An item with a single action makes it primary. */
   primary?: boolean;
-  href?: string;
-  /** Opens `href` in a new tab. */
-  newTab?: boolean;
   disabled?: boolean;
   /** Marks an action that removes or discards something. */
   destructive?: boolean;
-};
+} & (
+  | {
+      /** Runs the action; `origin` is the element the menu or click came from. */
+      onSelect: (origin?: Element) => void;
+      href?: never;
+      newTab?: never;
+    }
+  | {
+      href: string;
+      /** Opens `href` in a new tab. */
+      newTab?: boolean;
+      /** Runs as the link opens, such as to record it. */
+      onSelect?: (origin?: Element) => void;
+    }
+);
 
 /** A nested menu. */
 export type MenuSubmenu = {
@@ -313,6 +323,15 @@ export function primaryAction(sections: MenuSections): MenuAction | undefined {
     : actions.find(action => action.primary);
 }
 
+function bindAction(
+  action: MenuAction,
+  origin: Element | undefined
+): MenuAction {
+  const { onSelect } = action;
+  if (!onSelect) return action;
+  return { ...action, onSelect: () => onSelect(origin) };
+}
+
 /** Binds each action to the element it was asked for from, so a host renderer can
  * run `onSelect()` without knowing it. */
 export function withOrigin(
@@ -325,10 +344,7 @@ export function withOrigin(
       : section.map(entry =>
           entry.kind === 'submenu'
             ? { ...entry, sections: withOrigin(entry.sections, origin) }
-            : {
-                ...entry,
-                onSelect: entry.onSelect && (() => entry.onSelect?.(origin)),
-              }
+            : bindAction(entry, origin)
         )
   );
 }

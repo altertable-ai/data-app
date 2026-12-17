@@ -99,10 +99,11 @@ export type {
   TooltipProviderProps,
 } from '@altertable/data-app-visualization/internal';
 
-export { Chart } from '@altertable/data-app-visualization';
+export { Chart, ChartToolbarContent } from '@altertable/data-app-visualization';
 export type {
   ChartProps,
   ChartRange,
+  ChartToolbarState,
   RowField,
   ChartReference,
   ChartSeries,
@@ -125,15 +126,27 @@ export type {
   AreaChartProps,
   AreaChartItem,
 } from '@altertable/data-app-visualization';
-export { PieChart } from '@altertable/data-app-visualization';
+export {
+  PieChart,
+  PieCenter,
+  PieTooltipContent,
+} from '@altertable/data-app-visualization';
 export type {
   PieChartProps,
   PieChartItem,
+  PieReading,
+  PieCenterState,
+  PieTooltipContentProps,
 } from '@altertable/data-app-visualization';
-export { ScatterChart } from '@altertable/data-app-visualization';
+export {
+  ScatterChart,
+  ScatterTooltipContent,
+} from '@altertable/data-app-visualization';
 export type {
   ScatterChartProps,
   ScatterChartItem,
+  ScatterReading,
+  ScatterTooltipContentProps,
 } from '@altertable/data-app-visualization';
 export { BarChart } from '@altertable/data-app-visualization';
 export { useChartCursorGroup } from '@altertable/data-app-visualization';
@@ -211,10 +224,14 @@ export type {
   RetentionChartPoint,
   RetentionChartSeries,
 } from '@altertable/data-app-visualization';
-export { JourneyChart } from '@altertable/data-app-visualization';
+export {
+  JourneyChart,
+  JourneyCardContent,
+} from '@altertable/data-app-visualization';
 export type {
   JourneyChartProps,
   JourneyChartStep,
+  JourneyCardContentProps,
   JourneyChartPath,
 } from '@altertable/data-app-visualization';
 

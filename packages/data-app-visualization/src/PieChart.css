@@ -88,19 +88,23 @@
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 4px;
-  margin: 0;
   pointer-events: none;
   text-align: center;
 }
-.altertable-pie-center strong {
+.altertable-pie-center > p {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: 0;
+}
+.altertable-pie-center > p > strong {
   font-size: 1.5rem;
   font-weight: var(--atbl-type-heading-weight);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   letter-spacing: -0.02em;
 }
-.altertable-pie-center span {
+.altertable-pie-center > p > span {
   max-width: 58cqi;
   overflow: hidden;
   color: var(--atbl-muted);

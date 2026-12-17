@@ -370,3 +370,27 @@ test('apps read fields by name and keep the legend and zoom', async ({
     .poll(() => chart.getByRole('button', { name: 'Reset zoom' }).count())
     .toBe(0);
 });
+
+test('chart toolbar and scatter tooltip slots draw app content in place', async ({
+  page,
+}) => {
+  await page.goto('/charts');
+  const toolbar = page
+    .getByRole('figure', { name: 'Toolbar slot', exact: true })
+    .getByRole('status', { name: 'Zoomed' });
+  await expect.poll(() => toolbar.textContent()).toBe('false');
+  const chart = page.getByRole('figure', { name: 'Toolbar slot', exact: true });
+  const box = (await chart.getByRole('application').boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.2, box.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.8, box.y + 20, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(() => toolbar.textContent()).toBe('true');
+  await page
+    .getByRole('figure', { name: 'Tooltip slot', exact: true })
+    .getByRole('button', { name: /^Workspace 1:/ })
+    .hover();
+  await expect
+    .poll(() => page.getByRole('tooltip').textContent())
+    .toBe('Workspace 1Requests: 1,000 requestsCost: 20 USD20 USD per 1,000');
+});

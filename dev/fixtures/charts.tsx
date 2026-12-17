@@ -14,6 +14,10 @@ import {
   RankedList,
   RetentionChart,
   ScatterChart,
+  ScatterTooltipContent,
+  PieCenter,
+  ChartToolbarContent,
+  JourneyCardContent,
   SectionHeading,
   useChartLink,
   type ChartRange,
@@ -289,6 +293,25 @@ function Example({ title, description, span = 1, children }: ExampleProps) {
 
 function WebAnalytics() {
   const [page, setPage] = useState<string | null>(null);
+  const [source, setSource] = useState<string | null>(null);
+  const [goal, setGoal] = useState(route.at(-1)!.page);
+  // The funnel ends at its goal, so only later steps can become one.
+  const funnel = route.slice(
+    0,
+    route.findIndex(step => step.page === goal) + 1
+  );
+  function goalEntries(path: string) {
+    return route.slice(1).some(step => step.page === path) && path !== goal
+      ? [
+          {
+            id: 'goal',
+            label: 'Set as funnel goal',
+            icon: <Goal />,
+            onSelect: () => setGoal(path),
+          },
+        ]
+      : [];
+  }
   function pageMenu(path: string) {
     return [
       [
@@ -299,7 +322,7 @@ function WebAnalytics() {
           primary: true,
           onSelect: () => setPage(current => (current === path ? null : path)),
         },
-        { id: 'goal', label: 'Set as funnel goal', icon: <Goal /> },
+        ...goalEntries(path),
       ],
       [
         {
@@ -316,13 +339,13 @@ function WebAnalytics() {
     <Grid columns={2} minItemWidth="wide">
       <Example
         title="Funnel flow"
-        description="Visits reaching the goal through each step, and where the others went."
+        description={`Visits reaching ${goal} through each step, and where the others went. Make another step the goal from its menu.`}
         span={2}
       >
         <FunnelFlow
           ariaLabel="Funnel steps"
           loading={useLoading()}
-          steps={useRows(route)}
+          steps={useRows(funnel)}
           id={step => step.page}
           label={step => step.page}
           count={step => step.visits}
@@ -375,7 +398,7 @@ function WebAnalytics() {
                 onSelect: () =>
                   setPage(current => (current === row.path ? null : row.path)),
               },
-              { id: 'goal', label: 'Set as funnel goal', icon: <Goal /> },
+              ...goalEntries(row.path),
             ],
             [
               {
@@ -400,7 +423,7 @@ function WebAnalytics() {
       </Example>
       <Example
         title="Sources"
-        description="Without headings, numbers take only the room they need."
+        description="Press a source to filter by it. Without headings, numbers take only the room they need."
       >
         <RankedList
           ariaLabel="Top sources"
@@ -417,6 +440,22 @@ function WebAnalytics() {
           previous={row => row.previous}
           valueFormat={count}
           tone="var(--atbl-chart-3)"
+          selected={row => row.source === source}
+          menu={row => [
+            [
+              {
+                id: 'filter',
+                label:
+                  source === row.source ? 'Clear filter' : 'Filter by source',
+                icon: <Filter />,
+                primary: true,
+                onSelect: () =>
+                  setSource(current =>
+                    current === row.source ? null : row.source
+                  ),
+              },
+            ],
+          ]}
         />
       </Example>
     </Grid>
@@ -1019,6 +1058,142 @@ function Charts() {
                 converted,
                 truncated: converted === null,
               }))
+            )}
+          />
+        </Example>
+      </Grid>
+
+      <SectionHeading>Slots</SectionHeading>
+      <Grid columns={2} minItemWidth="wide">
+        <Example
+          title="Pie center"
+          description="The total names its period; pointing still shows a part."
+        >
+          <PieChart
+            loading={useLoading()}
+            ariaLabel="Visits by channel, this week"
+            unit="visits"
+            items={useRows([
+              { id: 'organic', label: 'Organic', value: 5400 },
+              { id: 'paid', label: 'Paid', value: 2600 },
+              { id: 'referral', label: 'Referral', value: 1300 },
+              { id: 'email', label: 'Email', value: 700 },
+            ])}
+            center={state =>
+              state.active ? (
+                <PieCenter {...state} />
+              ) : (
+                <p>
+                  <strong>{state.totalText}</strong>
+                  <span>visits this week</span>
+                </p>
+              )
+            }
+          />
+        </Example>
+        <Example
+          title="Scatter tooltip"
+          description="The default reading, plus a derived measure."
+        >
+          <ScatterChart
+            loading={useLoading()}
+            ariaLabel="Workspace cost"
+            xLabel="Requests"
+            yLabel="Cost"
+            xUnit="requests"
+            yUnit="USD"
+            items={useRows(
+              Array.from({ length: 16 }, (_, index) => ({
+                id: `c${index}`,
+                label: `Workspace ${index + 1}`,
+                x: 400 + index * 120,
+                y: 20 + index * 4 + ((index * 29) % 18),
+              }))
+            )}
+            tooltip={reading => (
+              <>
+                <ScatterTooltipContent reading={reading} />
+                <span>
+                  {((reading.y / reading.x) * 1000).toFixed(2)} USD per 1,000
+                  requests
+                </span>
+              </>
+            )}
+          />
+        </Example>
+        <Example
+          title="Chart toolbar"
+          description="Drag to zoom: the toolbar names the window beside Reset zoom."
+        >
+          <Chart
+            ariaLabel="Hourly requests, with a toolbar"
+            loading={useLoading()}
+            rows={useRows(traffic)}
+            x="hour"
+            valueFormat={count}
+            horizontalGrid={false}
+            height={160}
+            toolbar={state =>
+              state.zoom && (
+                <>
+                  <span
+                    style={{ alignSelf: 'center', color: 'var(--atbl-muted)' }}
+                  >
+                    {Math.round(
+                      (state.zoom.end.getTime() - state.zoom.start.getTime()) /
+                        hour
+                    )}{' '}
+                    hours
+                  </span>
+                  <ChartToolbarContent {...state} />
+                </>
+              )
+            }
+            series={[
+              {
+                id: 'requests',
+                label: 'Requests',
+                mark: 'area',
+                value: row => row.ok + row.clientErrors + row.serverErrors,
+              },
+            ]}
+          />
+        </Example>
+        <Example
+          title="Journey card"
+          description="The default heading, plus a note on drop-offs."
+        >
+          <JourneyChart
+            loading={useLoading()}
+            ariaLabel="Trial journey"
+            unit="users"
+            paths={useRows([
+              {
+                id: 'paid',
+                steps: ['Trial started', 'Invited a teammate'].map(event => ({
+                  event,
+                  property: null,
+                })),
+                count: 320,
+                converted: true,
+                truncated: false,
+              },
+              {
+                id: 'left',
+                steps: ['Trial started'].map(event => ({
+                  event,
+                  property: null,
+                })),
+                count: 180,
+                converted: false,
+                truncated: false,
+              },
+            ])}
+            card={step => (
+              <>
+                <JourneyCardContent step={step} />
+                {step.outcome === 'drop-off' && <span>Worth a reminder</span>}
+              </>
             )}
           />
         </Example>

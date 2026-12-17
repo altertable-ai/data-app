@@ -195,6 +195,7 @@ Chart.link?: ChartLink — Moves with other charts given the same link: hover, h
 Chart.references?: readonly ChartReference[] — Horizontal lines at meaningful values, such as a target.
 Chart.itemActions?: ItemActions<Row> — Actions for the row under the reader's pointer or keyboard focus. A sole action, or the one marked `primary`, runs when the reader clicks the sample.
 Chart.tooltip?: ((reading: ChartReading<Row>) => ReactNode) — Draws the tooltip's content for the inspected sample; the chart places it. Wrap `ChartTooltipContent` to add to the default.
+Chart.toolbar?: ((state: ChartToolbarState) => ReactNode) — Draws controls over the plot's top end, such as Reset zoom.
 Chart.menu?: ((row: Row) => MenuSections) — More entries for a row's menu, after its actions and before copying: icons, links, submenus, and checkboxes. An entry may be `primary` too.
 Chart.zoom?: ChartRange | null — The time window shown, to keep it in the URL or share it: `null` shows every row. Without it, the chart zooms on its own, with its `link`.
 Chart.onZoomChange?: ((range: ChartRange | null) => void) — Called when the reader zooms in or resets, with the new window.
@@ -273,6 +274,10 @@ ChartSeries.previous?: RowField<Row, number | null | undefined> [variants 1, 2 o
 ChartSeries.mark: 'area' | 'bar' [variants 2, 3 of 3]
 ChartSeries.hatched?: boolean [variants 2, 3 of 3] — Fills with diagonal stripes, for a remainder or lost portion.
 ChartSeries.stack: string [variant 3 of 3] — Series with the same stack ID add up.
+ChartToolbarContent (component, @altertable/data-app-react/ui): (props: ChartToolbarState) — The chart's own toolbar: Reset zoom, while zoomed in.
+ChartToolbarContent.zoom: ChartRange | null — The time window shown, or null when every row is.
+ChartToolbarContent.resetZoom: () => void
+ChartToolbarState (type, @altertable/data-app-react/ui): = props listed as ChartToolbarContent.*
 ChartTooltipContent (component, @altertable/data-app-react/ui): (props: ChartTooltipContentProps) — The chart's own tooltip content, for custom tooltips that add to it. Many series read best as the largest values and a count of the rest.
 ChartTooltipContent.reading: ChartReading<unknown>
 ChartTooltipContentProps (type, @altertable/data-app-react/ui): = props listed as ChartTooltipContent.*
@@ -1110,6 +1115,9 @@ isPlainKeyEvent (function, @altertable/data-app-react/ui): (event: KeyEvent, opt
 isPlainKeyEvent.event.…: plus props inherited from built-in
 isPlainKeyEvent.options.allowShift?: boolean
 ItemActions (type, @altertable/data-app-react/ui): <Row> = (row: Row) => readonly ExplorationAction[] — Resolves the actions available for a displayed domain row.
+JourneyCardContent (component, @altertable/data-app-react/ui): (props: JourneyCardContentProps) — The journey's own event heading: the event, its count and share, and how many events it folds away.
+JourneyCardContent.step: JourneyChartStep
+JourneyCardContentProps (type, @altertable/data-app-react/ui): = props listed as JourneyCardContent.*
 JourneyChart (component, @altertable/data-app-react/ui): (props: JourneyChartProps) — Path exploration with two initial steps, expandable prefixes, and three events per depth. Counts and flows use the Step 1 population. Compose inside VisualizationWidget.
 JourneyChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 JourneyChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
@@ -1121,6 +1129,7 @@ JourneyChart.paths: readonly JourneyChartPath[] — Full paths and their populat
 JourneyChart.tone?: string — The flow color, as a CSS color.
 JourneyChart.itemActions?: ItemActions<JourneyChartStep> — Actions for a step's event. A sole action, or the one marked `primary`, runs on press; every event also has a menu that copies it and every event.
 JourneyChart.menu?: ((step: JourneyChartStep) => MenuSections) — More entries for an event's menu, after its actions and before copying.
+JourneyChart.card?: ((step: JourneyChartStep) => ReactNode) — Draws an event's heading, inside the button that opens its menu, so keep it text. Render `<JourneyCardContent step={step} />` inside to extend it.
 JourneyChartPath (type, @altertable/data-app-react/ui): Aggregated route; repeated events remain distinct by depth and prefix.
 JourneyChartPath.id: string — Unique, nonblank path ID.
 JourneyChartPath.steps: readonly { event: string; property: string | null; }[] — At least one nonblank event; null property means no property grouping.
@@ -1132,7 +1141,11 @@ JourneyChartStep (type, @altertable/data-app-react/ui): An event at one step of 
 JourneyChartStep.label: string — The event, or an outcome such as "Drop-off".
 JourneyChartStep.step: number — Counted from 1.
 JourneyChartStep.count: number
+JourneyChartStep.countText: string — The count, formatted, such as "880".
+JourneyChartStep.text: string — The count with its unit, such as "880 users".
+JourneyChartStep.shareText: string — The share of everyone who started, such as "88%".
 JourneyChartStep.outcome: 'converted' | 'drop-off' | 'end' | 'event' | 'other' | 'truncated'
+JourneyChartStep.hiddenEvents: number — Events past this step that the chart folds away.
 LineChart (component, @altertable/data-app-react/ui): <Row extends LineChartItem>(props: LineChartProps<Row>) — Deprecated: Use `<Chart>`, which reads rows directly and draws several series, comparisons, and callouts. One measure as a line over items with times, or over item labels.
 LineChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 LineChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
@@ -1160,18 +1173,19 @@ LiveIntervalSeconds (type, @altertable/data-app-react/ui): = 30 | 60 | 300
 matchSearchText (function, @altertable/data-app-react/ui): (text: string, query: string): SearchMatchValue — Highlight literal query terms in supplied text without filtering or reordering results.
 Menu (component, @altertable/data-app-react/ui): <T extends object>(props: MenuProps<T>) — Actions by default; single selection creates radio items, multiple creates checkbox items.
 Menu.…: plus props inherited from @react-types/shared, react-aria, react-aria-components
-MenuAction (type, @altertable/data-app-react/ui): A command in a menu: it runs `onSelect` or opens `href`.
+MenuAction (type, @altertable/data-app-react/ui): An entry that runs `onSelect`, follows `href`, or both: never neither.
 MenuAction.kind?: 'action'
 MenuAction.id: string
 MenuAction.label: string
 MenuAction.icon?: ReactNode
 MenuAction.detail?: string — Secondary text, such as a shortcut or a count.
-MenuAction.onSelect?: ((origin?: Element | undefined) => void) — Runs the action; `origin` is the element the menu or click came from.
 MenuAction.primary?: boolean — Runs on a plain click of the item it belongs to, without opening the menu. An item with a single action makes it primary.
-MenuAction.href?: string
-MenuAction.newTab?: boolean — Opens `href` in a new tab.
 MenuAction.disabled?: boolean
 MenuAction.destructive?: boolean — Marks an action that removes or discards something.
+MenuAction.onSelect: (origin?: Element | undefined) => void [variant 1 of 2] — Runs the action; `origin` is the element the menu or click came from.
+MenuAction.href: string [variant 2 of 2]
+MenuAction.newTab?: boolean [variant 2 of 2] — Opens `href` in a new tab.
+MenuAction.onSelect?: ((origin?: Element | undefined) => void) [variant 2 of 2] — Runs as the link opens, such as to record it.
 MenuAnchor (type, @altertable/data-app-react/ui): Where a menu opens: a viewport point, as for a right-click, or beside an element.
 MenuAnchor.x: number [variant 2 of 2]
 MenuAnchor.y: number [variant 2 of 2]
@@ -1189,19 +1203,20 @@ MenuCheckboxes.kind: 'checkboxes'
 MenuCheckboxes.items: readonly { id: string; label: string; checked: boolean; disabled?: boolean | undefined; }[]
 MenuCheckboxes.onChange: (id: string, checked: boolean) => void
 MenuEntry (type, @altertable/data-app-react/ui)
-MenuEntry.kind?: 'action' [variant 1 of 2]
+MenuEntry.kind: 'submenu' [variant 1 of 3]
 MenuEntry.id: string
 MenuEntry.label: string
 MenuEntry.icon?: ReactNode
-MenuEntry.detail?: string [variant 1 of 2] — Secondary text, such as a shortcut or a count.
-MenuEntry.onSelect?: ((origin?: Element | undefined) => void) [variant 1 of 2] — Runs the action; `origin` is the element the menu or click came from.
-MenuEntry.primary?: boolean [variant 1 of 2] — Runs on a plain click of the item it belongs to, without opening the menu. An item with a single action makes it primary.
-MenuEntry.href?: string [variant 1 of 2]
-MenuEntry.newTab?: boolean [variant 1 of 2] — Opens `href` in a new tab.
-MenuEntry.disabled?: boolean [variant 1 of 2]
-MenuEntry.destructive?: boolean [variant 1 of 2] — Marks an action that removes or discards something.
-MenuEntry.kind: 'submenu' [variant 2 of 2]
-MenuEntry.sections: MenuSections [variant 2 of 2]
+MenuEntry.sections: MenuSections [variant 1 of 3]
+MenuEntry.kind?: 'action' [variants 2, 3 of 3]
+MenuEntry.detail?: string [variants 2, 3 of 3] — Secondary text, such as a shortcut or a count.
+MenuEntry.primary?: boolean [variants 2, 3 of 3] — Runs on a plain click of the item it belongs to, without opening the menu. An item with a single action makes it primary.
+MenuEntry.disabled?: boolean [variants 2, 3 of 3]
+MenuEntry.destructive?: boolean [variants 2, 3 of 3] — Marks an action that removes or discards something.
+MenuEntry.onSelect: (origin?: Element | undefined) => void [variant 2 of 3] — Runs the action; `origin` is the element the menu or click came from.
+MenuEntry.href: string [variant 3 of 3]
+MenuEntry.newTab?: boolean [variant 3 of 3] — Opens `href` in a new tab.
+MenuEntry.onSelect?: ((origin?: Element | undefined) => void) [variant 3 of 3] — Runs as the link opens, such as to record it.
 MenuItem (component, @altertable/data-app-react/ui): <T extends object>(props: MenuItemProps<T>)
 MenuItem.…: plus props inherited from @react-types/shared, react-aria-components
 MenuItemProps (type, @altertable/data-app-react/ui): <T> = props listed as MenuItem.*
@@ -1431,6 +1446,12 @@ PeriodSummary.period: ReportingPeriod
 PeriodSummary.comparison?: PeriodComparison
 PeriodSummary.className?: string
 PeriodSummaryProps (type, @altertable/data-app-react): = props listed as PeriodSummary.*
+PieCenter (component, @altertable/data-app-react/ui): (props: PieCenterState<unknown>) — The pie's own center: the total at rest, and the share of the part the reader points at, which its highlighted legend row reads in full.
+PieCenter.total: number
+PieCenter.totalText: string — The total, formatted.
+PieCenter.unit: string
+PieCenter.active: PieReading<unknown> | null — The part the reader points at, or null.
+PieCenterState (type, @altertable/data-app-react/ui): <Row> = props listed as PieCenter.*
 PieChart (component, @altertable/data-app-react/ui): <Row extends PieChartItem>(props: PieChartProps<Row>) — Nonnegative, mutually exclusive parts; shares use the sum of supplied items. Include Other to represent the whole. Zero values remain in the legend; all-zero data shows an empty circle.
 PieChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 PieChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
@@ -1441,11 +1462,24 @@ PieChart.ariaLabel: string
 PieChart.formatValue?: ((value: number) => string)
 PieChart.showLegend?: boolean — Omit the built-in key when composing a separate ChartLegend.
 PieChart.menu?: ((item: Row) => MenuSections) — More entries for a part's menu, after its actions and before copying.
+PieChart.tooltip?: ((reading: PieReading<Row>) => ReactNode) — Draws the tooltip for a part; the chart places it. Render `<PieTooltipContent reading={reading} />` inside to extend the default.
+PieChart.center?: ((state: PieCenterState<Row>) => ReactNode) — Draws the ring's center: the total, or the part the reader points at. Render `<PieCenter {...state} />` inside to extend it; `null` leaves it empty.
 PieChartItem (type, @altertable/data-app-react/ui)
 PieChartItem.id: string
 PieChartItem.label: string
 PieChartItem.value: number
 PieChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as PieChart.*
+PieReading (type, @altertable/data-app-react/ui): <Row> — One part of the whole, with its values formatted.
+PieReading.row: Row
+PieReading.label: string
+PieReading.value: number
+PieReading.text: string — The value with its unit, such as "5,400 visits".
+PieReading.share: number — The part's fraction of the total, from 0 to 1.
+PieReading.shareText: string — The share as a percentage, such as "54%".
+PieReading.color: string — The part's color, as a CSS color.
+PieTooltipContent (component, @altertable/data-app-react/ui): (props: PieTooltipContentProps) — The pie's own tooltip content, for custom tooltips that add to it.
+PieTooltipContent.reading: PieReading<unknown>
+PieTooltipContentProps (type, @altertable/data-app-react/ui): = props listed as PieTooltipContent.*
 pluralize (function, @altertable/data-app/format): (count: number, singular: string, plural?: string): string
 PresentStory (component, @altertable/data-app-react/ui): (props: PresentStoryProps) — Uses an already loaded snapshot. Navigation is stored in `?_present=1&_step=`, and step inspection uses `?_about=`. The presentation owns its modal structure.
 PresentStory.title: string
@@ -1605,6 +1639,7 @@ ScatterChart.empty?: ReactNode — What to say when there is no data, such as wh
 ScatterChart.items: readonly Row[]
 ScatterChart.itemActions?: ItemActions<Row> — Actions for a point. A sole action, or the one marked `primary`, runs on press; every point also has a menu that copies it and every point.
 ScatterChart.menu?: ((item: Row) => MenuSections) — More entries for a point's menu, after its actions and before copying.
+ScatterChart.tooltip?: ((reading: ScatterReading<Row>) => ReactNode) — Draws the tooltip for a point; the chart places it. Render `<ScatterTooltipContent reading={reading} />` inside to extend it.
 ScatterChart.xLabel: string
 ScatterChart.yLabel: string
 ScatterChart.xUnit: string
@@ -1618,6 +1653,18 @@ ScatterChartItem.label: string
 ScatterChartItem.x: number
 ScatterChartItem.y: number
 ScatterChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as ScatterChart.*
+ScatterReading (type, @altertable/data-app-react/ui): <Row> — One point, with its coordinates formatted.
+ScatterReading.row: Row
+ScatterReading.label: string
+ScatterReading.x: number
+ScatterReading.y: number
+ScatterReading.xText: string — X with its unit, such as "1,200 requests".
+ScatterReading.yText: string
+ScatterReading.xLabel: string
+ScatterReading.yLabel: string
+ScatterTooltipContent (component, @altertable/data-app-react/ui): (props: ScatterTooltipContentProps) — The scatter's own tooltip content, for custom tooltips that add to it.
+ScatterTooltipContent.reading: ScatterReading<unknown>
+ScatterTooltipContentProps (type, @altertable/data-app-react/ui): = props listed as ScatterTooltipContent.*
 SearchAttribute (type, @altertable/data-app-react/ui): <Item>
 SearchAttribute.name: string
 SearchAttribute.getter: (item: Item) => string

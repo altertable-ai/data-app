@@ -1,6 +1,11 @@
 import { formatNumber } from '@altertable/data-app/format';
 import { numberFormat } from '@altertable/data-app/internal';
-import { type ComponentRef, type CSSProperties, useState } from 'react';
+import {
+  type ComponentRef,
+  type CSSProperties,
+  type ReactNode,
+  useState,
+} from 'react';
 
 import type { MenuSections } from './action-menu.tsx';
 import type { ChartItem, ValueChartProps } from './chart-data.ts';
@@ -18,7 +23,37 @@ export type PieChartProps<Row extends PieChartItem = PieChartItem> =
     showLegend?: boolean;
     /** More entries for a part's menu, after its actions and before copying. */
     menu?: (item: Row) => MenuSections;
+    /** Draws the tooltip for a part; the chart places it. Render
+     * `<PieTooltipContent reading={reading} />` inside to extend the default. */
+    tooltip?: (reading: PieReading<Row>) => ReactNode;
+    /** Draws the ring's center: the total, or the part the reader points at.
+     * Render `<PieCenter {...state} />` inside to extend it; `null` leaves it empty. */
+    center?: (state: PieCenterState<Row>) => ReactNode;
   };
+
+/** One part of the whole, with its values formatted. */
+export type PieReading<Row> = {
+  row: Row;
+  label: string;
+  value: number;
+  /** The value with its unit, such as "5,400 visits". */
+  text: string;
+  /** The part's fraction of the total, from 0 to 1. */
+  share: number;
+  /** The share as a percentage, such as "54%". */
+  shareText: string;
+  /** The part's color, as a CSS color. */
+  color: string;
+};
+
+export type PieCenterState<Row> = {
+  total: number;
+  /** The total, formatted. */
+  totalText: string;
+  unit: string;
+  /** The part the reader points at, or null. */
+  active: PieReading<Row> | null;
+};
 
 /** Nonnegative, mutually exclusive parts; shares use the sum of supplied items.
  * Include Other to represent the whole. Zero values remain in the legend; all-zero
@@ -32,6 +67,8 @@ export function PieChart<Row extends PieChartItem>({
   formatValue = formatNumber,
   itemActions,
   menu,
+  tooltip = reading => <PieTooltipContent reading={reading} />,
+  center = state => <PieCenter {...state} />,
   loading = false,
   empty,
 }: PieChartProps<Row>) {
@@ -40,7 +77,13 @@ export function PieChart<Row extends PieChartItem>({
   const [plotOpen, setPlotOpen] = useState(false);
   const [legendId, setLegendId] = useState<string | null>(null);
   const sum = items.reduce((value, item) => value + Math.max(0, item.value), 0);
-  const slices: { row: Row; share: number; color: string; path: string }[] = [];
+  const slices: (PieReading<Row> & { path: string })[] = [];
+  function percent(share: number) {
+    return numberFormat('en-US', {
+      style: 'percent',
+      maximumFractionDigits: 1,
+    }).format(share);
+  }
   let cursor = -Math.PI / 2;
   for (const [index, item] of items.entries()) {
     const share = sum > 0 ? item.value / sum : 0;
@@ -48,20 +91,18 @@ export function PieChart<Row extends PieChartItem>({
     cursor += share * Math.PI * 2;
     slices.push({
       row: item,
+      label: item.label,
+      value: item.value,
+      text: `${formatValue(item.value)} ${unit}`,
       share,
+      shareText: percent(share),
       color: chartItemColor(item.id, index),
       path: ringSlice(start, cursor),
     });
   }
   type Slice = (typeof slices)[number];
-  function percent(share: number) {
-    return numberFormat('en-US', {
-      style: 'percent',
-      maximumFractionDigits: 1,
-    }).format(share);
-  }
   function reading(slice: Slice) {
-    return `${formatValue(slice.row.value)} ${unit} · ${percent(slice.share)}`;
+    return `${slice.text} · ${slice.shareText}`;
   }
   // Slices take no focus, so their actions return it to the slice's legend row.
   const [legendRows] = useState(
@@ -120,14 +161,7 @@ export function PieChart<Row extends PieChartItem>({
               variant="chart"
               className="altertable-pie-tooltip"
               onOpenChange={setPlotOpen}
-              content={
-                preview ? (
-                  <>
-                    <strong>{preview.row.label}</strong>
-                    <span>{reading(preview)}</span>
-                  </>
-                ) : null
-              }
+              content={preview ? tooltip(preview) : null}
             >
               {/* The legend reads and acts on every part; slices are a
                   pointer's way to the same menus. */}
@@ -178,12 +212,14 @@ export function PieChart<Row extends PieChartItem>({
             {/* The whole, or the share of the part the reader points at; its
                 value is in the highlighted legend row. */}
             {sum > 0 && (
-              <p className="altertable-pie-center" aria-hidden="true">
-                <strong>
-                  {active ? percent(active.share) : formatValue(sum)}
-                </strong>
-                <span>{active ? active.row.label : unit}</span>
-              </p>
+              <div className="altertable-pie-center" aria-hidden="true">
+                {center({
+                  total: sum,
+                  totalText: formatValue(sum),
+                  unit,
+                  active: active ?? null,
+                })}
+              </div>
             )}
             {sum === 0 && (
               <span className="altertable-pie-empty-label">
@@ -201,12 +237,7 @@ export function PieChart<Row extends PieChartItem>({
                 <ChartLegend.Item key={slice.row.id}>
                   <Tooltip
                     variant="chart"
-                    content={
-                      <>
-                        <strong>{slice.row.label}</strong>
-                        <span>{reading(slice)}</span>
-                      </>
-                    }
+                    content={tooltip(slice)}
                     onOpenChange={open =>
                       setLegendId(current =>
                         open
@@ -239,7 +270,7 @@ export function PieChart<Row extends PieChartItem>({
                         <span className="altertable-sr-only"> {unit},</span>
                       </strong>
                       <span className="altertable-pie-share">
-                        {percent(slice.share)}
+                        {slice.shareText}
                       </span>
                     </button>
                   </Tooltip>
@@ -251,6 +282,35 @@ export function PieChart<Row extends PieChartItem>({
       )}
       {itemMenu.node}
     </figure>
+  );
+}
+
+export type PieTooltipContentProps = { reading: PieReading<unknown> };
+
+/** The pie's own tooltip content, for custom tooltips that add to it. */
+export function PieTooltipContent({ reading }: PieTooltipContentProps) {
+  return (
+    <>
+      <strong>{reading.label}</strong>
+      <span>
+        {reading.text} · {reading.shareText}
+      </span>
+    </>
+  );
+}
+
+/** The pie's own center: the total at rest, and the share of the part the
+ * reader points at, which its highlighted legend row reads in full. */
+export function PieCenter({
+  totalText,
+  unit,
+  active,
+}: PieCenterState<unknown>) {
+  return (
+    <p>
+      <strong>{active ? active.shareText : totalText}</strong>
+      <span>{active ? active.label : unit}</span>
+    </p>
   );
 }
 

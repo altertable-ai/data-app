@@ -1,5 +1,5 @@
 /** Charts that plot rows as linked, comparable series, for data apps and any React host. */
-export { Chart } from './Chart.tsx';
+export { Chart, ChartToolbarContent } from './Chart.tsx';
 export type {
   ChartProps,
   ChartRange,
@@ -8,6 +8,7 @@ export type {
   ChartValueFormat,
   ChartCallout,
   ChartXValue,
+  ChartToolbarState,
 } from './Chart.tsx';
 export { ChartTooltipContent } from './chart-reading.tsx';
 export { FunnelFlow } from './FunnelFlow.tsx';
@@ -35,10 +36,21 @@ export { AreaChart } from './AreaChart.tsx';
 export type { AreaChartProps, AreaChartItem } from './AreaChart.tsx';
 export { BarChart } from './BarChart.tsx';
 export type { BarChartProps, BarChartItem } from './BarChart.tsx';
-export { PieChart } from './PieChart.tsx';
-export type { PieChartProps, PieChartItem } from './PieChart.tsx';
-export { ScatterChart } from './ScatterChart.tsx';
-export type { ScatterChartProps, ScatterChartItem } from './ScatterChart.tsx';
+export { PieChart, PieCenter, PieTooltipContent } from './PieChart.tsx';
+export type {
+  PieChartProps,
+  PieChartItem,
+  PieReading,
+  PieCenterState,
+  PieTooltipContentProps,
+} from './PieChart.tsx';
+export { ScatterChart, ScatterTooltipContent } from './ScatterChart.tsx';
+export type {
+  ScatterChartProps,
+  ScatterChartItem,
+  ScatterReading,
+  ScatterTooltipContentProps,
+} from './ScatterChart.tsx';
 export { useChartCursorGroup } from './use-chart-cursor-group.tsx';
 export type { ChartCursorGroup } from './use-chart-cursor-group.tsx';
 export { ChartLegend } from './ChartLegend.tsx';
@@ -61,11 +73,12 @@ export type {
   RetentionChartPoint,
   RetentionChartSeries,
 } from './RetentionChart.tsx';
-export { JourneyChart } from './JourneyChart.tsx';
+export { JourneyChart, JourneyCardContent } from './JourneyChart.tsx';
 export type {
   JourneyChartProps,
   JourneyChartPath,
   JourneyChartStep,
+  JourneyCardContentProps,
 } from './JourneyChart.tsx';
 export { VisualizationProvider, ActionMenu } from './action-menu.tsx';
 export type {

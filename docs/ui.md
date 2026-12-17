@@ -185,12 +185,28 @@ journey events) take `itemActions` from the widget and `menu` for more
 entries. A press runs the sole action, or the one marked `primary`, and
 otherwise opens the menu. Right-click, Shift+F10, or the Menu key always opens
 it, with copying added: the item, its reading, and every item as a table.
-Menu entries can have an `icon`, `href`, or `detail`; use `kind: 'submenu'`
-and `kind: 'checkboxes'` for nested and toggled entries.
+Each entry runs `onSelect`, follows `href`, or both, and can have an `icon` or
+`detail`; use `kind: 'submenu'` and `kind: 'checkboxes'` for nested and toggled
+entries.
 
 To draw menus another way, wrap charts in `<VisualizationProvider
 renderMenu={request => …}>` and call `request.onClose()` once the menu closes.
 Render `<ActionMenu {...request} sections={…} />` to extend the default.
+
+### Slots
+
+Slots take typed state and return content; the chart keeps placement, hover,
+and accessibility. Wrap the exported default to extend it, or return `null` to
+leave the slot empty.
+
+| Slot      | On                  | Receives                      | Default                                                             |
+| --------- | ------------------- | ----------------------------- | ------------------------------------------------------------------- |
+| `tooltip` | Chart, Pie, Scatter | the reading, values formatted | `ChartTooltipContent`, `PieTooltipContent`, `ScatterTooltipContent` |
+| `center`  | Pie                 | `{ totalText, unit, active }` | `PieCenter`                                                         |
+| `toolbar` | Chart               | `{ zoom, resetZoom }`         | `ChartToolbarContent`                                               |
+| `card`    | Journey             | the step, values formatted    | `JourneyCardContent`                                                |
+
+A Journey `card` renders inside a button, so keep it text.
 
 ### Time series and category charts
 
@@ -233,8 +249,6 @@ instead of dropping to zero; fill missing periods only where zero is true.
 - Pass one `useChartLink()` to charts that inspect, highlight, and zoom together.
 - To keep the zoom or hidden series, such as in the URL, pass `zoom` with
   `onZoomChange`, or `hiddenSeries` with `onHiddenSeriesChange`.
-- `tooltip` replaces the reading the tooltip shows; render
-  `<ChartTooltipContent reading={reading} />` inside it to extend the default.
 
 ### Parts, points, rankings, and flows
 

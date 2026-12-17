@@ -233,10 +233,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.altertable-chart-reset {
+.altertable-chart-toolbar {
   position: absolute;
   top: 0;
   right: 0;
+  display: flex;
+  gap: var(--atbl-space-xs);
+}
+.altertable-chart-toolbar:empty {
+  display: none;
 }
 .altertable-chart-key {
   display: flex;
