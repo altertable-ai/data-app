@@ -16,6 +16,7 @@ import type { CountChartProps } from './chart-data.ts';
 import { classNames } from './classNames.ts';
 import { hasLabel, useShownItems } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
+import { GradientScroll } from './GradientScroll.tsx';
 import { AppIcon } from './icons.ts';
 import { useItemMenu } from './item-menu.tsx';
 import {
@@ -224,7 +225,6 @@ function JourneyFlow({
       : maxColumnSpacing;
   const nodeWidth = Math.min(maxLabelWidth, columnSpacing - 40);
   const width = 34 + nodeWidth + (depthCount - 1) * columnSpacing;
-  const overflowing = containerWidth > 0 && width > containerWidth;
   const stacked = containerWidth > 0 && containerWidth < NARROW_WIDTH;
   function columnX(depth: number) {
     return 10 + depth * columnSpacing;
@@ -450,7 +450,11 @@ function JourneyFlow({
   // A narrow card lists each step's events under it instead of scrolling a flow.
   if (stacked)
     return (
-      <div className="altertable-journey-scroll" ref={scrollRef}>
+      <GradientScroll
+        ref={scrollRef}
+        axis="vertical"
+        className="altertable-journey-scroll"
+      >
         <div className="altertable-journey-plot" data-stacked>
           {columns.map((column, depth) => (
             <section key={depth} className="altertable-journey-column">
@@ -466,13 +470,15 @@ function JourneyFlow({
           ))}
         </div>
         {itemMenu.node}
-      </div>
+      </GradientScroll>
     );
+  // Both layouts keep one scroll element, so the width observer stays on it.
+  // Edges fade only while the flow goes on past them.
   return (
-    <div
+    <GradientScroll
       ref={scrollRef}
+      axis="horizontal"
       className="altertable-journey-scroll"
-      data-overflow={overflowing || undefined}
     >
       <div
         className="altertable-journey-plot"
@@ -529,7 +535,7 @@ function JourneyFlow({
         )}
       </div>
       {itemMenu.node}
-    </div>
+    </GradientScroll>
   );
 }
 

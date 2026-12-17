@@ -29,9 +29,9 @@
   scroll-snap-type: x proximity;
   scroll-padding-inline-start: 10px;
 }
-/* A fading edge says the flow goes on past the card. */
-.altertable-journey-scroll[data-overflow] {
-  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+/* A tall flow still scrolls down, while its edges fade across. */
+.altertable-gradient-scroll.altertable-journey-scroll[data-axis='horizontal'] {
+  overflow-y: auto;
 }
 .altertable-journey-plot {
   position: relative;
@@ -53,7 +53,6 @@
   position: absolute;
   inset-block: 0;
   left: 0;
-  border-radius: calc(var(--atbl-radius-control) / 2);
   background: color-mix(in oklab, var(--atbl-muted) 55%, transparent);
 }
 .altertable-journey-node[data-event] .altertable-journey-bar {

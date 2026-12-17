@@ -402,3 +402,40 @@ test('a still funnel redraws its flow when the host switches theme', async ({
   );
   await expect.poll(image).not.toBe(light);
 });
+
+test('a journey wider than its card fades only the edges it continues past', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 760, height: 900 });
+  await openChartExamples(page, ['JourneyChart']);
+  const journey = page.getByRole('figure', {
+    name: 'Onboarding journey',
+    exact: true,
+  });
+  for (const name of [
+    'More after Workspace created, step 2',
+    'More after Report created, step 3',
+    'More after Subscribed, step 4',
+  ])
+    await journey.getByRole('button', { name, exact: true }).click();
+  const scroll = journey.locator('.altertable-journey-scroll');
+  async function fadedEdges() {
+    return scroll.evaluate(element => ({
+      overflows: element.scrollWidth > element.clientWidth,
+      mask: getComputedStyle(element).maskImage,
+    }));
+  }
+  await scroll.evaluate(element => element.scrollTo({ left: 0 }));
+  await expect.poll(fadedEdges).toMatchObject({ overflows: true });
+  // At the start only the end fades into the steps still to come.
+  await expect
+    .poll(async () => (await fadedEdges()).mask)
+    .toMatch(/^linear-gradient\(to right, rgb\(0, 0, 0\)/);
+  await scroll.evaluate(element =>
+    element.scrollTo({ left: element.scrollWidth })
+  );
+  // At the end only the start fades.
+  await expect
+    .poll(async () => (await fadedEdges()).mask)
+    .toMatch(/^linear-gradient\(to right, rgba\(0, 0, 0, 0\)/);
+});
