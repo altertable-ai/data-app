@@ -23,7 +23,6 @@ import {
   useViewTab,
   Chart,
   useAppFilters,
-  RankedList,
 } from '@altertable/data-app-react/ui';
 import {
   choiceFilter,
@@ -423,7 +422,8 @@ const totalsContent = totalsView.content(result => (
     }
   >
     {rows =>
-      result.loading ? null : result.input.period.comparison ? (
+      result.loading ? null : (
+        // One headline value, beside the previous period's when compared.
         <Comparison
           label="Samples"
           current={{
@@ -431,21 +431,17 @@ const totalsContent = totalsView.content(result => (
             formattedValue: formatCount(rows[0]!.currentCount),
             periodLabel: periodLabel(result.input.period.range),
           }}
-          previous={{
-            value: rows[0]!.previousCount,
-            formattedValue: formatCount(rows[0]!.previousCount, {
-              missing: 'Not available',
-            }),
-            periodLabel: periodLabel(result.input.period.comparison),
-          }}
-        />
-      ) : (
-        <RankedList
-          ariaLabel="Samples"
-          rows={rows}
-          id={() => 'selected'}
-          label={() => periodLabel(result.input.period.range)}
-          value="currentCount"
+          previous={
+            result.input.period.comparison
+              ? {
+                  value: rows[0]!.previousCount,
+                  formattedValue: formatCount(rows[0]!.previousCount, {
+                    missing: 'Not available',
+                  }),
+                  periodLabel: periodLabel(result.input.period.comparison),
+                }
+              : undefined
+          }
         />
       )
     }

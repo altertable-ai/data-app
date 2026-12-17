@@ -37,7 +37,7 @@ const countsContent = sampleCountsView.content(result => (
       <Chart
         ariaLabel="Sample counts by group"
         rows={rows}
-        x={row => row.groupName}
+        x="groupName"
         valueFormat={{ kind: 'count' }}
         series={[
           {
@@ -45,7 +45,7 @@ const countsContent = sampleCountsView.content(result => (
             label: 'Samples',
             unit: 'samples',
             mark: 'bar',
-            value: row => row.sampleCount,
+            value: 'sampleCount',
           },
         ]}
       />

@@ -151,13 +151,13 @@ count, and their average.
          <Chart
            ariaLabel="Sample counts by group"
            rows={rows}
-           x={row => row.groupName}
+           x="groupName"
            series={[
              {
                id: 'sampleCount',
                label: 'Samples',
                mark: 'bar',
-               value: row => row.sampleCount,
+               value: 'sampleCount',
              },
            ]}
          />

@@ -99,13 +99,13 @@ const countsContent = sampleCountsView.content(result => (
         <Chart
           ariaLabel="Sample counts by group"
           rows={rows}
-          x={row => row.groupName}
+          x="groupName"
           series={[
             {
               id: 'sampleCount',
               label: 'Samples',
               mark: 'bar',
-              value: row => row.sampleCount,
+              value: 'sampleCount',
             },
           ]}
         />
@@ -207,13 +207,13 @@ const sampleContent = sampleCountsView.content(result => (
       <Chart
         ariaLabel="Sample counts by group"
         rows={rows}
-        x={row => row.groupName}
+        x="groupName"
         series={[
           {
             id: 'sampleCount',
             label: 'Samples',
             mark: 'bar',
-            value: row => row.sampleCount,
+            value: 'sampleCount',
           },
         ]}
         itemActions={actions}
