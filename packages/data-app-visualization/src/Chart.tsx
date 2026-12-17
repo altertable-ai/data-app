@@ -572,7 +572,7 @@ export function Chart<Row>({
       aria-label={ariaLabel}
       aria-busy={loading || undefined}
     >
-      // The toolbar shares the legend's row, so it never covers the plot.
+      {/* The toolbar shares the legend's row, so it never covers the plot. */}
       <div className="altertable-chart-header">
         {showLegend && (
           <ul
