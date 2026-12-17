@@ -337,11 +337,14 @@ export function Chart<Row>({
               icon: <AppIcon name="copy" />,
               onSelect: () => void copy(readingText(ariaLabel, reading)),
             },
+          ],
+          // The whole chart, apart from the sample above.
+          [
             {
               id: '$copy-table',
               label: 'Copy data',
               detail: 'As a table',
-              icon: <AppIcon name="copy" />,
+              icon: <AppIcon name="table" />,
               onSelect: () =>
                 void copy(
                   chartTable(

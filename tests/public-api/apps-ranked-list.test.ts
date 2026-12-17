@@ -42,3 +42,15 @@ test('ranked lists read each row, filter on press, and open row menus', async ({
     .poll(() => page.evaluate(() => document.activeElement?.textContent))
     .toBe('/pricing, change −25%, Visitors 300');
 });
+
+test('ranked list rows without menu entries stay plain rows', async ({
+  page,
+}) => {
+  await page.goto('/charts');
+  const list = page.getByRole('list', { name: 'Exits' });
+  await expect
+    .poll(() => list.getByRole('button').allTextContents())
+    .toEqual(['/pricing, 40']);
+  await list.getByText('Left the site').click({ button: 'right' });
+  await expect.poll(() => page.getByRole('menu').count()).toBe(0);
+});

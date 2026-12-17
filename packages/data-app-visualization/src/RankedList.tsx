@@ -309,5 +309,7 @@ type SpokenProps = { children?: ReactNode };
 
 /** A comma, and a column's name when it has one, for screen readers only. */
 function Spoken({ children }: SpokenProps) {
-  return <span className="altertable-sr-only">, {children} </span>;
+  return (
+    <span className="altertable-sr-only">, {children && <>{children} </>}</span>
+  );
 }

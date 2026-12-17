@@ -16,7 +16,11 @@ import {
   setInteractionModality,
 } from 'react-aria-components';
 
-import type { MenuAction, MenuSections } from './action-menu.tsx';
+import {
+  filledSections,
+  type MenuAction,
+  type MenuSections,
+} from './action-menu.tsx';
 import { Button } from './Button.tsx';
 import { classNames } from './classNames.ts';
 import { AppIcon } from './icons.ts';
@@ -293,10 +297,11 @@ export function rowMenu<Row>(
   menu: ((row: Row) => MenuSections) | undefined
 ): ((row: Row) => MenuSections) | undefined {
   if (!itemActions && !menu) return undefined;
-  return row => [
-    ...explorationSections(itemActions?.(row) ?? []),
-    ...(menu?.(row) ?? []),
-  ];
+  return row =>
+    filledSections([
+      ...explorationSections(itemActions?.(row) ?? []),
+      ...(menu?.(row) ?? []),
+    ]);
 }
 
 export function isContextMenuKey(event: KeyboardEvent<Element>) {

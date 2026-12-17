@@ -253,6 +253,14 @@ function MenuEntryItem({ entry }: MenuEntryItemProps) {
 
 /** Opens one menu at a time through the host's renderer, and returns focus to the
  * element that opened it once the menu closes. */
+/** The sections with entries: an empty one would draw a stray separator, and a
+ * menu with none would open blank. */
+export function filledSections(sections: MenuSections): MenuSections {
+  return sections.filter(
+    section => ('kind' in section ? section.items : section).length > 0
+  );
+}
+
 export function useMenu() {
   const { renderMenu } = use(VisualizationContext);
   const [request, setRequest] = useState<MenuRequest | null>(null);
@@ -263,9 +271,12 @@ export function useMenu() {
       origin,
       ...menu
     }: Omit<MenuRequest, 'onClose'> & { origin: HTMLElement | null }) => {
+      const sections = filledSections(menu.sections);
+      if (sections.length === 0) return;
       opening.current = true;
       setRequest({
         ...menu,
+        sections,
         onClose() {
           opening.current = false;
           setRequest(null);

@@ -244,6 +244,21 @@ function Example() {
           },
         ]}
       />
+      <RankedList
+        ariaLabel="Exits"
+        rows={[
+          { page: '/pricing', visits: 40 },
+          { page: null, visits: 20 },
+        ]}
+        id={row => row.page ?? 'left'}
+        label={row => row.page ?? 'Left the site'}
+        value={row => row.visits}
+        menu={row =>
+          row.page === null
+            ? [[]]
+            : [[{ id: 'open', label: 'Open page', onSelect() {} }]]
+        }
+      />
       <FunnelFlow
         ariaLabel="Funnel steps"
         steps={route}
