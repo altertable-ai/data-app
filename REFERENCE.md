@@ -201,7 +201,7 @@ Chart.zoom?: ChartRange | null — The time window shown, to keep it in the URL 
 Chart.onZoomChange?: ((range: ChartRange | null) => void) — Called when the reader zooms in or resets, with the new window.
 Chart.hiddenSeries?: readonly string[] — IDs of the series the legend hides, to keep them in the URL or state. Without it, the chart keeps its own. Every series stays shown if all are given.
 Chart.onHiddenSeriesChange?: ((ids: string[]) => void) — Called when the reader shows or hides a series, with every hidden ID.
-Chart.height?: number — Plot height in pixels, without the legend. Defaults to 240.
+Chart.height?: number — Plot height in pixels, without the legend. By default it follows the chart's width, from 220px in a narrow card to 420px in a wide one.
 Chart.className?: string
 Chart.style?: CSSProperties — Sets theme tokens for this chart, such as `--atbl-chart-1`.
 Chart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
@@ -363,7 +363,7 @@ ComposedChart.data: readonly Row[] — Displayed rows; parts select fields with 
 ComposedChart.ariaLabel: string — Describes the measures and scope for assistive technology.
 ComposedChart.valueFormat?: MetricFormat — Formats values on the axes, tooltip, and callouts. Axis `tickFormatter`s override it for their series.
 ComposedChart.cursorGroup?: ChartCursorGroup — Moves with other charts given the same handle: hover, highlight, and zoom.
-ComposedChart.height?: number — Plot height in pixels. Defaults to 240.
+ComposedChart.height?: number — Plot height in pixels. By default it follows the chart's width, from 220px to 420px.
 ComposedChart.className?: string
 ComposedChart.children?: ReactNode — `XAxis`, `YAxis`, `Line`, `Area`, `Bar`, and `ReferenceLine` parts, in any order.
 ComposedChart.XAxis: <Row = unknown, Value = unknown>(_props: XAxisProps<Row, Value>)

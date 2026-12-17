@@ -1,10 +1,11 @@
 import { classNames } from '@altertable/data-app-visualization/internal';
-import { type ReactNode, type ComponentProps } from 'react';
+import { type CSSProperties, type ReactNode, type ComponentProps } from 'react';
 
 export type GridProps = {
   children: ReactNode;
-  /** Maximum columns; cards wrap sooner when the container cannot fit their minimum width. */
-  columns?: 1 | 2 | 3 | 4;
+  /** Maximum columns, reached on wide screens; cards wrap sooner when the container
+   * cannot fit their minimum width. Match the peers in a row, such as one column per KPI. */
+  columns?: 1 | 2 | 3 | 4 | 5 | 6;
   minItemWidth?: 'compact' | 'regular' | 'wide';
   gap?: 'sm' | 'md' | 'lg';
   /** `stretch` gives widgets in each row the same height. */
@@ -19,12 +20,14 @@ export function Grid({
   gap = 'lg',
   align = 'start',
   className,
+  style,
   ...props
 }: GridProps) {
   return (
     <div
       {...props}
       className={classNames('altertable-grid', className)}
+      style={{ ...style, '--atbl-grid-max-columns': columns } as CSSProperties}
       data-columns={columns}
       data-min-item-width={minItemWidth}
       data-gap={gap}
