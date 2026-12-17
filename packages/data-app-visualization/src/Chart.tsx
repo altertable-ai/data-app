@@ -129,7 +129,8 @@ export type ChartProps<Row> = {
   hiddenSeries?: readonly string[];
   /** Called when the reader shows or hides a series, with every hidden ID. */
   onHiddenSeriesChange?: (ids: string[]) => void;
-  /** Plot height in pixels, without the legend. Defaults to 240. */
+  /** Plot height in pixels, without the legend. By default it follows the
+   * chart's width, from 220px in a narrow card to 420px in a wide one. */
   height?: number;
   className?: string;
   /** Sets theme tokens for this chart, such as `--atbl-chart-1`. */
@@ -188,7 +189,7 @@ export function Chart<Row>({
   onZoomChange,
   hiddenSeries,
   onHiddenSeriesChange,
-  height = 240,
+  height: suppliedHeight,
   loading = false,
   empty,
   className,
@@ -247,6 +248,7 @@ export function Chart<Row>({
       : suppliedZoom === undefined
         ? link.zoom
         : controlledZoom;
+  const height = suppliedHeight ?? plotHeight(size?.width);
   const layout = useMemo(
     // Without rows, axes would only show made-up ticks.
     () =>
@@ -1119,6 +1121,14 @@ type FrameSize = {
 
 /** The frame's width, a text measure in its axis font, and the theme lengths the
  * chart draws with, kept current on resize and on theme changes. */
+/** A plot's default height for its width: the same rule as
+ * `--atbl-internal-plot-height`, so charts and placeholders in a row line up. */
+function plotHeight(width: number | undefined) {
+  return width === undefined
+    ? 220
+    : Math.round(Math.min(420, Math.max(220, width * 0.28)));
+}
+
 function useFrameSize(
   frame: RefObject<ComponentRef<'div'> | null>
 ): FrameSize | null {

@@ -36,6 +36,8 @@ test('linked charts share the inspected time and the zoomed window', async ({
   const source = page.getByRole('figure', { name: 'Load time', exact: true });
   const peer = page.getByRole('figure', { name: 'Errors', exact: true });
   const plot = source.getByRole('application');
+  // Taller wide-screen plots can start below the fold.
+  await plot.scrollIntoViewIfNeeded();
   const box = (await plot.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await expect.poll(() => page.getByRole('tooltip').count()).toBe(1);

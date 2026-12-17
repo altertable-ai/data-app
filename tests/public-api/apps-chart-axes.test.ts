@@ -219,3 +219,31 @@ test('chart rows keep the copy entries every sample menu has', async ({
       expect.stringContaining('Copy data'),
     ]);
 });
+
+test('chart plots grow taller as their card widens, unless an app sets a height', async ({
+  page,
+}) => {
+  await page.goto('/charts');
+  const plot = page
+    .getByRole('figure', { name: 'Daily visits', exact: true })
+    .locator('svg.altertable-chart-svg');
+  async function heightAt(width: number) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => plot.count()).toBe(1);
+    let height = 0;
+    await expect
+      .poll(async () => {
+        const next = (await plot.boundingBox())?.height ?? 0;
+        const settled = next > 0 && next === height;
+        height = next;
+        return settled;
+      })
+      .toBe(true);
+    return height;
+  }
+  const narrow = await heightAt(375);
+  const wide = await heightAt(1600);
+  expect(narrow).toBe(220);
+  expect(wide).toBeGreaterThan(narrow + 60);
+  expect(wide).toBeLessThanOrEqual(420);
+});

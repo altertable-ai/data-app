@@ -299,7 +299,7 @@ export type ComposedChartProps<Row = unknown> = HorizontalGridProps &
     valueFormat?: MetricFormat;
     /** Moves with other charts given the same handle: hover, highlight, and zoom. */
     cursorGroup?: ChartCursorGroup;
-    /** Plot height in pixels. Defaults to 240. */
+    /** Plot height in pixels. By default it follows the chart's width, from 220px to 420px. */
     height?: number;
     className?: string;
     /** `XAxis`, `YAxis`, `Line`, `Area`, `Bar`, and `ReferenceLine` parts, in any order. */
