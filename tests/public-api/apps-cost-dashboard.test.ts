@@ -219,7 +219,9 @@ describe('infrastructure cost dashboard', () => {
       .toBe(true);
     await expect
       .poll(() =>
-        page.getByLabel('Costs by service', { exact: true }).isVisible()
+        page
+          .getByRole('figure', { name: 'Costs by service', exact: true })
+          .isVisible()
       )
       .toBe(true);
     await page

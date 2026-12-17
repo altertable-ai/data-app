@@ -1,4 +1,5 @@
 import {
+  useId,
   useMemo,
   useState,
   type CSSProperties,
@@ -14,6 +15,7 @@ import {
   type MenuAnchor,
   type MenuSections,
 } from './action-menu.tsx';
+import { Button } from './Button.tsx';
 import { formatterFor, type ChartValueFormat } from './chart-model.ts';
 import { classNames } from './classNames.ts';
 import {
@@ -21,6 +23,7 @@ import {
   rowMenu,
   type ItemActions,
 } from './ExplorationActionControl.tsx';
+import { AppIcon } from './icons.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 import { fieldReader, type RowField } from './row-field.ts';
 
@@ -262,6 +265,7 @@ function RankedRow({
   openMenu,
   children,
 }: RankedRowProps) {
+  const labelId = useId();
   const content = (
     <>
       <span
@@ -269,7 +273,9 @@ function RankedRow({
         className="altertable-ranked-fill"
         style={{ width: `${fill}%` }}
       />
-      <span className="altertable-ranked-label">{children}</span>
+      <span id={labelId} className="altertable-ranked-label">
+        {children}
+      </span>
       {/* Hidden names keep the columns apart when the row is read as one. */}
       {detail !== undefined && (
         <span className="altertable-ranked-detail">
@@ -319,7 +325,7 @@ function RankedRow({
       </a>
     );
   if (!entries) return <div className="altertable-ranked-row">{content}</div>;
-  return (
+  const row = (
     <button
       type="button"
       className="altertable-ranked-row"
@@ -342,7 +348,31 @@ function RankedRow({
       {...contextMenu}
     >
       {content}
+      {primary && <Spoken>{primary.label}</Spoken>}
     </button>
+  );
+  if (!primary) return row;
+  // A press runs the primary action; touch screens reach the rest of the menu
+  // from a button beside the row, as a right-click or the menu key does elsewhere.
+  return (
+    <>
+      {row}
+      <Button
+        variant="ghost"
+        size="icon-compact"
+        className="altertable-ranked-actions"
+        aria-labelledby={`${labelId} ${labelId}-actions`}
+        aria-haspopup="menu"
+        onClick={event =>
+          openMenu(event.currentTarget, event.currentTarget, entries)
+        }
+      >
+        <AppIcon name="moreActions" />
+        <span id={`${labelId}-actions`} hidden>
+          Actions
+        </span>
+      </Button>
+    </>
   );
 }
 

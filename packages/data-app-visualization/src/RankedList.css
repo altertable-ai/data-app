@@ -164,8 +164,22 @@
   height: 12px;
 }
 
+.altertable-ranked-list li:has(> .altertable-ranked-actions) {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+.altertable-ranked-actions {
+  display: none;
+}
 /* Rows and their disclosure meet the 44px touch target on touch screens. */
 @media (any-pointer: coarse) {
+  .altertable-ranked-actions {
+    display: inline-flex;
+    flex: none;
+    width: 44px;
+    height: 44px;
+  }
   .altertable-ranked-row {
     height: 44px;
   }

@@ -11,15 +11,15 @@ test('ranked lists read each row, filter on press, and open row menus', async ({
   await expect
     .poll(() => list.getByRole('button').allTextContents())
     .toEqual([
-      '/, change +20%, Visitors 1,200',
-      '/pricing, change −25%, Visitors 300',
+      '/, change +20%, Visitors 1,200, Filter by page ',
+      '/pricing, change −25%, Visitors 300, Filter by page ',
     ]);
   // Rows past the limit wait behind a button.
   await page.getByRole('button', { name: 'Show 1 more' }).click();
   const docs = list.getByRole('button', { name: /^\/docs/ });
   await expect
     .poll(() => docs.textContent())
-    .toBe('/docs, change New, Visitors 100');
+    .toBe('/docs, change New, Visitors 100, Filter by page ');
   // A press runs the primary action, and the row reads as chosen.
   await docs.click();
   await expect
@@ -40,7 +40,7 @@ test('ranked lists read each row, filter on press, and open row menus', async ({
     .toBe('goal /pricing');
   await expect
     .poll(() => page.evaluate(() => document.activeElement?.textContent))
-    .toBe('/pricing, change −25%, Visitors 300');
+    .toBe('/pricing, change −25%, Visitors 300, Filter by page ');
 });
 
 test('ranked list rows without menu entries stay plain rows', async ({
@@ -50,7 +50,7 @@ test('ranked list rows without menu entries stay plain rows', async ({
   const list = page.getByRole('list', { name: 'Exits' });
   await expect
     .poll(() => list.getByRole('button').allTextContents())
-    .toEqual(['/pricing, 40']);
+    .toEqual(['/pricing, 40, Open page ']);
   await list.getByText('Left the site').click({ button: 'right' });
   await expect.poll(() => page.getByRole('menu').count()).toBe(0);
 });

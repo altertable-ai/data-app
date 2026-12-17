@@ -190,7 +190,10 @@ describe('authoring', () => {
     mobilePage: page,
   }) => {
     await page.goto('/local-cost-dashboard');
-    const chart = page.getByLabel('Costs by service', { exact: true });
+    const chart = page.getByRole('figure', {
+      name: 'Costs by service',
+      exact: true,
+    });
     await expect
       .poll(() =>
         page
