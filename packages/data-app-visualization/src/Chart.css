@@ -81,12 +81,15 @@
   stroke-dasharray: 4 4;
   stroke-linecap: round;
 }
-/* Bars mark the comparison with a tick across each bar, which their own color would hide. */
+/* Bars mark the comparison with a tick across each bar: a deep shade of the
+   bar's color, which reads both over the bar and above it, with a thin halo
+   that parts it from the bar's edge. */
 .altertable-chart-previous[data-mark='bar'] {
-  stroke: var(--atbl-text);
-  stroke-opacity: 0.7;
-  stroke-width: 2;
+  stroke: color-mix(in oklab, currentColor 45%, var(--atbl-text));
+  stroke-opacity: 1;
+  stroke-width: 2.5;
   stroke-dasharray: none;
+  filter: drop-shadow(0 0 1px var(--atbl-surface));
 }
 .altertable-chart-bars {
   fill: currentColor;

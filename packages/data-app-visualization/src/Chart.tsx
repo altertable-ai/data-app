@@ -483,6 +483,9 @@ export function Chart<Row>({
   }
 
   const hasComparison = data.series.some(item => item.previous);
+  const comparisonOnBars =
+    hasComparison &&
+    data.series.every(item => !item.previous || item.mark === 'bar');
   const showLegend = legendSeries.length > 1 || hasComparison;
   function toggle(id: string) {
     const next = new Set(hidden);
@@ -537,11 +540,12 @@ export function Chart<Row>({
                 viewBox="0 0 20 12"
                 className="altertable-chart-legend-marker"
               >
+                {/* Drawn as the plot draws it: ticks across bars, dashes beside lines. */}
                 <path
-                  d="M1 6H19"
+                  d={comparisonOnBars ? 'M3 6H17' : 'M1 6H19'}
                   stroke="var(--atbl-muted)"
-                  strokeWidth="2"
-                  strokeDasharray="3 3"
+                  strokeWidth={comparisonOnBars ? 2.5 : 2}
+                  strokeDasharray={comparisonOnBars ? undefined : '3 3'}
                   strokeLinecap="round"
                 />
               </svg>
@@ -1224,7 +1228,8 @@ const ChartPlot = memo(function ChartPlot({
                 }
                 d={d}
                 mask={
-                  fade && layer !== 'bars' && layer !== 'partialBars'
+                  // Only lines and areas fade; bars and their ticks stand whole.
+                  fade && series.mark !== 'bar'
                     ? `url(#${clipId}-fade)`
                     : undefined
                 }

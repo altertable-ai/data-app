@@ -576,7 +576,8 @@ export function layoutChart<Row>(
       const width = slotWidth - inner;
       const before = shape.previousY?.[index] ?? NaN;
       if (Number.isFinite(before))
-        previousPath += `M${left},${before}h${width}`;
+        // Inset so the round caps end within the bar's edges.
+        previousPath += `M${left + 1.5},${before}h${Math.max(0, width - 3)}`;
       const value = series.values[index] ?? NaN;
       if (!Number.isFinite(value) || value === 0) continue;
       const y0 = toY(series.base[index] ?? 0);
