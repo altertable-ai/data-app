@@ -62,17 +62,16 @@ export function PieChart<Row extends PieChartItem>({
     const share = total ? item.value / maximum / total : 0;
     const start = cursor;
     cursor += share * Math.PI * 2;
-    const middle = (start + cursor) / 2;
-    function point(angle: number) {
-      return `${110 + Math.cos(angle) * 100},${110 + Math.sin(angle) * 100}`;
-    }
     slices.push({
       row: item,
       share,
       color: chartItemColor(item.id, index),
-      path: `${share === 1 ? 'M' : 'M110,110 L'}${point(start)} A100,100 0 0 1 ${point(middle)} A100,100 0 0 1 ${point(cursor)} Z`,
+      path: ringSlice(start, cursor),
     });
   }
+  const sum = items.reduce((value, item) => value + item.value, 0);
+  const activeId = plotOpen && previewId ? previewId : legendId;
+  const active = items.find(item => item.id === activeId);
   function percent(share: number) {
     return numberFormat('en-US', {
       style: 'percent',
@@ -245,6 +244,13 @@ export function PieChart<Row extends PieChartItem>({
                 </span>
               );
             })}
+            {/* The whole, or the part the reader points at. */}
+            {total > 0 && (
+              <p className="altertable-pie-center" aria-hidden="true">
+                <strong>{formatValue(active ? active.value : sum)}</strong>
+                <span>{active ? active.label : unit}</span>
+              </p>
+            )}
             {total === 0 && (
               <span className="altertable-pie-empty-label">
                 No nonzero values
@@ -338,4 +344,25 @@ export function PieChart<Row extends PieChartItem>({
       {chartActions.feedback}
     </figure>
   );
+}
+
+const outer = 100;
+const inner = 64;
+
+/** A ring segment from `start` to `end`, in radians, drawn through its middle so
+ * a whole ring still closes. */
+function ringSlice(start: number, end: number) {
+  const middle = (start + end) / 2;
+  function point(angle: number, radius: number) {
+    return `${110 + Math.cos(angle) * radius},${110 + Math.sin(angle) * radius}`;
+  }
+  return [
+    `M${point(start, outer)}`,
+    `A${outer},${outer} 0 0 1 ${point(middle, outer)}`,
+    `A${outer},${outer} 0 0 1 ${point(end, outer)}`,
+    `L${point(end, inner)}`,
+    `A${inner},${inner} 0 0 0 ${point(middle, inner)}`,
+    `A${inner},${inner} 0 0 0 ${point(start, inner)}`,
+    'Z',
+  ].join('');
 }

@@ -320,7 +320,7 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
 }
 
 /** Nice evenly spaced ticks that cover [min, max]. */
-function valueTicks(min: number, max: number, count: number) {
+export function valueTicks(min: number, max: number, count: number) {
   if (min === max) {
     if (min === 0) return { domain: [0, 1] as const, ticks: [0, 1] };
     const pad = Math.abs(min) * 0.1;

@@ -150,4 +150,31 @@
   width: min(100%, 220px);
   aspect-ratio: 1;
   border-radius: 50%;
+  mask-image: radial-gradient(closest-side, transparent 63%, #000 64%);
+}
+
+.altertable-pie-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  margin: 0;
+  pointer-events: none;
+  text-align: center;
+}
+.altertable-pie-center strong {
+  font-size: var(--atbl-type-section-size);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.altertable-pie-center span {
+  max-width: 110px;
+  overflow: hidden;
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

@@ -1119,6 +1119,7 @@ JourneyChart.unit: string — Population unit, such as users or sessions.
 JourneyChart.formatValue?: ((value: number) => string) — Formats counts; rates use percentage formatting.
 JourneyChart.className?: string
 JourneyChart.paths: readonly JourneyChartPath[] — Full paths and their population counts. Branches and outcomes are derived internally.
+JourneyChart.tone?: string — The flow color, as a CSS color.
 JourneyChartPath (type, @altertable/data-app-react/ui): Aggregated route; repeated events remain distinct by depth and prefix.
 JourneyChartPath.id: string — Unique, nonblank path ID.
 JourneyChartPath.steps: readonly { event: string; property: string | null; }[] — At least one nonblank event; null property means no property grouping.

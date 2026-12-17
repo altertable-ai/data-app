@@ -3,6 +3,7 @@ import { useRef, type ComponentRef } from 'react';
 
 import { useScatterChartItems } from './chart-data.ts';
 import type { ScatterChartItem, HorizontalGridProps } from './chart-data.ts';
+import { valueTicks } from './chart-model.ts';
 import {
   sampleAt,
   sampleElement,
@@ -27,25 +28,18 @@ function formatNumber(value: number) {
   return numberFormat(undefined, { maximumFractionDigits: 1 }).format(value);
 }
 
+/** Round ticks from zero past every value, so no point sits on the edge. */
 function scale(values: readonly number[]) {
-  const magnitude = values.reduce(
-    (max, value) => Math.max(max, Math.abs(value)),
-    1
+  const { domain, ticks } = valueTicks(
+    Math.min(0, ...values),
+    Math.max(0, ...values),
+    3
   );
-  const low = values.reduce(
-    (min, value) => Math.min(min, value / magnitude),
-    0
-  );
-  const high =
-    values.reduce((max, value) => Math.max(max, value / magnitude), 0) ||
-    (low === 0 ? 1 : 0);
-  const span = high - low;
-  return {
-    position(value: number) {
-      return ((value / magnitude - low) / span) * 100;
-    },
-    ticks: [low, low + span / 2, high].map(value => value * magnitude),
-  };
+  const [low, high] = domain;
+  function position(value: number) {
+    return ((value - low) / (high - low)) * 100;
+  }
+  return { position, ticks };
 }
 
 /** Independent finite X/Y observations on linear axes that include zero.
@@ -91,7 +85,7 @@ export function ScatterChart({
                   key={index}
                   className="altertable-scatter-gridline"
                   style={{
-                    bottom: `${index * 50}%`,
+                    bottom: `${yScale.position(value)}%`,
                     borderTopStyle: horizontalGrid ? undefined : 'none',
                   }}
                   aria-hidden="true"
@@ -103,8 +97,14 @@ export function ScatterChart({
                 <span
                   key={index}
                   className="altertable-scatter-x-tick"
-                  data-edge={index}
-                  style={{ left: `${index * 50}%` }}
+                  data-edge={
+                    index === 0
+                      ? 'start'
+                      : index === xScale.ticks.length - 1
+                        ? 'end'
+                        : undefined
+                  }
+                  style={{ left: `${xScale.position(value)}%` }}
                   aria-hidden="true"
                   title={formatX(value)}
                 >

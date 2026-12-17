@@ -1,5 +1,11 @@
 import { formatNumber, formatPercent } from '@altertable/data-app/format';
-import { type ComponentRef, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type ComponentRef,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 
 import { Button } from './Button.tsx';
 import type { CountChartProps } from './chart-data.ts';
@@ -20,6 +26,8 @@ export type JourneyChartProps = CountChartProps & {
    * Paths with blank or repeated IDs, blank events, or counts that are not finite and
    * nonnegative are skipped and reported as diagnostic warnings. */
   paths: readonly JourneyChartPath[];
+  /** The flow color, as a CSS color. */
+  tone?: string;
 };
 
 /** Path exploration with two initial steps, expandable prefixes, and three events per depth.
@@ -32,6 +40,7 @@ export function JourneyChart({
   formatValue = formatNumber,
   loading = false,
   empty,
+  tone,
 }: JourneyChartProps) {
   const paths = useShownItems(
     ariaLabel,
@@ -54,6 +63,7 @@ export function JourneyChart({
       className={classNames('altertable-journey-chart', className)}
       aria-label={ariaLabel}
       aria-busy={loading || undefined}
+      style={tone ? ({ '--atbl-journey-tone': tone } as CSSProperties) : {}}
     >
       {loading || paths.length === 0 ? (
         <Placeholder loading={loading} empty={empty} shape={<JourneyShape />} />
@@ -222,14 +232,15 @@ function JourneyFlow({
               .filter(link => !link.muted)
               .map(link => link.d)
               .join(' ')}
-            fill="color-mix(in srgb, var(--atbl-chart-5) 22%, var(--atbl-surface))"
+            className="altertable-journey-flow"
           />
           <path
             d={links
               .filter(link => link.muted)
               .map(link => link.d)
               .join(' ')}
-            fill="color-mix(in srgb, var(--atbl-muted) 22%, var(--atbl-surface))"
+            className="altertable-journey-flow"
+            data-muted
           />
         </svg>
         {columns.map((column, depth) => (

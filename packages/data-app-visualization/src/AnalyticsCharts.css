@@ -1,3 +1,6 @@
+.altertable-journey-chart {
+  --atbl-journey-tone: var(--atbl-chart-1);
+}
 .altertable-funnel-chart,
 .altertable-retention-chart,
 .altertable-journey-chart {
@@ -45,10 +48,17 @@
   position: absolute;
   inset-block: 0;
   left: 0;
+  border-radius: calc(var(--atbl-radius-control) / 2);
   background: var(--atbl-muted);
 }
 .altertable-journey-bar[data-event] {
-  background: var(--atbl-chart-5);
+  background: var(--atbl-journey-tone);
+}
+.altertable-journey-flow {
+  fill: color-mix(in oklab, var(--atbl-journey-tone) 20%, var(--atbl-surface));
+}
+.altertable-journey-flow[data-muted] {
+  fill: color-mix(in oklab, var(--atbl-muted) 16%, var(--atbl-surface));
 }
 .altertable-journey-label {
   position: absolute;
@@ -63,7 +73,7 @@
   min-height: 64px;
   padding: 8px 36px 8px 8px;
   border: 1px solid var(--atbl-border);
-  border-radius: var(--atbl-radius-surface);
+  border-radius: var(--atbl-radius-control);
   background: var(--atbl-surface);
   color: var(--atbl-muted);
   overflow-wrap: anywhere;
