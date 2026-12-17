@@ -537,9 +537,7 @@ export function Chart<Row>({
   }
 
   const hasComparison = data.series.some(item => item.previous);
-  const comparisonOnBars =
-    hasComparison &&
-    data.series.every(item => !item.previous || item.mark === 'bar');
+  const comparisonOnBars = layout?.comparison === 'pairs';
   const showLegend = legendSeries.length > 1 || hasComparison;
   function toggle(id: string) {
     const next = new Set(hidden);
@@ -597,26 +595,17 @@ export function Chart<Row>({
                 viewBox="0 0 20 12"
                 className="altertable-chart-legend-marker"
               >
-                {/* Drawn as the plot draws it: a capped ghost bar for bars,
-                    dashes beside lines. */}
+                {/* Drawn as the plot draws it: a paler bar beside bars, dashes
+                    beside lines. */}
                 {comparisonOnBars ? (
-                  <>
-                    <rect
-                      x="4"
-                      y="3"
-                      width="12"
-                      height="9"
-                      rx="1.5"
-                      fill="var(--atbl-muted)"
-                      fillOpacity="0.3"
-                    />
-                    <path
-                      d="M5 3H15"
-                      stroke="var(--atbl-muted)"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                    />
-                  </>
+                  <rect
+                    x="6"
+                    y="2"
+                    width="8"
+                    height="10"
+                    rx="1.5"
+                    fill="color-mix(in oklab, var(--atbl-muted) 50%, var(--atbl-surface))"
+                  />
                 ) : (
                   <path
                     d="M1 6H19"
@@ -1171,7 +1160,6 @@ const plotLayers = [
   'bars',
   'partialBars',
   'area',
-  'previousInside',
   'previous',
   'partialLine',
   'line',
@@ -1386,7 +1374,7 @@ const ChartPlot = memo(function ChartPlot({
                 }
                 d={d}
                 mask={
-                  // Only lines and areas fade; bars and their ticks stand whole.
+                  // Only lines and areas fade; bars and their pairs stand whole.
                   fade && series.mark !== 'bar'
                     ? `url(#${clipId}-fade)`
                     : undefined

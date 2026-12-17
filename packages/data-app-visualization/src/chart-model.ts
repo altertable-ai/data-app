@@ -380,10 +380,8 @@ type SeriesShape = {
   bars: string | null;
   partialBars: string | null;
   previous: string | null;
-  /** Bars at the comparison values, drawn faintly behind the bars. */
+  /** Bars at the comparison values, each beside the bar it compares with. */
   previousBars: string | null;
-  /** Comparison ticks that fall inside their bar, drawn as a light notch. */
-  previousInside: string | null;
   /** Pixel y of each sample's top, NaN where missing. */
   y: Float64Array;
   previousY: Float64Array | null;
@@ -402,6 +400,8 @@ export type ChartLayout = {
   shapes: readonly SeriesShape[];
   /** Band width on category charts and bar charts; 0 otherwise. */
   band: number;
+  /** How comparisons draw: as bars beside bars, as dashed lines, or not at all. */
+  comparison: 'pairs' | 'line' | null;
   /** Maps a time or linear key to pixels; null on category charts. */
   timeToX: ((time: number) => number) | null;
   xToTime: ((x: number) => number) | null;
@@ -550,9 +550,8 @@ export function layoutChart<Row>(
             )
           : null,
       bars: null as string | null,
-      // Bars mark their comparison with a ghost bar and a tick, set below.
+      // Bars pair with a comparison bar, or fall back to a dashed line, below.
       previousBars: null as string | null,
-      previousInside: null as string | null,
       previous:
         isShown && previousY && series.mark !== 'bar'
           ? linePath(x, previousY, start, end, plotWidth)
@@ -580,29 +579,33 @@ export function layoutChart<Row>(
     const inner = slots.length > 1 && slotWidth > 4 ? 1 : 0;
     let path = '';
     let partialPath = '';
-    let previousPath = '';
-    let ghostPath = '';
-    let insidePath = '';
+    let pairedPath = '';
     const radius = Math.max(0, Math.min(view.barRadius, slotWidth / 2));
+    const slotInner = slotWidth - inner;
+    // A comparison bar stands beside each bar, on its left, while both stay
+    // legible; stacked or narrow bars compare against a dashed line instead.
+    const paired =
+      shape.previousY !== null && series.stack == null && slotInner >= 12;
+    const previousWidth = paired ? Math.round(slotInner * 0.38) : 0;
+    const pairGap = paired ? (slotInner >= 24 ? 2 : 1) : 0;
+    const previousRadius = Math.min(radius, previousWidth / 2);
     for (let index = start; index < end; index++) {
-      const left = (x[index] ?? 0) + offset + inner / 2;
-      const width = slotWidth - inner;
+      const slotLeft = (x[index] ?? 0) + offset + inner / 2;
+      const left = slotLeft + previousWidth + pairGap;
+      const width = slotInner - previousWidth - pairGap;
       const value = series.values[index] ?? NaN;
       const drawn = Number.isFinite(value) && value !== 0;
       const y0 = toY(series.base[index] ?? 0);
       const y1 = drawn ? toY(series.top[index] ?? 0) : y0;
       const before = shape.previousY?.[index] ?? NaN;
-      if (Number.isFinite(before)) {
-        // Inset so the round caps end within the bar's edges.
-        const tick = `M${left + 1.5},${before}h${Math.max(0, width - 3)}`;
-        // A ghost bar shows what the bar was: past its top where it shrank.
-        // Stacks keep the tick alone, since their segments share one column.
-        if (series.stack == null)
-          ghostPath += barPath(left, width, y0, before, radius);
-        const inside = drawn && Math.abs(before - y0) < Math.abs(y1 - y0) - 1.5;
-        if (inside && series.stack == null) insidePath += tick;
-        else previousPath += tick;
-      }
+      if (paired && Number.isFinite(before) && Math.abs(before - y0) > 0.5)
+        pairedPath += barPath(
+          slotLeft,
+          previousWidth,
+          y0,
+          before,
+          previousRadius
+        );
       if (!drawn) continue;
       // Only the outer end of a bar is rounded; stacked segments meet flat.
       const isOuter =
@@ -614,10 +617,13 @@ export function layoutChart<Row>(
     }
     shape.bars = path;
     shape.partialBars = partialPath || null;
-    shape.previous = previousPath || null;
-    shape.previousBars = ghostPath || null;
-    shape.previousInside = insidePath || null;
+    shape.previousBars = pairedPath || null;
+    if (shape.previousY && !paired)
+      shape.previous = linePath(x, shape.previousY, start, end, plotWidth);
   }
+  const compared = shapes.filter(
+    shape => shape.previousY && isSeriesShown(shape.series, view.hidden)
+  );
 
   const xTicks = fitTickLabels(
     data.scale === 'time' && domain
@@ -636,6 +642,12 @@ export function layoutChart<Row>(
     xTicks,
     shapes,
     band,
+    comparison:
+      compared.length === 0
+        ? null
+        : compared.every(shape => shape.previous === null)
+          ? 'pairs'
+          : 'line',
     timeToX,
     xToTime,
   };

@@ -185,7 +185,7 @@ test('sample menus copy a summary and the data in view', async ({ page }) => {
   expect(table?.at(-1)).toBe('Sat, Dec 5, 2026\t0.87\t2.9\t5');
 });
 
-test('bars show the comparison as ghost bars, notched where they grew', async ({
+test('bars pair with their comparison bar, which stands on their left', async ({
   page,
 }) => {
   await page.goto('/charts');
@@ -193,23 +193,18 @@ test('bars show the comparison as ghost bars, notched where they grew', async ({
     name: 'Revenue versus last year',
     exact: true,
   });
-  function path(layer: string) {
-    return chart.locator(`.altertable-chart-${layer}`).getAttribute('d');
-  }
-  // Both countries get a ghost bar.
+  const previous = chart.locator('.altertable-chart-previousBars');
   await expect
-    .poll(async () => (await path('previousBars'))?.match(/M/g)?.length)
+    .poll(async () => (await previous.getAttribute('d'))?.match(/M/g)?.length)
     .toBe(2);
-  // France grew, so its tick notches the bar; Japan shrank, so its tick caps
-  // the ghost above the bar.
-  expect((await path('previousInside'))?.match(/M/g)?.length).toBe(1);
-  expect(
-    (
-      await chart
-        .locator('.altertable-chart-previous[data-mark="bar"]')
-        .getAttribute('d')
-    )?.match(/M/g)?.length
-  ).toBe(1);
+  // Each comparison bar ends where its bar begins, with no dashed line left over.
+  const [paired, bars] = await Promise.all(
+    [previous, chart.locator('.altertable-chart-bars')].map(path =>
+      path.evaluate(element => (element as SVGGraphicsElement).getBBox().x)
+    )
+  );
+  expect(paired).toBeLessThan(bars!);
+  expect(await chart.locator('.altertable-chart-previous').count()).toBe(0);
 });
 
 test('bar ends round by the control radius', async ({ page }) => {
