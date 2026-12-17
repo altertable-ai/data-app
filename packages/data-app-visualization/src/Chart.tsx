@@ -1132,27 +1132,38 @@ function summarize<Row>(
   return describeReading(readSample(data, index, hidden, ''));
 }
 
-/** Lines that start or end inside the plot, as over bars, fade in and out there
- * instead of stopping abruptly. Gradient stops as [offset, opacity], or null when
- * the lines reach the plot's edges. */
+/** Lines whose data starts or ends inside the plot, as over bars, fade in and out
+ * there instead of stopping abruptly. A zoomed line that continues past the plot's
+ * edge runs on, clipped. Gradient stops as [offset, opacity], or null when no end
+ * fades. */
 function lineFade(layout: ChartLayout): [number, number][] | null {
   const { plot, x, start, end } = layout;
   const width = plot.right - plot.left;
   const first = x[start];
   const last = x[end - 1];
   if (first === undefined || last === undefined || width <= 0) return null;
-  const inset = Math.min(first - plot.left, plot.right - last);
-  if (inset < 4 || last - first < 4 * inset) return null;
+  // A sample beyond the window carries the line to the edge on that side.
+  const fadesIn = start === 0 && first - plot.left >= 4;
+  const fadesOut = end === x.length && plot.right - last >= 4;
+  if (!fadesIn && !fadesOut) return null;
+  const inset = Math.max(
+    fadesIn ? first - plot.left : 0,
+    fadesOut ? plot.right - last : 0
+  );
+  if (last - first < 4 * inset) return null;
   function at(position: number) {
     return (position - plot.left) / width;
   }
   const length = Math.min(inset, 48);
-  return [
-    [at(first), 0.1],
-    [at(first + length), 1],
-    [at(last - length), 1],
-    [at(last), 0.1],
-  ];
+  const stops: [number, number][] = fadesIn
+    ? [
+        [at(first), 0.1],
+        [at(first + length), 1],
+      ]
+    : [[0, 1]];
+  if (fadesOut) stops.push([at(last - length), 1], [at(last), 0.1]);
+  else stops.push([1, 1]);
+  return stops;
 }
 
 const plotLayers = [
