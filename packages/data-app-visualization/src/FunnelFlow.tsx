@@ -11,6 +11,7 @@ import {
 } from 'react';
 
 import { itemTriggerProps, type MenuSections } from './action-menu.tsx';
+import { observeAppearance } from './appearance-change.ts';
 import { formatterFor, type ChartValueFormat } from './chart-model.ts';
 import { classNames } from './classNames.ts';
 import { type ItemActions } from './ExplorationActionControl.tsx';
@@ -267,28 +268,40 @@ function FlowCanvas({ counts, still: alwaysStill }: FlowCanvasProps) {
   const canvas = useRef<ComponentRef<'canvas'>>(null);
   const update = useRef<((counts: readonly number[]) => void) | null>(null);
   const prefersStill = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const dark = useMediaQuery('(prefers-color-scheme: dark)');
   const still = alwaysStill || prefersStill;
   const key = counts.join(' ');
   const sync = useEffectEvent(() => update.current?.(counts));
   useEffect(() => {
     const element = canvas.current;
     if (!element) return;
+    const target = element;
+    // Colors resolve once per theme, not on every frame.
+    function resolveColors() {
+      return {
+        flow: resolvedColor(target, 'var(--atbl-funnel-tone)'),
+        drop: resolvedColor(target, 'var(--atbl-muted)'),
+      };
+    }
+    let colors = resolveColors();
     const renderer = createFunnelFlowRenderer({
       canvas: element,
-      colors: () => ({
-        flow: resolvedColor(element, 'var(--atbl-funnel-tone)'),
-        drop: resolvedColor(element, 'var(--atbl-muted)'),
-      }),
+      colors: () => colors,
       still,
     });
     update.current = renderer.update;
     renderer.update(counts);
-    return () => renderer.destroy();
+    const stopObserving = observeAppearance(() => {
+      colors = resolveColors();
+      renderer.redraw();
+    });
+    return () => {
+      stopObserving();
+      renderer.destroy();
+    };
     // Counts change through `sync` below, without starting over.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [still]);
-  useEffect(() => sync(), [key, dark]);
+  useEffect(() => sync(), [key]);
   return (
     <canvas
       ref={canvas}

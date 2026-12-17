@@ -161,7 +161,7 @@ figure.altertable-funnel-flow {
 
 /* A narrow container stacks the steps, each over a bar of how many reached it,
    instead of scrolling a flow sideways. */
-@container (max-width: 480px) {
+@container (width < 480px) {
   .altertable-funnel-flow {
     scroll-snap-type: none;
   }

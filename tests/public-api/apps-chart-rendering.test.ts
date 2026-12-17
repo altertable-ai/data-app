@@ -380,3 +380,25 @@ test('a phone-width funnel stacks its steps instead of scrolling sideways', asyn
     if (next) expect(next.top).toBeGreaterThanOrEqual(step.bottom - 1);
   }
 });
+
+test('a still funnel redraws its flow when the host switches theme', async ({
+  page,
+}) => {
+  await page.goto('/charts');
+  const canvas = page.locator('.altertable-funnel-flow-canvas').first();
+  await canvas.scrollIntoViewIfNeeded();
+  function image() {
+    return canvas.evaluate(element =>
+      (element as HTMLCanvasElement).toDataURL()
+    );
+  }
+  await page.evaluate(() =>
+    document.documentElement.setAttribute('data-atbl-theme', 'light')
+  );
+  await expect.poll(image).not.toBe('data:,');
+  const light = await image();
+  await page.evaluate(() =>
+    document.documentElement.setAttribute('data-atbl-theme', 'dark')
+  );
+  await expect.poll(image).not.toBe(light);
+});

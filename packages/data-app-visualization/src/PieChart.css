@@ -11,7 +11,7 @@
   gap: var(--atbl-space-md);
   padding-block: var(--atbl-space-sm);
 }
-@container (min-width: 480px) {
+@container (width >= 480px) {
   .altertable-pie-body {
     grid-template-columns: clamp(168px, 34cqi, 232px) minmax(0, 26rem);
     justify-content: center;
@@ -31,7 +31,7 @@
   max-width: 232px;
   margin: 0;
 }
-@container (max-width: 479px) {
+@container (width < 480px) {
   .altertable-pie-plot {
     max-width: 176px;
   }

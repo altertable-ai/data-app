@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useState,
 } from 'react';
 
@@ -170,8 +171,14 @@ export function useShownItems<Item>(
     unique: (id: string) => string | undefined
   ) => string | undefined
 ): readonly Item[] {
-  const unique = uniqueIds();
-  const checked = keepItems(noun, items, item => check(item, unique));
+  // Checked once per items array, so the kept items keep their identity across
+  // renders and memos downstream of them hold. `check` is a fixed rule per
+  // call site, written inline.
+  const checked = useMemo(() => {
+    const unique = uniqueIds();
+    return keepItems(noun, items, item => check(item, unique));
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [noun, items]);
   useDataWarning(name, checked.warning, items.length - checked.items.length);
   return checked.warning ? checked.items : items;
 }

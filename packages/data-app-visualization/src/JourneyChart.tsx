@@ -4,6 +4,7 @@ import {
   type ReactNode,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -24,6 +25,7 @@ import {
   type JourneyNode,
 } from './journey-flow.ts';
 import { scrollBehavior } from './motion.ts';
+import { NARROW_WIDTH } from './narrow.ts';
 import { Placeholder } from './Placeholder.tsx';
 
 export type { JourneyChartPath } from './journey-flow.ts';
@@ -93,6 +95,7 @@ export function JourneyChart({
     }
   );
   // A changed displayed result starts a new exploration, including in inspection views.
+  const pathsKey = useMemo(() => JSON.stringify(paths), [paths]);
   return (
     <figure
       className={classNames('altertable-journey-chart', className)}
@@ -104,7 +107,7 @@ export function JourneyChart({
         <Placeholder loading={loading} empty={empty} shape={<JourneyShape />} />
       ) : (
         <JourneyFlow
-          key={JSON.stringify(paths)}
+          key={pathsKey}
           ariaLabel={ariaLabel}
           paths={paths}
           unit={unit}
@@ -179,9 +182,14 @@ function JourneyFlow({
   const [visibleEventsByDepth, setVisibleEventsByDepth] = useState<
     Record<number, number>
   >({});
-  const graph = limitJourneyFlow(
-    buildJourneyFlow(paths, expandedBranch),
-    visibleEventsByDepth
+  // Hovering and focusing re-render often; the graph changes only with its inputs.
+  const graph = useMemo(
+    () =>
+      limitJourneyFlow(
+        buildJourneyFlow(paths, expandedBranch),
+        visibleEventsByDepth
+      ),
+    [paths, expandedBranch, visibleEventsByDepth]
   );
   const scrollRef = useRef<ComponentRef<'div'>>(null);
   const pendingDepth = useRef<number | null>(null);
@@ -217,7 +225,7 @@ function JourneyFlow({
   const nodeWidth = Math.min(maxLabelWidth, columnSpacing - 40);
   const width = 34 + nodeWidth + (depthCount - 1) * columnSpacing;
   const overflowing = containerWidth > 0 && width > containerWidth;
-  const stacked = containerWidth > 0 && containerWidth < 480;
+  const stacked = containerWidth > 0 && containerWidth < NARROW_WIDTH;
   function columnX(depth: number) {
     return 10 + depth * columnSpacing;
   }

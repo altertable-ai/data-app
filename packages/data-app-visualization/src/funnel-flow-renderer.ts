@@ -10,7 +10,7 @@ export type FunnelFlowRenderer = {
 
 type FunnelFlowOptions = {
   canvas: ComponentRef<'canvas'>;
-  /** Reads the colors when drawing, so they follow the theme. */
+  /** The colors to draw with; call `redraw` when they change. */
   colors: () => { flow: string; drop: string };
   still: boolean;
 };

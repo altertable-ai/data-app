@@ -36,6 +36,7 @@ import {
   isContextMenuKey,
   itemTriggerProps,
 } from './action-menu.tsx';
+import { observeAppearance } from './appearance-change.ts';
 import { Button, PressButton } from './Button.tsx';
 import type { HorizontalGridProps } from './chart-data.ts';
 import {
@@ -1105,21 +1106,25 @@ function useFrameSize(
     const element = frame.current;
     if (!element) return;
     const target = element;
-    const style = getComputedStyle(target);
-    const font = `${style.getPropertyValue('--atbl-chart-axis-font-size') || '12px'} ${style.fontFamily}`;
-    const context = document.createElement('canvas').getContext('2d');
-    const widths = new Map<string, number>();
-    function measure(text: string) {
-      let width = widths.get(text);
-      if (width === undefined) {
-        if (context) {
-          context.font = font;
-          width = context.measureText(text).width;
-        } else width = text.length * 7;
-        widths.set(text, width);
-      }
-      return width;
+    // Text widths in the axis font, measured again when fonts or the theme change.
+    function createMeasure() {
+      const style = getComputedStyle(target);
+      const font = `${style.getPropertyValue('--atbl-chart-axis-font-size') || '12px'} ${style.fontFamily}`;
+      const context = document.createElement('canvas').getContext('2d');
+      const widths = new Map<string, number>();
+      return (text: string) => {
+        let width = widths.get(text);
+        if (width === undefined) {
+          if (context) {
+            context.font = font;
+            width = context.measureText(text).width;
+          } else width = text.length * 7;
+          widths.set(text, width);
+        }
+        return width;
+      };
     }
+    let measure = createMeasure();
     function update() {
       const width = Math.floor(target.getBoundingClientRect().width);
       const barRadius =
@@ -1129,7 +1134,9 @@ function useFrameSize(
           )
         ) || 0;
       setSize(current =>
-        current?.width === width && current.barRadius === barRadius
+        current?.width === width &&
+        current.barRadius === barRadius &&
+        current.measure === measure
           ? current
           : { width, measure, barRadius }
       );
@@ -1137,12 +1144,13 @@ function useFrameSize(
     update();
     const observer = new ResizeObserver(update);
     observer.observe(target);
-    // Appearance changes land as attributes on the root, such as data-atbl-radius.
-    const theme = new MutationObserver(update);
-    theme.observe(document.documentElement, { attributes: true });
+    const stopObserving = observeAppearance(() => {
+      measure = createMeasure();
+      update();
+    });
     return () => {
       observer.disconnect();
-      theme.disconnect();
+      stopObserving();
     };
   }, [frame]);
   return size;
