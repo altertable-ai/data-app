@@ -77,7 +77,11 @@
   border-radius: 50%;
   background: color-mix(in oklab, var(--atbl-chart-1) 45%, transparent);
   box-shadow: inset 0 0 0 1.5px var(--atbl-chart-1);
-  transition: scale var(--atbl-duration-fast) var(--atbl-ease-standard);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .altertable-scatter-point > span {
+    transition: scale var(--atbl-duration-fast) var(--atbl-ease-standard);
+  }
 }
 .altertable-scatter-sample[data-open] {
   z-index: 1;

@@ -159,3 +159,16 @@
   width: 4ch;
   height: 12px;
 }
+
+/* Rows and their disclosure meet the 44px touch target on touch screens. */
+@media (any-pointer: coarse) {
+  .altertable-ranked-row {
+    height: 44px;
+  }
+  .altertable-ranked-more {
+    min-height: 44px;
+  }
+  .altertable-ranked-more {
+    min-width: 44px;
+  }
+}

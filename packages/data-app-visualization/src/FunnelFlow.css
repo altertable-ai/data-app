@@ -157,3 +157,10 @@ figure.altertable-funnel-flow {
   margin-inline: calc(var(--atbl-space-md) * -1);
   border-radius: 0;
 }
+
+/* Step headings meet the 44px touch target on touch screens. */
+@media (any-pointer: coarse) {
+  button.altertable-funnel-step-heading {
+    height: 44px;
+  }
+}

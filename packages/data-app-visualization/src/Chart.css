@@ -245,8 +245,13 @@
   min-width: 0;
   max-width: 100%;
 }
-.altertable-chart-key li[data-inactive] {
+/* A hidden series fades its marker and strikes its name, which stays legible. */
+.altertable-chart-key li[data-inactive] .altertable-chart-legend-marker {
   opacity: var(--atbl-internal-chart-muted-opacity);
+}
+.altertable-chart-key li[data-inactive] .altertable-chart-key-label {
+  color: var(--atbl-muted);
+  text-decoration: line-through;
 }
 .altertable-chart-key-label {
   overflow: hidden;
