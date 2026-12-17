@@ -206,6 +206,33 @@ test('sample menus copy a summary and the data in view', async ({ page }) => {
   expect(table?.at(-1)).toBe('Sat, Dec 5, 2026\t0.87\t2.9\t5');
 });
 
+test('bars show the comparison as ghost bars, notched where they grew', async ({
+  page,
+}) => {
+  await page.goto('/charts');
+  const chart = page.getByRole('figure', {
+    name: 'Revenue versus last year',
+    exact: true,
+  });
+  function path(layer: string) {
+    return chart.locator(`.altertable-chart-${layer}`).getAttribute('d');
+  }
+  // Both countries get a ghost bar.
+  await expect
+    .poll(async () => (await path('previousBars'))?.match(/M/g)?.length)
+    .toBe(2);
+  // France grew, so its tick notches the bar; Japan shrank, so its tick caps
+  // the ghost above the bar.
+  expect((await path('previousInside'))?.match(/M/g)?.length).toBe(1);
+  expect(
+    (
+      await chart
+        .locator('.altertable-chart-previous[data-mark="bar"]')
+        .getAttribute('d')
+    )?.match(/M/g)?.length
+  ).toBe(1);
+});
+
 test('bar ends round by the theme radius', async ({ page }) => {
   await page.goto('/charts');
   async function bars(name: string) {

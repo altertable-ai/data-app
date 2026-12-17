@@ -541,14 +541,35 @@ export function Chart<Row>({
                 viewBox="0 0 20 12"
                 className="altertable-chart-legend-marker"
               >
-                {/* Drawn as the plot draws it: ticks across bars, dashes beside lines. */}
-                <path
-                  d={comparisonOnBars ? 'M3 6H17' : 'M1 6H19'}
-                  stroke="var(--atbl-muted)"
-                  strokeWidth={comparisonOnBars ? 2.5 : 2}
-                  strokeDasharray={comparisonOnBars ? undefined : '3 3'}
-                  strokeLinecap="round"
-                />
+                {/* Drawn as the plot draws it: a capped ghost bar for bars,
+                    dashes beside lines. */}
+                {comparisonOnBars ? (
+                  <>
+                    <rect
+                      x="4"
+                      y="3"
+                      width="12"
+                      height="9"
+                      rx="1.5"
+                      fill="var(--atbl-muted)"
+                      fillOpacity="0.3"
+                    />
+                    <path
+                      d="M5 3H15"
+                      stroke="var(--atbl-muted)"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                  </>
+                ) : (
+                  <path
+                    d="M1 6H19"
+                    stroke="var(--atbl-muted)"
+                    strokeWidth="2"
+                    strokeDasharray="3 3"
+                    strokeLinecap="round"
+                  />
+                )}
               </svg>
               <span className="altertable-chart-key-label">
                 {comparisonLabel}
@@ -1030,9 +1051,11 @@ function lineFade(layout: ChartLayout): [number, number][] | null {
 }
 
 const plotLayers = [
+  'previousBars',
   'bars',
   'partialBars',
   'area',
+  'previousInside',
   'previous',
   'partialLine',
   'line',

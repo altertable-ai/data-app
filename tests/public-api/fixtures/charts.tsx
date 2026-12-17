@@ -261,6 +261,23 @@ function Example() {
         ]}
         exits={(step, index) => index === 0 && <p>Exits of {step.page}</p>}
       />
+      <Chart
+        ariaLabel="Revenue versus last year"
+        rows={[
+          { country: 'France', revenue: 120, previous: 100 },
+          { country: 'Japan', revenue: 80, previous: 110 },
+        ]}
+        x={row => row.country}
+        series={[
+          {
+            id: 'revenue',
+            label: 'Revenue',
+            mark: 'bar',
+            value: row => row.revenue,
+            previous: row => row.previous,
+          },
+        ]}
+      />
       <output aria-label="Opened">{opened}</output>
       <output aria-label="Selected range">{range}</output>
     </>

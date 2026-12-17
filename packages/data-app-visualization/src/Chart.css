@@ -39,6 +39,8 @@
   .altertable-chart-bars,
   .altertable-chart-partialBars,
   .altertable-chart-previous,
+  .altertable-chart-previousBars,
+  .altertable-chart-previousInside,
   .altertable-chart-callout
 ) {
   transition: opacity var(--atbl-duration-fast) var(--atbl-ease-standard);
@@ -50,6 +52,8 @@
   .altertable-chart-bars,
   .altertable-chart-partialBars,
   .altertable-chart-previous,
+  .altertable-chart-previousBars,
+  .altertable-chart-previousInside,
   .altertable-chart-callout
 ) {
   opacity: 0.2;
@@ -81,15 +85,27 @@
   stroke-dasharray: 4 4;
   stroke-linecap: round;
 }
-/* Bars mark the comparison with a tick across each bar: a deep shade of the
-   bar's color, which reads both over the bar and above it, with a thin halo
-   that parts it from the bar's edge. */
+/* Bars show their comparison as a faint ghost bar behind them, capped by a
+   tick: what the bar lost stands out above it, and what it gained shows as a
+   light notch across it. */
+.altertable-chart-previousBars {
+  fill: currentColor;
+  fill-opacity: 0.16;
+}
+.altertable-chart-previous[data-mark='bar'],
+.altertable-chart-previousInside {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
 .altertable-chart-previous[data-mark='bar'] {
-  stroke: color-mix(in oklab, currentColor 45%, var(--atbl-text));
+  stroke: color-mix(in oklab, currentColor 55%, var(--atbl-text));
   stroke-opacity: 1;
-  stroke-width: 2.5;
   stroke-dasharray: none;
-  filter: drop-shadow(0 0 1px var(--atbl-surface));
+}
+.altertable-chart-previousInside {
+  stroke: var(--atbl-surface);
+  stroke-opacity: 0.75;
 }
 .altertable-chart-bars {
   fill: currentColor;

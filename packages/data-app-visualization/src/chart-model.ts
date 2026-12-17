@@ -376,6 +376,10 @@ type SeriesShape = {
   bars: string | null;
   partialBars: string | null;
   previous: string | null;
+  /** Bars at the comparison values, drawn faintly behind the bars. */
+  previousBars: string | null;
+  /** Comparison ticks that fall inside their bar, drawn as a light notch. */
+  previousInside: string | null;
   /** Pixel y of each sample's top, NaN where missing. */
   y: Float64Array;
   previousY: Float64Array | null;
@@ -542,7 +546,9 @@ export function layoutChart<Row>(
             )
           : null,
       bars: null as string | null,
-      // Bars mark their comparison with a tick across each bar, set below.
+      // Bars mark their comparison with a ghost bar and a tick, set below.
+      previousBars: null as string | null,
+      previousInside: null as string | null,
       previous:
         isShown && previousY && series.mark !== 'bar'
           ? linePath(x, previousY, start, end, plotWidth)
@@ -571,34 +577,42 @@ export function layoutChart<Row>(
     let path = '';
     let partialPath = '';
     let previousPath = '';
+    let ghostPath = '';
+    let insidePath = '';
+    const radius = Math.max(0, Math.min(view.barRadius, slotWidth / 2));
     for (let index = start; index < end; index++) {
       const left = (x[index] ?? 0) + offset + inner / 2;
       const width = slotWidth - inner;
-      const before = shape.previousY?.[index] ?? NaN;
-      if (Number.isFinite(before))
-        // Inset so the round caps end within the bar's edges.
-        previousPath += `M${left + 1.5},${before}h${Math.max(0, width - 3)}`;
       const value = series.values[index] ?? NaN;
-      if (!Number.isFinite(value) || value === 0) continue;
+      const drawn = Number.isFinite(value) && value !== 0;
       const y0 = toY(series.base[index] ?? 0);
-      const y1 = toY(series.top[index] ?? 0);
+      const y1 = drawn ? toY(series.top[index] ?? 0) : y0;
+      const before = shape.previousY?.[index] ?? NaN;
+      if (Number.isFinite(before)) {
+        // Inset so the round caps end within the bar's edges.
+        const tick = `M${left + 1.5},${before}h${Math.max(0, width - 3)}`;
+        // A ghost bar shows what the bar was: past its top where it shrank.
+        // Stacks keep the tick alone, since their segments share one column.
+        if (series.stack == null)
+          ghostPath += barPath(left, width, y0, before, radius);
+        const inside = drawn && Math.abs(before - y0) < Math.abs(y1 - y0) - 1.5;
+        if (inside && series.stack == null) insidePath += tick;
+        else previousPath += tick;
+      }
+      if (!drawn) continue;
       // Only the outer end of a bar is rounded; stacked segments meet flat.
       const isOuter =
         series.stack == null ||
         isOuterSegment(shapes, series, index, view.hidden);
-      const bar = barPath(
-        left,
-        width,
-        y0,
-        y1,
-        isOuter ? Math.max(0, Math.min(view.barRadius, width / 2)) : 0
-      );
+      const bar = barPath(left, width, y0, y1, isOuter ? radius : 0);
       if (series.partial?.[index]) partialPath += bar;
       else path += bar;
     }
     shape.bars = path;
     shape.partialBars = partialPath || null;
-    if (previousPath) shape.previous = previousPath;
+    shape.previous = previousPath || null;
+    shape.previousBars = ghostPath || null;
+    shape.previousInside = insidePath || null;
   }
 
   const xTicks = fitTickLabels(
