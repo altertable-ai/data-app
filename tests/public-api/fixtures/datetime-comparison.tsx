@@ -5,9 +5,11 @@ import {
   DataApp,
   DataSection,
   MetricWidget,
+  VisualizationWidget,
   injectDataAppStyles,
   mountDataApp,
 } from '@altertable/data-app-react';
+import { Chart } from '@altertable/data-app-react/ui';
 import { createDataClient } from '@altertable/data-app/client';
 import {
   dateTimeRangeFilter,
@@ -106,9 +108,30 @@ const dataset = view.dataset({
   columns: { current: { value: row => row.current } },
   evidence: { id: 'events', queryNames: ['current', 'previous'] },
 });
+const hourly = view.dataset({
+  name: 'Hourly events',
+  select: () =>
+    Array.from({ length: 24 }, (_, hour) => ({
+      hour: new Date(Date.UTC(2026, 6, 8, hour)),
+      count: 10 + hour,
+    })),
+  rowKey: row => row.hour.toISOString(),
+  columns: { count: { value: row => row.count } },
+  evidence: { id: 'events', queryNames: ['current'] },
+});
 const content = view.content(source => (
   <>
     <MetricWidget source={source} metric={metric} />
+    <VisualizationWidget dataset={hourly} source={source}>
+      {rows => (
+        <Chart
+          ariaLabel="Hourly events"
+          rows={rows}
+          x="hour"
+          series={[{ id: 'count', label: 'Events', value: 'count' }]}
+        />
+      )}
+    </VisualizationWidget>
     {!source.loading && (
       <output
         aria-label="Applied comparison"
@@ -121,7 +144,7 @@ const content = view.content(source => (
 ));
 function App() {
   return (
-    <DataApp view={view} datasets={[dataset]}>
+    <DataApp view={view} datasets={[dataset, hourly]}>
       <DataSection content={content} />
     </DataApp>
   );

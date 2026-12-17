@@ -24,10 +24,6 @@ Use `:root` for overrides shared with menus and overlays. Prefer `dataApp.appear
 for brand and chart colors; pair accent overrides with a contrasting foreground.
 Keep text inputs at least 16px on mobile.
 
-Charts follow the same tokens. `--atbl-chart-bar-radius` rounds the outer end of
-bars and defaults to a share of `--atbl-radius-control`; set `0px` for square
-bars or a larger length for pill ends.
-
 ## Native controls
 
 Prefer package controls. For a custom native control:

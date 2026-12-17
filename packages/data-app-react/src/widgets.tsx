@@ -2,9 +2,16 @@ import {
   ExplorationActionControl,
   type ItemActions,
 } from '@altertable/data-app-visualization/internal';
-import { Skeleton } from '@altertable/data-app-visualization/internal';
+import {
+  ChartRangeContext,
+  Skeleton,
+  type ChartRange,
+} from '@altertable/data-app-visualization/internal';
 import { formatMetric } from '@altertable/data-app/format';
-import type { MetricValues } from '@altertable/data-app/internal';
+import type {
+  FilterCollection,
+  MetricValues,
+} from '@altertable/data-app/internal';
 import type { DataReading } from '@altertable/data-app/internal';
 import { use, useEffect, useRef, useState, type ComponentRef } from 'react';
 import type { ReactNode } from 'react';
@@ -19,7 +26,11 @@ import {
 } from './bindings.ts';
 import { MetricRecords } from './bindings.ts';
 import { useDetailNavigation, type AnyDetailType } from './details.tsx';
-import { breakdownState, type BreakdownTarget } from './exploration.ts';
+import {
+  applyPeriod,
+  breakdownState,
+  type BreakdownTarget,
+} from './exploration.ts';
 import { DisplayedSearchContext } from './search-suggestions.ts';
 import {
   DataValue as DisplayValue,
@@ -48,6 +59,7 @@ import {
   type VisualizationWidgetProps as DisplayVisualProps,
   type VisualizationWidgetView as DisplayVisualizationView,
 } from './ui/VisualizationWidget.tsx';
+import { DeclaredView } from './view-runtime.tsx';
 
 export type MetricWidgetProps<Data = unknown, Input = unknown> = Omit<
   Extract<DisplayMetricProps, { metric: MetricDefinition }>,
@@ -315,21 +327,37 @@ function VisualizationWidgetContent<Row, Data, Input>(
     emptyFallback: data.emptyFallback,
     isEmpty: (rows: readonly Row[]) => rows.length === 0,
   };
-  return props.children ? (
-    <DisplayVisual<readonly Row[]> {...common}>
-      {rows => props.children(rows, resolvedActions)}
-    </DisplayVisual>
-  ) : (
-    <DisplayVisual<readonly Row[]>
-      {...common}
-      views={props.views.map(view => ({
-        ...view,
-        render: rows => view.render(rows, resolvedActions),
-      }))}
-      viewLabel={props.viewLabel}
-      initialView={props.initialView}
-    />
+  return (
+    <ChartRangeContext value={periodApplier(RegisteredBinding.owner(dataset))}>
+      {props.children ? (
+        <DisplayVisual<readonly Row[]> {...common}>
+          {rows => props.children(rows, resolvedActions)}
+        </DisplayVisual>
+      ) : (
+        <DisplayVisual<readonly Row[]>
+          {...common}
+          views={props.views.map(view => ({
+            ...view,
+            render: rows => view.render(rows, resolvedActions),
+          }))}
+          viewLabel={props.viewLabel}
+          initialView={props.initialView}
+        />
+      )}
+    </ChartRangeContext>
   );
+}
+
+/** Dragging across a time chart narrows the date filter of the view that owns
+ * the dataset, so the widget and every other reading of the view follow. */
+function periodApplier(owner: object | undefined) {
+  if (!(owner instanceof DeclaredView)) return null;
+  const { filters, dateFilter } = DeclaredView.definition(owner) as {
+    filters: FilterCollection;
+    dateFilter?: string;
+  };
+  if (!dateFilter) return null;
+  return (range: ChartRange) => applyPeriod(owner, filters, dateFilter, range);
 }
 
 type NarrativeBinding<Data, Input, Row> =

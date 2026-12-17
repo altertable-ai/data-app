@@ -7,6 +7,7 @@ import {
 } from '@floating-ui/react';
 import {
   memo,
+  use,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -55,6 +56,7 @@ import {
   type ChartXValue,
   type SeriesData,
 } from './chart-model.ts';
+import { ChartRangeContext } from './chart-range.ts';
 import {
   ChartTooltipContent,
   chartTable,
@@ -112,8 +114,6 @@ export type ChartProps<Row> = {
   /** More entries for a row's menu, after its actions and before copying: icons,
    * links, submenus, and checkboxes. An entry may be `primary` too. */
   menu?: (row: Row) => MenuSections;
-  /** Dragging across a time chart selects a range. Without this, the drag zooms in. */
-  onRangeSelect?: (range: ChartRange) => void;
   /** The time window shown, to keep it in the URL or share it: `null` shows every
    * row. Without it, the chart zooms on its own, with its `link`. */
   zoom?: ChartRange | null;
@@ -127,7 +127,7 @@ export type ChartProps<Row> = {
   /** Plot height in pixels, without the legend. Defaults to 240. */
   height?: number;
   className?: string;
-  /** Sets theme tokens for this chart, such as `--atbl-chart-bar-radius`. */
+  /** Sets theme tokens for this chart, such as `--atbl-chart-1`. */
   style?: CSSProperties;
 } & HorizontalGridProps &
   DataStateProps;
@@ -178,7 +178,6 @@ export function Chart<Row>({
   itemActions,
   menu: menuEntries,
   tooltip,
-  onRangeSelect,
   zoom: suppliedZoom,
   onZoomChange,
   hiddenSeries,
@@ -316,6 +315,7 @@ export function Chart<Row>({
     },
     [store, source]
   );
+  const applyRange = use(ChartRangeContext);
   function zoomTo(range: readonly [number, number] | null) {
     store?.update({ zoom: range });
     onZoomChange?.(
@@ -495,9 +495,9 @@ export function Chart<Row>({
       clear();
       swallowClick.current = true;
       if (right - left < 8 || end - start < data.interval) return;
-      if (onRangeSelect)
-        onRangeSelect({ start: new Date(start), end: new Date(end) });
-      else zoomTo([start, end]);
+      // Inside a widget with a date filter, the range filters the period.
+      if (!applyRange?.({ start: new Date(start), end: new Date(end) }))
+        zoomTo([start, end]);
       return;
     }
     if (event.pointerType === 'mouse' && !press.dragged && !controls)
@@ -1034,7 +1034,7 @@ function noSubscribe() {
 type FrameSize = {
   width: number;
   measure: (text: string) => number;
-  /** From `--atbl-chart-bar-radius`, in pixels. */
+  /** The bar radius the theme sets, in pixels. */
   barRadius: number;
 };
 
@@ -1067,7 +1067,9 @@ function useFrameSize(
       const width = Math.floor(target.getBoundingClientRect().width);
       const barRadius =
         parseFloat(
-          getComputedStyle(target).getPropertyValue('--atbl-chart-bar-radius')
+          getComputedStyle(target).getPropertyValue(
+            '--atbl-internal-chart-bar-radius'
+          )
         ) || 0;
       setSize(current =>
         current?.width === width && current.barRadius === barRadius

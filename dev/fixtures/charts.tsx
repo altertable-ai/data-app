@@ -16,6 +16,7 @@ import {
   ScatterChart,
   SectionHeading,
   useChartLink,
+  type ChartRange,
   type ChartSeries,
 } from '@altertable/data-app-react/ui';
 import { Copy, ExternalLink, Filter, Globe, Goal } from 'lucide-react';
@@ -424,7 +425,7 @@ function WebAnalytics() {
 
 function Charts() {
   const operations = useChartLink();
-  const [range, setRange] = useState<{ start: Date; end: Date } | null>(null);
+  const [zoom, setZoom] = useState<ChartRange | null>(null);
   return (
     <Stack>
       <SectionHeading>Trends over time</SectionHeading>
@@ -627,20 +628,21 @@ function Charts() {
           />
         </Example>
         <Example
-          title="Range selection"
+          title="Kept zoom"
           description={
-            range
-              ? `Selected ${range.start.toISOString().slice(0, 13)}h – ${range.end.toISOString().slice(0, 13)}h`
-              : 'Drag across the plot to select a range instead of zooming.'
+            zoom
+              ? `Showing ${zoom.start.toISOString().slice(0, 13)}h – ${zoom.end.toISOString().slice(0, 13)}h`
+              : 'Drag across the plot to zoom; the app keeps the window.'
           }
         >
           <Chart
-            ariaLabel="Hourly requests, select a range"
+            ariaLabel="Hourly requests, kept zoom"
             loading={useLoading()}
             rows={useRows(traffic)}
             x={row => row.hour}
             valueFormat={count}
-            onRangeSelect={setRange}
+            zoom={zoom}
+            onZoomChange={setZoom}
             horizontalGrid={false}
             height={160}
             series={[

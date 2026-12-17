@@ -218,3 +218,34 @@ for (const locale of ['en-US', 'fr-FR', 'en-GB']) {
       .toContain('2026-07-09T16:00:00.000Z');
   });
 }
+
+test('dragging across a time chart narrows the date filter in one history entry', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-07-10T16:00:00Z'));
+  await page.goto('/datetime-comparison');
+  const before = page.url();
+  const chart = page.getByRole('figure', {
+    name: 'Hourly events',
+    exact: true,
+  });
+  const box = (await chart.getByRole('application').boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.25, box.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.75, box.y + 20, { steps: 4 });
+  await page.mouse.up();
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get('period'))
+    .toContain('2026-07-08');
+  // The query reruns with the dragged period.
+  await expect
+    .poll(() =>
+      page.getByRole('status', { name: 'Applied comparison' }).textContent()
+    )
+    .toContain('2026-07-08');
+  expect(await chart.getByRole('button', { name: 'Reset zoom' }).count()).toBe(
+    0
+  );
+  await page.goBack();
+  await expect.poll(() => page.url()).toBe(before);
+});

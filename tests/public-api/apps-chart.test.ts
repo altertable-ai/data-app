@@ -62,27 +62,6 @@ test('linked charts share the inspected time and the zoomed window', async ({
     .toBe(0);
 });
 
-test('a range selection reports the dragged window instead of zooming', async ({
-  page,
-}) => {
-  await page.goto('/charts');
-  const chart = page.getByRole('figure', {
-    name: 'Range selection',
-    exact: true,
-  });
-  const box = (await chart.getByRole('application').boundingBox())!;
-  await page.mouse.move(box.x + 2, box.y + 20);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width + 20, box.y + 20, { steps: 4 });
-  await page.mouse.up();
-  await expect
-    .poll(() => page.getByLabel('Selected range').textContent())
-    .toMatch(/^2026-12-01T.*–2026-12-05T/);
-  expect(await chart.getByRole('button', { name: 'Reset zoom' }).count()).toBe(
-    0
-  );
-});
-
 test('the legend hides series, but never the last one shown', async ({
   page,
 }) => {
@@ -233,7 +212,7 @@ test('bars show the comparison as ghost bars, notched where they grew', async ({
   ).toBe(1);
 });
 
-test('bar ends round by the theme radius', async ({ page }) => {
+test('bar ends round by the control radius', async ({ page }) => {
   await page.goto('/charts');
   async function bars(name: string) {
     return page
@@ -243,8 +222,6 @@ test('bar ends round by the theme radius', async ({ page }) => {
       .getAttribute('d');
   }
   await expect.poll(() => bars('Revenue by country')).toContain('Q');
-  // A chart can set the token for itself.
-  expect(await bars('Countries with host menus')).not.toContain('Q');
   // Bars follow the theme when it changes.
   await page.evaluate(() => {
     document.documentElement.dataset.atblRadius = 'none';

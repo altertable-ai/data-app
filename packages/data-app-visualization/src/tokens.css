@@ -1,5 +1,5 @@
 /* Charts draw bars in script, so they read this length resolved to pixels. */
-@property --atbl-chart-bar-radius {
+@property --atbl-internal-chart-bar-radius {
   syntax: '<length>';
   inherits: true;
   initial-value: 4px;
@@ -43,9 +43,8 @@
   --atbl-internal-focus-ring-space: calc(var(--atbl-focus-ring-offset) + 2px);
   /* Private: every dimmed chart series (inactive, muted, or not focused). */
   --atbl-internal-chart-muted-opacity: 0.35;
-  /* Private: plot height grows with the chart's own width (each chart root is
-     a size container), so wide dashboard charts keep a readable shape. */
-  --atbl-internal-plot-height: clamp(220px, 28cqi, 420px);
+  /* Private: the rounded outer end of chart bars follows the control radius. */
+  --atbl-internal-chart-bar-radius: calc(var(--atbl-radius-control) * 4 / 7);
 
   /* Body font; headings may use a consumption-site override. */
   --atbl-font: var(
@@ -58,14 +57,13 @@
     sans-serif
   );
 
-  /* Section/widget spacing and maximum page width. Pages fill the window up
-     to 2560px, past which cards only stretch; raise it for wall displays. */
+  /* Section/widget spacing and maximum page width. */
   --atbl-space-xs: 5px;
   --atbl-space-sm: 10px;
   --atbl-space-md: 16px;
   --atbl-space-lg: 24px;
   --atbl-space-xl: 32px;
-  --atbl-content-width: 2560px;
+  --atbl-content-width: 1920px;
 
   /* Control minimum heights, icon size, padding, label spacing, and disabled opacity. */
   --atbl-control-height: 2.375rem;
@@ -94,8 +92,6 @@
   --atbl-radius-control: 7px;
   --atbl-radius-surface: 12px;
   --atbl-radius-overlay: 16px;
-  /* The rounded outer end of chart bars; follows the control radius. */
-  --atbl-chart-bar-radius: calc(var(--atbl-radius-control) * 4 / 7);
 
   /* Widget, overlay, and control elevation. */
   --atbl-shadow-surface: 0 3px 16px rgb(20 28 40 / 5%);

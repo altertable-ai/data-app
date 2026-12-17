@@ -1,4 +1,7 @@
-import type { DateTimeRangeRequest } from '@altertable/data-app/internal';
+import type {
+  DateTimeRangeRequest,
+  DateTimeRangeSelection,
+} from '@altertable/data-app/internal';
 import type {
   AppFilter,
   FilterValues,
@@ -139,6 +142,25 @@ export function applyFilter(
     patch = { ...patch, [choice.key]: breakdown.value };
   }
   commit(definition, { ...values, ...patch });
+}
+/** Narrow a view's date filter to an absolute range, keeping its comparison, in
+ * one history entry. Returns false when the filter rejects the range. */
+export function applyPeriod(
+  owner: object,
+  filters: FilterCollection,
+  key: string,
+  range: { start: Date; end: Date }
+): boolean {
+  const definition = { owner, filters };
+  const values = appliedValues(definition);
+  const current = values[key] as DateTimeRangeSelection | undefined;
+  const next: DateTimeRangeSelection = {
+    range: { from: range.start, to: range.end },
+    ...(current?.comparison && { comparison: current.comparison }),
+  };
+  if (!filters[key]?.valid(next)) return false;
+  commit(definition, { ...values, [key]: next });
+  return true;
 }
 export function breakdownState(
   target: BreakdownTarget<string>,

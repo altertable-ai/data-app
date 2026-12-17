@@ -10,7 +10,7 @@ import {
   type ChartRange,
   VisualizationProvider,
 } from '@altertable/data-app-react/ui';
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 injectDataAppStyles();
@@ -84,7 +84,6 @@ function ControlledChart() {
 function Example() {
   const link = useChartLink();
   const [opened, setOpened] = useState('none');
-  const [range, setRange] = useState('none');
   const [arrived, setArrived] = useState(false);
   return (
     <>
@@ -121,15 +120,6 @@ function Example() {
         series={[{ id: 'errors', label: 'Errors', value: row => row.errors }]}
       />
       <Chart
-        ariaLabel="Range selection"
-        rows={days}
-        x={row => row.day}
-        onRangeSelect={({ start, end }) =>
-          setRange(`${start.toISOString()}–${end.toISOString()}`)
-        }
-        series={[{ id: 'load', label: 'Load', value: row => row.seconds }]}
-      />
-      <Chart
         ariaLabel="Revenue by country"
         rows={countries}
         x={row => row.country}
@@ -163,7 +153,6 @@ function Example() {
       >
         <Chart
           ariaLabel="Countries with host menus"
-          style={{ '--atbl-chart-bar-radius': '0px' } as CSSProperties}
           rows={countries.slice(0, 2)}
           x={row => row.country}
           menu={row => [
@@ -347,7 +336,6 @@ function Example() {
         ]}
       />
       <output aria-label="Opened">{opened}</output>
-      <output aria-label="Selected range">{range}</output>
     </>
   );
 }

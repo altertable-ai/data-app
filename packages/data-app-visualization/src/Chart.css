@@ -384,7 +384,8 @@
 }
 .altertable-chart-placeholder[data-mark='bar'] > * {
   flex: 1;
-  border-radius: var(--atbl-chart-bar-radius) var(--atbl-chart-bar-radius) 0 0;
+  border-radius: var(--atbl-internal-chart-bar-radius)
+    var(--atbl-internal-chart-bar-radius) 0 0;
 }
 .altertable-chart-placeholder > svg {
   flex: 1;

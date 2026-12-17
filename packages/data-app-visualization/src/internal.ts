@@ -13,6 +13,7 @@ export * from './Tooltip.tsx';
 export * from './TooltipSurface.tsx';
 export * from './chart-data.ts';
 export * from './chart-model.ts';
+export * from './chart-range.ts';
 export * from './chart-sample-window.tsx';
 export * from './chart-value-format.ts';
 export * from './chartColor.ts';
