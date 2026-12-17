@@ -173,6 +173,20 @@ Button.aria-labelledby?: string [variants 2, 3 of 4] — Identifies the element 
 Button.size: 'icon' | 'icon-compact' [variants 2, 3, 4 of 4]
 Button.…: plus props inherited from React
 ButtonProps (type, @altertable/data-app-react): = props listed as Button.*
+Chart (component, @altertable/data-app-react/ui): <Row>(props: ChartProps<Row>) — Lines, areas, and bars over time or categories, computed in one pass from rows.
+Chart.ariaLabel: string — Names the measures and scope for assistive technology.
+Chart.rows: readonly Row[] — Rows to plot. Time charts sort them by time; category charts keep their order.
+Chart.x: (row: Row) => ChartXValue — Each row's place on the horizontal axis: a `Date` or ISO date string draws a time axis, any other string a category. Repeated or blank values are skipped.
+Chart.series: readonly [ChartSeries<Row>, ...ChartSeries<Row>[]] — Measures to draw, in legend and palette order.
+Chart.valueFormat?: ChartValueFormat — Formats values on the axis, tooltip, and callouts.
+Chart.comparisonLabel?: string — Names the period that series' `previous` values come from.
+Chart.link?: ChartLink — Moves with other charts given the same link: hover, highlight, and zoom.
+Chart.references?: readonly ChartReference[] — Horizontal lines at meaningful values, such as a target.
+Chart.itemActions?: ItemActions<Row> — Actions for the row under the reader's pointer or keyboard focus.
+Chart.onRangeSelect?: ((range: { start: Date; end: Date; }) => void) — Dragging across a time chart selects a range. Without this, the drag zooms in.
+Chart.height?: number — Plot height in pixels, without the legend. Defaults to 240.
+Chart.className?: string
+ChartCallout (type, @altertable/data-app-react/ui): = 'last' | 'max' | 'min' — A value label drawn on the plot: the lowest, highest, or latest value.
 chartColor (function, @altertable/data-app-react): (id: LiteralUnion<'other'>): string — Resolve a stable category ID to a color, reserving silver for "other". Different IDs can hash to the same palette slot.
 ChartCursorGroup (type, @altertable/data-app-react/ui): Opaque shared-cursor handle. Create with useChartCursorGroup and pass through chart cursorGroup props.
 ChartLegend (component, @altertable/data-app-react/ui): (props: ChartLegendProps)
@@ -194,7 +208,28 @@ ChartLegendMarkerProps (type, @altertable/data-app-react/ui)
 ChartLegendMarkerProps.kind: ChartLegendMarkerKind
 ChartLegendMarkerProps.…: plus props inherited from React
 ChartLegendProps (type, @altertable/data-app-react/ui): = props listed as ChartLegend.*
+ChartLink (type, @altertable/data-app-react/ui): Charts that move together. Create with `useChartLink` and pass to each chart's `link`.
 chartPaletteColor (function, @altertable/data-app-react): (index: number): string — Select a palette slot by zero-based position, wrapping after the last slot.
+ChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as Chart.*
+ChartReference (type, @altertable/data-app-react/ui): A labeled horizontal line, such as a goal or a limit.
+ChartReference.value: number
+ChartReference.label: string
+ChartReference.axis?: 'end' | 'start'
+ChartSeries (type, @altertable/data-app-react/ui): <Row> — One measure, read from each row and drawn as a line, filled area, or bars.
+ChartSeries.id: string — Stable across renders and charts: links highlight series with the same ID.
+ChartSeries.label: string
+ChartSeries.value: (row: Row) => number | null | undefined — Missing values return null and break the line instead of reading as zero.
+ChartSeries.color?: string — Defaults to the palette slot of the series' position.
+ChartSeries.axis?: 'end' | 'start' — Draws the series against a second value axis at the end of the plot.
+ChartSeries.valueFormat?: ChartValueFormat — Formats this series' values when they differ from the chart's, such as on the end axis.
+ChartSeries.callouts?: readonly ChartCallout[] — Labels these values on the plot.
+ChartSeries.mark?: 'line' [variant 1 of 3]
+ChartSeries.previous?: ((row: Row) => number | null | undefined) [variants 1, 2 of 3] — The same measure in the comparison period, aligned to this row. Drawn dashed, with the change in the tooltip.
+ChartSeries.mark: 'area' | 'bar' [variants 2, 3 of 3]
+ChartSeries.stack: string [variant 3 of 3] — Series with the same stack ID add up.
+ChartSeries.previous?: { readonly 'Compare unstacked series only.': never; } [variant 3 of 3]
+ChartValueFormat (type, @altertable/data-app-react/ui): = ((value: number) => string) | MetricFormat — How a chart formats values: a metric format, or a function for other units.
+ChartXValue (type, @altertable/data-app-react/ui): = string | Date — What every chart row maps to on the horizontal axis: a time, or a category name.
 Checkbox (component, @altertable/data-app-react/ui): (props: CheckboxProps)
 Checkbox.label: string
 Checkbox.description?: ReactNode
@@ -1700,6 +1735,7 @@ UpdatedAt.timeZone?: string
 UpdatedAtProps (type, @altertable/data-app-react): = props listed as UpdatedAt.*
 useAppFilters (hook, @altertable/data-app-react/ui): <const Collection extends FilterCollection>(definitions: Collection): { values: FilterValues<Collection>; calendarRevision: number; set: <Key extends keyof Collection & string>(name: Key, value: FilterValues<Collection>[Key]) => void; ... 4 more ...; bind: <Key extends keyof Collection & string>(na… — URL is the source of truth for app filters; one update can change dependent values atomically.
 useChartCursorGroup (hook, @altertable/data-app-react/ui): (): ChartCursorGroup — Creates a stable shared mouse-hover cursor handle. Pass it explicitly to each participating chart's cursorGroup prop. Peers indicate exact timestamp matches while tooltips remain local.
+useChartLink (hook, @altertable/data-app-react/ui): (): ChartLink — A link for charts that move together.
 useDateFormatting (hook, @altertable/data-app-react, @altertable/data-app-react/ui): (options?: {…}): { locale: string; timeZone: string; } — Resolve date display defaults for custom charts and narrative. Explicit options override the view and app.
 useDateFormatting.options.locale?: string
 useDateFormatting.options.timeZone?: string

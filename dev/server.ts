@@ -16,6 +16,7 @@ import bridgeFrame from '@/dev/fixtures/bridge-frame.html';
 import bridgeHost from '@/dev/fixtures/bridge-host.html';
 import bundleHost from '@/dev/fixtures/bundle-host.html';
 import chartLegends from '@/dev/fixtures/chart-legends.html';
+import charts from '@/dev/fixtures/charts.html';
 import gallery from '@/dev/fixtures/gallery.html';
 import heavyCharts from '@/dev/fixtures/heavy-charts.html';
 import hooksApp from '@/dev/fixtures/hooks-app.html';
@@ -226,6 +227,7 @@ Bun.serve({
     '/gallery': gallery,
     '/chart-legends': chartLegends,
     '/heavy-charts': heavyCharts,
+    '/charts': charts,
     '/gallery/components': request =>
       Response.redirect(new URL('/gallery?_view=widgets', request.url), 302),
     '/styles': styles,

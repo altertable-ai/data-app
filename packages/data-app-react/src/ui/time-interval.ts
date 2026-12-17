@@ -627,7 +627,7 @@ const [timeTicks] = ticker(
   timeMinute
 );
 
-export { utcTicks, timeTicks };
+export { utcTicks, timeTicks, tickStep };
 export {
   millisecond as timeMillisecond,
   millisecond as utcMillisecond,

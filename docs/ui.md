@@ -193,6 +193,52 @@ whole. Scatter points represent independent X/Y observations.
 
 Use `useSvgId()` for stable IDs when composing custom SVG definitions.
 
+### Time series and category charts
+
+`<Chart>` plots rows directly: no item mapping. `x` returns a `Date` or ISO
+date for a time axis, or a category name. Each series reads one measure and
+draws a `line` (default), `area`, or `bar`; bars and areas with the same
+`stack` add up, and `axis: 'end'` draws a second unit on its own axis with
+its own `valueFormat`. Return `null` for a missing value: the line breaks
+instead of dropping to zero. Samples keep their real time spacing, so fill
+missing periods only where zero is the true value.
+
+```tsx
+// ... dailyLoad dataset with { day, p50, previousP50 } rows
+<VisualizationWidget dataset={dailyLoad} source={result}>
+  {rows => (
+    <Chart
+      ariaLabel="Median page load, by day"
+      rows={rows}
+      x={row => row.day}
+      valueFormat={seconds => `${seconds.toFixed(2)}s`}
+      series={[
+        {
+          id: 'p50',
+          label: 'Median load',
+          mark: 'area',
+          value: row => row.p50,
+          previous: row => row.previousP50,
+          callouts: ['max', 'last'],
+        },
+      ]}
+    />
+  )}
+</VisualizationWidget>
+```
+
+- `previous` reads the same measure in the comparison period, aligned to the
+  row, such as from a `dateTimeRangeFilter()` with `comparison`. The chart
+  draws it dashed and shows the change in its tooltip; name the period with
+  `comparisonLabel`.
+- `callouts` label the series' `'min'`, `'max'`, or `'last'` value on the plot.
+- `references` draw labeled horizontal lines, such as a target.
+- Pass one `useChartLink()` to charts that should move together: inspecting a
+  time or category, highlighting a series ID, and zooming show in all of them.
+- Dragging across a time chart zooms in; pass `onRangeSelect` to apply the
+  range instead, such as to a date filter.
+- `itemActions` run on the inspected row, by click or Enter.
+
 ### Product analytics charts
 
 Use `<FunnelChart>`, `<RetentionChart>`, and `<JourneyChart>` from `@altertable/data-app-react/ui`

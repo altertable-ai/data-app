@@ -60,6 +60,7 @@
 @import './ui/ExportControl.css' layer(atbl.components);
 @import './ui/TrendChart.css' layer(atbl.components);
 @import './ui/ChartLegend.css' layer(atbl.components);
+@import './ui/Chart.css' layer(atbl.components);
 @import './ui/PieChart.css' layer(atbl.components);
 @import './ui/ScatterChart.css' layer(atbl.components);
 @import './ui/ComposedChart.css' layer(atbl.components);

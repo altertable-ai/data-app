@@ -19,6 +19,7 @@ import businessEvidence from '@/tests/public-api/fixtures/business-evidence.html
 import chartCursors from '@/tests/public-api/fixtures/chart-cursors.html';
 import chartGrids from '@/tests/public-api/fixtures/chart-grids.html';
 import chartLegends from '@/tests/public-api/fixtures/chart-legends.html';
+import charts from '@/tests/public-api/fixtures/charts.html';
 import clients from '@/tests/public-api/fixtures/clients.html';
 import controls from '@/tests/public-api/fixtures/controls.html';
 import { dataApp as costDashboardApp } from '@/tests/public-api/fixtures/cost-dashboard';
@@ -128,6 +129,7 @@ const server = Bun.serve({
     '/styles': styles,
     '/chart-legends': chartLegends,
     '/chart-cursors': chartCursors,
+    '/charts': charts,
     '/chart-grids': chartGrids,
     '/time-app': timeApp,
     '/clients': clients,

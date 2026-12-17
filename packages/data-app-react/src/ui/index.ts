@@ -90,6 +90,17 @@ export { injectDataAppStyles } from '../styles.ts';
 export { Tooltip, TooltipProvider } from './Tooltip.tsx';
 export type { TooltipProps, TooltipProviderProps } from './Tooltip.tsx';
 
+export { Chart } from './Chart.tsx';
+export type {
+  ChartProps,
+  ChartReference,
+  ChartSeries,
+  ChartValueFormat,
+  ChartCallout,
+  ChartXValue,
+} from './Chart.tsx';
+export { useChartLink } from './chart-link.ts';
+export type { ChartLink } from './chart-link.ts';
 export { LineChart } from './LineChart.tsx';
 export type { LineChartProps, LineChartItem } from './LineChart.tsx';
 export { AreaChart } from './AreaChart.tsx';
