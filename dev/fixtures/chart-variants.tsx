@@ -10,18 +10,31 @@ import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 const controls = {
   theme: ['light', 'dark', 'system'],
   baseColor: ['neutral', 'slate', 'warm'],
-  cornerRadius: ['medium', 'none', 'small', 'large'],
-  density: ['comfortable', 'compact', 'spacious'],
-  elevation: ['subtle', 'flat', 'raised'],
+  cornerRadius: ['none', 'small', 'medium', 'large'],
+  density: ['compact', 'comfortable', 'spacious'],
+  elevation: ['flat', 'subtle', 'raised'],
   palette: ['default', 'colorblind', 'single'],
   // Data apps choose the cursor actions show through one token.
   cursor: ['pointer', 'default'],
-  data: ['full', 'few', 'one', 'empty'],
-  width: ['full', '1024', '640', '360'],
+  data: ['empty', 'one', 'few', 'full'],
+  width: ['360', '640', '1024', 'full'],
 } as const;
 
 type Control = keyof typeof controls;
 type Variants = { [Name in Control]: (typeof controls)[Name][number] };
+
+/** What a data app gets without setting anything; left out of the URL. */
+const defaults: Variants = {
+  theme: 'light',
+  baseColor: 'neutral',
+  cornerRadius: 'medium',
+  density: 'comfortable',
+  elevation: 'subtle',
+  palette: 'default',
+  cursor: 'pointer',
+  data: 'full',
+  width: 'full',
+};
 
 const labels: Record<Control, string> = {
   theme: 'Theme',
@@ -55,6 +68,11 @@ const palettes: Record<Variants['palette'], AppearanceOptions['chartColors']> =
 function optionLabel(name: Control, option: string) {
   if (name === 'width') return option === 'full' ? 'Full' : `${option}px`;
   if (option === 'colorblind') return 'Colorblind-safe';
+  if (name === 'data')
+    return (
+      { empty: 'No rows', one: 'One row', few: 'Three rows' }[option] ??
+      'All rows'
+    );
   return option[0]!.toUpperCase() + option.slice(1);
 }
 
@@ -63,7 +81,10 @@ function readVariants(): Variants {
   return Object.fromEntries(
     Object.entries(controls).map(([name, options]) => {
       const value = params.get(name);
-      return [name, options.includes(value as never) ? value : options[0]];
+      return [
+        name,
+        options.includes(value as never) ? value : defaults[name as Control],
+      ];
     })
   ) as Variants;
 }
@@ -107,7 +128,7 @@ export function WithVariants({ children }: WithVariantsProps) {
     const next = { ...variants, [name]: value };
     const params = new URLSearchParams(location.search);
     for (const [key, option] of Object.entries(next))
-      if (option === controls[key as Control][0]) params.delete(key);
+      if (option === defaults[key as Control]) params.delete(key);
       else params.set(key, option);
     const query = params.toString();
     history.replaceState(null, '', query ? `?${query}` : location.pathname);
