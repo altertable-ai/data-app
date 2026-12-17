@@ -258,6 +258,15 @@ the change and `rise="bad"` when a rise is bad news. Rows take `itemActions`
 and `menu` like charts: a press runs the primary action, and `selected` marks
 the active filter. `limit` shows that many rows with a button for more.
 
+### Funnel flows
+
+Use `<FunnelFlow>` for people moving through ordered steps toward a goal, such
+as pages before a signup. Each step shows how many reached it, the share that
+continued, and the drop-off, with the biggest one marked. `exits` fills the
+space below each step, such as with a `<RankedList>` of where people went
+instead. Step headings take `itemActions` and `menu`. `columns` pads shorter
+funnels so several line up. Use `<FunnelChart>` instead to compare populations.
+
 ### Product analytics charts
 
 Use `<FunnelChart>`, `<RetentionChart>`, and `<JourneyChart>` from `@altertable/data-app-react/ui`

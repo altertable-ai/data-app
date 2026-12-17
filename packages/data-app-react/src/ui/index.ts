@@ -230,6 +230,7 @@ export {
   VisualizationProvider,
   ActionMenu,
   ChartTooltipContent,
+  FunnelFlow,
   RankedList,
 } from '@altertable/data-app-visualization';
 export type {
@@ -245,6 +246,8 @@ export type {
   ChartReading,
   ChartReadingValue,
   ChartTooltipContentProps,
+  FunnelFlowProps,
+  FunnelFlowUnit,
   RankedListHeadings,
   RankedListProps,
   RankedListRise,

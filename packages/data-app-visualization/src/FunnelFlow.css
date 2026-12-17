@@ -1,0 +1,125 @@
+.altertable-funnel-flow {
+  --atbl-funnel-tone: var(--atbl-chart-1);
+  --atbl-funnel-columns: 1;
+  --atbl-funnel-header: 6rem;
+  --atbl-funnel-band: 11rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.altertable-funnel-flow-track {
+  position: relative;
+  min-width: calc(var(--atbl-funnel-columns) * 14rem);
+}
+.altertable-funnel-flow-canvas {
+  position: absolute;
+  inset-inline: 0;
+  top: var(--atbl-funnel-header);
+  width: 100%;
+  height: var(--atbl-funnel-band);
+}
+.altertable-funnel-flow ol {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--atbl-funnel-columns), minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* A dashed line before each next step stays see-through, so it stands out as
+   much over the flow as beside it. */
+.altertable-funnel-step {
+  min-width: 0;
+  padding-inline: var(--atbl-space-md);
+  scroll-snap-align: start;
+}
+.altertable-funnel-step + .altertable-funnel-step {
+  border-left: 1px dashed color-mix(in oklab, var(--atbl-text) 20%, transparent);
+}
+.altertable-funnel-step-header {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  height: var(--atbl-funnel-header);
+}
+.altertable-funnel-step-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--atbl-space-xs);
+  min-width: 0;
+  height: 2rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--atbl-radius-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--atbl-type-body-size);
+  font-weight: var(--atbl-type-emphasis-weight);
+  text-align: start;
+}
+button.altertable-funnel-step-heading {
+  cursor: var(--atbl-cursor-action);
+}
+button.altertable-funnel-step-heading:hover .altertable-funnel-step-label {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.altertable-funnel-step-number {
+  color: var(--atbl-muted);
+  font-weight: normal;
+  font-variant-numeric: tabular-nums;
+}
+.altertable-funnel-step-label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.altertable-funnel-goal {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--atbl-muted);
+}
+.altertable-funnel-step-count,
+.altertable-funnel-step-share,
+.altertable-funnel-exits-heading {
+  margin: 0;
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
+  font-variant-numeric: tabular-nums;
+}
+.altertable-funnel-step-value {
+  color: var(--atbl-text);
+  font-size: 1.875rem;
+  font-weight: var(--atbl-type-heading-weight);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+:is(.altertable-funnel-step-share, .altertable-funnel-exits-heading) strong {
+  color: var(--atbl-text);
+  font-weight: var(--atbl-type-emphasis-weight);
+}
+.altertable-funnel-step-flow {
+  height: var(--atbl-funnel-band);
+}
+.altertable-funnel-exits-heading {
+  display: flex;
+  gap: 6px;
+  margin-bottom: var(--atbl-space-xs);
+  padding-inline: 10px;
+  white-space: nowrap;
+}
+.altertable-funnel-exits-heading > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.altertable-funnel-exits-heading[data-biggest] > span {
+  color: var(--atbl-text);
+  font-weight: var(--atbl-type-emphasis-weight);
+}

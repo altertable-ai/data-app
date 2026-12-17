@@ -6,6 +6,7 @@ import {
   ComposedChart,
   DataWidget,
   FunnelChart,
+  FunnelFlow,
   injectDataAppStyles,
   LineChart,
   RankedList,
@@ -169,6 +170,46 @@ const pages = [
   { path: '/about', visitors: 470, previous: 520, bounce: '44%' },
   { path: '/legal/terms', visitors: 210, previous: 190, bounce: '71%' },
 ];
+type Exit = { page: string | null; visits: number };
+const route: { page: string; visits: number; exits: Exit[] }[] = [
+  {
+    page: '/',
+    visits: 18_420,
+    exits: [
+      { page: '/docs', visits: 3_120 },
+      { page: '/blog/lakehouse', visits: 1_840 },
+      { page: '/careers', visits: 520 },
+      { page: null, visits: 5_960 },
+    ],
+  },
+  {
+    page: '/pricing',
+    visits: 6_210,
+    exits: [
+      { page: '/docs', visits: 940 },
+      { page: '/security', visits: 410 },
+      { page: null, visits: 1_480 },
+    ],
+  },
+  {
+    page: '/signup',
+    visits: 2_410,
+    exits: [
+      { page: '/pricing', visits: 260 },
+      { page: null, visits: 540 },
+    ],
+  },
+  {
+    page: '/welcome',
+    visits: 1_290,
+    exits: [
+      { page: '/docs/quickstart', visits: 610 },
+      { page: '/settings', visits: 230 },
+      { page: null, visits: 180 },
+    ],
+  },
+];
+
 const sources = [
   { source: 'google.com', visitors: 12_300, previous: 11_200 },
   { source: 'Direct', visitors: 8_150, previous: 8_400 },
@@ -240,8 +281,64 @@ function Example({ title, description, span = 1, children }: ExampleProps) {
 
 function WebAnalytics() {
   const [page, setPage] = useState<string | null>(null);
+  function pageMenu(path: string) {
+    return [
+      [
+        {
+          id: 'filter',
+          label: page === path ? 'Clear filter' : 'Filter by page',
+          icon: <Filter />,
+          primary: true,
+          onSelect: () => setPage(current => (current === path ? null : path)),
+        },
+        { id: 'goal', label: 'Set as funnel goal', icon: <Goal /> },
+      ],
+      [
+        {
+          id: 'open',
+          label: 'Open page',
+          icon: <ExternalLink />,
+          href: `https://altertable.ai${path}`,
+          newTab: true,
+        },
+      ],
+    ];
+  }
   return (
     <Grid columns={2} minItemWidth="wide">
+      <Example
+        title="Funnel flow"
+        description="Visits reaching the goal through each step, and where the others went."
+        span={2}
+      >
+        <FunnelFlow
+          ariaLabel="Funnel steps"
+          steps={route}
+          id={step => step.page}
+          label={step => step.page}
+          count={step => step.visits}
+          unit={{ one: 'visit', other: 'visits' }}
+          valueFormat={count}
+          columns={5}
+          menu={step => pageMenu(step.page)}
+          exits={(step, index) => (
+            <RankedList
+              ariaLabel={
+                index === route.length - 1
+                  ? 'After the goal'
+                  : `Instead of step ${index + 2}`
+              }
+              rows={step.exits}
+              id={exit => exit.page ?? 'left'}
+              label={exit => exit.page ?? 'Left the site'}
+              value={exit => exit.visits}
+              valueFormat={count}
+              selected={exit => exit.page !== null && exit.page === page}
+              menu={exit => (exit.page === null ? [] : pageMenu(exit.page))}
+            />
+          )}
+        />
+      </Example>
       <Example
         title="Top pages"
         description="Press a page to filter by it; right-click for more."

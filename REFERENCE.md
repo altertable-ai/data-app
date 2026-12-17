@@ -116,7 +116,7 @@ AppIcon (function, @altertable/data-app-react/ui): (options: AppIconProps): Func
 AppIcon.options.name: AppIconName
 AppIcon.options.size?: string | number
 AppIcon.options.…: plus props inherited from lucide-react, React
-AppIconName (type, @altertable/data-app-react/ui): = 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | 'export' | 'filters' | 'info' | 'inspect' | 'lightTheme' | 'live' | 'loading' | 'moreActions' | 'next' | 'nextMonth' | 'openDetails' | 'present' | 'previous' | 'previousMonth' | 'refresh' | 'reset' | 'search' | 'sortAscending' | 'sortDescending' | 'sql' | 'stop' | 'trendDown' | 'trendFlat' | 'trendUp' | 'wrap'
+AppIconName (type, @altertable/data-app-react/ui): = 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | 'export' | 'filters' | 'goal' | 'info' | 'inspect' | 'lightTheme' | 'live' | 'loading' | 'moreActions' | 'next' | 'nextMonth' | 'openDetails' | 'present' | 'previous' | 'previousMonth' | 'refresh' | 'reset' | 'search' | 'sortAscending' | 'sortDescending' | 'sql' | 'stop' | 'trendDown' | 'trendFlat' | 'trendUp' | 'wrap'
 AppIconProps (type, @altertable/data-app-react/ui): = props listed as AppIcon.options.*
 AreaChart (component, @altertable/data-app-react/ui): <Row extends AreaChartItem>(props: AreaChartProps<Row>) — Deprecated: Use `<Chart>` with `mark: 'area'`, which reads rows directly and draws several series, comparisons, and callouts. One measure filled to zero over items with times, or over item labels.
 AreaChart.items: readonly Row[] — Ordered samples. Items with blank or repeated IDs or values the chart cannot draw are skipped and reported as diagnostic warnings.
@@ -993,6 +993,25 @@ FunnelChartSeries.values: readonly number[] — Finite, nonnegative counts align
 FunnelChartStep (type, @altertable/data-app-react/ui): Ordered step with a unique, nonblank ID.
 FunnelChartStep.id: string
 FunnelChartStep.label: string
+FunnelFlow (component, @altertable/data-app-react/ui): <Step>(props: FunnelFlowProps<Step>) — People moving through ordered steps, with how many reached each one and where the others went. Narrow containers scroll from one step to the next.
+FunnelFlow.ariaLabel: string
+FunnelFlow.steps: readonly Step[] — In order; the last one is the goal.
+FunnelFlow.id: (step: Step) => string — A stable key per step.
+FunnelFlow.label: (step: Step) => ReactNode — What the step is, such as a page.
+FunnelFlow.count: (step: Step) => number — How many reached the step. Counts should not grow from step to step.
+FunnelFlow.unit?: FunnelFlowUnit
+FunnelFlow.valueFormat?: ChartValueFormat
+FunnelFlow.exits?: ((step: Step, index: number) => ReactNode) — What those who leave do instead, below the flow, such as a `RankedList`. The goal's are what happens after it.
+FunnelFlow.itemActions?: ItemActions<Step> — Actions for a step's heading. A sole action, or the one marked `primary`, runs on press.
+FunnelFlow.menu?: ((step: Step) => MenuSections) — More entries for a step's menu, after its actions.
+FunnelFlow.columns?: number — Columns to lay out, at least one per step. The goal's count flows on through the rest, so funnels of different lengths line up.
+FunnelFlow.still?: boolean — Draws the flow's shape alone, with nothing on the move.
+FunnelFlow.tone?: string — The flow color, as a CSS color.
+FunnelFlow.className?: string
+FunnelFlowProps (type, @altertable/data-app-react/ui): <Step> = props listed as FunnelFlow.*
+FunnelFlowUnit (type, @altertable/data-app-react/ui): Words for what the funnel counts, such as visits or users.
+FunnelFlowUnit.one: string
+FunnelFlowUnit.other: string
 GettingStarted (component, @altertable/data-app-react/ui): (props: GettingStartedProps) — Query-backed connection state and next steps for a newly created app. Mount within `DataAppProvider` and supply the app's registered connection operation.
 GettingStarted.dataContext: DataContext
 GettingStarted.client: DataClient<{ connection: ConnectionOperation; }>

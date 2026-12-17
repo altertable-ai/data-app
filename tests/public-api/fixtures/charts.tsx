@@ -3,6 +3,7 @@ import {
   BarChart,
   Chart,
   ChartTooltipContent,
+  FunnelFlow,
   injectDataAppStyles,
   RankedList,
   useChartLink,
@@ -23,6 +24,11 @@ const pages = [
   { path: '/', visitors: 1200, previous: 1000 },
   { path: '/pricing', visitors: 300, previous: 400 },
   { path: '/docs', visitors: 100, previous: null },
+];
+const route = [
+  { page: '/', visits: 1000 },
+  { page: '/pricing', visits: 400 },
+  { page: '/signup', visits: 100 },
 ];
 const countries = [
   { country: 'France', revenue: 120 },
@@ -236,6 +242,23 @@ function Example() {
             onSelect: () => setOpened(`goal ${row.path}`),
           },
         ]}
+      />
+      <FunnelFlow
+        ariaLabel="Funnel steps"
+        steps={route}
+        id={step => step.page}
+        label={step => step.page}
+        count={step => step.visits}
+        unit={{ one: 'visit', other: 'visits' }}
+        still
+        itemActions={step => [
+          {
+            id: 'filter',
+            label: 'Filter by page',
+            onSelect: () => setOpened(`filter ${step.page}`),
+          },
+        ]}
+        exits={(step, index) => index === 0 && <p>Exits of {step.page}</p>}
       />
       <output aria-label="Opened">{opened}</output>
       <output aria-label="Selected range">{range}</output>

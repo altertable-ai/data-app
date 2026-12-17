@@ -9,6 +9,8 @@ export type {
   ChartXValue,
 } from './Chart.tsx';
 export { ChartTooltipContent } from './chart-reading.tsx';
+export { FunnelFlow } from './FunnelFlow.tsx';
+export type { FunnelFlowProps, FunnelFlowUnit } from './FunnelFlow.tsx';
 export { RankedList } from './RankedList.tsx';
 export type {
   RankedListHeadings,

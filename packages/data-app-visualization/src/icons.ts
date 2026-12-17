@@ -32,6 +32,7 @@ import {
   Square,
   SquareDashedMousePointer,
   Sun,
+  Target,
   TextWrap,
   X,
   type LucideProps,
@@ -80,6 +81,7 @@ const brandedIcons = {
   trendDown: ArrowDownRight,
   trendFlat: Minus,
   trendUp: ArrowUpRight,
+  goal: Target,
 } as const;
 
 export type AppIconName = keyof typeof brandedIcons;
