@@ -139,6 +139,24 @@
   stroke: var(--atbl-surface);
   stroke-width: 2.5;
 }
+.altertable-chart-halo {
+  fill: currentColor;
+  fill-opacity: 0.25;
+}
+/* Keyboard focus outlines the band it reads, as it rings a point on a line. */
+[data-keyboard] > .altertable-chart-band {
+  stroke: color-mix(in oklab, var(--atbl-text) 45%, transparent);
+  stroke-width: 1.5;
+}
+/* The plot takes a clear 2px ring, just outside it, while it owns keyboard focus. */
+.altertable-chart-surface {
+  --atbl-focus-outline: 2px solid
+    var(
+      --atbl-focus-color,
+      color-mix(in oklab, var(--atbl-text) 55%, transparent)
+    );
+  --atbl-focus-ring-inset: 4px;
+}
 .altertable-chart-selection {
   fill: var(--atbl-chart-1);
   fill-opacity: 0.1;
@@ -384,12 +402,12 @@
   overflow: visible;
 }
 .altertable-chart-placeholder path {
-  fill: var(--atbl-subtle);
+  fill: color-mix(in oklab, var(--atbl-text) 9%, transparent);
   background: none;
 }
 .altertable-chart-placeholder[data-mark='line'] path {
   fill: none;
-  stroke: var(--atbl-subtle);
+  stroke: color-mix(in oklab, var(--atbl-text) 9%, transparent);
   stroke-width: 3px;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;

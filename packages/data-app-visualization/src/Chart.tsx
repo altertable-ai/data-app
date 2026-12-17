@@ -541,7 +541,10 @@ export function Chart<Row>({
   // The key's bar takes the color of the bars it stands for.
   const comparedColor =
     data.series.find(item => item.previous)?.color ?? 'var(--atbl-muted)';
-  const showLegend = legendSeries.length > 1 || hasComparison;
+  // An empty chart has nothing to toggle; a loading one keeps its key in place.
+  const showLegend =
+    (legendSeries.length > 1 || hasComparison) &&
+    (loading || data.keys.length > 0);
   function toggle(id: string) {
     const next = new Set(hidden);
     if (next.has(id)) next.delete(id);
@@ -1531,6 +1534,7 @@ function ChartActiveLayer({
     <g
       className="altertable-chart-active"
       data-peer={peer || undefined}
+      data-keyboard={inspection.kind === 'keyboard' || undefined}
       data-atbl-internal-linked-cursor={peer || undefined}
     >
       {band && layout.band > 2 ? (
@@ -1556,14 +1560,23 @@ function ChartActiveLayer({
           const py = shape.y[index] ?? NaN;
           if (!Number.isFinite(py)) return null;
           return (
-            <circle
-              key={shape.series.id}
-              className="altertable-chart-dot"
-              cx={px}
-              cy={py}
-              r={4.5}
-              style={{ color: shape.series.color }}
-            />
+            <g key={shape.series.id} style={{ color: shape.series.color }}>
+              {/* Keyboard focus rings the point it reads, like a focused control. */}
+              {inspection.kind === 'keyboard' && (
+                <circle
+                  className="altertable-chart-halo"
+                  cx={px}
+                  cy={py}
+                  r={9}
+                />
+              )}
+              <circle
+                className="altertable-chart-dot"
+                cx={px}
+                cy={py}
+                r={4.5}
+              />
+            </g>
           );
         })}
     </g>
