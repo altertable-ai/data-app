@@ -601,7 +601,8 @@ export function Chart<Row>({
         }}
         onDoubleClick={() => zoom && zoomTo(null)}
       >
-        {layout && size && (
+        {/* Without rows, axes would only show made-up ticks. */}
+        {layout && size && data.keys.length > 0 && (
           <>
             <svg
               className="altertable-chart-svg"

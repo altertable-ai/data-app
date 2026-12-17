@@ -15,15 +15,15 @@ import {
   useChartLink,
   type ChartSeries,
 } from '@altertable/data-app-react/ui';
-import { applyAppearance } from '@altertable/data-app/appearance';
 import { Copy, ExternalLink, Filter, Globe, Goal } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-// Every chart variant on one page, to try combinations: `?theme=dark` for the dark theme.
-const params = new URLSearchParams(location.search);
+import { useRows, WithVariants } from '@/dev/fixtures/chart-variants.tsx';
+
+// Every chart variant on one page. The controls above the charts switch theme,
+// radius, palette, data, and width, and keep the combination in the URL.
 injectDataAppStyles();
-applyAppearance({ theme: params.get('theme') === 'dark' ? 'dark' : 'light' });
 
 const day = 86_400_000;
 const hour = 3_600_000;
@@ -313,7 +313,7 @@ function WebAnalytics() {
       >
         <FunnelFlow
           ariaLabel="Funnel steps"
-          steps={route}
+          steps={useRows(route)}
           id={step => step.page}
           label={step => step.page}
           count={step => step.visits}
@@ -345,7 +345,7 @@ function WebAnalytics() {
       >
         <RankedList
           ariaLabel="Top pages"
-          rows={pages}
+          rows={useRows(pages)}
           id={row => row.path}
           label={row => row.path}
           value={row => row.visitors}
@@ -394,7 +394,7 @@ function WebAnalytics() {
       >
         <RankedList
           ariaLabel="Top sources"
-          rows={sources}
+          rows={useRows(sources)}
           id={row => row.source}
           label={row => (
             <>
@@ -425,7 +425,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Median page load time by day"
-            rows={loadTimes}
+            rows={useRows(loadTimes)}
             x={row => row.day}
             valueFormat={seconds}
             series={[
@@ -445,7 +445,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Daily revenue compared with the previous 30 days"
-            rows={revenue}
+            rows={useRows(revenue)}
             x={row => row.day}
             valueFormat={usd}
             series={[
@@ -475,7 +475,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Daily signups and activations"
-            rows={signups}
+            rows={useRows(signups)}
             x={row => row.day}
             valueFormat={count}
             series={[
@@ -503,7 +503,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Weekly visits by channel"
-            rows={channels}
+            rows={useRows(channels)}
             x={row => row.week}
             valueFormat={count}
             series={[
@@ -544,7 +544,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Weekly visits by channel, grouped"
-            rows={channels.slice(-6)}
+            rows={useRows(channels.slice(-6))}
             x={row => row.week}
             valueFormat={count}
             series={[
@@ -575,7 +575,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Daily p50 latency by service"
-            rows={serviceLatency}
+            rows={useRows(serviceLatency)}
             x={row => row.day}
             valueFormat={milliseconds}
             series={
@@ -596,7 +596,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Rows ingested per hour"
-            rows={ingestion}
+            rows={useRows(ingestion)}
             x={row => row.hour}
             valueFormat={count}
             series={[
@@ -619,7 +619,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Hourly requests, select a range"
-            rows={traffic}
+            rows={useRows(traffic)}
             x={row => row.hour}
             valueFormat={count}
             onRangeSelect={setRange}
@@ -646,7 +646,7 @@ function Charts() {
           <Chart
             ariaLabel="Hourly requests by status"
             link={operations}
-            rows={traffic}
+            rows={useRows(traffic)}
             x={row => row.hour}
             valueFormat={count}
             series={statusSeries}
@@ -659,7 +659,7 @@ function Charts() {
           <Chart
             ariaLabel="Hourly latency percentiles"
             link={operations}
-            rows={traffic}
+            rows={useRows(traffic)}
             x={row => row.hour}
             valueFormat={milliseconds}
             references={[{ value: 800, label: 'SLO 800 ms' }]}
@@ -684,7 +684,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Revenue by country"
-            rows={countries}
+            rows={useRows(countries)}
             x={([country]) => country}
             valueFormat={usd}
             menu={([country]) => [
@@ -723,7 +723,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Revenue by plan"
-            rows={plans}
+            rows={useRows(plans)}
             x={row => row.plan}
             valueFormat={usd}
             series={[
@@ -742,7 +742,7 @@ function Charts() {
         >
           <Chart
             ariaLabel="Requests by response time"
-            rows={responseTimes}
+            rows={useRows(responseTimes)}
             x={row => row.bucket}
             xFormat={value => `${String(value)} ms`}
             valueFormat={count}
@@ -882,7 +882,7 @@ function Charts() {
           <LineChart
             ariaLabel="Weekly organic visits"
             unit="visits"
-            items={channels.map(row => ({
+            items={useRows(channels).map(row => ({
               id: row.week.toISOString(),
               label: row.week.toISOString().slice(0, 10),
               value: row.organic,
@@ -893,7 +893,7 @@ function Charts() {
           <AreaChart
             ariaLabel="Weekly paid visits"
             unit="visits"
-            items={channels.map(row => ({
+            items={useRows(channels).map(row => ({
               id: row.week.toISOString(),
               label: row.week.toISOString().slice(0, 10),
               value: row.paid,
@@ -904,7 +904,7 @@ function Charts() {
           <BarChart
             ariaLabel="Revenue by country, items"
             unit="USD"
-            items={countries.map(([country, value]) => ({
+            items={useRows(countries).map(([country, value]) => ({
               id: country,
               label: country,
               value,
@@ -924,6 +924,8 @@ createRoot(document.getElementById('root')!).render(
         'var(--atbl-space-lg) clamp(var(--atbl-space-md), 4vw, var(--atbl-space-xl))',
     }}
   >
-    <Charts />
+    <WithVariants>
+      <Charts />
+    </WithVariants>
   </main>
 );
