@@ -284,6 +284,17 @@ const undrawnParts = new Map<unknown, string>([
   [Dot, 'Dot'],
 ]);
 
+/** Props Recharts drew that change what readers see; the chart ignores them, so
+ * setting one raises a warning. Cosmetic props, such as dots, stay silent. */
+const ignoredProps = new Map<unknown, readonly string[]>([
+  [YAxis, ['YAxis domain', 'YAxis ticks']],
+  [Tooltip, ['Tooltip content', 'Tooltip formatter']],
+  [Legend, ['Legend formatter']],
+  [Line, ['Line label', 'Line shape']],
+  [Area, ['Area label', 'Area shape']],
+  [Bar, ['Bar label', 'Bar shape']],
+]);
+
 export type ComposedChartProps<Row = unknown> = HorizontalGridProps &
   RechartsProps & {
     /** Name the plot in its widget instead. */
@@ -327,6 +338,8 @@ export function ComposedChart<Row>({
       'ComposedChart draws a vertical layout as columns. Use Chart, which draws bars as rows when their names do not fit, or RankedList.',
     spec.undrawn.length &&
       `ComposedChart does not draw ${spec.undrawn.join(', ')}. Use Chart, or ScatterChart for scatter plots.`,
+    spec.ignored.length &&
+      `ComposedChart ignores ${spec.ignored.join(', ')}, so it may read differently than it did. Use Chart.`,
     spec.skipped.length &&
       `ComposedChart skipped ${spec.skipped.join(', ')}: it reads only its own parts, so pass them as direct children, or use Chart.`,
   ].filter(Boolean);
@@ -457,6 +470,12 @@ function readParts<Row>(children: ReactNode, vertical: boolean) {
     const name = undrawnParts.get(part.type);
     if (name) undrawn.add(name);
   }
+  const ignored = new Set<string>();
+  for (const part of parts) {
+    const props = part.props as Record<string, unknown>;
+    for (const name of ignoredProps.get(part.type) ?? [])
+      if (props[name.split(' ')[1] ?? ''] !== undefined) ignored.add(name);
+  }
   // Parts are read, not rendered, so a part inside an app's own component is lost.
   const skipped = new Set<string>();
   for (const part of parts)
@@ -553,6 +572,7 @@ function readParts<Row>(children: ReactNode, vertical: boolean) {
     series,
     references,
     undrawn: [...undrawn],
+    ignored: [...ignored],
     skipped: [...skipped],
   };
 }

@@ -27,6 +27,7 @@ export function Ranking({
   formatValue = formatCount,
   className,
   'aria-label': ariaLabel = 'Ranking',
+  ...listProps
 }: RankingProps) {
   const items = useShownItems(
     ariaLabel,
@@ -39,9 +40,21 @@ export function Ranking({
           ? unique(item.id)
           : 'without a finite, nonnegative value'
   );
+  // Other list props and formatters that return markup have no place to go.
+  const dropped = Object.keys(listProps);
+  const sample = items[0] && formatValue(items[0].value);
   useAuthoringWarning(
     ariaLabel,
-    'Ranking is deprecated. Use RankedList from @altertable/data-app-react/ui.'
+    [
+      'Ranking is deprecated. Use RankedList from @altertable/data-app-react/ui.',
+      dropped.length > 0 && `Ranking ignores ${dropped.join(', ')}.`,
+      sample != null &&
+        typeof sample !== 'string' &&
+        typeof sample !== 'number' &&
+        'Ranking shows values as counts when formatValue returns markup; use RankedList with valueFormat.',
+    ]
+      .filter(Boolean)
+      .join(' ')
   );
   const hasDetail = items.some(item => item.detail != null);
   return (

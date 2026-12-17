@@ -434,8 +434,12 @@ test('a ComposedChart with parts Chart cannot draw draws its series and reports 
     .toBe(
       [
         'ComposedChart does not draw Scatter, ReferenceArea, Cell. Use Chart, or ScatterChart for scatter plots. ' +
+          'ComposedChart ignores YAxis domain, Tooltip content, so it may read differently than it did. Use Chart. ' +
           'ComposedChart skipped <Returns>: it reads only its own parts, so pass them as direct children, or use Chart.',
         'ComposedChart draws a vertical layout as columns. Use Chart, which draws bars as rows when their names do not fit, or RankedList.',
+        'Ranking is deprecated. Use RankedList from @altertable/data-app-react/ui. ' +
+          'Ranking ignores id. ' +
+          'Ranking shows values as counts when formatValue returns markup; use RankedList with valueFormat.',
       ].join('\n')
     );
 });

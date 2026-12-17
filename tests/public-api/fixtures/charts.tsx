@@ -1,3 +1,4 @@
+import { Ranking } from '@altertable/data-app-react';
 import {
   ActionMenu,
   BarChart,
@@ -436,7 +437,8 @@ function UndrawnParts() {
         ]}
       >
         <ComposedChart.XAxis dataKey="month" />
-        <ComposedChart.YAxis />
+        <ComposedChart.YAxis domain={[0, 100]} />
+        <ComposedChart.Tooltip content={() => null} />
         <ComposedChart.Bar dataKey="orders" name="Orders">
           <ComposedChart.Cell fill="red" />
         </ComposedChart.Bar>
@@ -459,6 +461,12 @@ function UndrawnParts() {
         <ComposedChart.Bar dataKey="score" />
         <ComposedChart.ReferenceLine x={0} label="Neutral" />
       </ComposedChart>
+      <Ranking
+        aria-label="Legacy ranking"
+        id="legacy-ranking"
+        items={[{ id: 'a', label: 'Alpha', value: 3 }]}
+        formatValue={value => <b>{value}</b>}
+      />
       <output aria-label="Legacy warnings">{warnings.join('\n')}</output>
     </VisualizationProvider>
   );
