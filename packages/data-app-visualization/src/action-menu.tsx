@@ -298,10 +298,12 @@ export function useMenu() {
     },
     []
   );
+  // Stable, so memoized children that receive it skip renders.
+  const isOpen = useCallback(() => opening.current, []);
   return {
     open,
     /** Whether focus leaving now goes to the menu being opened. */
-    isOpen: () => opening.current,
+    isOpen,
     node: request ? renderMenu(request) : null,
   };
 }
