@@ -1,15 +1,12 @@
-import {
-  parseCount,
-  queryDateTimeRangeParams,
-} from '@altertable/data-app/contract';
+import { queryDateTimeRangeParams } from '@altertable/data-app/contract';
 
-import { operationFilters, periodFilter } from '#app/filters.ts';
+import { breakdown, grain, groupName, periodFilter } from '#app/filters.ts';
 import { dataApp } from '#config';
 
 const policy = { maxQueryRows: 500, maxDurationMs: 15000 };
 export const operations = dataApp.defineOperations({
   sampleTotals: dataApp.defineOperation({
-    filters: operationFilters.sampleTotals,
+    filters: { period: periodFilter, groupName },
     policy,
     async run({ query }, { period, groupName }) {
       const bounds = queryDateTimeRangeParams(periodFilter, period, 'period');
@@ -19,22 +16,23 @@ export const operations = dataApp.defineOperations({
           ? query('sampleTotals', { ...bounds.comparison, groupName })
           : null,
       ]);
-      const row = current.rows[0];
-      if (!row) return [];
-      const baseline = previous?.rows[0];
-      return [
-        {
-          currentCount: parseCount(row.sample_count),
-          previousCount: baseline ? parseCount(baseline.sample_count) : null,
-        },
-      ];
+      const [total] = current.rows;
+      const [baseline] = previous?.rows ?? [];
+      return {
+        observations: total?.observations ?? 0,
+        currentCount: total?.sample_count ?? 0,
+        // A previous period without observations has no measurement, not zero.
+        previousCount: baseline?.observations ? baseline.sample_count : null,
+      };
     },
   }),
   samplesOverTime: dataApp.defineOperation({
-    filters: operationFilters.samplesOverTime,
+    filters: { period: periodFilter, groupName, grain },
     policy,
     async run({ query }, { period, groupName, grain }) {
       const bounds = queryDateTimeRangeParams(periodFilter, period, 'period');
+      // The line runs through the previous period into the selected one, so
+      // the change reads against what came before.
       const result = await query('samplesOverTime', {
         ...bounds.combined,
         groupName,
@@ -42,12 +40,12 @@ export const operations = dataApp.defineOperations({
       });
       return result.rows.map(row => ({
         periodStart: row.period_start,
-        sampleCount: parseCount(row.sample_count),
+        sampleCount: row.sample_count,
       }));
     },
   }),
   samplesByMember: dataApp.defineOperation({
-    filters: operationFilters.samplesByMember,
+    filters: { period: periodFilter, groupName, breakdown },
     policy,
     async run({ query }, { period, groupName, breakdown }) {
       const bounds = queryDateTimeRangeParams(periodFilter, period, 'period');
@@ -62,10 +60,10 @@ export const operations = dataApp.defineOperations({
           : null,
       ]);
       const currentCounts = new Map(
-        current.rows.map(row => [row.member, parseCount(row.sample_count)])
+        current.rows.map(row => [row.member, row.sample_count])
       );
       const previousCounts = new Map(
-        previous?.rows.map(row => [row.member, parseCount(row.sample_count)])
+        previous?.rows.map(row => [row.member, row.sample_count])
       );
       const members = new Set([
         ...currentCounts.keys(),
@@ -94,20 +92,19 @@ export const operations = dataApp.defineOperations({
     },
   }),
   sampleRows: dataApp.defineOperation({
-    filters: operationFilters.sampleRows,
+    filters: { period: periodFilter, groupName },
     policy,
-    async run({ query }, { period, groupName, grain, breakdown }) {
+    async run({ query }, { period, groupName }) {
       const bounds = queryDateTimeRangeParams(periodFilter, period, 'period');
       const result = await query('sampleRows', {
-        ...bounds.combined,
+        ...bounds.current,
         groupName,
-        grain,
-        breakdown,
       });
       return result.rows.map(row => ({
-        periodStart: row.period_start,
-        member: row.member,
-        sampleCount: parseCount(row.sample_count),
+        sampleDate: row.sample_date,
+        groupName: row.group_name,
+        segmentName: row.segment_name,
+        sampleCount: row.sample_count,
       }));
     },
   }),

@@ -375,8 +375,6 @@ test('extracts the Finding exploration declaration', async () => {
           groupName: { type: 'string', defaultValue: 'Alpha' },
           period_from: { type: 'string' },
           period_to: { type: 'string' },
-          grain: { type: 'string', defaultValue: 'day' },
-          breakdown: { type: 'string', defaultValue: 'segment' },
         },
       },
     },

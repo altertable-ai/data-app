@@ -10,7 +10,7 @@ export const sampleDataContext = createDataContext(dataApp.queryNames)({
       term: 'Sample change',
       definition:
         'Selected-period samples minus the previous equal-length period in the same scope. Missing observations remain unavailable; they are not measured zeroes.',
-      queryNames: ['samplesByMember'],
+      queryNames: [dataApp.queryNames.samplesByMember],
     },
     sampleCount: {
       term: 'Sample count',

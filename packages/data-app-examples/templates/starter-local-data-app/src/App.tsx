@@ -27,31 +27,35 @@ const sampleCounts = sampleCountsView.dataset({
   },
   evidence: { id: 'counts-by-group', glossaryIds: ['sampleCount'] },
 });
-const countsContent = sampleCountsView.content(result => (
-  <VisualizationWidget
-    dataset={sampleCounts}
-    source={result}
-    title="Samples by group"
-  >
-    {rows => (
-      <Chart
-        ariaLabel="Sample counts by group"
-        rows={rows}
-        x="groupName"
-        valueFormat={{ kind: 'count' }}
-        series={[
-          {
-            id: 'samples',
-            label: 'Samples',
-            unit: 'samples',
-            mark: 'bar',
-            value: 'sampleCount',
-          },
-        ]}
-      />
-    )}
-  </VisualizationWidget>
-));
+const countsContent = sampleCountsView.content(
+  result => (
+    <VisualizationWidget
+      dataset={sampleCounts}
+      source={result}
+      title="Samples by group"
+    >
+      {rows => (
+        <Chart
+          ariaLabel="Sample counts by group"
+          rows={rows}
+          x="groupName"
+          valueFormat={{ kind: 'count' }}
+          series={[
+            {
+              id: 'samples',
+              label: 'Samples',
+              unit: 'samples',
+              mark: 'bar',
+              value: 'sampleCount',
+            },
+          ]}
+        />
+      )}
+    </VisualizationWidget>
+  ),
+  // A stable ID lets a host show this widget alone, with ?_widget=samples-by-group.
+  { id: 'samples-by-group' }
+);
 
 export function App() {
   return (

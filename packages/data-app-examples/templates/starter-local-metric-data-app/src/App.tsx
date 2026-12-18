@@ -99,12 +99,16 @@ const segmentContent = segmentCountsView.content(result => (
         id="segmentName"
         label="segmentName"
         value="sampleCount"
+        valueFormat={{ kind: 'count' }}
+        unit="samples"
       />
     )}
   </VisualizationWidget>
 ));
 export function App() {
   return (
+    // A metric illustration is embedded without page actions; a standalone
+    // app keeps the toolbar for Refresh, About data, and export.
     <DataApp view={sampleCountsView} showToolbar={false}>
       <Grid columns={3}>
         <GridItem span={2}>

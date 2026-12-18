@@ -5,11 +5,11 @@ import {
   Button,
   Grid,
   GridItem,
+  MetricWidget,
   Notice,
   Stack,
   TableWidget,
   VisualizationWidget,
-  Comparison,
 } from '@altertable/data-app-react';
 import {
   Tabs,
@@ -21,24 +21,20 @@ import {
   Chart,
   useAppFilters,
 } from '@altertable/data-app-react/ui';
-import {
-  formatCount,
-  formatNumber,
-  formatPercent,
-} from '@altertable/data-app/format';
+import { formatNumber } from '@altertable/data-app/format';
 
 import { sampleDataContext } from '#app/data-context.ts';
 import {
   findingPeriodLabel,
-  periodLabel,
   periodFilter,
   groupName,
   grain,
   breakdown,
 } from '#app/filters.ts';
 import { operations } from '#app/operations.ts';
+
 const { defineView } = createDataHooks(operations.createDataClient());
-const count = { kind: 'count' } as const;
+const countFormat = { kind: 'count' } as const;
 const emptyFallback = {
   title: 'No samples in this period',
   description: 'No observations are available for this period.',
@@ -47,22 +43,18 @@ const totalsView = defineView({
   dataContext: sampleDataContext,
   operation: 'sampleTotals',
   emptyFallback,
+  isEmpty: total => total.observations === 0,
 });
-const totals = totalsView.dataset({
-  name: 'Period totals',
-  rowKey: () => 'total',
-  columns: {
-    currentCount: {
-      label: 'Selected period',
-      format: count,
-    },
-    previousCount: {
-      label: 'Previous period',
-      format: count,
-    },
+// The headline total, beside the previous period's when compared.
+const totalSamples = totalsView.metric(
+  {
+    id: 'total-samples',
+    glossaryId: 'sampleCount',
+    label: 'Samples',
+    format: { kind: 'count', compact: true },
   },
-  evidence: { id: 'period-totals', glossaryIds: ['sampleCount'] },
-});
+  total => ({ current: total.currentCount, previous: total.previousCount })
+);
 const trendView = defineView({
   dataContext: sampleDataContext,
   operation: 'samplesOverTime',
@@ -72,8 +64,8 @@ const trend = trendView.dataset({
   name: 'Samples over time',
   rowKey: row => row.periodStart,
   columns: {
-    periodStart: { label: 'Period start' },
-    sampleCount: { format: count },
+    periodStart: { label: 'Period start', format: { kind: 'date' } },
+    sampleCount: { format: countFormat },
   },
   evidence: { id: 'samples-over-time', glossaryIds: ['sampleCount'] },
 });
@@ -89,11 +81,11 @@ const byMember = memberView.dataset({
     member: { label: 'Member' },
     currentCount: {
       label: 'Selected period',
-      format: count,
+      format: countFormat,
     },
     previousCount: {
       label: 'Previous period',
-      format: count,
+      format: countFormat,
     },
     change: {
       label: 'Change',
@@ -101,7 +93,7 @@ const byMember = memberView.dataset({
     },
     changeRate: {
       label: 'Change %',
-      format: row => formatPercent(row.changeRate),
+      format: { kind: 'ratio', signed: true },
     },
   },
   evidence: {
@@ -116,7 +108,7 @@ const selectedMembers = memberView.dataset({
     member: { label: 'Member' },
     currentCount: {
       label: 'Samples',
-      format: count,
+      format: countFormat,
     },
   },
   evidence: { id: 'selected-members', glossaryIds: ['sampleCount'] },
@@ -127,51 +119,18 @@ const rowsView = defineView({
   emptyFallback,
 });
 const sampleRows = rowsView.dataset({
-  name: 'Samples',
-  rowKey: row => `${row.periodStart}:${row.member}`,
+  name: 'Daily samples',
+  rowKey: row => `${row.sampleDate}:${row.groupName}:${row.segmentName}`,
   columns: {
-    periodStart: { label: 'Period start' },
-    member: { label: 'Member' },
-    sampleCount: { format: count },
+    sampleDate: { label: 'Date', format: { kind: 'date' } },
+    groupName: { label: 'Group' },
+    segmentName: { label: 'Segment' },
+    sampleCount: { format: countFormat },
   },
   evidence: { id: 'samples', glossaryIds: ['sampleCount'] },
 });
-// Compare current and previous periods from the same displayed result.
 const totalsContent = totalsView.content(result => (
-  <VisualizationWidget
-    dataset={totals}
-    source={result}
-    title={
-      result.loading || result.input.period.comparison
-        ? 'Period comparison'
-        : 'Selected period'
-    }
-  >
-    {rows =>
-      result.loading ? null : (
-        // One headline value, beside the previous period's when compared.
-        <Comparison
-          label="Samples"
-          current={{
-            value: rows[0]!.currentCount,
-            formattedValue: formatCount(rows[0]!.currentCount),
-            periodLabel: periodLabel(result.input.period.range),
-          }}
-          previous={
-            result.input.period.comparison
-              ? {
-                  value: rows[0]!.previousCount,
-                  formattedValue: formatCount(rows[0]!.previousCount, {
-                    missing: 'Not available',
-                  }),
-                  periodLabel: periodLabel(result.input.period.comparison),
-                }
-              : undefined
-          }
-        />
-      )
-    }
-  </VisualizationWidget>
+  <MetricWidget metric={totalSamples} source={result} />
 ));
 const trendContent = trendView.content(result => (
   <VisualizationWidget
@@ -185,7 +144,7 @@ const trendContent = trendView.content(result => (
         ariaLabel="Samples over time"
         rows={rows}
         x="periodStart"
-        valueFormat={count}
+        valueFormat={countFormat}
         series={[
           {
             id: 'samples',
@@ -214,7 +173,7 @@ const memberContent = memberView.content(result => (
         ariaLabel="Samples by member"
         rows={rows}
         x="member"
-        valueFormat={count}
+        valueFormat={countFormat}
         series={[
           {
             id: 'samples',
@@ -248,7 +207,11 @@ const memberTableContent = memberView.content(result => (
   />
 ));
 const rowsContent = rowsView.content(result => (
-  <TableWidget dataset={sampleRows} source={result} title="Sample details" />
+  <TableWidget
+    dataset={sampleRows}
+    source={result}
+    title="Daily samples in the selected period"
+  />
 ));
 // Show this notice when scope or display choices differ from the original finding.
 // Back to finding restores both scope filters and display choices to their defaults.
@@ -293,6 +256,8 @@ const views = ['overview', 'data'] as const;
 export function App() {
   const [view, setView] = useViewTab(views, 'overview');
   return (
+    // A Finding document is embedded without page actions; a standalone app
+    // keeps the toolbar for Refresh, About data, and export.
     <DataApp view={trendView} showToolbar={false}>
       <Stack>
         <FindingScope />

@@ -10,13 +10,11 @@ const findingPeriod = {
   from: new Date('2026-03-09T00:00:00Z'),
   to: new Date('2026-03-16T00:00:00Z'),
 };
-export function periodLabel(range: { from: Date; to: Date }) {
-  return formatDateRange({
-    start: range.from.toISOString().slice(0, 10),
-    end: new Date(range.to.getTime() - 1).toISOString().slice(0, 10),
-  });
-}
-export const findingPeriodLabel = periodLabel(findingPeriod);
+// The period ends at midnight, so its last day is the day before.
+export const findingPeriodLabel = formatDateRange({
+  start: findingPeriod.from.toISOString().slice(0, 10),
+  end: new Date(findingPeriod.to.getTime() - 1).toISOString().slice(0, 10),
+});
 export const periodFilter = dateTimeRangeFilter({
   key: 'period',
   defaultValue: findingPeriod,
@@ -57,10 +55,3 @@ export const breakdown = displayChoice({
   ],
   presentation: { control: 'widget' },
 });
-
-export const operationFilters = {
-  sampleTotals: { period: periodFilter, groupName },
-  samplesOverTime: { period: periodFilter, groupName, grain },
-  samplesByMember: { period: periodFilter, groupName, breakdown },
-  sampleRows: { period: periodFilter, groupName, grain, breakdown },
-};

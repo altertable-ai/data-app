@@ -7,7 +7,7 @@ import {
 } from '@altertable/data-app/contract';
 
 import { dataApp as categoricalApp } from '@/packages/data-app-examples/templates/starter-local-metric-data-app/app';
-import { operationFilters } from '@/packages/data-app-examples/templates/starter-local-metric-data-app/src/filters';
+import { groupName as starterGroupName } from '@/packages/data-app-examples/templates/starter-local-metric-data-app/src/filters';
 
 const measures = {
   visits: { type: 'number', nullable: true },
@@ -96,7 +96,7 @@ export const nonAdditivePeriod = dateTimeRangeFilter({
   maxDate: '2026-03-15',
   maxRangeDays: 14,
 });
-export const groupName = operationFilters.sampleCountsByGroup.groupName;
+export const groupName = starterGroupName;
 const policy = { maxQueryRows: 50, maxDurationMs: 15000 };
 type MeasuresRow = {
   visits: number | null;

@@ -128,6 +128,7 @@ const countsContent = sampleCountsView.content(
       )}
     </VisualizationWidget>
   ),
+  // A stable ID lets a host show this widget alone, with ?_widget=samples-by-group.
   { id: 'samples-by-group' }
 );
 

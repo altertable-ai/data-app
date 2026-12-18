@@ -10,7 +10,7 @@ import {
   mountDataApp,
 } from '@altertable/data-app-react';
 import { Chart, RankedList } from '@altertable/data-app-react/ui';
-import { choiceFilter, parseCount } from '@altertable/data-app/contract';
+import { choiceFilter } from '@altertable/data-app/contract';
 export const dataApp = defineDataApp({
   // Replace the demo title, description, and scope labels with the app's identity.
   title: 'Sample metric',
@@ -71,18 +71,17 @@ export const operations = dataApp.defineOperations({
   sampleCountsByGroup: dataApp.defineOperation({
     filters: { groupName },
     policy: { maxQueryRows: 10 },
-    async run({ query }, { groupName }) {
-      const queryResult = await query('sampleCountsByGroup', { groupName });
-      return queryResult.rows.map(
-        (row): { groupName: 'Alpha' | 'Beta'; sampleCount: number } => {
-          if (row.group_name !== 'Alpha' && row.group_name !== 'Beta')
-            throw new Error('Unexpected fixture group.');
-          return {
-            groupName: row.group_name,
-            sampleCount: parseCount(row.sample_count),
-          };
-        }
-      );
+    async run({ query }, input) {
+      const queryResult = await query('sampleCountsByGroup', {
+        groupName: input.groupName,
+      });
+      // Narrow each group to the filter's options, so the drill action can
+      // select it. Groups that come from the source belong in a dimension.
+      return queryResult.rows.map(row => {
+        if (!groupName.valid(row.group_name))
+          throw new Error(`Group ${row.group_name} is not a filter option.`);
+        return { groupName: row.group_name, sampleCount: row.sample_count };
+      });
     },
   }),
   sampleCountsBySegment: dataApp.defineOperation({
@@ -92,7 +91,7 @@ export const operations = dataApp.defineOperations({
       const queryResult = await query('sampleCountsBySegment', { groupName });
       return queryResult.rows.map(row => ({
         segmentName: row.segment_name,
-        sampleCount: parseCount(row.sample_count),
+        sampleCount: row.sample_count,
       }));
     },
   }),
@@ -201,12 +200,16 @@ const segmentContent = segmentCountsView.content(result => (
         id="segmentName"
         label="segmentName"
         value="sampleCount"
+        valueFormat={{ kind: 'count' }}
+        unit="samples"
       />
     )}
   </VisualizationWidget>
 ));
 function App() {
   return (
+    // A metric illustration is embedded without page actions; a standalone
+    // app keeps the toolbar for Refresh, About data, and export.
     <DataApp view={sampleCountsView} showToolbar={false}>
       <Grid columns={3}>
         <GridItem span={2}>

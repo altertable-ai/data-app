@@ -352,9 +352,10 @@ test('the Finding starter compares its dated evidence in the selected scope', as
     ...scope,
     breakdown: 'segment' as const,
   };
-  expect((await client.query('totals', scope)).data).toEqual([
-    { currentCount: 307000, previousCount: 216000 },
-  ]);
+  expect((await client.query('totals', scope)).data).toMatchObject({
+    currentCount: 307000,
+    previousCount: 216000,
+  });
   expect((await client.query('members', memberInput)).data).toEqual([
     {
       member: 'Online',
@@ -378,7 +379,7 @@ test('the Finding starter compares its dated evidence in the selected scope', as
         groupName: 'Beta',
       })
     ).data
-  ).toEqual([{ currentCount: 59000, previousCount: 59000 }]);
+  ).toMatchObject({ currentCount: 59000, previousCount: 59000 });
   expect(
     (
       await client.query('members', {
@@ -404,7 +405,7 @@ test('the Finding starter compares its dated evidence in the selected scope', as
         }),
       })
     ).data
-  ).toEqual([{ currentCount: 307000, previousCount: null }]);
+  ).toMatchObject({ currentCount: 307000, previousCount: null });
 });
 
 test('an additive semantic metric preserves the time grain and filters of its source', async ({
