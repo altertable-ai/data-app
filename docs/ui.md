@@ -169,56 +169,23 @@ Selection indicators derive from `selectionMode`; do not add checkbox markup.
 Pick a chart with the [visualization guide](widgets.md#choose-a-visualization),
 import it from `@altertable/data-app-react/ui`, and render it inside
 `<VisualizationWidget dataset={dataset} source={result}>`, which supplies rows,
-loading, evidence, and inspection. Label null dimensions in the query, such as
-`'Unknown'`; rows a chart cannot draw are skipped and counted in the widget.
+loading, evidence, and inspection. The query owns counting, windows, and
+cohorts; label null dimensions in it, such as `'Unknown'`. Rows a chart cannot
+draw are skipped and counted in the widget.
+
+Every chart shares these inputs:
 
 - **Fields**: `x`, `id`, `label`, `value`, and each series accessor take a
   field name, checked against the row type, or a function of the row.
   Actions, menus, and tooltips receive the original row.
-- **Formats**: `valueFormat` is `{ kind: 'count' }`, `{ kind: 'ratio' }` for
-  fractions shown as percentages (`signed: true` for a change, as `+2.4%`),
-  `{ kind: 'currency', currency: 'USD' }` (`compact: true` for `$1.2K`), or
-  a function such as `` value => `${value.toFixed(2)}s` ``. A scatter takes
-  `xFormat` and `yFormat`.
-- **Units**: `unit` is a plural such as `'visits'`, or
+- **`valueFormat`**: `{ kind: 'count' }`, `{ kind: 'ratio' }` for fractions
+  shown as percentages (`signed: true` for a change, as `+2.4%`),
+  `{ kind: 'currency', currency: 'USD' }` (`compact: true` for `$1.2K`), or a
+  function such as `` value => `${value.toFixed(2)}s` ``.
+- **`unit`**: a plural such as `'visits'`, or
   `{ one: 'visit', other: 'visits' }`; readings and menus add it to values.
-- **Deprecated**: `<LineChart>`, `<AreaChart>`, `<BarChart>`, and
-  `<ComposedChart>`; use `<Chart>`. `<Ranking>`; use `<RankedList>`.
-  `useChartCursorGroup()`; use `useChartLink()`.
-  `steps` and `series` on `<FunnelChart>`, `series` on `<RetentionChart>`,
-  and `paths` on `<JourneyChart>`; pass `rows`. `ExplorationAction`; return
-  `MenuAction`s.
-
-### Actions and menus
-
-Every chart takes `itemActions`, which returns a row's `MenuAction`s, and
-`menu`, which returns more entries. A press runs the sole action, or
-the one marked `primary`; otherwise it opens the menu. Right-click, Shift+F10,
-or the Menu key always opens it, with copy entries for the item, its reading,
-and the whole table. An entry runs `onSelect`, follows `href`, or both, and
-may have an `icon` or `detail`; `kind: 'submenu'` nests entries and
-`kind: 'checkboxes'` toggles them.
-
-To draw menus yourself, wrap charts in `<VisualizationProvider
-renderMenu={request => …}>` and call `request.onClose()` when the menu closes.
-Render `<ActionMenu {...request} sections={…} />` to extend the default.
-
-### Slots
-
-A slot takes typed state and returns content; the chart keeps placement,
-hover, and accessibility. Wrap the exported default to extend it, or return
-`null` to leave the slot empty.
-
-| Slot      | On                       | Receives                      | Default                                                               |
-| --------- | ------------------------ | ----------------------------- | --------------------------------------------------------------------- |
-| `tooltip` | Chart, Funnel, Retention | the reading, values formatted | `ChartTooltipContent`                                                 |
-| `tooltip` | Pie, Scatter, Heatmap    | the reading, values formatted | `PieTooltipContent`, `ScatterTooltipContent`, `HeatmapTooltipContent` |
-| `tooltip` | ChartFrame               | the row                       | its label over its reading                                            |
-| `center`  | Pie                      | `{ totalText, unit, active }` | `PieCenter`                                                           |
-| `toolbar` | Chart                    | `{ zoom, resetZoom }`         | `ChartToolbarContent`                                                 |
-| `card`    | Journey                  | the step, values formatted    | `JourneyCardContent`                                                  |
-
-A Journey `card` renders inside a button, so keep it text.
+- **`loading` and `empty`**: see [Loading and empty states](#loading-and-empty-states).
+- **`itemActions` and `menu`**: see [Actions and menus](#actions-and-menus).
 
 ### Time series and categories
 
@@ -251,103 +218,121 @@ fill missing periods with zero only where zero is true.
 </VisualizationWidget>
 ```
 
-- `previous` reads the comparison period's value for the row; name the period
-  with `comparisonLabel`.
-- `callouts` label a series' `'min'`, `'max'`, or `'last'` value; `references`
-  draw labeled lines, such as a target.
-- Dragging across a time chart narrows the widget's date filter, so the query
-  reruns and Back undoes it. Without a date filter, the drag zooms.
-- Pass one `useChartLink()` to charts that inspect, highlight, and zoom
+- **`previous`** reads the comparison period's value for the row; name the
+  period with `comparisonLabel`.
+- **`callouts`** label a series' `'min'`, `'max'`, or `'last'` value;
+  **`references`** draw labeled lines, such as a target.
+- **Dragging** across a time chart narrows the widget's date filter, so the
+  query reruns and Back undoes it. Without a date filter, the drag zooms.
+- **`useChartLink()`**: pass one to charts that inspect, highlight, and zoom
   together.
-- To keep zoom or hidden series, such as in the URL, pass `zoom` with
-  `onZoomChange`, or `hiddenSeries` with `onHiddenSeriesChange`.
+- **Controlled state**: to keep zoom or hidden series, such as in the URL,
+  pass `zoom` with `onZoomChange`, or `hiddenSeries` with
+  `onHiddenSeriesChange`.
 
-### Parts, points, rankings, and flows
+### Other charts
 
-- `<PieChart>`: exclusive parts of one total. Shares use the rows' sum, so
-  include Other when showing a subset.
-- `<Breakdown>`: shares of an observed `total` in one bar; what the rows leave
-  shows hatched, named by `remainderLabel`.
-- `<ScatterChart>`: independent X/Y observations.
-- `<Heatmap>`: a value at each pair of two categories, such as weekday and
-  hour. `xOrder` and `yOrder` order them, `xFormat` and `yFormat` write
-  their keys, and `midpoint` colors either side of a value. Cells without a
-  row are hatched, never zero.
-- `<RankedList>`: top pages, sources, or countries. `previous` shows the
-  change, `favorableDirection` colors it as good or bad news, `selected` marks the active
-  filter, and `limit` shows more on request.
-- `<FunnelFlow>`: people moving through steps toward a goal. `exits` fills the
+Each takes `rows`, one per item below, and field names for what it reads.
+
+- **`<PieChart>`**, a part of one total. Shares use the rows' sum, so include
+  Other when showing a subset.
+- **`<Breakdown>`**, a part of an observed `total`. What the rows leave shows
+  hatched, named by `remainderLabel`.
+- **`<ScatterChart>`**, an observation with independent X and Y. `xFormat`
+  and `yFormat` write each axis.
+- **`<Heatmap>`**, a value at a pair of categories, such as weekday and hour.
+  `xOrder` and `yOrder` order them, `xFormat` and `yFormat` write their keys,
+  and `midpoint` colors either side of a value. A cell without a row is
+  hatched, never zero.
+- **`<RankedList>`**, an item such as a page, source, or country. `previous`
+  shows the change, `favorableDirection` colors it as good or bad news,
+  `selected` marks the active filter, and `limit` shows more on request.
+- **`<FunnelFlow>`**, a step toward one goal, the goal last. `exits` fills the
   space under each step, such as with a `<RankedList>` of where people went;
   `columns` lines up several funnels.
-- `<FunnelChart>`: a row per step, or per step and `group`, with
-  nonincreasing counts in `value`. Actions, menus, and tooltips receive the
-  step.
-- `<RetentionChart>`: a row per `group` and period: its `cohortSize`, a
-  numeric `offset`, a fractional `rate` (`0.25`, not `25`), and the
-  `retained` count, both `null` for an unobserved period, and `partial` for
-  one still accumulating. Actions, menus, and tooltips receive the period.
-- `<JourneyChart>`: a row per path: its events in order as `path`, its
-  `count`, and its `outcome`. Keep repeated events, and mark cut-off paths
-  `truncated`.
+- **`<FunnelChart>`**, a step, or a step and `group` to compare. Counts in
+  `value` never grow from step to step.
+- **`<RetentionChart>`**, a cohort `group` at a numeric `offset`, with its
+  `cohortSize`, its `rate` as a fraction (`0.25`, not `25`), and its
+  `retained` count. Leave `rate` and `retained` `null` for a period not yet
+  observed, and set `partial` for one still accumulating.
+- **`<JourneyChart>`**, a path: its events in order as `path`, repeats kept,
+  its `count`, and its `outcome`: `converted`, `dropped`, or `truncated` when
+  the path is cut off.
 
-The query owns counting, windows, and cohorts. Search
-[REFERENCE.md](../REFERENCE.md) for each chart's input type.
+FunnelChart and RetentionChart actions, menus, and tooltips receive the step
+or the period. Search [REFERENCE.md](../REFERENCE.md) for each chart's props.
+
+### Loading and empty states
+
+Every chart takes `loading` and `empty`. Loading draws the chart's shape at its
+final size, so nothing moves when data arrives. With no data, the shape
+recedes behind `empty` ("No data" by default). Say why it is empty and what to
+try; the first paragraph reads as the title:
+
+```tsx
+<RankedList
+  ariaLabel="Referrers"
+  loading={referrers.loading}
+  rows={referrers.value ?? []}
+  id="host"
+  label="host"
+  value="visits"
+  empty={
+    <>
+      <p>No referrers yet</p>
+      <p>Visits from other sites show up here.</p>
+    </>
+  }
+/>
+```
+
+### Legends
+
+A chart with several series has a legend that highlights a series on hover
+and hides it on click. `<PieChart showLegend={false}>` hides its key from
+sight but keeps it for keyboards and screen readers. To key another visual,
+compose `<ChartLegend>` from `.Item`, `.Marker`, and `.Label` with the plot's
+names and colors.
+
+### Actions and menus
+
+`itemActions` returns a row's `MenuAction`s, and `menu` returns more entries.
+A press runs the sole action, or the one marked `primary`; otherwise it opens
+the menu. Right-click, Shift+F10, or the Menu key always opens it, with copy
+entries for the item, its reading, and the whole table. An entry runs
+`onSelect`, follows `href`, or both, and may have an `icon` or `detail`;
+`kind: 'submenu'` nests entries and `kind: 'checkboxes'` toggles them.
+
+To draw menus yourself, wrap charts in `<VisualizationProvider
+renderMenu={request => …}>` and call `request.onClose()` when the menu closes.
+Render `<ActionMenu {...request} sections={…} />` to extend the default.
+
+### Slots
+
+A slot takes typed state and returns content; the chart keeps placement,
+hover, and accessibility. Wrap the exported default to extend it, or return
+`null` to leave the slot empty.
+
+| Slot      | On                       | Receives                      | Default                                                               |
+| --------- | ------------------------ | ----------------------------- | --------------------------------------------------------------------- |
+| `tooltip` | Chart, Funnel, Retention | the reading, values formatted | `ChartTooltipContent`                                                 |
+| `tooltip` | Pie, Scatter, Heatmap    | the reading, values formatted | `PieTooltipContent`, `ScatterTooltipContent`, `HeatmapTooltipContent` |
+| `tooltip` | ChartFrame               | the row                       | its label over its reading                                            |
+| `center`  | Pie                      | `{ totalText, unit, active }` | `PieCenter`                                                           |
+| `toolbar` | Chart                    | `{ zoom, resetZoom }`         | `ChartToolbarContent`                                                 |
+| `card`    | Journey                  | the step, values formatted    | `JourneyCardContent`                                                  |
+
+A Journey `card` renders inside a button, so keep it text.
 
 ### Draw a chart no component covers
 
 Use `<ChartFrame>`, not raw SVG: it gives the drawing every chart's loading
 and empty states, tooltips, menus, keyboard navigation, hover, and focus
-rings. Add no hover or focus styles of your own.
-
-- Give it `rows`, one per mark, with a `label` and a `reading` (a line per
-  value) for each; they make the tooltip and accessible name.
-- Its child draws inside an `<svg>` of the frame's size. `height` is a number,
-  or a function of the width.
-- Spread `mark(row)` on the shape, or `<g>`, that draws each row. A `<g>`
-  answers the pointer only where it paints, so give a thin mark, such as a
-  line or a short bar, a transparent `<rect>` over its whole band. Pass `cell`
-  as zero-based `{ row, column }` when marks form a grid, so arrow keys follow
-  it.
-- Place marks with `scaleLinear`, `scaleBand`, `scaleTime`, and `colorScale`.
-  For a vertical value axis, reverse the range, as
-  `range: [plotBottom, plotTop]`. Draw lines and areas with
-  `linePath(points)` and `areaPath(points, plotBottom)`, as `Chart` draws them;
-  `areaPath(high, low)` fills a range between two lines. Spread
-  `inGroup(key)` on a line that is no mark, so it recedes with its group.
-- Label scales with `<ChartAxis>`. `at` is the plot's edge on that `side`;
-  `grid` is the gridline length; `format` gets a number, a band key, or a
-  `Date`. A time axis picks round dates in UTC, and labels that would overlap
-  are skipped. Leave room for axes: the widest left label's `measure` plus 8,
-  half the first and last bottom labels on each side, and about 28 pixels
-  under the plot.
-- Write all other text with `<PlotLabel>`, which stays readable over marks and
-  inside the plot; other `<text>` is reported. Pass a mark's fill as `inside`
-  for text on it, a series' `color` for its name, and use `variant="note"`
-  for names of places. For HTML text on a fill, such as a badge, set
-  `color: textColorOn(fill)`: white or a dark shade that reads on it.
-  `measure(text, variant)` gives a label's width as `<PlotLabel>` draws it,
-  to place labels side by side or drop those that do not fit. For labels that
-  may collide, such as values at line ends, place them with
-  `spreadLabels(rows, row => y(row.value), { within: [plotTop, plotBottom] })`.
-- Fill through `style`, so themes apply: `chartColor(id)` for open-ended
-  series, `var(--atbl-chart-1)` to `var(--atbl-chart-10)` for a fixed set,
-  `colorScale` for intensity, `divergingColors(count)` for ordered answers
-  either side of neutral, `chartPaletteColor(index)` for the color at a
-  position, `var(--atbl-positive)` and
-  `var(--atbl-negative, var(--atbl-danger))` for gains and losses, and
-  `var(--atbl-warning)` for what needs attention without being a loss. Use
-  `missingFill` for no data, keyed by `<ColorLegend missing="No data">`, and
-  `ongoingFill(color)` for a mark still open, such as an incident.
-- Draw a target or now with `<ChartReferenceLine>` (scale, `side`, `value`,
-  `span`, `label`) after the marks.
-- Pass `loading` with a `shape`: `columns` (default), `rows`, `lines`, or
-  `cells`, the nearest to what the chart draws.
-- Pass a `<ColorLegend>` or `<ChartLegend>` as `legend`. To let an entry pick
-  out its marks, give the frame `group` and the entry
-  `<ChartLegend.Item group={key}>`; focusing a mark picks out its group too.
-  A `hollow` line marker is dashed, for a forecast.
-- A drawing whose data is not a query result needs no `evidence` in its
-  `<DataWidget>`.
+rings. Add no hover or focus styles of your own. Give it `rows`, one per mark,
+with a `label` and a `reading` (a line per value): they make the tooltip and
+accessible name. Its child draws inside an `<svg>` of the frame's size;
+`height` is a number, or a function of the width.
 
 ```tsx
 <ChartFrame
@@ -388,37 +373,66 @@ rings. Add no hover or focus styles of your own.
 </ChartFrame>
 ```
 
-### Loading and empty states
+- **Marks**: spread `mark(row)` on the shape, or `<g>`, that draws each row.
+  A `<g>` answers the pointer only where it paints, so give a thin mark, such
+  as a line or a short bar, a transparent `<rect>` over its whole band. When
+  marks form a grid, pass `cell` as zero-based `{ row, column }`, so arrow
+  keys follow it.
+- **Scales**: `scaleLinear`, `scaleBand`, and `scaleTime` place marks. For a
+  vertical value axis, reverse the range, as `range: [plotBottom, plotTop]`.
+- **Paths**: `linePath(points)` and `areaPath(points, plotBottom)` draw as
+  `<Chart>` does; `areaPath(high, low)` fills a range between two lines.
+- **Axes**: `<ChartAxis>` labels a scale. `at` is the plot's edge on that
+  `side`, `grid` the gridline length, and `format` gets a number, a band key,
+  or a `Date`. A time axis picks round dates in UTC and skips labels that
+  would overlap. Leave room: the widest left label's `measure` plus 8, half
+  the first and last bottom labels on each side, and about 28 pixels below.
+- **Text**: write it with `<PlotLabel>`, which stays readable over marks and
+  inside the plot; other `<text>` is reported. Pass a mark's fill as `inside`
+  for text on it, a series' `color` for its name, and `variant="note"` for
+  names of places.
+- **Fitting labels**: `measure(text, variant)` gives a label's width as
+  `<PlotLabel>` draws it. To place labels that may collide, such as values at
+  line ends, use
+  `spreadLabels(rows, row => y(row.value), { within: [plotTop, plotBottom] })`.
+- **Reference lines**: draw a target or now with `<ChartReferenceLine>`
+  (scale, `side`, `value`, `span`, `label`) after the marks.
+- **Legend**: pass a `<ColorLegend>` or `<ChartLegend>` as `legend`. To let an
+  entry pick out its marks, give the frame `group` and the entry
+  `<ChartLegend.Item group={key}>`; focusing a mark picks out its group too.
+  Spread `inGroup(key)` on a line that is no mark, so it recedes with its
+  group. A `hollow` line marker is dashed, for a forecast.
+- **Loading**: pass `loading` with the nearest `shape`: `columns` (default),
+  `rows`, `lines`, or `cells`.
+- **IDs**: `useSvgId()` gives stable IDs, such as for a gradient.
+- **Evidence**: a drawing whose data is not a query result needs no
+  `evidence` in its `<DataWidget>`.
 
-Every chart takes `loading` and `empty`. Loading draws the chart's shape at its
-final size, so nothing moves when data arrives. With no data, the shape
-recedes behind `empty` ("No data" by default). Say why it is empty and what to
-try; the first paragraph reads as the title:
+Fill through `style`, so themes apply:
 
-```tsx
-<RankedList
-  ariaLabel="Referrers"
-  loading={referrers.loading}
-  rows={referrers.value ?? []}
-  id="host"
-  label="host"
-  value="visits"
-  empty={
-    <>
-      <p>No referrers yet</p>
-      <p>Visits from other sites show up here.</p>
-    </>
-  }
-/>
-```
+| For                                        | Use                                                                            |
+| ------------------------------------------ | ------------------------------------------------------------------------------ |
+| Open-ended series                          | `chartColor(id)`                                                               |
+| A fixed set                                | `var(--atbl-chart-1)` to `var(--atbl-chart-10)`, or `chartPaletteColor(index)` |
+| Intensity                                  | `colorScale({ domain })`; `midpoint` splits it in two                          |
+| Ordered answers either side of neutral     | `divergingColors(count)`                                                       |
+| Gains and losses                           | `var(--atbl-positive)`, `var(--atbl-negative, var(--atbl-danger))`             |
+| What needs attention, without being a loss | `var(--atbl-warning)`                                                          |
+| No data                                    | `missingFill`, keyed by `<ColorLegend missing="No data">`                      |
+| A mark still open, such as an incident     | `ongoingFill(color)`                                                           |
+| Text on a fill                             | `<PlotLabel inside={fill}>`; in HTML, `color: textColorOn(fill)`               |
 
-### Legends
+### Deprecated
 
-A chart with several series has a legend that highlights a series on hover
-and hides it on click. `<PieChart showLegend={false}>` hides its key from
-sight but keeps it for keyboards and screen readers. To key another visual,
-compose `<ChartLegend>` from `.Item`, `.Marker`, and `.Label` with the plot's
-names and colors. Use `useSvgId()` for stable IDs in custom SVG.
+| Instead of                                                    | Use                   |
+| ------------------------------------------------------------- | --------------------- |
+| `<LineChart>`, `<AreaChart>`, `<BarChart>`, `<ComposedChart>` | `<Chart>`             |
+| `<Ranking>`                                                   | `<RankedList>`        |
+| `steps` and `series` on `<FunnelChart>`                       | `rows`                |
+| `series` on `<RetentionChart>`, and `incomplete`              | `rows`, and `partial` |
+| `paths` on `<JourneyChart>`                                   | `rows`                |
+| `ExplorationAction`                                           | `MenuAction`          |
+| `useChartCursorGroup()`                                       | `useChartLink()`      |
 
 ## Filter controls
 

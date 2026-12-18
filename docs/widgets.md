@@ -154,12 +154,13 @@ filtered data to the text and its related visualization.
 
 ## Custom visuals and controls
 
-`<RankedList>`, `<Breakdown>`, and `<Comparison>`
-compose inside authored widgets. Use [built-in charts](ui.md#charts) from `@altertable/data-app-react/ui`
-inside `<VisualizationWidget dataset={dataset} source={result}>` for displayed rows.
-The dataset owns evidence and empty copy; an empty row selection shows that fallback. A visualization's `views` declaration keeps
-alternate-view selection shared with its inspection sheet. Give views stable IDs
-and keep interactive state above the widget, since inspection may render it again.
+Render [built-in charts](ui.md#charts), `<RankedList>` and `<Breakdown>`
+included, inside `<VisualizationWidget dataset={dataset} source={result}>`;
+`<Comparison>` composes inside any authored widget. The dataset owns evidence
+and empty copy, and an empty row selection shows that fallback. A
+visualization's `views` keep the chosen view in its inspection sheet: give
+views stable IDs, and keep interactive state above the widget, since
+inspection may render it again.
 
 ## Exploration actions
 
@@ -231,10 +232,12 @@ metric actions use `metric.actions()` and `<MetricWidget>`. Actions must belong
 to the binding rendered by the widget. Metric mappings receive `undefined` for
 the row and displayed input as their second argument.
 
-`view.filter()` targets filters, not display choices. An optional `breakdown` explicitly updates
-one chart's display choice in the same history entry. Filters preserve unrelated selections. Declare chart breakdown choices
-independently of scope filters.
+`view.filter()` targets filters, not display choices; an optional `breakdown`
+updates one chart's display choice in the same history entry. Filters keep
+unrelated selections. Declare a chart's breakdown choices apart from scope
+filters.
 
 A day drill passes its day. A value-band drill passes a stable band ID; validate
-it in the destination operation and derive bounds there. Query matching records
-rather than filtering a capped dashboard preview. See [detail destinations](views.md#detail-destinations).
+it in the destination operation and derive bounds there. Query matching
+records rather than filtering a capped dashboard preview. See
+[detail destinations](views.md#detail-destinations).

@@ -18,18 +18,17 @@ import { Chart } from '@altertable/data-app-visualization';
 
 <Chart
   ariaLabel="Revenue"
-  data={rows}
-  x={row => row.day}
-  series={[{ id: 'revenue', label: 'Revenue', value: row => row.revenue }]}
+  rows={rows}
+  x="day"
+  series={[{ id: 'revenue', label: 'Revenue', value: 'revenue' }]}
   valueFormat={{ kind: 'currency', currency: 'USD' }}
 />;
 ```
 
-Every chart and data list lives here: `Chart`, its `LineChart`, `AreaChart`
-and `BarChart` shorthands, `PieChart`, `ScatterChart`, `Breakdown`,
-`RankedList`, `FunnelFlow`, `FunnelChart`, `RetentionChart` and
-`JourneyChart`. `@altertable/data-app-react` draws none of its own; its
-deprecated `Ranking` and `ComposedChart` only adapt earlier props to these.
+Every chart and data list lives here: `Chart`, `PieChart`, `ScatterChart`,
+`Breakdown`, `Heatmap`, `RankedList`, `FunnelFlow`, `FunnelChart`,
+`RetentionChart`, `JourneyChart`, and `ChartFrame` for drawings no component
+covers. `@altertable/data-app-react` draws none of its own.
 
 Data apps get these charts from `@altertable/data-app-react/ui`, with
 warnings reported as app diagnostics. Other hosts can receive warnings with
