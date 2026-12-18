@@ -210,7 +210,7 @@ Chart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted
 Chart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 Chart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 ChartAxis (component, @altertable/data-app-react/ui): (props: ChartAxisProps) — Labels a scale's ticks or bands along one side of a ChartFrame drawing.
-ChartAxis.scale: BandScale<string> | LinearScale — The scale the axis labels: ticks for a linear scale, every band's key for a band scale, skipping some when they would overlap.
+ChartAxis.scale: BandScale<string> | LinearScale | TimeScale — The scale the axis labels: ticks for a linear scale, every band's key for a band scale, and round dates for a time scale, such as days or months, skipping some when they would overlap.
 ChartAxis.side: 'bottom' | 'left' — `bottom` labels horizontal positions; `left` labels vertical ones.
 ChartAxis.at: number — Where the axis sits across: the y of a bottom axis, or the x of a left one.
 ChartAxis.format?: ((value: string | number) => string) — Formats a tick or a key.
@@ -233,13 +233,15 @@ ChartFrame.grid?: ((item: Item) => { row: number; column: number; }) — Places 
 ChartFrame.height?: number | ((width: number) => number) — The drawing's height in pixels, or a function of its width. Defaults to the height every other chart takes at that width.
 ChartFrame.shape?: ReactNode — Drawn faint while loading or empty, with `altertable-placeholder-shape` parts. Defaults to a row of bars.
 ChartFrame.children: (frame: ChartFrameState<Item>) => ReactNode — Draws the chart in an `<svg>` of the frame's size.
+ChartFrame.legend?: ReactNode — A key to the marks, such as a `<ColorLegend>` or a `<ChartLegend>`, drawn above the plot at the gap every chart keeps; hidden while loading or empty.
 ChartFrame.className?: string
 ChartFrameProps (type, @altertable/data-app-react/ui): <Item> = props listed as ChartFrame.*
 ChartFrameState (type, @altertable/data-app-react/ui): <Item> — What a chart draws with: its size, a text measure, and its marks' props.
 ChartFrameState.width: number
 ChartFrameState.height: number
 ChartFrameState.measure: (text: string) => number — A text's width in pixels, in the axis font, to fit labels.
-ChartFrameState.mark: (item: Item) => ChartMarkProps — Props for the SVG element that draws `item`, such as a `<rect>`: they give it its tooltip, menu, keyboard focus, and accessible name.
+ChartFrameState.mark: (item: Item) => ChartMarkProps — Props for the SVG element that draws `item`, such as a `<rect>`, a `<circle>`, or a `<g>` around several shapes: they give it its tooltip, menu, keyboard focus, and accessible name.
+ChartFrameState.missingFill: string — A hatched fill for a mark without data, as `style={{ fill: missingFill }}`, so missing values never read as zero; `<ColorLegend missing>` keys it.
 ChartLegend (component, @altertable/data-app-react/ui): (props: ChartLegendProps)
 ChartLegend.children: ReactNode
 ChartLegend.layout?: 'horizontal' | 'single-row' | 'vertical' — Single-row fits up to four cells before expansion, adapting to available width.
@@ -389,6 +391,7 @@ ColorLegend (component, @altertable/data-app-react/ui): (props: ColorLegendProps
 ColorLegend.scale: ColorScale
 ColorLegend.format?: ((value: number) => string) — Formats the values at the legend's ends and midpoint.
 ColorLegend.label?: ReactNode — Names what the colors measure, before the scale.
+ColorLegend.missing?: ReactNode — Keys the hatching of marks without data, after the scale, such as "No data". Pass it when a mark uses `missingFill`.
 ColorLegend.className?: string
 ColorLegendProps (type, @altertable/data-app-react/ui): = props listed as ColorLegend.*
 colorScale (function, @altertable/data-app-react/ui): (options: ColorScaleOptions): ColorScale — Values to colors mixed from the subtle background, so every theme reads the same: faint for low values and full for high ones, or two colors either side of a midpoint.
@@ -1579,7 +1582,7 @@ PlotLabel.anchor?: 'end' | 'middle' | 'start' — Which end of the text sits at 
 PlotLabel.placement?: 'above' | 'below' | 'center' — Where the text sits from `y`: `above` ends a small gap over it, `below` starts a small gap under it, `center` straddles it. Defaults to `center`.
 PlotLabel.variant?: 'note' | 'value' — `value` reads a number on the plot; `note` names a line or a region, in the axis size. Defaults to `value`.
 PlotLabel.tone?: 'muted' | 'series' | 'text' — `series` takes the element's `color`, as a series it labels. Defaults to `text` for values and `muted` for notes.
-PlotLabel.inside?: 'faint' | 'strong' — Draws the text inside a mark instead of over the plot, without a halo: `strong` on a fill whose `colorScale` intensity is above 0.6, else `faint`.
+PlotLabel.inside?: string — Draws the text inside a mark instead of over the plot: pass the mark's fill, the same CSS color, and the text takes the light or dark ink that reads on it, in every theme and palette.
 PlotLabel.className?: string
 PlotLabelProps (type, @altertable/data-app-react/ui): = props listed as PlotLabel.*
 pluralize (function, @altertable/data-app/format): (count: number, singular: string, plural?: string): string
@@ -1742,6 +1745,9 @@ scaleLinear (function, @altertable/data-app-react/ui): (options: LinearScaleOpti
 scaleLinear.options.domain: readonly [number, number] — The lowest and highest values to fit. Include 0 for bars.
 scaleLinear.options.range: readonly [number, number] — The pixel positions of the domain's ends. Reverse it for a vertical axis, as `[height, 0]`, so larger values sit higher.
 scaleLinear.options.tickCount?: number — About how many ticks to aim for. Defaults to 5.
+scaleTime (function, @altertable/data-app-react/ui): (options: TimeScaleOptions): TimeScale — Times to pixels, for marks placed in time, such as a timeline.
+scaleTime.options.domain: readonly [number | Date, number | Date] — The first and last time, as dates or epoch milliseconds.
+scaleTime.options.range: readonly [number, number]
 ScatterChart (component, @altertable/data-app-react/ui): <Row extends ScatterChartItem>(props: ScatterChartProps<Row>) — Independent finite X/Y observations on linear axes that include zero. Negative and constant coordinates are supported.
 ScatterChart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
 ScatterChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
@@ -2018,6 +2024,8 @@ TextWidget.…: plus props inherited from React
 TextWidgetProps (type, @altertable/data-app-react): <Data, Input, Row> = props listed as TextWidget.*
 Theme (type, @altertable/data-app/appearance): = 'dark' | 'light' — Appearance configured by app authors.
 ThemePreference (type, @altertable/data-app/appearance): = 'system' | Theme
+TimeScale (type, @altertable/data-app-react/ui): = ((value: number | Date) => number) & { readonly kind: 'time'; readonly domain: readonly [number, number]; readonly range: readonly [number, number]; } — Maps a time to a pixel position. `<ChartAxis>` labels it with round dates.
+TimeScaleOptions (type, @altertable/data-app-react/ui): = props listed as scaleTime.options.*
 Tooltip (component, @altertable/data-app-react, @altertable/data-app-react/ui): (props: TooltipProps) — Supplemental, non-interactive description for one already labeled control. Supply a single child that forwards aria-describedby to its focusable DOM element.
 Tooltip.content: ReactNode
 Tooltip.children: ReactNode

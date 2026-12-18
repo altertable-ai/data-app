@@ -23,7 +23,12 @@ export type {
   ChartAxisProps,
   ColorLegendProps,
 } from './ChartFrame.tsx';
-export { scaleLinear, scaleBand, colorScale } from './chart-scales.ts';
+export {
+  scaleLinear,
+  scaleBand,
+  scaleTime,
+  colorScale,
+} from './chart-scales.ts';
 export type {
   LinearScale,
   LinearScaleOptions,
@@ -31,6 +36,8 @@ export type {
   BandScaleOptions,
   ColorScale,
   ColorScaleOptions,
+  TimeScale,
+  TimeScaleOptions,
 } from './chart-scales.ts';
 export { FunnelFlow } from './FunnelFlow.tsx';
 export type { FunnelFlowProps, FunnelFlowUnit } from './FunnelFlow.tsx';

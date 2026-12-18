@@ -1065,6 +1065,22 @@ function advance(time: number, size: number) {
   );
 }
 
+/** Dates across `width` pixels, at the roundest step whose labels fit, as on
+ * every time axis: hours, days, weeks, months, or years. */
+export function dateTicks(
+  domain: readonly [number, number],
+  width: number,
+  measure: ChartTextMeasure
+) {
+  return timeAxisTicks(
+    domain,
+    { left: 0, right: width, top: 0, bottom: 0 },
+    measure,
+    0,
+    null
+  ).map(tick => ({ position: tick.x, label: tick.label }));
+}
+
 function timeAxisTicks(
   domain: readonly [number, number],
   plot: PlotRect,
@@ -1160,9 +1176,8 @@ function labelTimes(times: readonly number[], size: number): string[] {
       minute: '2-digit',
       hourCycle: 'h23',
     });
-    const newDay =
-      !previous || Math.floor(time / day) !== Math.floor(+previous / day);
-    return newDay && index > 0
+    // A tick at midnight names its day, the first one too.
+    return time % day === 0
       ? formatUtc(time, { month: 'short', day: 'numeric' })
       : clock;
   });

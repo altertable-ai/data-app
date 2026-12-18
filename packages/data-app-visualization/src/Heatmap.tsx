@@ -1,4 +1,4 @@
-import { useId, useMemo, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 
 import type { MenuSections } from './action-menu.tsx';
 import { formatterFor, type ChartValueFormat } from './chart-model.ts';
@@ -70,9 +70,8 @@ export function Heatmap<Row>({
   loading,
   empty,
 }: HeatmapProps<Row>) {
-  const hatchId = useId();
   const format = formatterFor(valueFormat);
-  const { cells, xKeys, yKeys, domain } = useMemo(() => {
+  const { cells, xKeys, yKeys, domain, complete } = useMemo(() => {
     const readX = fieldReader(xField);
     const readY = fieldReader(yField);
     const readValue = fieldReader(valueField);
@@ -97,6 +96,7 @@ export function Heatmap<Row>({
       xKeys: xs,
       yKeys: ys,
       domain: [Math.min(...values), Math.max(...values)] as const,
+      complete: values.length === cells.length,
     };
   }, [rows, xField, yField, valueField, xOrder, yOrder]);
   const hasData = cells.some(cell => cell.value !== undefined);
@@ -112,15 +112,20 @@ export function Heatmap<Row>({
 
   return (
     <div className="altertable-heatmap">
-      {hasData && !loading && (
-        <ColorLegend scale={color} format={format} label={valueLabel} />
-      )}
       <ChartFrame
         ariaLabel={ariaLabel}
         items={hasData ? cells : []}
         loading={loading}
         empty={empty}
         shape={<HeatmapShape />}
+        legend={
+          <ColorLegend
+            scale={color}
+            format={format}
+            label={valueLabel}
+            missing={complete ? undefined : 'No data'}
+          />
+        }
         grid={grid}
         height={() =>
           yKeys.length * Math.max(20, Math.min(36, 220 / yKeys.length)) +
@@ -136,7 +141,7 @@ export function Heatmap<Row>({
         }
         menu={menu && (cell => (cell.row ? menu(cell.row) : []))}
       >
-        {({ width, height, measure, mark }) => {
+        {({ width, height, measure, mark, missingFill }) => {
           const gutter = Math.min(
             width / 3,
             Math.ceil(Math.max(0, ...yKeys.map(measure))) + 12
@@ -157,23 +162,6 @@ export function Heatmap<Row>({
           });
           return (
             <>
-              <defs>
-                <pattern
-                  id={hatchId}
-                  width="6"
-                  height="6"
-                  patternUnits="userSpaceOnUse"
-                  patternTransform="rotate(45)"
-                >
-                  <line
-                    className="altertable-heatmap-hatch"
-                    x1="0"
-                    x2="0"
-                    y1="0"
-                    y2="6"
-                  />
-                </pattern>
-              </defs>
               <ChartAxis scale={lines} side="left" at={gutter} />
               <ChartAxis
                 scale={columns}
@@ -197,12 +185,12 @@ export function Heatmap<Row>({
                       y={top}
                       width={columns.bandwidth}
                       height={lines.bandwidth}
-                      rx={Math.min(4, columns.bandwidth / 4)}
+                      rx={1}
                       data-missing={cell.value === undefined || undefined}
                       style={{
                         fill:
                           cell.value === undefined
-                            ? `url(#${hatchId})`
+                            ? missingFill
                             : color(cell.value),
                       }}
                     />
@@ -211,9 +199,7 @@ export function Heatmap<Row>({
                         x={left + columns.bandwidth / 2}
                         y={top + lines.bandwidth / 2}
                         variant="note"
-                        inside={
-                          color.intensity(cell.value) > 0.6 ? 'strong' : 'faint'
-                        }
+                        inside={color(cell.value)}
                       >
                         {text}
                       </PlotLabel>

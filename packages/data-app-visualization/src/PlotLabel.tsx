@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { type CSSProperties, type ReactNode } from 'react';
 
 import { classNames } from './classNames.ts';
 
@@ -17,9 +17,10 @@ export type PlotLabelProps = {
   /** `series` takes the element's `color`, as a series it labels. Defaults to
    * `text` for values and `muted` for notes. */
   tone?: 'text' | 'muted' | 'series';
-  /** Draws the text inside a mark instead of over the plot, without a halo:
-   * `strong` on a fill whose `colorScale` intensity is above 0.6, else `faint`. */
-  inside?: 'faint' | 'strong';
+  /** Draws the text inside a mark instead of over the plot: pass the mark's
+   * fill, the same CSS color, and the text takes the light or dark ink that
+   * reads on it, in every theme and palette. */
+  inside?: string;
   className?: string;
 };
 
@@ -51,7 +52,12 @@ export function PlotLabel({
       className={classNames('altertable-plot-label', className)}
       data-variant={variant}
       data-tone={tone}
-      data-inside={inside}
+      data-inside={inside === undefined ? undefined : ''}
+      style={
+        inside === undefined
+          ? undefined
+          : ({ '--atbl-plot-label-ground': inside } as CSSProperties)
+      }
       x={x}
       y={y + gap[placement]}
       textAnchor={anchor}

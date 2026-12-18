@@ -29,7 +29,19 @@
 .altertable-plot-label[data-inside] {
   stroke: none;
   filter: none;
+  fill: var(--atbl-text);
+  font-weight: var(--atbl-type-label-weight);
 }
-.altertable-plot-label[data-inside='strong'] {
-  fill: var(--atbl-surface);
+/* Ink from the fill itself: white on dark fills, else a dark shade of the
+   fill's own hue. The switch sits at OKLCH lightness 0.565, luminance 0.18,
+   where white and black read equally well; the dark ink nears black close to
+   the switch, so every fill keeps 4.5:1. */
+@supports (color: oklch(from red l c h)) {
+  .altertable-plot-label[data-inside] {
+    fill: oklch(
+      from var(--atbl-plot-label-ground)
+        max(clamp(0, (0.565 - l) * 1000, 1), clamp(0, (l - 0.565) * 1.2, 0.24))
+        calc(c * 0.25 * (1 - clamp(0, (0.565 - l) * 1000, 1))) h
+    );
+  }
 }

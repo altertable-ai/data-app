@@ -1,6 +1,7 @@
 import {
   createContext,
   use,
+  useId,
   useEffect,
   useMemo,
   useRef,
@@ -12,12 +13,18 @@ import {
 } from 'react';
 
 import type { MenuSections } from './action-menu.tsx';
+import { dateTicks } from './chart-model.ts';
 import {
   sampleAt,
   sampleElement,
   sampleProps,
 } from './chart-sample-window.tsx';
-import type { BandScale, ColorScale, LinearScale } from './chart-scales.ts';
+import type {
+  BandScale,
+  ColorScale,
+  LinearScale,
+  TimeScale,
+} from './chart-scales.ts';
 import { ChartTooltip } from './ChartTooltip.tsx';
 import { classNames } from './classNames.ts';
 import { useAuthoringWarning } from './data-warnings.ts';
@@ -53,6 +60,10 @@ export type ChartFrameProps<Item> = DataStateProps & {
   shape?: ReactNode;
   /** Draws the chart in an `<svg>` of the frame's size. */
   children: (frame: ChartFrameState<Item>) => ReactNode;
+  /** A key to the marks, such as a `<ColorLegend>` or a `<ChartLegend>`,
+   * drawn above the plot at the gap every chart keeps; hidden while loading
+   * or empty. */
+  legend?: ReactNode;
   className?: string;
 };
 
@@ -62,9 +73,13 @@ export type ChartFrameState<Item> = {
   height: number;
   /** A text's width in pixels, in the axis font, to fit labels. */
   measure: (text: string) => number;
-  /** Props for the SVG element that draws `item`, such as a `<rect>`: they
-   * give it its tooltip, menu, keyboard focus, and accessible name. */
+  /** Props for the SVG element that draws `item`, such as a `<rect>`, a
+   * `<circle>`, or a `<g>` around several shapes: they give it its tooltip,
+   * menu, keyboard focus, and accessible name. Pass the item itself. */
   mark: (item: Item) => ChartMarkProps;
+  /** A hatched fill for a mark without data, as `style={{ fill: missingFill }}`,
+   * so missing values never read as zero; `<ColorLegend missing>` keys it. */
+  missingFill: string;
 };
 
 export type ChartMarkProps = {
@@ -104,8 +119,10 @@ export function ChartFrame<Item>({
   loading = false,
   empty,
   children,
+  legend,
   className,
 }: ChartFrameProps<Item>) {
+  const hatchId = useId();
   const frameRef = useRef<ComponentRef<'div'>>(null);
   const plotRef = useRef<ComponentRef<'svg'>>(null);
   const size = useFrameSize(frameRef);
@@ -203,6 +220,9 @@ export function ChartFrame<Item>({
       aria-label={ariaLabel}
       aria-busy={loading || undefined}
     >
+      {legend && !placeholder && (
+        <div className="altertable-chart-frame-custom-legend">{legend}</div>
+      )}
       <div ref={frameRef} className="altertable-chart-frame-custom-plot">
         {placeholder ? (
           <Placeholder loading={loading} empty={empty} shape={shape} />
@@ -227,7 +247,16 @@ export function ChartFrame<Item>({
                   width={width}
                   height={height}
                 >
-                  {children({ width, height, measure: size.measure, mark })}
+                  <defs>
+                    <MissingPattern id={hatchId} />
+                  </defs>
+                  {children({
+                    width,
+                    height,
+                    measure: size.measure,
+                    mark,
+                    missingFill: `url(#${hatchId})`,
+                  })}
                 </svg>
               </ChartTooltip>
             </ChartFrameContext>
@@ -316,6 +345,30 @@ function ChartFrameTooltipContent<Item>({
   );
 }
 
+type MissingPatternProps = { id: string };
+
+/** Diagonal hatching, the fill every chart gives a place without data. */
+function MissingPattern({ id }: MissingPatternProps) {
+  return (
+    <pattern
+      id={id}
+      width="6"
+      height="6"
+      patternUnits="userSpaceOnUse"
+      patternTransform="rotate(45)"
+    >
+      <rect className="altertable-chart-missing-ground" width="6" height="6" />
+      <line
+        className="altertable-chart-missing-hatch"
+        x1="0"
+        x2="0"
+        y1="0"
+        y2="6"
+      />
+    </pattern>
+  );
+}
+
 /** A row of bars, without values. */
 function FrameShape() {
   return (
@@ -333,8 +386,9 @@ function FrameShape() {
 
 export type ChartAxisProps = {
   /** The scale the axis labels: ticks for a linear scale, every band's key for
-   * a band scale, skipping some when they would overlap. */
-  scale: LinearScale | BandScale<string>;
+   * a band scale, and round dates for a time scale, such as days or months,
+   * skipping some when they would overlap. */
+  scale: LinearScale | BandScale<string> | TimeScale;
   /** `bottom` labels horizontal positions; `left` labels vertical ones. */
   side: 'bottom' | 'left';
   /** Where the axis sits across: the y of a bottom axis, or the x of a left one. */
@@ -357,13 +411,31 @@ export function ChartAxis({
   const frame = use(ChartFrameContext);
   if (!frame) throw new Error('ChartAxis is drawn inside a ChartFrame.');
   const band = 'bandwidth' in scale;
-  const values: readonly (number | string)[] = band ? scale.keys : scale.ticks;
+  const time = 'kind' in scale;
+  // A time scale's ticks come labeled at the step that fits, as on Chart.
+  const dates =
+    'kind' in scale && side === 'bottom'
+      ? dateTicks(
+          scale.domain,
+          Math.abs(scale.range[1] - scale.range[0]),
+          frame.measure
+        )
+      : undefined;
+  const values: readonly (number | string)[] = band
+    ? scale.keys
+    : dates
+      ? dates.map(tick => tick.position)
+      : 'ticks' in scale
+        ? scale.ticks
+        : [];
   function position(value: number | string) {
-    return band
-      ? (scale as BandScale<string>)(String(value)) + scale.bandwidth / 2
-      : (scale as LinearScale)(Number(value));
+    if (band) return scale(String(value)) + scale.bandwidth / 2;
+    if (dates) return Math.min(...scale.range) + Number(value);
+    return (scale as LinearScale)(Number(value));
   }
-  const labels = values.map(value => format(value));
+  const labels = dates
+    ? dates.map(tick => tick.label)
+    : values.map(value => format(value));
   // Labels that would touch skip evenly, so they never overlap.
   const room = band
     ? scale.step
@@ -382,7 +454,7 @@ export function ChartAxis({
         const shown = index % every === 0;
         return (
           <g key={`${value}`}>
-            {grid !== undefined && !band && (
+            {grid !== undefined && !band && (!time || index % every === 0) && (
               <line
                 className="altertable-chart-axis-custom-grid"
                 {...(side === 'bottom'
@@ -422,6 +494,9 @@ export type ColorLegendProps = {
   format?: (value: number) => string;
   /** Names what the colors measure, before the scale. */
   label?: ReactNode;
+  /** Keys the hatching of marks without data, after the scale, such as
+   * "No data". Pass it when a mark uses `missingFill`. */
+  missing?: ReactNode;
   className?: string;
 };
 
@@ -430,8 +505,10 @@ export function ColorLegend({
   scale,
   format = String,
   label,
+  missing,
   className,
 }: ColorLegendProps) {
+  const hatchId = useId();
   const [low, high] = scale.domain;
   const stops = Array.from({ length: 9 }, (_, index) => {
     const value = low + ((high - low) * index) / 8;
@@ -463,6 +540,15 @@ export function ColorLegend({
         )}
       </span>
       <span className="altertable-color-legend-value">{format(high)}</span>
+      {missing && (
+        <span className="altertable-color-legend-missing">
+          <svg aria-hidden="true" focusable="false">
+            <MissingPattern id={hatchId} />
+            <rect width="100%" height="100%" fill={`url(#${hatchId})`} />
+          </svg>
+          {missing}
+        </span>
+      )}
     </div>
   );
 }

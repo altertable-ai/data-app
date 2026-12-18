@@ -154,3 +154,36 @@ export function colorScale({
     intensity,
   });
 }
+
+/** Maps a time to a pixel position. `<ChartAxis>` labels it with round dates. */
+export type TimeScale = ((value: Date | number) => number) & {
+  readonly kind: 'time';
+  /** The first and last time, in epoch milliseconds. */
+  readonly domain: readonly [number, number];
+  readonly range: readonly [number, number];
+};
+
+export type TimeScaleOptions = {
+  /** The first and last time, as dates or epoch milliseconds. */
+  domain: readonly [Date | number, Date | number];
+  range: readonly [number, number];
+};
+
+/** Times to pixels, for marks placed in time, such as a timeline. */
+export function scaleTime({ domain, range }: TimeScaleOptions): TimeScale {
+  const low = Number(domain[0]);
+  const high = Number(domain[1]);
+  invariant(
+    Number.isFinite(low) && Number.isFinite(high) && high > low,
+    'scaleTime needs a domain that starts before it ends.'
+  );
+  const [start, end] = range;
+  function scale(value: Date | number) {
+    return start + ((Number(value) - low) / (high - low)) * (end - start);
+  }
+  return Object.assign(scale, {
+    kind: 'time' as const,
+    domain: [low, high] as const,
+    range,
+  });
+}

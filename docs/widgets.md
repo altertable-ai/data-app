@@ -26,25 +26,25 @@ Choose the component by the user's question. Compose dataset visuals inside
 lists come from `@altertable/data-app-react/ui`; `<Comparison>` comes from the
 root `@altertable/data-app-react` entry.
 
-| Question                                  | Component and constraint                                                  |
-| ----------------------------------------- | ------------------------------------------------------------------------- |
-| Show a time trend                         | `<Chart>` with a `line` series; `previous` compares periods               |
-| Show volume over time                     | `<Chart>` with an `area` series, or `bar` for counts per interval         |
-| Compare a few categories                  | `<Chart>` with a `bar` series, in rank or the categories' own order       |
-| Rank many items, or items with long names | `<RankedList>`: top pages, sources, countries; `previous` adds the change |
-| Split a measure by a few groups           | `<Chart>` with stacked `bar` or `area` series that add up to the total    |
-| Show parts of a whole                     | `<PieChart>` for up to about five exclusive parts; include Other          |
-| Show shares of an observed total          | `<Breakdown>` with an explicit total                                      |
-| Combine measures in different units       | `<Chart>` with several series; `axis: 'end'` for the second unit          |
-| Relate two numeric measures               | `<ScatterChart>` with independent X/Y observations                        |
-| Show a value across two categories        | `<Heatmap>`: weekday by hour, team by week                                |
-| Draw a chart no component covers          | `<ChartFrame>` with scales, `<ChartAxis>`, and `<PlotLabel>`              |
-| Follow people toward one goal             | `<FunnelFlow>` with step counts; `exits` lists where people went          |
-| Compare groups across ordered steps       | `<FunnelChart>` with aligned, nonincreasing counts                        |
-| Show return by elapsed interval           | `<RetentionChart>` with cohort counts and rates                           |
-| Explore event paths                       | `<JourneyChart>` with full paths, counts, and outcomes                    |
-| Compare periods                           | `<Comparison>` with a bound metric                                        |
-| Inspect exact values                      | `<TableWidget>` with a dataset binding                                    |
+| Question                                  | Component and constraint                                                   |
+| ----------------------------------------- | -------------------------------------------------------------------------- |
+| Show a time trend                         | `<Chart>` with a `line` series; `previous` compares periods                |
+| Show volume over time                     | `<Chart>` with an `area` series, or `bar` for counts per interval          |
+| Compare a few categories                  | `<Chart>` with a `bar` series, in rank or the categories' own order        |
+| Rank many items, or items with long names | `<RankedList>`: top pages, sources, countries; `previous` adds the change  |
+| Split a measure by a few groups           | `<Chart>` with stacked `bar` or `area` series that add up to the total     |
+| Show parts of a whole                     | `<PieChart>` for up to about five exclusive parts; include Other           |
+| Show shares of an observed total          | `<Breakdown>` with an explicit total                                       |
+| Combine measures in different units       | `<Chart>` with several series; `axis: 'end'` for the second unit           |
+| Relate two numeric measures               | `<ScatterChart>` with independent X/Y observations                         |
+| Show a value across two categories        | `<Heatmap>`: weekday by hour, team by week; a calendar is a `<ChartFrame>` |
+| Draw a chart no component covers          | `<ChartFrame>` with scales, `<ChartAxis>`, and `<PlotLabel>`               |
+| Follow people toward one goal             | `<FunnelFlow>` with step counts; `exits` lists where people went           |
+| Compare groups across ordered steps       | `<FunnelChart>` with aligned, nonincreasing counts                         |
+| Show return by elapsed interval           | `<RetentionChart>` with cohort counts and rates                            |
+| Explore event paths                       | `<JourneyChart>` with full paths, counts, and outcomes                     |
+| Compare periods                           | `<Comparison>` with a bound metric                                         |
+| Inspect exact values                      | `<TableWidget>` with a dataset binding                                     |
 
 Avoid a pie with more than about five parts, stacks whose parts do not add up
 to a meaningful total, and a second axis for the same unit: use bars or a

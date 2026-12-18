@@ -157,6 +157,7 @@ export {
   PlotLabel,
   scaleLinear,
   scaleBand,
+  scaleTime,
   colorScale,
 } from '@altertable/data-app-visualization';
 export type {
@@ -172,6 +173,8 @@ export type {
   LinearScaleOptions,
   BandScale,
   BandScaleOptions,
+  TimeScale,
+  TimeScaleOptions,
   ColorScale,
   ColorScaleOptions,
 } from '@altertable/data-app-visualization';

@@ -285,19 +285,33 @@ and empty states, tooltips, menus with copying, and keyboard navigation. Give
 it `items`, and for each a `label` and a `reading`, a line per value: the
 tooltip shows the label over the reading, and the accessible name joins them.
 Its child draws inside an `<svg>` of the frame's size, which defaults to the
-height other charts take: spread `mark(item)` on each item's element, passing
-the item itself. Pass `grid` when items form rows and columns, so arrow keys
-follow them.
+height other charts take; `height` may instead be a function of that width.
+Spread `mark(item)` on the element that draws each item, passing the item
+itself: a shape, or a `<g>` around several. Pass `grid` when items form rows
+and columns, as zero-based `{ row, column }`, so arrow keys follow them and
+skip empty places.
 
-- Place marks with `scaleLinear`, `scaleBand`, and `colorScale`. Band keys can
-  be the labels themselves. For a vertical value axis, reverse the range, as
-  `range: [plotBottom, plotTop]`, so larger values sit higher.
+- Place marks with `scaleLinear`, `scaleBand`, `scaleTime`, and `colorScale`.
+  Band keys can be the labels themselves. For a vertical value axis, reverse
+  the range, as `range: [plotBottom, plotTop]`, so larger values sit higher.
+- Fill a mark without data with `style={{ fill: missingFill }}`, never as zero,
+  and pass `<ColorLegend missing="No data">` to key it.
+- Pass a `<ColorLegend>` or `<ChartLegend>` as `legend`: the frame draws it
+  above the plot at the spacing every chart keeps.
 - Leave room for axes yourself: measure the widest tick label with `measure`
   for a left axis, and keep about 28 pixels under the plot for a bottom one.
 - Label scales with `<ChartAxis>`: for `side="left"`, `at` is the plot's left
-  edge and `grid` its width. Write every other text inside the `<svg>` with
-  `<PlotLabel>`, which keeps it readable over marks; any other `<text>` is
-  reported as a warning.
+  edge and labels sit left of it. `grid` draws gridlines that long, the plot's
+  width or height; omit it for none. A bottom axis on a `scaleTime` labels
+  round dates, such as days or months, and draws a gridline at each.
+- Write every other text inside the `<svg>` with `<PlotLabel>`, which keeps it
+  readable over marks; any other `<text>` is reported as a warning. For text
+  inside a mark, pass the mark's fill as `inside`, and the text takes the ink
+  that reads on it. Its `note`
+  variant suits names of places, such as months over a calendar.
+- `itemActions` returns `{ id, label, onSelect, primary }` entries, and the
+  primary one runs on press. For a link, pass `menu` with an entry's `href`.
+- Key series with `<ChartLegend>`: give `ChartLegend.Marker` its `color`.
 
 ```tsx
 <ChartFrame
@@ -338,10 +352,11 @@ follow them.
 </ChartFrame>
 ```
 
-Fill marks through `style`, so themes apply: `chartColor(id)` or
-`var(--atbl-chart-1)` through `var(--atbl-chart-10)` for series, a
-`colorScale` for intensity, and `var(--atbl-positive)` and
-`var(--atbl-negative)` for gains and losses.
+Fill marks through `style`, so themes apply: `chartColor(id)` for open-ended
+series, `var(--atbl-chart-1)` through `var(--atbl-chart-10)` for a fixed set
+such as severities, a `colorScale` for intensity, and `var(--atbl-positive)`
+and `var(--atbl-negative)` for gains and losses. A hand-drawn chart needs no
+`evidence` in its `<DataWidget>` when its data is not a query result.
 
 ### Loading and empty states
 

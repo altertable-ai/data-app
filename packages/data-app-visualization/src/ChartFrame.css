@@ -1,5 +1,7 @@
 .altertable-chart-frame-custom {
   --atbl-chart-axis-font-size: 12px;
+  display: grid;
+  gap: var(--atbl-space-md);
   min-width: 0;
   margin: 0;
   font-family: var(--atbl-font);
@@ -80,9 +82,23 @@
   gap: var(--atbl-space-sm);
   min-width: 0;
 }
-.altertable-heatmap-hatch {
+.altertable-chart-missing-ground {
+  fill: var(--atbl-surface);
+}
+.altertable-chart-missing-hatch {
   stroke: var(--atbl-border);
   stroke-width: 2;
+}
+.altertable-color-legend-missing {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--atbl-space-xs);
+}
+.altertable-color-legend-missing svg {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--atbl-border);
 }
 .altertable-heatmap rect[data-missing] {
   stroke: var(--atbl-border);
