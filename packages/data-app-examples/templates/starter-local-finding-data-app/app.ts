@@ -30,13 +30,13 @@ WHERE sample_date >= CAST($period_from AS TIMESTAMP) AND sample_date < CAST($per
     samplesOverTime: {
       projections: {
         period_start: { type: 'string' },
-        offset_days: { type: 'number' },
+        bucket: { type: 'number' },
         sample_count: { type: 'number' },
       },
       maxAge: '1h',
       statement: `
 SELECT strftime(date_trunc($grain, sample_date), '%Y-%m-%d') AS period_start,
-  date_diff('day', CAST(CAST($period_from AS TIMESTAMP) AS DATE), CAST(date_trunc($grain, sample_date) AS DATE)) AS offset_days,
+  date_diff($grain, date_trunc($grain, CAST($period_from AS TIMESTAMP)), date_trunc($grain, sample_date)) AS bucket,
   SUM(sample_count) AS sample_count
 FROM starter_demo.daily_samples
 WHERE sample_date >= CAST($period_from AS TIMESTAMP) AND sample_date < CAST($period_to AS TIMESTAMP)

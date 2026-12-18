@@ -72,15 +72,18 @@ export function divergingColors(
   ];
 }
 
-/** The text color that reads on a fill: white on dark fills, else a dark
- * shade of the fill's own hue, with at least 4.5:1 contrast in every theme.
- * Pass any CSS color, such as `var(--atbl-chart-3)` or a `colorScale` result,
- * and set the result as `color` on HTML or `fill` on SVG text. Browsers
- * without relative colors keep the inherited text color. `<PlotLabel inside>`
- * uses it. */
+/** The text color that reads on a fill: white on dark and mid-tone fills,
+ * else a dark shade of the fill's own hue. It picks the ink with the higher
+ * APCA contrast, the perceptual measure of WCAG 3, which favors white on
+ * saturated mid tones, and keeps WCAG 2 contrast at 3:1 or more. Pass any CSS
+ * color, such as `var(--atbl-chart-3)` or a `colorScale` result, and set the
+ * result as `color` on HTML or `fill` on SVG text. Browsers without relative
+ * colors keep the inherited text color. `<PlotLabel inside>` uses it. */
 export function textColorOn(fill: string): string {
-  // The switch sits at OKLCH lightness 0.565, luminance 0.18, where white and
-  // black read equally well; the dark ink nears black close to the switch.
-  const light = 'clamp(0, (0.565 - l) * 1000, 1)';
-  return `oklch(from ${fill} max(${light}, clamp(0, (l - 0.565) * 1.2, 0.24)) calc(c * 0.25 * (1 - ${light})) h)`;
+  // The switch sits at OKLCH lightness 0.66, luminance 0.29: below it white
+  // reads better (APCA) and keeps 3:1, above it the dark ink keeps over 6.5:1.
+  // The dark ink nears black close to the switch and takes on the fill's hue
+  // on light fills.
+  const light = 'clamp(0, (0.66 - l) * 1000, 1)';
+  return `oklch(from ${fill} max(${light}, clamp(0, (l - 0.66) * 1.2, 0.24)) calc(c * 0.25 * (1 - ${light})) h)`;
 }

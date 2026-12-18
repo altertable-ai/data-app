@@ -88,20 +88,19 @@ reads other views lists them in [`summaryViews`](stories-and-export.md).
 
 ## Preserve displayed results
 
-Use the source from `view.content()` for every widget. Derive narrative, story,
-export, and scope from that source and its displayed input, including during
-refresh or failure. Use `result.scope` in content and `view.scope(snapshot)` in
-stories. Let views and bound widgets own request state and loading feedback.
-Keep static introductions outside loading boundaries.
-
-A page refresh runs `view`, `summaryViews`, sections near the viewport, and an open
-detail right away. Other sections, details, and filter options refresh when a
-reader next needs them, so list a view in `summaryViews` if it must always match.
-
-A measured zero is valid data. A view whose operation returns no rows is empty;
-give it useful `emptyFallback` copy. Set `isEmpty` for any other result that can
-be empty, such as a nullable summary, and omit both for one that never is, such
-as a total.
+- **One source**: pass the source from `view.content()` to every widget, and
+  derive narrative, story, export, and scope from it and its displayed input,
+  including during refresh or failure. Use `result.scope` in content and
+  `view.scope(snapshot)` in stories.
+- **Loading**: views and bound widgets own request state and loading feedback.
+  Keep static introductions outside loading boundaries.
+- **Refresh**: a page refresh runs `view`, `summaryViews`, sections near the
+  viewport, and an open detail right away. Others refresh when a reader next
+  needs them; list a view in `summaryViews` if it must always match.
+- **Empty results**: a measured zero is valid data. A view whose operation
+  returns no rows is empty; give it useful `emptyFallback` copy. Set `isEmpty`
+  for another result that can be empty, such as a summary with no
+  observations, and omit both for one that never is.
 
 ## Detail destinations
 

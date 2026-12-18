@@ -61,13 +61,13 @@ WHERE sample_date >= CAST($period_from AS TIMESTAMP) AND sample_date < CAST($per
     samplesOverTime: {
       projections: {
         period_start: { type: 'string' },
-        offset_days: { type: 'number' },
+        bucket: { type: 'number' },
         sample_count: { type: 'number' },
       },
       maxAge: '1h',
       statement: `
 SELECT strftime(date_trunc($grain, sample_date), '%Y-%m-%d') AS period_start,
-  date_diff('day', CAST(CAST($period_from AS TIMESTAMP) AS DATE), CAST(date_trunc($grain, sample_date) AS DATE)) AS offset_days,
+  date_diff($grain, date_trunc($grain, CAST($period_from AS TIMESTAMP)), date_trunc($grain, sample_date)) AS bucket,
   SUM(sample_count) AS sample_count
 FROM starter_demo.daily_samples
 WHERE sample_date >= CAST($period_from AS TIMESTAMP) AND sample_date < CAST($period_to AS TIMESTAMP)
@@ -211,15 +211,15 @@ export const operations = dataApp.defineOperations({
             })
           : null,
       ]);
-      // Line each bucket up with the one as far into the previous period, so
-      // a missing bucket reads as missing instead of shifting the rest.
+      // Line up the nth day or week of each period, so a missing bucket reads
+      // as missing instead of shifting the rest.
       const previousCounts = new Map(
-        previous?.rows.map(row => [row.offset_days, row.sample_count])
+        previous?.rows.map(row => [row.bucket, row.sample_count])
       );
       return current.rows.map(row => ({
         periodStart: row.period_start,
         sampleCount: row.sample_count,
-        previousCount: previousCounts.get(row.offset_days) ?? null,
+        previousCount: previousCounts.get(row.bucket) ?? null,
       }));
     },
   }),

@@ -36,25 +36,16 @@ ORDER BY group_name LIMIT $limit`,
 });
 ```
 
-Replace fixture SQL with inspected data. Keep query declarations and projections
-in sync when adapting SQL to the app's inputs. Preserve metric definitions.
-List the [filters](filters.md) an operation reads; `run()` receives one flat
-field per filter, and you derive SQL parameters inside it:
+Replace fixture SQL with inspected data, and keep projections in sync with the
+SQL. Preserve metric definitions.
+
+## Define operations
+
+An operation lists the [filters](filters.md) it reads. `run()` receives one
+field per filter and derives the SQL parameters:
 
 ```ts
-import { choiceFilter } from '@altertable/data-app/contract';
-
-// ... dataApp
-const groupName = choiceFilter({
-  key: 'group',
-  label: 'Group',
-  defaultValue: 'all',
-  options: [
-    { id: 'all', label: 'All groups' },
-    { id: 'Alpha', label: 'Alpha' },
-    { id: 'Beta', label: 'Beta' },
-  ],
-});
+// ... dataApp, and the groupName filter from filters.md
 const operations = dataApp.defineOperations({
   sampleCountsByGroup: dataApp.defineOperation({
     filters: { groupName },
@@ -70,22 +61,20 @@ const operations = dataApp.defineOperations({
 });
 ```
 
-The filters validate input and supply the operation's checks; enforce business
-rules in `run()`. Omit `filters` for an operation without inputs. An operation
-with its own fields, such as a detail record ID, adds an `input` parser and
-representative valid `checks` for those fields; its `filters` still parse the
-scope it reads. Derive results from `query()` rows
-without duplicate schemas or type assertions; clients and views infer the
-returned type. HTTP results must be JSON-serializable.
+- **Input**: filters validate it and supply the operation's checks; enforce
+  business rules in `run()`. Omit `filters` for an operation without inputs.
+- **Own fields**: an operation with fields of its own, such as a detail record
+  ID, adds an `input` parser and representative valid `checks` for them; its
+  `filters` still parse the scope it reads.
+- **Result**: derive it from `query()` rows without duplicate schemas or type
+  assertions; clients and views infer its type. It must be JSON-serializable.
+- **Limits**: `policy.maxQueryRows` is a positive integer up to 10,000. It also
+  caps each `query()` that passes no `limit` of its own.
+- **Protected parameters**: host `queryParams` supply values callers cannot
+  override; other values come from `query()` arguments or defaults. The host
+  enforces data access.
 
-Host `queryParams` supplies protected parameters that callers cannot override.
-Other values come from `query()` arguments or defaults. The host/backend enforces
-data access and limits. Each operation's `policy` sets `maxQueryRows` to a positive
-integer no greater than 10,000, which also limits each `query()` unless it passes
-its own `limit`. The shared SQL host handler also rejects requests for more than
-10,000 rows.
-
-### Declare query projections
+## Declare query projections
 
 Declare every returned SQL alias with `{ type, nullable? }` and keep its exact
 casing. Infer nullability from the schema and SQL, not sampled rows. Update
@@ -96,7 +85,7 @@ or fractional counts.
 
 Use `dataApp.queryNames` for context and evidence.
 
-### Declare how fresh results must be
+## Declare how fresh results must be
 
 Decide `maxAge` for every query you declare. Set it to how often its source data
 changes, from `'1m'` to `'1d'`: for example `'5m'` for operations monitoring,
@@ -118,7 +107,7 @@ const dataApp = defineDataApp({
 });
 ```
 
-### Bind date ranges
+## Bind date ranges
 
 Bind a date filter's `range` or `comparison` as two string parameters. Cast
 them to DuckDB `TIMESTAMP`; include the start and exclude the end:

@@ -1746,7 +1746,7 @@ RankedList.color?: string — The fill color, as a CSS color.
 RankedList.className?: string
 RankedList.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 RankedList.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
-RankedListHeadings (type, @altertable/data-app-react/ui): What it means for a value to go up: green when good, red when bad.
+RankedListHeadings (type, @altertable/data-app-react/ui)
 RankedListHeadings.label: string — What each row is, such as "Page".
 RankedListHeadings.detail?: string — Names the `detail` column.
 RankedListHeadings.value: string
@@ -2095,7 +2095,7 @@ TabPanels (function, @altertable/data-app-react/ui): <T>(props: TabPanelsProps<T
 TabPanels.props.…: plus props inherited from @react-types/shared, React, react-aria-components
 Tabs (component, @altertable/data-app-react/ui): (props: ComponentProps<typeof import('react-aria-components/Tabs').Tabs>)
 Tabs.…: plus props inherited from @react-types/shared, React, react-aria, react-aria-components, react-stately
-textColorOn (function, @altertable/data-app-react/ui): (fill: string): string — The text color that reads on a fill: white on dark fills, else a dark shade of the fill's own hue, with at least 4.5:1 contrast in every theme.
+textColorOn (function, @altertable/data-app-react/ui): (fill: string): string — The text color that reads on a fill: white on dark and mid-tone fills, else a dark shade of the fill's own hue.
 TextContent (component, @altertable/data-app-react): (props: TextContentProps) — Prose typography for page introductions, widget bodies, and inspection content.
 TextContent.…: plus props inherited from React
 TextContentProps (type, @altertable/data-app-react): <HTMLAttributes<HTMLDivElement>, HTMLDivElement>

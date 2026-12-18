@@ -174,19 +174,24 @@ import it from `@altertable/data-app-react/ui`, and render it inside
 `<VisualizationWidget dataset={dataset} source={result}>`, which supplies rows,
 loading, evidence, and inspection. The query owns counting, windows, and
 cohorts; label null dimensions in it, such as `'Unknown'`. Rows a chart cannot
-draw are skipped and counted in the widget.
+draw are skipped and counted in the widget. For rows that come from no query,
+such as fixed reference data, pass them to the chart in a
+`<DataWidget title="…">` instead.
 
 Every chart shares these inputs:
 
 - **Fields**: `x`, `id`, `label`, `value`, and each series accessor take a
   field name, checked against the row type, or a function of the row.
   Actions, menus, and tooltips receive the original row.
-- **`valueFormat`**: `{ kind: 'count' }`, `{ kind: 'ratio' }` for fractions
+- **`valueFormat`**: `{ kind: 'count' }` (`compact: true` for `1.2K`),
+  `{ kind: 'ratio' }` for fractions
   shown as percentages (`signed: true` for a change, as `+2.4%`),
   `{ kind: 'currency', currency: 'USD' }` (`compact: true` for `$1.2K`), or a
   function such as `` value => `${value.toFixed(2)}s` ``.
 - **`unit`**: a plural such as `'visits'`, or
   `{ one: 'visit', other: 'visits' }`; readings and menus add it to values.
+  `<Chart>` takes it on each series. Omit it when the format already names
+  the quantity, as currency does.
 - **`loading` and `empty`**: see
   [Loading and empty states](#loading-and-empty-states).
 - **`itemActions` and `menu`**: see [Actions and menus](#actions-and-menus).
@@ -222,10 +227,13 @@ fill missing periods with zero only where zero is true.
 </VisualizationWidget>
 ```
 
-- **`previous`** reads the comparison period's value for the row; name the
-  period with `comparisonLabel`.
-- **`callouts`** label a series' `'min'`, `'max'`, or `'last'` value;
-  **`references`** draw labeled lines, such as a target.
+- **`previous`** reads the comparison period's value from the same row, so
+  the query or operation lines up each row with its counterpart, such as the
+  first day of each period. Name that period with `comparisonLabel`.
+- **`callouts`** label a series' `'min'`, `'max'`, or `'last'` value.
+- **`references`** draw labeled horizontal lines, such as
+  `[{ value: 500, label: 'Target' }]`; `axis: 'end'` measures one against the
+  second axis.
 - **Dragging** across a time chart narrows the widget's date filter, so the
   query reruns and Back undoes it. Without a date filter, the drag zooms.
   Only time charts select a range: other charts show the arrow, or the
@@ -249,19 +257,22 @@ Each takes `rows`, one per item below, and field names for what it reads.
 - **`<Heatmap>`**, a value at a pair of categories, such as weekday and hour.
   `xOrder` and `yOrder` order them, `xFormat` and `yFormat` write their keys,
   and `midpoint` colors either side of a value. A cell without a row is
-  hatched, never zero.
+  hatched, never zero. Set `cellLabels={false}` when cells are too small for
+  their values, such as 7 × 24.
 - **`<RankedList>`**, an item such as a page, source, or country. `previous`
   shows the change, `favorableDirection` colors it as good or bad news,
   `selected` marks the active filter, and `limit` shows more on request.
-- **`<FunnelFlow>`**, a step toward one goal, the goal last. `exits` fills the
+- **`<FunnelFlow>`**, a step toward one goal, the goal last. Use it for a
+  single funnel. `exits` fills the
   space under each step, such as with a `<RankedList>` of where people went;
   `columns` lines up several funnels.
-- **`<FunnelChart>`**, a step, or a step and `group` to compare. Counts in
-  `value` never grow from step to step.
+- **`<FunnelChart>`**, a step and a `group`, to compare funnels side by side.
+  Counts in `value` never grow from step to step.
 - **`<RetentionChart>`**, a cohort `group` at a numeric `offset`, with its
   `cohortSize`, its `rate` as a fraction (`0.25`, not `25`), and its
-  `retained` count. Leave `rate` and `retained` `null` for a period not yet
-  observed, and set `partial` for one still accumulating.
+  `retained` count. Give each cohort a row per offset: leave `rate` and
+  `retained` `null` for a period not yet observed, and set `partial` on the
+  one still accumulating, usually each cohort's latest.
 - **`<JourneyChart>`**, a path: its events in order as `path`, repeats kept,
   its `count`, and its `outcome`: `converted`, `dropped`, or `truncated` when
   the path is cut off.
@@ -309,6 +320,19 @@ the menu. Right-click, Shift+F10, or the Menu key always opens it, with copy
 entries for the item, its reading, and the whole table. An entry runs
 `onSelect`, follows `href`, or both, and may have an `icon` or `detail`;
 `kind: 'submenu'` nests entries and `kind: 'checkboxes'` toggles them.
+
+```tsx
+<Chart
+  // ... ariaLabel, rows, x, and series
+  itemActions={row => [
+    {
+      id: 'open-report',
+      label: 'Open channel report',
+      href: `/channels/${row.channel}`,
+    },
+  ]}
+/>
+```
 
 To draw menus yourself, wrap charts in
 `<VisualizationProvider renderMenu={request => …}>` and call
@@ -425,6 +449,8 @@ Fill through `style`, so themes apply:
 | Ordered answers either side of neutral     | `divergingColors(count)`                                                       |
 | Gains and losses                           | `var(--atbl-positive)`, `var(--atbl-negative, var(--atbl-danger))`             |
 | What needs attention, without being a loss | `var(--atbl-warning)`                                                          |
+| Text, ticks, and markers drawn on the plot | `var(--atbl-text)`, or `var(--atbl-muted)` for secondary marks                 |
+| Backgrounds such as ranges or bands        | `var(--atbl-border)`, or a series color at `fillOpacity: 0.2`                  |
 | No data                                    | `missingFill`, keyed by `<ColorLegend missing="No data">`                      |
 | A mark still open, such as an incident     | `ongoingFill(color)`                                                           |
 | Text on a fill                             | `<PlotLabel inside={fill}>`; in HTML, `color: textColorOn(fill)`               |

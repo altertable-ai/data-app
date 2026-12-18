@@ -41,15 +41,15 @@ export const operations = dataApp.defineOperations({
             })
           : null,
       ]);
-      // Line each bucket up with the one as far into the previous period, so
-      // a missing bucket reads as missing instead of shifting the rest.
+      // Line up the nth day or week of each period, so a missing bucket reads
+      // as missing instead of shifting the rest.
       const previousCounts = new Map(
-        previous?.rows.map(row => [row.offset_days, row.sample_count])
+        previous?.rows.map(row => [row.bucket, row.sample_count])
       );
       return current.rows.map(row => ({
         periodStart: row.period_start,
         sampleCount: row.sample_count,
-        previousCount: previousCounts.get(row.offset_days) ?? null,
+        previousCount: previousCounts.get(row.bucket) ?? null,
       }));
     },
   }),

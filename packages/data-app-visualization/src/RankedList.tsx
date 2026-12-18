@@ -22,8 +22,6 @@ import { nodeText } from './node-text.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 import { fieldReader, type RowField } from './row-field.ts';
 
-/** What it means for a value to go up: green when good, red when bad. */
-
 export type RankedListHeadings = {
   /** What each row is, such as "Page". */
   label: string;
