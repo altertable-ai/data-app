@@ -263,7 +263,7 @@ export function ScatterChart<Row extends ScatterChartItem>({
                     >
                       <button
                         data-atbl-focus="ring"
-                        data-atbl-control="default"
+                        data-atbl-control="action"
                         type="button"
                         tabIndex={index === tabStop ? 0 : -1}
                         className="altertable-scatter-point"

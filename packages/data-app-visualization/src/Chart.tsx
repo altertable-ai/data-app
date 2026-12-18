@@ -587,7 +587,7 @@ export function Chart<Row>({
                   type="button"
                   className="altertable-chart-key-toggle"
                   data-atbl-focus="ring"
-                  data-atbl-control="default"
+                  data-atbl-control="action"
                   aria-pressed={!hidden.has(item.id)}
                   onFocus={() => store?.update({ series: item.id })}
                   onBlur={() => store?.update({ series: null })}

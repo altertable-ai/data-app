@@ -460,3 +460,31 @@ test('a reference label sits on its line, inside the plot', async ({
   // Centered on the value it marks, so it never reads as another line's.
   expect(Math.abs(label.y + label.height / 2 - line.y)).toBeLessThan(2);
 });
+
+test('every pressable chart control shows the app’s action cursor', async ({
+  page,
+}) => {
+  for (const route of ['/charts', '/chart-legends', '/custom-charts']) {
+    await page.goto(route);
+    await page.locator('figure').first().waitFor();
+    const astray = await page.evaluate(() => {
+      document.documentElement.style.setProperty(
+        '--atbl-cursor-action',
+        'help'
+      );
+      // A plot that reads values keeps its crosshair; anything else pressed
+      // inside a chart follows the token.
+      return [
+        ...document.querySelectorAll(
+          'figure :is(button, a[href], [role="button"]):not(:disabled)'
+        ),
+      ]
+        .map(element => ({
+          name: `${element.tagName} ${element.getAttribute('class')}`,
+          cursor: getComputedStyle(element).cursor,
+        }))
+        .filter(({ cursor }) => cursor !== 'help' && cursor !== 'crosshair');
+    });
+    expect(astray, route).toEqual([]);
+  }
+});
