@@ -149,6 +149,32 @@ export type {
   ScatterTooltipContentProps,
 } from '@altertable/data-app-visualization';
 export { BarChart } from '@altertable/data-app-visualization';
+export {
+  Heatmap,
+  ChartFrame,
+  ChartAxis,
+  ColorLegend,
+  PlotLabel,
+  scaleLinear,
+  scaleBand,
+  colorScale,
+} from '@altertable/data-app-visualization';
+export type {
+  HeatmapProps,
+  HeatmapCell,
+  ChartFrameProps,
+  ChartFrameState,
+  ChartMarkProps,
+  ChartAxisProps,
+  ColorLegendProps,
+  PlotLabelProps,
+  LinearScale,
+  LinearScaleOptions,
+  BandScale,
+  BandScaleOptions,
+  ColorScale,
+  ColorScaleOptions,
+} from '@altertable/data-app-visualization';
 export { Breakdown } from '@altertable/data-app-visualization';
 export type {
   BreakdownItem,

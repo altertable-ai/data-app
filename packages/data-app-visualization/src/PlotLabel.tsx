@@ -1,0 +1,60 @@
+import { type ReactNode } from 'react';
+
+import { classNames } from './classNames.ts';
+
+export type PlotLabelProps = {
+  x: number;
+  y: number;
+  children: ReactNode;
+  /** Which end of the text sits at `x`. Defaults to `middle`. */
+  anchor?: 'start' | 'middle' | 'end';
+  /** Where the text sits from `y`: `above` ends just over it, `below` starts
+   * just under it, `center` straddles it. Defaults to `center`. */
+  placement?: 'above' | 'below' | 'center';
+  /** `value` reads a number on the plot; `note` names a line or a region, in
+   * the axis size. Defaults to `value`. */
+  variant?: 'value' | 'note';
+  /** `series` takes the element's `color`, as a series it labels. Defaults to
+   * `text` for values and `muted` for notes. */
+  tone?: 'text' | 'muted' | 'series';
+  /** Draws the text inside a mark instead of over the plot, without a halo:
+   * `strong` on a fill whose `colorScale` intensity is above 0.6, else `faint`. */
+  inside?: 'faint' | 'strong';
+  className?: string;
+};
+
+const baseline = {
+  above: 'auto',
+  below: 'hanging',
+  center: 'central',
+} as const;
+
+/** Text drawn over marks, such as a value or a reference line's name. A halo of
+ * the surface keeps it readable over lines, bars, and fills in every theme, so
+ * every chart labels its plot the same way. */
+export function PlotLabel({
+  x,
+  y,
+  children,
+  anchor = 'middle',
+  placement = 'center',
+  variant = 'value',
+  tone = variant === 'note' ? 'muted' : 'text',
+  inside,
+  className,
+}: PlotLabelProps) {
+  return (
+    <text
+      className={classNames('altertable-plot-label', className)}
+      data-variant={variant}
+      data-tone={tone}
+      data-inside={inside}
+      x={x}
+      y={y}
+      textAnchor={anchor}
+      dominantBaseline={baseline[placement]}
+    >
+      {children}
+    </text>
+  );
+}

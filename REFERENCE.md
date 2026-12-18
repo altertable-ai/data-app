@@ -134,6 +134,8 @@ AreaChartItem.label: string
 AreaChartItem.value: number
 AreaChartItem.time?: number — Optional timestamp in epoch milliseconds for cursor linking; whole days also label the axis, naming the month at both ends and where it changes. Omit for category samples.
 AreaChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as AreaChart.*
+BandScale (type, @altertable/data-app-react/ui): <Key> = ((key: Key) => number) & { readonly keys: readonly Key[]; readonly range: readonly [number, number]; readonly bandwidth: number; readonly step: number; } — Maps each key to the start of its band, in the keys' order.
+BandScaleOptions (type, @altertable/data-app-react/ui): <Key> = props listed as scaleBand.options.*
 BarChart (component, @altertable/data-app-react/ui): <Row extends BarChartItem>(props: BarChartProps<Row>) — Deprecated: Use `<Chart>` with `mark: 'bar'`, which reads rows directly and draws grouped or stacked series. Nonnegative values as bars over items with times, or over item labels.
 BarChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 BarChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
@@ -207,9 +209,37 @@ Chart.style?: CSSProperties — Sets theme tokens for this chart, such as `--atb
 Chart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
 Chart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 Chart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
+ChartAxis (component, @altertable/data-app-react/ui): (props: ChartAxisProps) — Labels a scale's ticks or bands along one side of a ChartFrame drawing.
+ChartAxis.scale: BandScale<string> | LinearScale — The scale the axis labels: ticks for a linear scale, every band's key for a band scale, skipping some when they would overlap.
+ChartAxis.side: 'bottom' | 'left' — `bottom` labels horizontal positions; `left` labels vertical ones.
+ChartAxis.at: number — Where the axis sits across: the y of a bottom axis, or the x of a left one.
+ChartAxis.format?: ((value: string | number) => string) — Formats a tick or a key.
+ChartAxis.grid?: number — Draws gridlines from each tick this far across the plot, as its height for a bottom axis or its width for a left one.
+ChartAxisProps (type, @altertable/data-app-react/ui): = props listed as ChartAxis.*
 ChartCallout (type, @altertable/data-app-react/ui): = 'last' | 'max' | 'min' — A value label drawn on the plot: the lowest, highest, or latest value.
 chartColor (function, @altertable/data-app-react): (id: LiteralUnion<'other'>): string — Resolve a stable category ID to a color, reserving silver for "other". Different IDs can hash to the same palette slot.
 ChartCursorGroup (type, @altertable/data-app-react/ui): Deprecated: Use `ChartLink`. Cursor groups are chart links, so old and new charts link together.
+ChartFrame (component, @altertable/data-app-react/ui): <Item>(props: ChartFrameProps<Item>) — Draws a chart that no built-in chart covers, with what every chart has: loading and empty states, tooltips, item menus with copying, and keyboard navigation.
+ChartFrame.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
+ChartFrame.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
+ChartFrame.ariaLabel: string
+ChartFrame.items: readonly Item[] — What the chart draws: each item is one mark that people can inspect.
+ChartFrame.label: (item: Item) => string — An item's name: it starts its accessible name, tooltip, and menu.
+ChartFrame.reading: (item: Item) => string — An item's values as text, a line per value, such as "Visits: 1,200". It completes the accessible name and fills the tooltip and copies.
+ChartFrame.tooltip?: ((item: Item) => ReactNode) — Replaces the tooltip's content. Defaults to the label over the reading.
+ChartFrame.itemActions?: ItemActions<Item> — Actions for an item. A sole action, or the one marked `primary`, runs on press; every item also has a menu that copies it and every item.
+ChartFrame.menu?: ((item: Item) => MenuSections) — More entries for an item's menu, after its actions and before copying.
+ChartFrame.grid?: ((item: Item) => { row: number; column: number; }) — Places items on a grid, so arrow keys move along rows and columns instead of through the items in order.
+ChartFrame.height?: number | ((width: number) => number) — The drawing's height in pixels, or a function of its width. Defaults to the height every other chart takes at that width.
+ChartFrame.shape?: ReactNode — Drawn faint while loading or empty, with `altertable-placeholder-shape` parts. Defaults to a row of bars.
+ChartFrame.children: (frame: ChartFrameState<Item>) => ReactNode — Draws the chart in an `<svg>` of the frame's size.
+ChartFrame.className?: string
+ChartFrameProps (type, @altertable/data-app-react/ui): <Item> = props listed as ChartFrame.*
+ChartFrameState (type, @altertable/data-app-react/ui): <Item> — What a chart draws with: its size, a text measure, and its marks' props.
+ChartFrameState.width: number
+ChartFrameState.height: number
+ChartFrameState.measure: (text: string) => number — A text's width in pixels, in the axis font, to fit labels.
+ChartFrameState.mark: (item: Item) => ChartMarkProps — Props for the SVG element that draws `item`, such as a `<rect>`: they give it its tooltip, menu, keyboard focus, and accessible name.
 ChartLegend (component, @altertable/data-app-react/ui): (props: ChartLegendProps)
 ChartLegend.children: ReactNode
 ChartLegend.layout?: 'horizontal' | 'single-row' | 'vertical' — Single-row fits up to four cells before expansion, adapting to available width.
@@ -230,6 +260,17 @@ ChartLegendMarkerProps.kind: ChartLegendMarkerKind
 ChartLegendMarkerProps.…: plus props inherited from React
 ChartLegendProps (type, @altertable/data-app-react/ui): = props listed as ChartLegend.*
 ChartLink (type, @altertable/data-app-react/ui): Charts that move together. Create with `useChartLink` and pass to each chart's `link`.
+ChartMarkProps (type, @altertable/data-app-react/ui)
+ChartMarkProps.className: string
+ChartMarkProps.role: 'button'
+ChartMarkProps.tabIndex: number
+ChartMarkProps.aria-label: string
+ChartMarkProps.aria-haspopup: 'menu' | undefined
+ChartMarkProps.data-atbl-focus: 'ring'
+ChartMarkProps.onFocus: () => void
+ChartMarkProps.onKeyDown: (event: KeyboardEvent<Element>) => void
+ChartMarkProps.onClick: (event: MouseEvent<Element, MouseEvent>) => void
+ChartMarkProps.onContextMenu: (event: MouseEvent<Element, MouseEvent>) => void
 chartPaletteColor (function, @altertable/data-app-react): (index: number): string — Select a palette slot by zero-based position, wrapping after the last slot.
 ChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as Chart.*
 ChartRange (type, @altertable/data-app-react/ui): A window of time on a chart, from `start` to `end`.
@@ -344,6 +385,19 @@ ChoicePicker.selectionMode: 'single' [variant 2 of 2]
 ChoicePicker.value: string [variant 2 of 2]
 ChoicePicker.onChange: (value: string) => void [variant 2 of 2]
 ChoicePickerProps (type, @altertable/data-app-react/ui): = props listed as ChoicePicker.*
+ColorLegend (component, @altertable/data-app-react/ui): (props: ColorLegendProps) — The colors a ColorScale draws, from its lowest to its highest value.
+ColorLegend.scale: ColorScale
+ColorLegend.format?: ((value: number) => string) — Formats the values at the legend's ends and midpoint.
+ColorLegend.label?: ReactNode — Names what the colors measure, before the scale.
+ColorLegend.className?: string
+ColorLegendProps (type, @altertable/data-app-react/ui): = props listed as ColorLegend.*
+colorScale (function, @altertable/data-app-react/ui): (options: ColorScaleOptions): ColorScale — Values to colors mixed from the subtle background, so every theme reads the same: faint for low values and full for high ones, or two colors either side of a midpoint.
+colorScale.options.domain: readonly [number, number] — The lowest and highest values. Values outside take the nearest end.
+colorScale.options.midpoint?: number — Splits the scale in two around a value, such as 0 for a change: values below it take `belowColor`.
+colorScale.options.color?: string — The color of the highest values. Defaults to the first chart color.
+colorScale.options.belowColor?: string — With `midpoint`, the color of the lowest values. Defaults to the fourth chart color.
+ColorScale (type, @altertable/data-app-react/ui): = ((value: number) => string) & { readonly domain: readonly [number, number]; readonly midpoint: number | undefined; intensity(value: number): number; } — Maps a value to a fill color, as a CSS color that follows the theme.
+ColorScaleOptions (type, @altertable/data-app-react/ui): = props listed as colorScale.options.*
 ColumnIdentifier (type, @altertable/data-app-react): <TableId>
 ColumnIdentifier.table: TableId
 ColumnIdentifier.name: string
@@ -1089,6 +1143,29 @@ GridItem.span?: 1 | 2 | 3 | 4 | 5 | 6 — Maximum tracks occupied; shrinks to th
 GridItem.…: plus props inherited from React
 GridItemProps (type, @altertable/data-app-react): = props listed as GridItem.*
 GridProps (type, @altertable/data-app-react): = props listed as Grid.*
+Heatmap (component, @altertable/data-app-react/ui): <Row>(props: HeatmapProps<Row>) — A value at each pair of two categories, such as visits by weekday and hour, as colored cells. Missing cells are hatched, so they never read as zero.
+Heatmap.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
+Heatmap.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
+Heatmap.ariaLabel: string
+Heatmap.rows: readonly Row[]
+Heatmap.x: RowField<Row, string> — The column a row fills, as shown under the plot.
+Heatmap.y: RowField<Row, string> — The row a row fills, as shown beside the plot.
+Heatmap.value: RowField<Row, number | null | undefined> — A cell's value. A cell without a row, or with a null value, reads as missing, not as zero.
+Heatmap.valueLabel: string — Names what the values measure, in readings and above the color scale.
+Heatmap.valueFormat?: ChartValueFormat
+Heatmap.xOrder?: readonly string[] — The columns in order, such as hours. Defaults to the order rows give.
+Heatmap.yOrder?: readonly string[] — The rows in order, such as weekdays. Defaults to the order rows give.
+Heatmap.midpoint?: number — Colors two ways from this value, such as 0 for a change.
+Heatmap.cellLabels?: boolean — Writes each value in its cell when it fits. Defaults to true.
+Heatmap.itemActions?: ItemActions<Row> — Actions for a cell with data.
+Heatmap.menu?: ((row: Row) => MenuSections) — More entries for a cell's menu, after its actions and before copying.
+Heatmap.tooltip?: ((cell: HeatmapCell<Row>) => ReactNode) — Replaces a cell's tooltip content.
+HeatmapCell (type, @altertable/data-app-react/ui): <Row> — One cell: its row and column, and its row of data when it has one.
+HeatmapCell.x: string
+HeatmapCell.y: string
+HeatmapCell.row: Row | undefined
+HeatmapCell.value: number | undefined
+HeatmapProps (type, @altertable/data-app-react/ui): <Row> = props listed as Heatmap.*
 HelpPopover (component, @altertable/data-app-react/ui): <Trigger extends ReactNode>(props: HelpPopoverProps<Trigger>) — A supplemental explanation that opens on click, Enter, or a deliberate mouse hover. Tabbing past the trigger does not open it, and a click keeps a hover-opened panel in place.
 HelpPopover.trigger: Trigger
 HelpPopover.triggerLabel?: ([Extract<Trigger, string | number>] extends [never] ? string : { readonly 'Omit triggerLabel: a text trigger is named by its text.': never; }) — Names a trigger without visible text, such as an icon; it defaults to `label`. A text trigger is named by its text, so speech users can say what they see (WCAG 2.5.3).
@@ -1158,6 +1235,8 @@ JourneyChartStep.text: string — The count with its unit, such as "880 users".
 JourneyChartStep.shareText: string — The share of everyone who started, such as "88%".
 JourneyChartStep.outcome: 'converted' | 'drop-off' | 'end' | 'event' | 'other' | 'truncated'
 JourneyChartStep.hiddenEvents: number — Events past this step that the chart folds away.
+LinearScale (type, @altertable/data-app-react/ui): = ((value: number) => number) & { readonly domain: readonly [number, number]; readonly range: readonly [number, number]; readonly ticks: readonly number[]; } — Maps a number to a pixel position. Its domain is widened to round ticks.
+LinearScaleOptions (type, @altertable/data-app-react/ui): = props listed as scaleLinear.options.*
 LineChart (component, @altertable/data-app-react/ui): <Row extends LineChartItem>(props: LineChartProps<Row>) — Deprecated: Use `<Chart>`, which reads rows directly and draws several series, comparisons, and callouts. One measure as a line over items with times, or over item labels.
 LineChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 LineChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
@@ -1492,6 +1571,17 @@ PieReading.color: string — The part's color, as a CSS color.
 PieTooltipContent (component, @altertable/data-app-react/ui): (props: PieTooltipContentProps) — The pie's own tooltip content, for custom tooltips that add to it.
 PieTooltipContent.reading: PieReading<unknown>
 PieTooltipContentProps (type, @altertable/data-app-react/ui): = props listed as PieTooltipContent.*
+PlotLabel (component, @altertable/data-app-react/ui): (props: PlotLabelProps) — Text drawn over marks, such as a value or a reference line's name. A halo of the surface keeps it readable over lines, bars, and fills in every theme, so every chart labels its plot the same way.
+PlotLabel.x: number
+PlotLabel.y: number
+PlotLabel.children: ReactNode
+PlotLabel.anchor?: 'end' | 'middle' | 'start' — Which end of the text sits at `x`. Defaults to `middle`.
+PlotLabel.placement?: 'above' | 'below' | 'center' — Where the text sits from `y`: `above` ends just over it, `below` starts just under it, `center` straddles it. Defaults to `center`.
+PlotLabel.variant?: 'note' | 'value' — `value` reads a number on the plot; `note` names a line or a region, in the axis size. Defaults to `value`.
+PlotLabel.tone?: 'muted' | 'series' | 'text' — `series` takes the element's `color`, as a series it labels. Defaults to `text` for values and `muted` for notes.
+PlotLabel.inside?: 'faint' | 'strong' — Draws the text inside a mark instead of over the plot, without a halo: `strong` on a fill whose `colorScale` intensity is above 0.6, else `faint`.
+PlotLabel.className?: string
+PlotLabelProps (type, @altertable/data-app-react/ui): = props listed as PlotLabel.*
 pluralize (function, @altertable/data-app/format): (count: number, singular: string, plural?: string): string
 PresentStory (component, @altertable/data-app-react/ui): (props: PresentStoryProps) — Uses an already loaded snapshot. Navigation is stored in `?_present=1&_step=`, and step inspection uses `?_about=`. The presentation owns its modal structure.
 PresentStory.title: string
@@ -1644,6 +1734,14 @@ RetentionChartSeries.label: string
 RetentionChartSeries.cohortSize: number — Finite, nonnegative starting population.
 RetentionChartSeries.points: readonly RetentionChartPoint[] — Points that break these contracts are skipped and reported as diagnostic warnings.
 RowField (type, @altertable/data-app-react/ui): <Row, Value> = ((row: NoInfer<Row>) => Value) | FieldOf<NoInfer<Row>, Value> — Reads a value from each row: the name of a field that holds it, such as `'revenue'`, or a function for anything computed.
+scaleBand (function, @altertable/data-app-react/ui): <Key>(options: BandScaleOptions<Key>): BandScale<Key> — Categories to equal bands, as rows, columns, or bars. A key that is not in `keys` maps to NaN.
+scaleBand.options.keys: readonly Key[] — The categories, in the order they are drawn.
+scaleBand.options.range: readonly [number, number]
+scaleBand.options.padding?: number — The gap between bands, as a share of the step from 0 to 1. Defaults to 0.2.
+scaleLinear (function, @altertable/data-app-react/ui): (options: LinearScaleOptions): LinearScale — Numbers to pixels, on a domain widened to round ticks, as every chart's value axis.
+scaleLinear.options.domain: readonly [number, number] — The lowest and highest values to fit. Include 0 for bars.
+scaleLinear.options.range: readonly [number, number] — The pixel positions of the domain's ends. Reverse it for a vertical axis, as `[height, 0]`, so larger values sit higher.
+scaleLinear.options.tickCount?: number — About how many ticks to aim for. Defaults to 5.
 ScatterChart (component, @altertable/data-app-react/ui): <Row extends ScatterChartItem>(props: ScatterChartProps<Row>) — Independent finite X/Y observations on linear axes that include zero. Negative and constant coordinates are supported.
 ScatterChart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
 ScatterChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.

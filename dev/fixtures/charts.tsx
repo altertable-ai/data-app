@@ -33,6 +33,7 @@ import {
   useRows,
   WithVariants,
 } from '@/dev/fixtures/chart-variants.tsx';
+import { CustomCharts } from '@/dev/fixtures/charts-custom.tsx';
 
 // Every chart variant on one page. The controls above the charts switch theme,
 // radius, palette, data, and width, and keep the combination in the URL.
@@ -1211,6 +1212,7 @@ function Charts() {
           />
         </Example>
       </Grid>
+      <CustomCharts />
     </Stack>
   );
 }

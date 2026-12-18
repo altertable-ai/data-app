@@ -1,0 +1,35 @@
+/* Text over marks: a round stroke of the surface, painted under the glyphs,
+   cuts a clean halo out of whatever lies beneath, and a soft shadow of the
+   surface past it settles the edge over saturated fills. */
+.altertable-plot-label {
+  fill: var(--atbl-text);
+  font-size: var(--atbl-type-label-size);
+  font-weight: var(--atbl-type-label-weight);
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke fill;
+  stroke: var(--atbl-surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(
+    0 0 1.5px color-mix(in oklab, var(--atbl-surface) 85%, transparent)
+  );
+  pointer-events: none;
+}
+.altertable-plot-label[data-variant='note'] {
+  font-size: var(--atbl-chart-axis-font-size);
+  stroke-width: 5px;
+}
+.altertable-plot-label[data-tone='muted'] {
+  fill: var(--atbl-muted);
+}
+.altertable-plot-label[data-tone='series'] {
+  fill: currentColor;
+}
+.altertable-plot-label[data-inside] {
+  stroke: none;
+  filter: none;
+}
+.altertable-plot-label[data-inside='strong'] {
+  fill: var(--atbl-surface);
+}

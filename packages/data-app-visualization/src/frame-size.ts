@@ -1,0 +1,83 @@
+import {
+  useLayoutEffect,
+  useState,
+  type ComponentRef,
+  type RefObject,
+} from 'react';
+
+import { observeAppearance } from './appearance-change.ts';
+
+export type FrameSize = {
+  width: number;
+  measure: (text: string) => number;
+  /** The bar radius the theme sets, in pixels. */
+  barRadius: number;
+};
+
+/** A plot's default height for its width: the same rule as
+ * `--atbl-internal-plot-height`, so charts and placeholders in a row line up. */
+export function plotHeight(width: number | undefined) {
+  return width === undefined
+    ? 220
+    : Math.round(Math.min(420, Math.max(220, width * 0.28)));
+}
+
+/** The frame's width, a text measure in its axis font, and the theme lengths the
+ * chart draws with, kept current on resize and on theme changes. */
+export function useFrameSize(
+  frame: RefObject<ComponentRef<'div'> | null>
+): FrameSize | null {
+  const [size, setSize] = useState<FrameSize | null>(null);
+  useLayoutEffect(() => {
+    const element = frame.current;
+    if (!element) return;
+    const target = element;
+    // Text widths in the axis font, measured again when fonts or the theme change.
+    function createMeasure() {
+      const style = getComputedStyle(target);
+      const font = `${style.getPropertyValue('--atbl-chart-axis-font-size') || '12px'} ${style.fontFamily}`;
+      const context = document.createElement('canvas').getContext('2d');
+      const widths = new Map<string, number>();
+      return (text: string) => {
+        let width = widths.get(text);
+        if (width === undefined) {
+          if (context) {
+            context.font = font;
+            width = context.measureText(text).width;
+          } else width = text.length * 7;
+          widths.set(text, width);
+        }
+        return width;
+      };
+    }
+    let measure = createMeasure();
+    function update() {
+      const width = Math.floor(target.getBoundingClientRect().width);
+      const barRadius =
+        parseFloat(
+          getComputedStyle(target).getPropertyValue(
+            '--atbl-internal-chart-bar-radius'
+          )
+        ) || 0;
+      setSize(current =>
+        current?.width === width &&
+        current.barRadius === barRadius &&
+        current.measure === measure
+          ? current
+          : { width, measure, barRadius }
+      );
+    }
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(target);
+    const stopObserving = observeAppearance(() => {
+      measure = createMeasure();
+      update();
+    });
+    return () => {
+      observer.disconnect();
+      stopObserving();
+    };
+  }, [frame]);
+  return size;
+}

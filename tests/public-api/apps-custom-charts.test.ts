@@ -1,0 +1,61 @@
+import { expect } from 'vitest';
+
+import { test } from '@/tests/public-api/browser';
+
+test('a heatmap moves by row and column, and keeps missing cells apart from zero', async ({
+  page,
+}) => {
+  await page.goto('/custom-charts');
+  const heatmap = page.getByRole('figure', { name: 'Orders by shift' });
+  const cells = heatmap.getByRole('button');
+  await expect
+    .poll(() => cells.evaluateAll(all => all.map(cell => cell.ariaLabel)))
+    .toEqual([
+      'Morning · Mon: Orders: 12',
+      'Morning · Tue: Orders: 30',
+      'Morning · Wed: Orders: 0',
+      'Evening · Mon: Orders: 8',
+      'Evening · Tue: Orders: No data',
+      'Evening · Wed: Orders: 21',
+    ]);
+  const tooltip = page.getByRole('tooltip');
+  await cells.first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect
+    .poll(() => tooltip.textContent())
+    .toBe('Morning · TueOrders: 30');
+  await page.keyboard.press('ArrowDown');
+  await expect
+    .poll(() => tooltip.textContent())
+    .toBe('Evening · TueOrders: No data');
+  // A missing cell has no row to act on.
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(() => page.getByRole('status', { name: 'Opened' }).textContent())
+    .toBe('');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(() => page.getByRole('status', { name: 'Opened' }).textContent())
+    .toBe('Morning Wed');
+});
+
+test('a chart drawn with ChartFrame gets tooltips and asks for PlotLabel over raw text', async ({
+  page,
+}) => {
+  await page.goto('/custom-charts');
+  const chart = page.getByRole('figure', { name: 'Goals by region' });
+  const north = chart.getByRole('button', {
+    name: 'North: Won: 80, Target: 100',
+  });
+  await north.hover();
+  await expect
+    .poll(() => page.getByRole('tooltip').textContent())
+    .toBe('NorthWon: 80Target: 100');
+  await expect
+    .poll(() => page.getByRole('status', { name: 'Warnings' }).textContent())
+    .toBe(
+      'ChartFrame draws text with <PlotLabel> and <ChartAxis>, so labels stay readable over marks and match other charts.'
+    );
+});

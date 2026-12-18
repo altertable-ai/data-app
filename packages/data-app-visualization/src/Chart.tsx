@@ -36,7 +36,6 @@ import {
   isContextMenuKey,
   itemTriggerProps,
 } from './action-menu.tsx';
-import { observeAppearance } from './appearance-change.ts';
 import { Button, PressButton } from './Button.tsx';
 import type { HorizontalGridProps } from './chart-data.ts';
 import {
@@ -75,10 +74,12 @@ import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
 import { useDataWarning } from './data-warnings.ts';
 import { rowMenu, type ItemActions } from './ExplorationActionControl.tsx';
+import { plotHeight, useFrameSize } from './frame-size.ts';
 import { AppIcon } from './icons.ts';
 import { copyEntries, useCopy } from './item-menu.tsx';
 import { useOutsidePointerDown } from './outside-pointer.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
+import { PlotLabel } from './PlotLabel.tsx';
 import { RankedList } from './RankedList.tsx';
 import type { RowField } from './row-field.ts';
 import { TooltipSurface } from './TooltipSurface.tsx';
@@ -686,7 +687,6 @@ export function Chart<Row>({
                   grid={horizontalGrid}
                   labelControls={actionControls && hasLabelRoom(layout)}
                   references={references}
-                  measure={size.measure}
                   highlighted={highlighted}
                 />
                 <ChartActiveLayer
@@ -1082,81 +1082,6 @@ function noSubscribe() {
   return () => {};
 }
 
-type FrameSize = {
-  width: number;
-  measure: (text: string) => number;
-  /** The bar radius the theme sets, in pixels. */
-  barRadius: number;
-};
-
-/** A plot's default height for its width: the same rule as
- * `--atbl-internal-plot-height`, so charts and placeholders in a row line up. */
-function plotHeight(width: number | undefined) {
-  return width === undefined
-    ? 220
-    : Math.round(Math.min(420, Math.max(220, width * 0.28)));
-}
-
-/** The frame's width, a text measure in its axis font, and the theme lengths the
- * chart draws with, kept current on resize and on theme changes. */
-function useFrameSize(
-  frame: RefObject<ComponentRef<'div'> | null>
-): FrameSize | null {
-  const [size, setSize] = useState<FrameSize | null>(null);
-  useLayoutEffect(() => {
-    const element = frame.current;
-    if (!element) return;
-    const target = element;
-    // Text widths in the axis font, measured again when fonts or the theme change.
-    function createMeasure() {
-      const style = getComputedStyle(target);
-      const font = `${style.getPropertyValue('--atbl-chart-axis-font-size') || '12px'} ${style.fontFamily}`;
-      const context = document.createElement('canvas').getContext('2d');
-      const widths = new Map<string, number>();
-      return (text: string) => {
-        let width = widths.get(text);
-        if (width === undefined) {
-          if (context) {
-            context.font = font;
-            width = context.measureText(text).width;
-          } else width = text.length * 7;
-          widths.set(text, width);
-        }
-        return width;
-      };
-    }
-    let measure = createMeasure();
-    function update() {
-      const width = Math.floor(target.getBoundingClientRect().width);
-      const barRadius =
-        parseFloat(
-          getComputedStyle(target).getPropertyValue(
-            '--atbl-internal-chart-bar-radius'
-          )
-        ) || 0;
-      setSize(current =>
-        current?.width === width &&
-        current.barRadius === barRadius &&
-        current.measure === measure
-          ? current
-          : { width, measure, barRadius }
-      );
-    }
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(target);
-    const stopObserving = observeAppearance(() => {
-      measure = createMeasure();
-      update();
-    });
-    return () => {
-      observer.disconnect();
-      stopObserving();
-    };
-  }, [frame]);
-  return size;
-}
-
 /** The sample a linked chart points at: the same category, or the nearest time within one interval. */
 function peerSample<Row>(
   data: ChartData<Row>,
@@ -1262,12 +1187,10 @@ type ChartPlotProps = {
   /** Sample label menus replace the axis labels. */
   labelControls: boolean;
   references: readonly ChartReference[] | undefined;
-  measure: (text: string) => number;
   highlighted: string | null;
 };
 
-const referenceHeight = 18;
-const referencePadding = 6;
+const referenceHalfHeight = 9;
 const referenceInset = 8;
 
 /** Everything that changes with data, size, or view; inspection never re-renders it. */
@@ -1276,7 +1199,6 @@ const ChartPlot = memo(function ChartPlot({
   grid,
   labelControls,
   references,
-  measure,
   highlighted,
 }: ChartPlotProps) {
   const { plot, axes, xTicks, shapes } = layout;
@@ -1488,14 +1410,12 @@ const ChartPlot = memo(function ChartPlot({
         if (!axis) return null;
         const y = axis.toY(reference.value);
         if (y < plot.top || y > plot.bottom) return null;
-        // The label sits on its line in a chip of the surface, so marks under it
-        // and the axis labels beside the plot never run into it.
-        const width = measure(reference.label) + 2 * referencePadding;
-        const chipY = Math.min(
-          Math.max(y, plot.top + referenceHeight / 2),
-          plot.bottom - referenceHeight / 2
+        // The label sits on its line at the plot's end, kept inside the plot,
+        // so the axis labels beside it never run into it.
+        const labelY = Math.min(
+          Math.max(y, plot.top + referenceHalfHeight),
+          plot.bottom - referenceHalfHeight
         );
-        const chipX = plot.right - referenceInset - width;
         return (
           <g
             key={`${reference.label}:${reference.value}`}
@@ -1503,23 +1423,14 @@ const ChartPlot = memo(function ChartPlot({
           >
             <line x1={plot.left} x2={plot.right} y1={y} y2={y} />
             {reference.label && (
-              <>
-                <rect
-                  x={chipX}
-                  y={chipY - referenceHeight / 2}
-                  width={width}
-                  height={referenceHeight}
-                  rx={referenceHeight / 2}
-                />
-                <text
-                  x={chipX + width / 2}
-                  y={chipY}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                >
-                  {reference.label}
-                </text>
-              </>
+              <PlotLabel
+                x={plot.right - referenceInset}
+                y={labelY}
+                anchor="end"
+                variant="note"
+              >
+                {reference.label}
+              </PlotLabel>
             )}
           </g>
         );
@@ -1578,14 +1489,15 @@ function ChartCallouts({ layout, highlighted }: ChartCalloutsProps) {
           style={{ color: series.color }}
         >
           <circle cx={px} cy={py} r={4} />
-          <text
+          <PlotLabel
             x={px + (anchor === 'end' ? 4 : anchor === 'start' ? -4 : 0)}
             y={below ? py + 22 : py - 12}
-            textAnchor={anchor}
-            dominantBaseline={below ? 'hanging' : 'auto'}
+            anchor={anchor}
+            placement={below ? 'below' : 'above'}
+            tone={kind === 'last' ? 'series' : 'text'}
           >
             {series.short(series.values[index] ?? 0)}
-          </text>
+          </PlotLabel>
         </g>
       );
     }

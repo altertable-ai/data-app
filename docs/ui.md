@@ -202,6 +202,7 @@ leave the slot empty.
 | Slot      | On                  | Receives                      | Default                                                             |
 | --------- | ------------------- | ----------------------------- | ------------------------------------------------------------------- |
 | `tooltip` | Chart, Pie, Scatter | the reading, values formatted | `ChartTooltipContent`, `PieTooltipContent`, `ScatterTooltipContent` |
+| `tooltip` | Heatmap, ChartFrame | the cell or item              | its label over its reading                                          |
 | `center`  | Pie                 | `{ totalText, unit, active }` | `PieCenter`                                                         |
 | `toolbar` | Chart               | `{ zoom, resetZoom }`         | `ChartToolbarContent`                                               |
 | `card`    | Journey             | the step, values formatted    | `JourneyCardContent`                                                |
@@ -254,7 +255,12 @@ instead of dropping to zero; fill missing periods only where zero is true.
 
 - `<PieChart>`: mutually exclusive parts of one total. Shares use the sum of
   the items, so include Other when showing a subset.
+- `<Breakdown>`: shares of an observed `total`, in one bar.
 - `<ScatterChart>`: independent X/Y observations.
+- `<Heatmap>`: a value at each pair of two categories, such as visits by
+  weekday and hour. Set `xOrder` and `yOrder` for ordered categories, and
+  `midpoint` for values either side of one, such as a change. Cells without a
+  row are hatched, never zero.
 - `<RankedList>`: top pages, sources, or countries. Pass `previous` for the
   change, `rise="bad"` when a rise is bad news, `selected` for the active
   filter, and `limit` to show more on request.
@@ -271,6 +277,59 @@ instead of dropping to zero; fill missing periods only where zero is true.
 
 The query owns counting, windows, and cohorts; derive inputs from the displayed
 rows. Search [REFERENCE.md](../REFERENCE.md) for each chart's input type.
+
+### Draw a chart no component covers
+
+Build it with `<ChartFrame>`, not raw SVG, so it gets every chart's loading
+and empty states, tooltips, menus with copying, and keyboard navigation. Give
+it `items`, and for each a `label` and a `reading` (a line per value). Its
+child draws an `<svg>` of the frame's size: spread `mark(item)` on each item's
+element, and place marks with `scaleLinear`, `scaleBand`, and `colorScale`.
+Label scales with `<ChartAxis>`, and write any other text with `<PlotLabel>`,
+which stays readable over marks: other text is reported as a warning. Pass
+`grid` when items form rows and columns, so arrow keys follow them.
+
+```tsx
+<ChartFrame
+  ariaLabel="Quota attainment by rep"
+  items={reps}
+  label={rep => rep.name}
+  reading={rep => `Won: ${usd(rep.won)}\nTarget: ${usd(rep.target)}`}
+  height={reps.length * 40 + 28}
+>
+  {({ width, height, mark }) => {
+    const x = scaleLinear({ domain: [0, maxTarget], range: [96, width] });
+    const y = scaleBand({
+      keys: reps.map(rep => rep.id),
+      range: [0, height - 28],
+    });
+    return (
+      <>
+        <ChartAxis
+          scale={x}
+          side="bottom"
+          at={height - 28}
+          grid={height - 28}
+        />
+        {reps.map(rep => (
+          <rect
+            key={rep.id}
+            {...mark(rep)}
+            x={x(0)}
+            y={y(rep.id)}
+            width={x(rep.won) - x(0)}
+            height={y.bandwidth}
+            style={{ fill: 'var(--atbl-chart-1)' }}
+          />
+        ))}
+      </>
+    );
+  }}
+</ChartFrame>
+```
+
+Fill marks with `chartColor(id)`, `var(--atbl-chart-1)` through
+`var(--atbl-chart-10)`, or a `colorScale`, through `style`, so themes apply.
 
 ### Loading and empty states
 

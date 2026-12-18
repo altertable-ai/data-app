@@ -37,6 +37,8 @@ root `@altertable/data-app-react` entry.
 | Show shares of an observed total          | `<Breakdown>` with an explicit total                                      |
 | Combine measures in different units       | `<Chart>` with several series; `axis: 'end'` for the second unit          |
 | Relate two numeric measures               | `<ScatterChart>` with independent X/Y observations                        |
+| Show a value across two categories        | `<Heatmap>`: weekday by hour, team by week                                |
+| Draw a chart no component covers          | `<ChartFrame>` with scales, `<ChartAxis>`, and `<PlotLabel>`              |
 | Follow people toward one goal             | `<FunnelFlow>` with step counts; `exits` lists where people went          |
 | Compare groups across ordered steps       | `<FunnelChart>` with aligned, nonincreasing counts                        |
 | Show return by elapsed interval           | `<RetentionChart>` with cohort counts and rates                           |

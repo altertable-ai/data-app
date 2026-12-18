@@ -41,10 +41,10 @@ function chartPointerMoved(document: Document, x: number, y: number) {
 /** Samples that share one tooltip, so a chart mounts one tooltip however many samples it has. */
 export type ChartTooltipSamples = {
   /**
-   * The sample a pointer event inspects, or undefined where it inspects none.
-   * Called after the trigger's own pointer handler for the same event.
+   * The sample a pointer or focus event inspects, or undefined where it
+   * inspects none. Called after the trigger's own handler for the same event.
    */
-  at(event: ReactPointerEvent<ComponentRef<'span'>>): number | undefined;
+  at(event: { target: EventTarget | null }): number | undefined;
   /**
    * The element that wraps a sample's control. While the sample is inspected
    * it is marked `data-open` and its first child is described by the tooltip.
@@ -70,6 +70,8 @@ export function ChartTooltip({
   onPointerMove,
   onPointerLeave,
   onPointerDown,
+  onFocus,
+  onBlur,
   ...props
 }: Omit<TooltipProps, 'content' | 'onOpenChange'> & {
   /** With `samples`, renders the inspected sample. */
@@ -331,6 +333,29 @@ export function ChartTooltip({
           onPointerLeave?.(event);
           suppressed.current = false;
           if (event.pointerType === 'mouse' && !event.defaultPrevented) close();
+        }}
+        onFocus={event => {
+          onFocus?.(event);
+          // A sample reached by keyboard shows its tooltip, above its middle.
+          if (!samples || !(event.target instanceof Element)) return;
+          if (!event.target.matches(':focus-visible')) return;
+          const next = samples.at(event);
+          const element = next === undefined ? null : samples.element(next);
+          if (next === undefined || !element) return;
+          const rect = element.getBoundingClientRect();
+          suppressed.current = false;
+          inspectAt(next, {
+            clientX: rect.x + rect.width / 2,
+            clientY: rect.y,
+          });
+          setOpen(true);
+        }}
+        onBlur={event => {
+          onBlur?.(event);
+          if (!samples) return;
+          const next = event.relatedTarget;
+          if (!(next instanceof Node) || !event.currentTarget.contains(next))
+            close();
         }}
         onPointerDown={event => {
           onPointerDown?.(event);

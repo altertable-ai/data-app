@@ -1,0 +1,90 @@
+.altertable-chart-frame-custom {
+  --atbl-chart-axis-font-size: 12px;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--atbl-font);
+}
+.altertable-chart-frame-custom-plot {
+  position: relative;
+  min-width: 0;
+}
+.altertable-chart-frame-custom .altertable-tooltip-trigger {
+  display: block;
+}
+.altertable-chart-frame-custom-svg {
+  display: block;
+  overflow: visible;
+}
+.altertable-chart-frame-custom-placeholder {
+  display: flex;
+  align-items: flex-end;
+  gap: 12%;
+  height: var(--atbl-internal-plot-height, 220px);
+  padding: 0 6%;
+}
+.altertable-chart-frame-custom-placeholder > span {
+  flex: 1;
+}
+/* A mark lifts its edge while inspected or focused, as every chart's marks do. */
+.altertable-chart-mark {
+  cursor: var(--atbl-cursor-action);
+  outline-offset: 1px;
+  transition: opacity var(--atbl-duration-fast) var(--atbl-ease-standard);
+}
+.altertable-chart-mark:is([data-open], :hover) {
+  stroke: var(--atbl-text);
+  stroke-width: 1.5px;
+}
+.altertable-chart-axis-custom text {
+  fill: var(--atbl-muted);
+  font-size: var(--atbl-chart-axis-font-size);
+  font-variant-numeric: tabular-nums;
+}
+.altertable-chart-axis-custom-grid {
+  stroke: var(--atbl-border);
+  stroke-opacity: 0.6;
+  shape-rendering: crispEdges;
+}
+.altertable-color-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--atbl-space-xs) var(--atbl-space-sm);
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
+}
+.altertable-color-legend-scale {
+  display: grid;
+  gap: 2px;
+  width: min(100%, 200px);
+}
+.altertable-color-legend-ramp {
+  height: 8px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, var(--atbl-border) 60%, transparent);
+}
+.altertable-color-legend-values {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.altertable-heatmap {
+  display: grid;
+  gap: var(--atbl-space-sm);
+  min-width: 0;
+}
+.altertable-heatmap-hatch {
+  stroke: var(--atbl-border);
+  stroke-width: 2;
+}
+.altertable-heatmap rect[data-missing] {
+  stroke: var(--atbl-border);
+  stroke-width: 1;
+}
+.altertable-heatmap-placeholder {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  height: var(--atbl-internal-plot-height, 220px);
+}

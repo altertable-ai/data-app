@@ -1,0 +1,461 @@
+import {
+  createContext,
+  use,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
+
+import type { MenuSections } from './action-menu.tsx';
+import {
+  sampleAt,
+  sampleElement,
+  sampleProps,
+} from './chart-sample-window.tsx';
+import type { BandScale, ColorScale, LinearScale } from './chart-scales.ts';
+import { ChartTooltip } from './ChartTooltip.tsx';
+import { classNames } from './classNames.ts';
+import { useAuthoringWarning } from './data-warnings.ts';
+import type { ItemActions } from './ExplorationActionControl.tsx';
+import { plotHeight, useFrameSize } from './frame-size.ts';
+import { useItemMenu } from './item-menu.tsx';
+import { Placeholder, type DataStateProps } from './Placeholder.tsx';
+
+export type ChartFrameProps<Item> = DataStateProps & {
+  ariaLabel: string;
+  /** What the chart draws: each item is one mark that people can inspect. */
+  items: readonly Item[];
+  /** An item's name: it starts its accessible name, tooltip, and menu. */
+  label: (item: Item) => string;
+  /** An item's values as text, a line per value, such as "Visits: 1,200".
+   * It completes the accessible name and fills the tooltip and copies. */
+  reading: (item: Item) => string;
+  /** Replaces the tooltip's content. Defaults to the label over the reading. */
+  tooltip?: (item: Item) => ReactNode;
+  /** Actions for an item. A sole action, or the one marked `primary`, runs on
+   * press; every item also has a menu that copies it and every item. */
+  itemActions?: ItemActions<Item>;
+  /** More entries for an item's menu, after its actions and before copying. */
+  menu?: (item: Item) => MenuSections;
+  /** Places items on a grid, so arrow keys move along rows and columns
+   * instead of through the items in order. */
+  grid?: (item: Item) => { row: number; column: number };
+  /** The drawing's height in pixels, or a function of its width. Defaults to
+   * the height every other chart takes at that width. */
+  height?: number | ((width: number) => number);
+  /** Drawn faint while loading or empty, with `altertable-placeholder-shape`
+   * parts. Defaults to a row of bars. */
+  shape?: ReactNode;
+  /** Draws the chart in an `<svg>` of the frame's size. */
+  children: (frame: ChartFrameState<Item>) => ReactNode;
+  className?: string;
+};
+
+/** What a chart draws with: its size, a text measure, and its marks' props. */
+export type ChartFrameState<Item> = {
+  width: number;
+  height: number;
+  /** A text's width in pixels, in the axis font, to fit labels. */
+  measure: (text: string) => number;
+  /** Props for the SVG element that draws `item`, such as a `<rect>`: they
+   * give it its tooltip, menu, keyboard focus, and accessible name. */
+  mark: (item: Item) => ChartMarkProps;
+};
+
+export type ChartMarkProps = {
+  className: string;
+  role: 'button';
+  tabIndex: number;
+  'aria-label': string;
+  'aria-haspopup': 'menu' | undefined;
+  'data-atbl-focus': 'ring';
+  onFocus: () => void;
+  onKeyDown: (event: KeyboardEvent<Element>) => void;
+  onClick: (event: MouseEvent<Element>) => void;
+  onContextMenu: (event: MouseEvent<Element>) => void;
+};
+
+type FrameContext = { measure: (text: string) => number } | null;
+const ChartFrameContext = createContext<FrameContext>(null);
+
+/** Draws a chart that no built-in chart covers, with what every chart has:
+ * loading and empty states, tooltips, item menus with copying, and keyboard
+ * navigation. Spread `mark(item)` on each item's element; draw the rest, such
+ * as axes and labels, freely. Scales come from `scaleLinear`, `scaleBand`,
+ * and `colorScale`; `<ChartAxis>` labels them. */
+export function ChartFrame<Item>({
+  ariaLabel,
+  items,
+  label,
+  reading,
+  tooltip = item => (
+    <ChartFrameTooltipContent item={item} label={label} reading={reading} />
+  ),
+  itemActions,
+  menu,
+  grid,
+  height: suppliedHeight,
+  shape = <FrameShape />,
+  loading = false,
+  empty,
+  children,
+  className,
+}: ChartFrameProps<Item>) {
+  const frameRef = useRef<ComponentRef<'div'>>(null);
+  const plotRef = useRef<ComponentRef<'svg'>>(null);
+  const size = useFrameSize(frameRef);
+  const indexes = useMemo(
+    () => new Map(items.map((item, index) => [item, index])),
+    [items]
+  );
+  const itemMenu = useItemMenu<Item>({
+    ariaLabel,
+    itemActions,
+    menu,
+    describe: item => ({ label: label(item), reading: reading(item) }),
+    table: () =>
+      [
+        ['Label', 'Values'],
+        ...items.map(item => [
+          label(item),
+          reading(item).replaceAll('\n', '; '),
+        ]),
+      ]
+        .map(cells => cells.join('\t'))
+        .join('\n'),
+  });
+  const move = useMemo(() => navigation(items, grid), [items, grid]);
+  const [focused, setFocused] = useState<number | null>(null);
+  const tabStop = focused !== null && focused < items.length ? focused : 0;
+  const width = size?.width ?? 0;
+  const height =
+    typeof suppliedHeight === 'function'
+      ? suppliedHeight(width)
+      : (suppliedHeight ?? plotHeight(size?.width));
+  const context = useMemo(
+    () => (size ? { measure: size.measure } : null),
+    [size]
+  );
+
+  function mark(item: Item): ChartMarkProps {
+    const index = indexes.get(item);
+    if (index === undefined)
+      throw new Error(
+        `${ariaLabel}: mark() was called with an item that is not in items.`
+      );
+    const trigger = itemMenu.triggerProps(item);
+    return {
+      ...sampleProps(index),
+      className: 'altertable-chart-mark',
+      role: 'button',
+      tabIndex: index === tabStop ? 0 : -1,
+      'aria-label': `${label(item)}: ${reading(item).replaceAll('\n', ', ')}`,
+      'aria-haspopup': trigger['aria-haspopup'],
+      'data-atbl-focus': 'ring',
+      onFocus: () => setFocused(index),
+      onKeyDown: event => {
+        const next = move(index, event.key);
+        if (next !== undefined) {
+          event.preventDefault();
+          (sampleElement(plotRef.current, next) as HTMLElement | null)?.focus();
+          return;
+        }
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).dispatchEvent(
+            new globalThis.MouseEvent('click', { bubbles: true })
+          );
+          return;
+        }
+        trigger.onKeyDown(event as KeyboardEvent<HTMLElement>);
+      },
+      onClick: event => trigger.onClick(event as MouseEvent<HTMLElement>),
+      onContextMenu: event =>
+        trigger.onContextMenu(event as MouseEvent<HTMLElement>),
+    } as ChartMarkProps;
+  }
+
+  // Text over a plot reads the same in every chart only through PlotLabel.
+  const [strayText, setStrayText] = useState(false);
+  useEffect(() => {
+    const stray = [...(plotRef.current?.querySelectorAll('text') ?? [])].some(
+      text =>
+        !text.closest('.altertable-plot-label, .altertable-chart-axis-custom')
+    );
+    setStrayText(stray);
+  }, [items, width, height, children]);
+  useAuthoringWarning(
+    ariaLabel,
+    strayText
+      ? 'ChartFrame draws text with <PlotLabel> and <ChartAxis>, so labels stay readable over marks and match other charts.'
+      : undefined
+  );
+
+  const placeholder = loading || items.length === 0;
+  return (
+    <figure
+      className={classNames('altertable-chart-frame-custom', className)}
+      aria-label={ariaLabel}
+      aria-busy={loading || undefined}
+    >
+      <div ref={frameRef} className="altertable-chart-frame-custom-plot">
+        {placeholder ? (
+          <Placeholder loading={loading} empty={empty} shape={shape} />
+        ) : (
+          size && (
+            <ChartFrameContext value={context}>
+              <ChartTooltip
+                variant="chart"
+                className="altertable-chart-samples"
+                samples={{
+                  at: event => sampleAt(event.target, '.altertable-chart-mark'),
+                  element: index => sampleElement(plotRef.current, index),
+                }}
+                content={index => {
+                  const item = items[index];
+                  return item === undefined ? null : tooltip(item);
+                }}
+              >
+                <svg
+                  ref={plotRef}
+                  className="altertable-chart-frame-custom-svg"
+                  width={width}
+                  height={height}
+                >
+                  {children({ width, height, measure: size.measure, mark })}
+                </svg>
+              </ChartTooltip>
+            </ChartFrameContext>
+          )
+        )}
+      </div>
+      {itemMenu.node}
+    </figure>
+  );
+}
+
+const gridSteps: Partial<Record<string, readonly [number, number]>> = {
+  ArrowRight: [0, 1],
+  ArrowLeft: [0, -1],
+  ArrowDown: [1, 0],
+  ArrowUp: [-1, 0],
+};
+
+/** Where an arrow, Home, or End key moves from `index`, if anywhere: through the
+ * items in order, or along a grid's row or column to its next item. */
+function navigation<Item>(
+  items: readonly Item[],
+  grid: ((item: Item) => { row: number; column: number }) | undefined
+) {
+  const cells = grid ? items.map(grid) : [];
+  const at = new Map(
+    cells.map((cell, index) => [`${cell.row}:${cell.column}`, index])
+  );
+  const rows = cells.map(cell => cell.row);
+  const columns = cells.map(cell => cell.column);
+  const top = Math.min(...rows);
+  const bottom = Math.max(...rows);
+  const first = Math.min(...columns);
+  const last = Math.max(...columns);
+  function along(index: number, row: number, column: number) {
+    const cell = cells[index];
+    if (!cell) return undefined;
+    let next = { row: cell.row + row, column: cell.column + column };
+    while (
+      next.row >= top &&
+      next.row <= bottom &&
+      next.column >= first &&
+      next.column <= last
+    ) {
+      const found = at.get(`${next.row}:${next.column}`);
+      if (found !== undefined) return found;
+      next = { row: next.row + row, column: next.column + column };
+    }
+    return undefined;
+  }
+  return (index: number, key: string): number | undefined => {
+    if (key === 'Home') return 0;
+    if (key === 'End') return items.length - 1;
+    if (grid) {
+      const step = gridSteps[key];
+      return step && along(index, step[0], step[1]);
+    }
+    if (key === 'ArrowRight' || key === 'ArrowDown')
+      return Math.min(items.length - 1, index + 1);
+    if (key === 'ArrowLeft' || key === 'ArrowUp') return Math.max(0, index - 1);
+    return undefined;
+  };
+}
+
+type ChartFrameTooltipContentProps<Item> = {
+  item: Item;
+  label: (item: Item) => string;
+  reading: (item: Item) => string;
+};
+
+/** The default tooltip: the item's label over its reading, a line per value. */
+function ChartFrameTooltipContent<Item>({
+  item,
+  label,
+  reading,
+}: ChartFrameTooltipContentProps<Item>) {
+  return (
+    <>
+      <strong>{label(item)}</strong>
+      {reading(item)
+        .split('\n')
+        .map((line, index) => (
+          <span key={index}>{line}</span>
+        ))}
+    </>
+  );
+}
+
+/** A row of bars, without values. */
+function FrameShape() {
+  return (
+    <div className="altertable-chart-frame-custom-placeholder">
+      {[46, 72, 58, 88, 64, 40].map((size, index) => (
+        <span
+          key={index}
+          className="altertable-placeholder-shape"
+          style={{ height: `${size}%` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+export type ChartAxisProps = {
+  /** The scale the axis labels: ticks for a linear scale, every band's key for
+   * a band scale, skipping some when they would overlap. */
+  scale: LinearScale | BandScale<string>;
+  /** `bottom` labels horizontal positions; `left` labels vertical ones. */
+  side: 'bottom' | 'left';
+  /** Where the axis sits across: the y of a bottom axis, or the x of a left one. */
+  at: number;
+  /** Formats a tick or a key. */
+  format?: (value: number | string) => string;
+  /** Draws gridlines from each tick this far across the plot, as its height
+   * for a bottom axis or its width for a left one. */
+  grid?: number;
+};
+
+/** Labels a scale's ticks or bands along one side of a ChartFrame drawing. */
+export function ChartAxis({
+  scale,
+  side,
+  at,
+  format = String,
+  grid,
+}: ChartAxisProps) {
+  const frame = use(ChartFrameContext);
+  if (!frame) throw new Error('ChartAxis is drawn inside a ChartFrame.');
+  const band = 'bandwidth' in scale;
+  const values: readonly (number | string)[] = band ? scale.keys : scale.ticks;
+  function position(value: number | string) {
+    return band
+      ? (scale as BandScale<string>)(String(value)) + scale.bandwidth / 2
+      : (scale as LinearScale)(Number(value));
+  }
+  const labels = values.map(value => format(value));
+  // Labels that would touch skip evenly, so they never overlap.
+  const room = band
+    ? scale.step
+    : Math.abs(position(values[1] ?? 0) - position(values[0] ?? 0)) || Infinity;
+  const widest =
+    side === 'bottom' ? Math.max(0, ...labels.map(frame.measure)) + 8 : 18;
+  const every = Math.max(1, Math.ceil(widest / room));
+  return (
+    <g
+      className="altertable-chart-axis-custom"
+      data-side={side}
+      aria-hidden="true"
+    >
+      {values.map((value, index) => {
+        const offset = position(value);
+        const shown = index % every === 0;
+        return (
+          <g key={`${value}`}>
+            {grid !== undefined && !band && (
+              <line
+                className="altertable-chart-axis-custom-grid"
+                {...(side === 'bottom'
+                  ? { x1: offset, x2: offset, y1: at, y2: at - grid }
+                  : { x1: at, x2: at + grid, y1: offset, y2: offset })}
+              />
+            )}
+            {shown && (
+              <text
+                {...(side === 'bottom'
+                  ? {
+                      x: offset,
+                      y: at + 6,
+                      dominantBaseline: 'hanging',
+                      textAnchor: 'middle',
+                    }
+                  : {
+                      x: at - 8,
+                      y: offset,
+                      dominantBaseline: 'central',
+                      textAnchor: 'end',
+                    })}
+              >
+                {labels[index]}
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+export type ColorLegendProps = {
+  scale: ColorScale;
+  /** Formats the values at the legend's ends and midpoint. */
+  format?: (value: number) => string;
+  /** Names what the colors measure, before the scale. */
+  label?: ReactNode;
+  className?: string;
+};
+
+/** The colors a ColorScale draws, from its lowest to its highest value. */
+export function ColorLegend({
+  scale,
+  format = String,
+  label,
+  className,
+}: ColorLegendProps) {
+  const [low, high] = scale.domain;
+  const stops = Array.from({ length: 9 }, (_, index) => {
+    const value = low + ((high - low) * index) / 8;
+    return `${scale(value)} ${(index / 8) * 100}%`;
+  });
+  const marks =
+    scale.midpoint === undefined ? [low, high] : [low, scale.midpoint, high];
+  return (
+    <div className={classNames('altertable-color-legend', className)}>
+      {label && <span className="altertable-color-legend-label">{label}</span>}
+      <div className="altertable-color-legend-scale">
+        <span
+          className="altertable-color-legend-ramp"
+          style={{
+            background: `linear-gradient(to right, ${stops.join(', ')})`,
+          }}
+          aria-hidden="true"
+        />
+        <span className="altertable-color-legend-values">
+          {marks.map(value => (
+            <span key={value}>{format(value)}</span>
+          ))}
+        </span>
+      </div>
+    </div>
+  );
+}

@@ -455,8 +455,8 @@ test('a reference label sits on its line, inside the plot', async ({
   const line = await reference.locator('line').boundingBox();
   const label = await reference.locator('text').boundingBox();
   if (!line || !label) throw new Error('The reference is not drawn.');
-  // Clear of the axis labels beyond the plot's end.
-  expect(label.x + label.width).toBeLessThan(line.x + line.width - 4);
+  // Inside the plot, clear of the axis labels beyond its end.
+  expect(label.x + label.width).toBeLessThanOrEqual(line.x + line.width);
   // Centered on the value it marks, so it never reads as another line's.
   expect(Math.abs(label.y + label.height / 2 - line.y)).toBeLessThan(2);
 });

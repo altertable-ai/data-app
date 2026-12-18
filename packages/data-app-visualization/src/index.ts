@@ -11,6 +11,27 @@ export type {
   ChartToolbarState,
 } from './Chart.tsx';
 export { ChartTooltipContent } from './chart-reading.tsx';
+export { PlotLabel } from './PlotLabel.tsx';
+export type { PlotLabelProps } from './PlotLabel.tsx';
+export { Heatmap } from './Heatmap.tsx';
+export type { HeatmapProps, HeatmapCell } from './Heatmap.tsx';
+export { ChartFrame, ChartAxis, ColorLegend } from './ChartFrame.tsx';
+export type {
+  ChartFrameProps,
+  ChartFrameState,
+  ChartMarkProps,
+  ChartAxisProps,
+  ColorLegendProps,
+} from './ChartFrame.tsx';
+export { scaleLinear, scaleBand, colorScale } from './chart-scales.ts';
+export type {
+  LinearScale,
+  LinearScaleOptions,
+  BandScale,
+  BandScaleOptions,
+  ColorScale,
+  ColorScaleOptions,
+} from './chart-scales.ts';
 export { FunnelFlow } from './FunnelFlow.tsx';
 export type { FunnelFlowProps, FunnelFlowUnit } from './FunnelFlow.tsx';
 export { RankedList } from './RankedList.tsx';
