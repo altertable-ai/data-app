@@ -1,5 +1,6 @@
 .altertable-chart {
   --atbl-chart-axis-font-size: 12px;
+  position: relative;
   display: grid;
   gap: var(--atbl-space-sm);
   min-width: 0;
@@ -218,11 +219,18 @@
   gap: var(--atbl-space-xs) var(--atbl-space-sm);
   min-width: 0;
 }
-/* Without a legend, the toolbar sits right on the plot's top margin, which
-   already leaves room above the highest value. */
+/* Without a legend, the toolbar floats over the plot's top corner instead of
+   taking a row, so a chart that may show Reset zoom keeps all its height. */
 .altertable-chart-header:not(:has(> .altertable-chart-key)) {
-  justify-content: flex-end;
-  margin-bottom: calc(-1 * var(--atbl-space-sm));
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+}
+.altertable-chart-header:not(:has(> .altertable-chart-key))
+  > .altertable-chart-toolbar:not(:empty) {
+  border-radius: var(--atbl-radius-control);
+  background: var(--atbl-surface);
 }
 .altertable-chart-header > .altertable-chart-key {
   flex: 1;
@@ -247,11 +255,11 @@
   ):has(> .altertable-chart-toolbar:empty) {
   display: none;
 }
-.altertable-chart-header[data-zoomable] {
+.altertable-chart-header[data-zoomable]:has(> .altertable-chart-key) {
   min-height: var(--atbl-control-compact-height);
 }
 @media (any-pointer: coarse) {
-  .altertable-chart-header[data-zoomable] {
+  .altertable-chart-header[data-zoomable]:has(> .altertable-chart-key) {
     min-height: max(44px, var(--atbl-control-height));
   }
 }

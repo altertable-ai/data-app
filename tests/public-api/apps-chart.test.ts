@@ -39,6 +39,16 @@ test('linked charts share the inspected time and the zoomed window', async ({
   // Taller wide-screen plots can start below the fold.
   await plot.scrollIntoViewIfNeeded();
   const box = (await plot.boundingBox())!;
+  // Without a legend, nothing sits above the plot, even where Reset zoom
+  // can appear: the button floats over the plot's corner.
+  function plotOffset() {
+    return peer.evaluate(
+      figure =>
+        figure.querySelector('.altertable-chart-frame')!.getBoundingClientRect()
+          .top - figure.getBoundingClientRect().top
+    );
+  }
+  expect(await plotOffset()).toBe(0);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await expect.poll(() => page.getByRole('tooltip').count()).toBe(1);
   await expect
@@ -53,6 +63,7 @@ test('linked charts share the inspected time and the zoomed window', async ({
     await expect
       .poll(() => chart.getByRole('button', { name: 'Reset zoom' }).count())
       .toBe(1);
+  expect(await plotOffset()).toBe(0);
   await peer.getByRole('button', { name: 'Reset zoom' }).click();
   for (const chart of [source, peer])
     await expect
