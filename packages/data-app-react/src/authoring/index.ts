@@ -51,8 +51,11 @@ export {
   chartColor,
   chartPaletteColor,
 } from '@altertable/data-app-visualization/internal';
-export { Breakdown } from '../ui/Breakdown.tsx';
-export type { BreakdownItem, BreakdownProps } from '../ui/Breakdown.tsx';
+export { Breakdown } from '@altertable/data-app-visualization';
+export type {
+  BreakdownItem,
+  BreakdownProps,
+} from '@altertable/data-app-visualization';
 export { Ranking } from '../ui/Ranking.tsx';
 export type { RankingItem, RankingProps } from '../ui/Ranking.tsx';
 export { Comparison } from '../ui/Comparison.tsx';

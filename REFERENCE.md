@@ -164,16 +164,16 @@ BooleanSelection (type, @altertable/data-app/contract)
 BooleanSelection.kind: 'all' [variant 1 of 2]
 BooleanSelection.kind: 'is' [variant 2 of 2]
 BooleanSelection.value: boolean [variant 2 of 2]
-Breakdown (component, @altertable/data-app-react): (props: BreakdownProps) — Mutually exclusive parts of one observed whole. Every share uses the supplied total.
+Breakdown (component, @altertable/data-app-react, @altertable/data-app-react/ui): (props: BreakdownProps) — Mutually exclusive parts of one observed whole. Every share uses the supplied total.
 Breakdown.total: number
 Breakdown.items: readonly BreakdownItem[]
 Breakdown.formatValue?: ((value: number) => ReactNode)
 Breakdown.…: plus props inherited from React
-BreakdownItem (type, @altertable/data-app-react)
+BreakdownItem (type, @altertable/data-app-react, @altertable/data-app-react/ui)
 BreakdownItem.id: string
 BreakdownItem.label: ReactNode
 BreakdownItem.value: number
-BreakdownProps (type, @altertable/data-app-react): = props listed as Breakdown.*
+BreakdownProps (type, @altertable/data-app-react, @altertable/data-app-react/ui): = props listed as Breakdown.*
 Button (component, @altertable/data-app-react): (props: ButtonProps)
 Button.variant?: 'elevated' | 'ghost' | 'inline' | 'outline' | 'primary' — Inline actions retain button semantics without a padded control surface.
 Button.size?: 'compact' | 'default' [variant 1 of 4]

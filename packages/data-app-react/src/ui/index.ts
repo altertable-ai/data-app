@@ -149,6 +149,11 @@ export type {
   ScatterTooltipContentProps,
 } from '@altertable/data-app-visualization';
 export { BarChart } from '@altertable/data-app-visualization';
+export { Breakdown } from '@altertable/data-app-visualization';
+export type {
+  BreakdownItem,
+  BreakdownProps,
+} from '@altertable/data-app-visualization';
 export { useChartCursorGroup } from '@altertable/data-app-visualization';
 export type { ChartCursorGroup } from '@altertable/data-app-visualization';
 export type {

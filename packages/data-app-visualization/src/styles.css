@@ -8,4 +8,5 @@
 @import './ScatterChart.css' layer(atbl.components);
 @import './AnalyticsCharts.css' layer(atbl.components);
 @import './RankedList.css' layer(atbl.components);
+@import './Breakdown.css' layer(atbl.components);
 @import './FunnelFlow.css' layer(atbl.components);

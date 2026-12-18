@@ -23,8 +23,8 @@ only when changing spans or shell composition.
 
 Choose the component by the user's question. Compose dataset visuals inside
 `<VisualizationWidget>`; use `<MetricWidget>` for a headline value. Charts and
-lists come from `@altertable/data-app-react/ui`; `<Breakdown>` and
-`<Comparison>` come from the root `@altertable/data-app-react` entry.
+lists come from `@altertable/data-app-react/ui`; `<Comparison>` comes from the
+root `@altertable/data-app-react` entry.
 
 | Question                                  | Component and constraint                                                  |
 | ----------------------------------------- | ------------------------------------------------------------------------- |

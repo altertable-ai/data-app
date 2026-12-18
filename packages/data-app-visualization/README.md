@@ -25,6 +25,12 @@ import { Chart } from '@altertable/data-app-visualization';
 />;
 ```
 
+Every chart and data list lives here: `Chart`, its `LineChart`, `AreaChart`
+and `BarChart` shorthands, `PieChart`, `ScatterChart`, `Breakdown`,
+`RankedList`, `FunnelFlow`, `FunnelChart`, `RetentionChart` and
+`JourneyChart`. `@altertable/data-app-react` draws none of its own; its
+deprecated `Ranking` and `ComposedChart` only adapt earlier props to these.
+
 Data apps get these charts from `@altertable/data-app-react/ui`, with
 warnings reported as app diagnostics. Other hosts can receive warnings with
 `WarningReporterContext`.

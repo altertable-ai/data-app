@@ -2,6 +2,7 @@ import { Grid, GridItem, Stack } from '@altertable/data-app-react';
 import {
   AreaChart,
   BarChart,
+  Breakdown,
   Chart,
   ComposedChart,
   DataWidget,
@@ -991,6 +992,20 @@ function Charts() {
               { id: 'referral', label: 'Referral', value: 1300 },
               { id: 'email', label: 'Email', value: 700 },
             ])}
+          />
+        </Example>
+        <Example
+          title="Breakdown"
+          description="Shares of an observed total, in one bar."
+        >
+          <Breakdown
+            aria-label="Activity by source"
+            total={20}
+            items={[
+              { id: 'http', label: 'HTTP', value: 12 },
+              { id: 'postgres', label: 'Postgres', value: 8 },
+              { id: 'other', label: 'Other', value: 0 },
+            ]}
           />
         </Example>
         <Example title="ScatterChart" description="Two measures per workspace.">

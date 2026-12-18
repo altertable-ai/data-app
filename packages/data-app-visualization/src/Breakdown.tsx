@@ -1,12 +1,9 @@
-import { chartColor } from '@altertable/data-app-visualization/internal';
-import { classNames } from '@altertable/data-app-visualization/internal';
-import {
-  hasLabel,
-  useShownItems,
-  useDataWarning,
-} from '@altertable/data-app-visualization/internal';
 import { formatCount, formatPercent } from '@altertable/data-app/format';
 import { type CSSProperties, type ReactNode, type ComponentProps } from 'react';
+
+import { chartColor } from './chartColor.ts';
+import { classNames } from './classNames.ts';
+import { hasLabel, useDataWarning, useShownItems } from './data-warnings.ts';
 
 export type BreakdownItem = { id: string; label: ReactNode; value: number };
 export type BreakdownProps = {
