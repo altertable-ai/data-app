@@ -19,6 +19,7 @@ export const dataAppStyleTokens = [
   '--atbl-negative',
   '--atbl-danger',
   '--atbl-danger-subtle',
+  '--atbl-warning',
   '--atbl-backdrop',
   '--atbl-code-surface',
   '--atbl-code-text',

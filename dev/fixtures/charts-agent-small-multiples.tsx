@@ -1,12 +1,18 @@
 import {
+  areaPath,
   ChartAxis,
   ChartFrame,
   DataWidget,
+  linePath,
   PlotLabel,
   scaleLinear,
   scaleTime,
 } from '@altertable/data-app-react/ui';
-import { dateTimeFormat, formatCount } from '@altertable/data-app/format';
+import {
+  dateTimeFormat,
+  formatCount,
+  formatPercent,
+} from '@altertable/data-app/format';
 
 import { useLoading } from '@/dev/fixtures/chart-variants.tsx';
 
@@ -95,9 +101,8 @@ function reading(row: WeekSignups) {
   const lines = [`Signups: ${formatCount(row.signups)}`];
   if (row.previous !== null) {
     const change = (row.signups - row.previous) / row.previous;
-    const sign = change >= 0 ? '+' : '−';
     lines.push(
-      `Change from prior week: ${sign}${(Math.abs(change) * 100).toFixed(1)}%`
+      `Change from prior week: ${formatPercent(change, { signed: true })}`
     );
   }
   return lines.join('\n');
@@ -159,9 +164,9 @@ export function AgentSmallMultiples() {
               row => row.regionIndex === regionIndex
             );
             const latest = regionWeeks[regionWeeks.length - 1];
-            const line = regionWeeks
-              .map(row => `${x(row.weekStart)},${y(row.signups)}`)
-              .join(' L');
+            const points = regionWeeks.map(
+              row => [x(row.weekStart), y(row.signups)] as const
+            );
 
             return (
               <g key={region}>
@@ -193,11 +198,11 @@ export function AgentSmallMultiples() {
                   {latest ? formatCount(latest.signups) : null}
                 </PlotLabel>
                 <path
-                  d={`M${line} L${x(weekStart(LAST_WEEK))},${y(0)} L${x(weekStart(0))},${y(0)} Z`}
+                  d={areaPath(points, y(0))}
                   style={{ fill: COLOR, fillOpacity: 0.16 }}
                 />
                 <path
-                  d={`M${line}`}
+                  d={linePath(points)}
                   strokeWidth={2}
                   style={{ fill: 'none', stroke: COLOR }}
                 />

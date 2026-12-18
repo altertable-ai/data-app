@@ -4,6 +4,7 @@ import {
   DataWidget,
   PlotLabel,
   scaleLinear,
+  spreadLabels,
   type ChartFrameState,
 } from '@altertable/data-app-react/ui';
 import { formatMetric } from '@altertable/data-app/format';
@@ -117,8 +118,14 @@ function SlopePlot({
     ],
     range: [plotBottom, PLOT_TOP],
   });
-  const q3Y = dodge(channels, row => y(row.q3), PLOT_TOP, plotBottom);
-  const q4Y = dodge(channels, row => y(row.q4), PLOT_TOP, plotBottom);
+  const q3Y = spreadLabels(channels, row => y(row.q3), {
+    gap: LABEL_STEP,
+    within: [PLOT_TOP, plotBottom],
+  });
+  const q4Y = spreadLabels(channels, row => y(row.q4), {
+    gap: LABEL_STEP,
+    within: [PLOT_TOP, plotBottom],
+  });
 
   return (
     <>
@@ -169,30 +176,26 @@ function SlopePlot({
               style={{ fill: tone(row) }}
             />
             <circle cx={end.x} cy={end.y} r={4} style={{ fill: tone(row) }} />
-            <PlotLabel
-              x={start.x - GAP}
-              y={q3Y.get(row) ?? start.y}
-              anchor="end"
-            >
+            <PlotLabel x={start.x - GAP} y={q3Y(row)} anchor="end">
               {percent(row.q3)}
             </PlotLabel>
             {left.names ? (
               <PlotLabel
                 x={start.x - GAP - q3Width - GAP}
-                y={q3Y.get(row) ?? start.y}
+                y={q3Y(row)}
                 anchor="end"
                 variant="note"
               >
                 {row.channel}
               </PlotLabel>
             ) : null}
-            <PlotLabel x={end.x + GAP} y={q4Y.get(row) ?? end.y} anchor="start">
+            <PlotLabel x={end.x + GAP} y={q4Y(row)} anchor="start">
               {percent(row.q4)}
             </PlotLabel>
             {right.names ? (
               <PlotLabel
                 x={end.x + GAP + q4Width + GAP}
-                y={q4Y.get(row) ?? end.y}
+                y={q4Y(row)}
                 anchor="start"
                 variant="note"
               >
@@ -249,32 +252,5 @@ function columnLayout(
       .map(place)
       .find(({ left, right }) => right.x - left.x >= MIN_SLOPE_WIDTH) ??
     place({ leftNames: false, rightNames: false })
-  );
-}
-
-/**
- * Moves label centers apart by at least LABEL_STEP, keeping their order and
- * staying between top and bottom.
- */
-function dodge<Item>(
-  items: readonly Item[],
-  position: (item: Item) => number,
-  top: number,
-  bottom: number
-) {
-  const order = items
-    .map(item => ({ item, y: position(item) }))
-    .sort((a, b) => a.y - b.y);
-  let previous = top - LABEL_STEP;
-  const down = order.map(({ item, y }) => {
-    previous = Math.max(y, previous + LABEL_STEP);
-    return { item, y: previous };
-  });
-  let next = bottom + LABEL_STEP;
-  return new Map(
-    down.toReversed().map(({ item, y }) => {
-      next = Math.min(y, next - LABEL_STEP);
-      return [item, next];
-    })
   );
 }

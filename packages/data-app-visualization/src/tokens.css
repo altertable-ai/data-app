@@ -30,6 +30,8 @@
 
   /* Error foreground; quiet surfaces derive locally at their consumption sites. */
   --atbl-danger: var(--atbl-palette-danger);
+  /* Needs attention without being an error, such as a slow tail or a limit near. */
+  --atbl-warning: var(--atbl-palette-warning);
 
   /* Code surfaces, text, and monospace font. */
   --atbl-code-surface: #f4f6f9;

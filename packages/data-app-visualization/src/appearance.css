@@ -10,6 +10,7 @@
   --atbl-palette-on-accent: var(--atbl-input-on-accent, #fff);
   --atbl-palette-positive: #147862;
   --atbl-palette-danger: #b42318;
+  --atbl-palette-warning: #b54708;
   /* Paired mark colors retain their hue on light and dark chart surfaces. */
   --atbl-palette-chart-1: #636efa;
   --atbl-palette-chart-2: #ef553b;
@@ -47,6 +48,7 @@
   --atbl-palette-on-accent: var(--atbl-input-on-accent, var(--atbl-background));
   --atbl-palette-positive: #6bc39a;
   --atbl-palette-danger: #f97066;
+  --atbl-palette-warning: #fdb022;
   --atbl-backdrop: rgb(0 0 0 / 55%);
   --atbl-code-surface: #242a31;
   --atbl-code-text: #e5e9ef;

@@ -50,6 +50,10 @@ export type {
   TimeScale,
   TimeScaleOptions,
 } from './chart-scales.ts';
+export { linePath, areaPath } from './chart-paths.ts';
+export type { PathPoint } from './chart-paths.ts';
+export { spreadLabels } from './spread-labels.ts';
+export type { SpreadLabelsOptions } from './spread-labels.ts';
 export { FunnelFlow } from './FunnelFlow.tsx';
 export type { FunnelFlowProps } from './FunnelFlow.tsx';
 export type { ChartUnit } from './chart-unit.ts';

@@ -50,7 +50,7 @@ function percentile(quantile: number) {
 const AXIS_HEIGHT = 28;
 const PLOT_TOP = 20;
 const TYPICAL = 'var(--atbl-chart-1)';
-const SLOW = 'var(--atbl-negative, var(--atbl-danger))';
+const SLOW = 'var(--atbl-warning)';
 
 function ms(value: number) {
   return `${formatCount(Math.round(value))} ms`;

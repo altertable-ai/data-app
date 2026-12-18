@@ -158,6 +158,9 @@ export {
   scaleBand,
   scaleTime,
   colorScale,
+  linePath,
+  areaPath,
+  spreadLabels,
 } from '@altertable/data-app-visualization';
 export type {
   HeatmapProps,
@@ -173,6 +176,8 @@ export type {
   PlotLabelProps,
   LinearScale,
   LinearScaleOptions,
+  PathPoint,
+  SpreadLabelsOptions,
   BandScale,
   BandScaleOptions,
   TimeScale,

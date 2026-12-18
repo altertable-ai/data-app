@@ -870,7 +870,9 @@ function finiteRuns(
 }
 
 /** Fritsch–Carlson monotone cubic interpolation: smooth, without overshooting the data. */
-function monotonePath(points: readonly Point[]): string {
+export function monotonePath(
+  points: readonly (readonly [x: number, y: number, ...rest: number[]])[]
+): string {
   const count = points.length;
   const first = points[0];
   if (!first) return '';
@@ -880,8 +882,8 @@ function monotonePath(points: readonly Point[]): string {
   const slopes = new Float64Array(count);
   const secants = new Float64Array(count - 1);
   for (let index = 0; index < count - 1; index++) {
-    const a = points[index] as Point;
-    const b = points[index + 1] as Point;
+    const a = points[index] as (typeof points)[number];
+    const b = points[index + 1] as (typeof points)[number];
     const dx = b[0] - a[0];
     secants[index] = dx === 0 ? 0 : (b[1] - a[1]) / dx;
   }
@@ -910,8 +912,8 @@ function monotonePath(points: readonly Point[]): string {
   }
   let path = `M${first[0]},${first[1]}`;
   for (let index = 0; index < count - 1; index++) {
-    const a = points[index] as Point;
-    const b = points[index + 1] as Point;
+    const a = points[index] as (typeof points)[number];
+    const b = points[index + 1] as (typeof points)[number];
     const third = (b[0] - a[0]) / 3;
     path +=
       `C${a[0] + third},${a[1] + third * (slopes[index] ?? 0)} ` +

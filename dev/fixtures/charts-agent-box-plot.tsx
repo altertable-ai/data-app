@@ -6,7 +6,7 @@ import {
   scaleBand,
   scaleLinear,
 } from '@altertable/data-app-react/ui';
-import { formatNumber } from '@altertable/data-app/format';
+import { formatMetric } from '@altertable/data-app/format';
 
 import { useLoading } from '@/dev/fixtures/chart-variants.tsx';
 
@@ -62,19 +62,18 @@ const CENTER = 'var(--atbl-text)';
 const WHISKER = 'var(--atbl-muted)';
 
 function usd(value: number) {
-  return formatNumber(value, {
-    style: 'currency',
+  return formatMetric(value, {
+    kind: 'currency',
     currency: 'USD',
     maximumFractionDigits: 0,
   });
 }
 
 function usdTick(value: number) {
-  return formatNumber(value, {
-    style: 'currency',
+  return formatMetric(value, {
+    kind: 'currency',
     currency: 'USD',
-    notation: 'compact',
-    maximumFractionDigits: 1,
+    compact: true,
   });
 }
 

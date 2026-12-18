@@ -174,7 +174,8 @@ loading, evidence, and inspection. Label null dimensions in the query, such as
   field name, checked against the row type, or a function of the row.
   Actions, menus, and tooltips receive the original row.
 - **Formats**: `valueFormat` is `{ kind: 'count' }`, `{ kind: 'ratio' }` for
-  fractions shown as percentages, `{ kind: 'currency', currency: 'USD' }`, or
+  fractions shown as percentages (`signed: true` for a change, as `+2.4%`),
+  `{ kind: 'currency', currency: 'USD' }` (`compact: true` for `$1.2K`), or
   a function such as `` value => `${value.toFixed(2)}s` ``. A scatter takes
   `xFormat` and `yFormat`.
 - **Units**: `unit` is a plural such as `'visits'`, or
@@ -298,7 +299,8 @@ rings. Add no hover or focus styles of your own.
   it.
 - Place marks with `scaleLinear`, `scaleBand`, `scaleTime`, and `colorScale`.
   For a vertical value axis, reverse the range, as
-  `range: [plotBottom, plotTop]`.
+  `range: [plotBottom, plotTop]`. Draw lines and areas with
+  `linePath(points)` and `areaPath(points, plotBottom)`, as `Chart` draws them.
 - Label scales with `<ChartAxis>`. `at` is the plot's edge on that `side`;
   `grid` is the gridline length; `format` gets a number, a band key, or a
   `Date`. A time axis picks round dates on either side, and labels that would
@@ -308,11 +310,14 @@ rings. Add no hover or focus styles of your own.
   inside the plot; other `<text>` is reported. Pass a mark's fill as `inside`
   for text on it, and use `variant="note"` for names of places.
   `measure(text, variant)` gives a label's width as `<PlotLabel>` draws it,
-  to place labels side by side or drop those that do not fit.
+  to place labels side by side or drop those that do not fit. For labels that
+  may collide, such as values at line ends, place them with
+  `spreadLabels(rows, row => y(row.value), { within: [plotTop, plotBottom] })`.
 - Fill through `style`, so themes apply: `chartColor(id)` for open-ended
   series, `var(--atbl-chart-1)` to `var(--atbl-chart-10)` for a fixed set,
-  `colorScale` for intensity, and `var(--atbl-positive)` and
-  `var(--atbl-negative, var(--atbl-danger))` for gains and losses. Use
+  `colorScale` for intensity, `var(--atbl-positive)` and
+  `var(--atbl-negative, var(--atbl-danger))` for gains and losses, and
+  `var(--atbl-warning)` for what needs attention without being a loss. Use
   `missingFill` for no data, keyed by `<ColorLegend missing="No data">`, and
   `ongoingFill(color)` for a mark still open, such as an incident.
 - Draw a target or now with `<ChartReferenceLine>` (scale, `side`, `value`,
