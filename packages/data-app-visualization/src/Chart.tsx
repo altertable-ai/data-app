@@ -1655,21 +1655,29 @@ function ChartTooltip<Row>({
       shift({ padding: 8 }),
     ],
   });
+  // One reference for the tooltip's lifetime: moving between samples only
+  // repositions, instead of restarting autoUpdate's ancestor observers.
+  const anchor = useRef({ x: px, y: layout.plot.top });
   useLayoutEffect(() => {
     setPositionReference({
-      contextElement: frame.current ?? undefined,
+      get contextElement() {
+        return frame.current ?? undefined;
+      },
       getBoundingClientRect() {
         const rect = frame.current?.getBoundingClientRect();
         return new DOMRect(
-          (rect?.left ?? 0) + px,
-          (rect?.top ?? 0) + layout.plot.top,
+          (rect?.left ?? 0) + anchor.current.x,
+          (rect?.top ?? 0) + anchor.current.y,
           0,
           0
         );
       },
     });
+  }, [setPositionReference, frame]);
+  useLayoutEffect(() => {
+    anchor.current = { x: px, y: layout.plot.top };
     update();
-  }, [setPositionReference, update, frame, px, layout.plot.top]);
+  }, [update, px, layout.plot.top]);
   const reading = readSample(data, index, hidden, comparisonLabel);
   // The top layer draws above dialogs, sheets, and any card that clips the chart.
   // Stable, so React does not detach and reattach the tooltip on every render.
