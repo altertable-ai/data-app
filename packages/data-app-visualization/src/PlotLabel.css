@@ -16,14 +16,9 @@
   pointer-events: none;
 }
 .altertable-plot-label[data-variant='note'] {
+  fill: var(--atbl-muted);
   font-size: var(--atbl-chart-axis-font-size);
   stroke-width: 5px;
-}
-.altertable-plot-label[data-tone='muted'] {
-  fill: var(--atbl-muted);
-}
-.altertable-plot-label[data-tone='series'] {
-  fill: currentColor;
 }
 .altertable-plot-label[data-inside] {
   stroke: none;

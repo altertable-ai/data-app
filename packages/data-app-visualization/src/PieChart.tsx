@@ -45,6 +45,7 @@ export type PieChartProps<Row> = DataStateProps & {
   /** Draws the ring's center: the total, or the part the reader points at.
    * Render `<PieCenter {...state} />` inside to extend it; `null` leaves it empty. */
   center?: (state: PieCenterState<Row>) => ReactNode;
+  className?: string;
 };
 
 /** One part of the whole, with its values formatted. */
@@ -90,6 +91,7 @@ export function PieChart<Row>({
   center = state => <PieCenter {...state} />,
   loading = false,
   empty,
+  className,
 }: PieChartProps<Row>) {
   const formatValue = formatterFor(valueFormat);
   const parts = useMemo(() => {
@@ -164,7 +166,7 @@ export function PieChart<Row>({
   const preview = slices.find(slice => slice.id === previewId);
   return (
     <figure
-      className="altertable-pie-chart"
+      className={classNames('altertable-pie-chart', className)}
       aria-label={ariaLabel}
       aria-busy={loading || undefined}
     >

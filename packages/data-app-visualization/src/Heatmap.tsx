@@ -42,7 +42,7 @@ export type HeatmapProps<Row> = DataStateProps & {
 };
 
 /** One cell: its row and column, and its row of data when it has one. */
-export type HeatmapCell<Row> = {
+type HeatmapCell<Row> = {
   x: string;
   y: string;
   row: Row | undefined;
@@ -135,7 +135,7 @@ export function Heatmap<Row>({
         legend={
           <ColorLegend
             scale={color}
-            format={format}
+            valueFormat={format}
             label={valueLabel}
             missing={complete ? undefined : 'No data'}
           />

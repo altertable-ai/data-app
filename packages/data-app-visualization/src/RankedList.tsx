@@ -22,7 +22,6 @@ import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 import { fieldReader, type RowField } from './row-field.ts';
 
 /** What it means for a value to go up: green when good, red when bad. */
-export type RankedListRise = 'good' | 'bad' | 'neutral';
 
 export type RankedListHeadings = {
   /** What each row is, such as "Page". */
@@ -46,13 +45,15 @@ export type RankedListProps<Row> = {
   /** Another number worth knowing, under `headings.detail`. */
   detail?: RowField<Row, ReactNode>;
   valueFormat?: ChartValueFormat;
-  rise?: RankedListRise;
+  /** Which way the change is good news: `up` colors rises green and falls red,
+   * `down` the reverse. Without it, changes stay neutral. */
+  favorableDirection?: 'up' | 'down';
   /** Column headings; without them, numbers take only the room they need. */
   headings?: RankedListHeadings;
   /** Rows that read as chosen, such as the active filter. */
-  selected?: (row: Row) => boolean;
+  selected?: RowField<Row, boolean>;
   /** Opens the row's own page instead of running its actions. */
-  href?: (row: Row) => string | undefined;
+  href?: RowField<Row, string | undefined>;
   /** Actions for a row. A sole action, or the one marked `primary`, runs on press. */
   itemActions?: ItemActions<Row>;
   /** More entries for a row's menu, after its actions. */
@@ -75,10 +76,10 @@ export function RankedList<Row>({
   previous: previousField,
   detail: detailField,
   valueFormat,
-  rise = 'good',
+  favorableDirection,
   headings,
-  selected,
-  href,
+  selected: selectedField,
+  href: hrefField,
   itemActions,
   menu: menuEntries,
   limit,
@@ -94,6 +95,8 @@ export function RankedList<Row>({
   const value = fieldReader(valueField);
   const previous = previousField && fieldReader(previousField);
   const detail = detailField && fieldReader(detailField);
+  const selected = selectedField && fieldReader(selectedField);
+  const href = hrefField && fieldReader(hrefField);
   function nameOf(row: Row) {
     return nodeText(label(row)) || id(row);
   }
@@ -156,7 +159,11 @@ export function RankedList<Row>({
                 value={format(values[index] ?? 0)}
                 change={
                   hasChange
-                    ? changeOf(values[index] ?? 0, previous(row), rise)
+                    ? changeOf(
+                        values[index] ?? 0,
+                        previous(row),
+                        favorableDirection
+                      )
                     : undefined
                 }
                 detail={detail?.(row)}
@@ -219,17 +226,18 @@ type Change = { text: string; tone: 'positive' | 'negative' | 'neutral' };
 function changeOf(
   value: number,
   before: number | null | undefined,
-  rise: RankedListRise
+  favorableDirection: 'up' | 'down' | undefined
 ): Change | undefined {
   if (before === undefined) return undefined;
   if (before === null || before === 0) return { text: 'New', tone: 'neutral' };
   const percent = Math.round(((value - before) / Math.abs(before)) * 100);
   const text = `${percent > 0 ? '+' : percent < 0 ? '−' : ''}${Math.abs(percent)}%`;
   // Changes that round to 0% are not worth a color.
-  if (percent === 0 || rise === 'neutral') return { text, tone: 'neutral' };
+  if (percent === 0 || !favorableDirection) return { text, tone: 'neutral' };
   return {
     text,
-    tone: percent > 0 === (rise === 'good') ? 'positive' : 'negative',
+    tone:
+      percent > 0 === (favorableDirection === 'up') ? 'positive' : 'negative',
   };
 }
 

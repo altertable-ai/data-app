@@ -190,7 +190,7 @@ export function AgentSmallMultiples() {
                   y={top + 9}
                   anchor="start"
                   variant="note"
-                  tone="text"
+                  color="var(--atbl-text)"
                 >
                   {region}
                 </PlotLabel>

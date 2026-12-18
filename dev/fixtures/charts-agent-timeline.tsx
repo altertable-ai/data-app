@@ -205,7 +205,7 @@ function IncidentTimeline() {
             <ChartReferenceLine
               scale={x}
               side="bottom"
-              value={NOW}
+              value={new Date(NOW)}
               span={[TOP, plotBottom]}
               label="Now"
             />

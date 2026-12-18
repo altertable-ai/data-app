@@ -27,6 +27,10 @@
 .altertable-chart-frame-custom-placeholder > span {
   flex: 1;
 }
+.altertable-chart-frame-custom-placeholder[data-kind='lines'] {
+  display: block;
+  padding: 0;
+}
 .altertable-chart-frame-custom-placeholder[data-kind='rows'] {
   flex-direction: column;
   align-items: flex-start;
@@ -45,6 +49,9 @@
   outline: none;
   transition: opacity var(--atbl-duration-fast) var(--atbl-ease-standard);
 }
+.altertable-chart-group {
+  transition: opacity var(--atbl-duration-fast) var(--atbl-ease-standard);
+}
 /* The mark under the pointer, or with its menu open, stays; the rest recede.
    Nothing is drawn around it, so any shape or group of shapes reads the same. */
 .altertable-chart-frame-custom-plot
@@ -60,6 +67,7 @@
   gap: var(--atbl-space-xs) var(--atbl-space-md);
 }
 .altertable-chart-mark[data-dim],
+.altertable-chart-group[data-dim],
 .altertable-chart-frame-custom-legend [data-group][data-dim] {
   opacity: 0.45;
 }

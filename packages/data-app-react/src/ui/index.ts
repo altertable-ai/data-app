@@ -164,13 +164,15 @@ export {
 } from '@altertable/data-app-visualization';
 export type {
   HeatmapProps,
-  HeatmapCell,
   HeatmapReading,
   HeatmapTooltipContentProps,
   ChartFrameProps,
   ChartFrameState,
   ChartMarkProps,
+  ChartGroupProps,
   ChartAxisProps,
+  ChartAxisScale,
+  ChartAxisValue,
   ColorLegendProps,
   ChartReferenceLineProps,
   PlotLabelProps,
@@ -245,7 +247,10 @@ export type {
 } from './ComposedChart.tsx';
 
 export { ChartLegend } from '@altertable/data-app-visualization';
-export { chartColor } from '@altertable/data-app-visualization';
+export {
+  chartColor,
+  chartPaletteColor,
+} from '@altertable/data-app-visualization';
 export type {
   ChartLegendProps,
   ChartLegendItemProps,
@@ -301,6 +306,9 @@ export {
 } from '@altertable/data-app-visualization';
 export type {
   VisualizationProviderProps,
+  WarningReporter,
+  WarningKind,
+  ChartMark,
   MenuRenderer,
   MenuRequest,
   MenuAnchor,
@@ -315,7 +323,6 @@ export type {
   FunnelFlowProps,
   RankedListHeadings,
   RankedListProps,
-  RankedListRise,
 } from '@altertable/data-app-visualization';
 export { ExplorationActionControl } from '@altertable/data-app-visualization/internal';
 export type {

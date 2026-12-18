@@ -10,6 +10,7 @@ import {
   PieChart,
   ScatterChart,
   JourneyChart,
+  RankedList,
 } from '@altertable/data-app-react/ui';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
@@ -406,4 +407,24 @@ test('a unit with singular and plural forms fits each count', () => {
   expect(text).toContain('3 people');
   expect(text).toContain('1 person');
   expect(text).not.toContain('1 people');
+});
+
+test('a ranked list colors changes only when told which way is good', () => {
+  function tones(favorableDirection?: 'up' | 'down') {
+    const html = renderToStaticMarkup(
+      <RankedList
+        ariaLabel="Errors by service"
+        rows={[{ service: 'api', errors: 12, before: 10 }]}
+        id="service"
+        label="service"
+        value="errors"
+        previous="before"
+        favorableDirection={favorableDirection}
+      />
+    );
+    return html.match(/data-tone="(\w+)"/)?.[1];
+  }
+  expect(tones()).toBe('neutral');
+  expect(tones('up')).toBe('positive');
+  expect(tones('down')).toBe('negative');
 });

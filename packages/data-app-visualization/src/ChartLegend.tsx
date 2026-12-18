@@ -137,8 +137,9 @@ export type ChartLegendMarkerProps = Omit<ComponentProps<'svg'>, 'children'> & {
   kind: ChartLegendMarkerKind;
   /** The mark's color, such as the fill its marks draw with. */
   color?: string;
-  /** Draws a `point`, `square`, `slice`, or `bar` as an outline, for a mark
-   * the plot draws open, such as a starting value or a forecast. */
+  /** Draws the mark open, as the plot draws a forecast or a starting value:
+   * a `point`, `square`, `slice`, or `bar` as an outline, and a `line` or
+   * `area` dashed. */
   hollow?: boolean;
 };
 

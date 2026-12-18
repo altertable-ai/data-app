@@ -16,7 +16,6 @@ export type { PlotLabelProps } from './PlotLabel.tsx';
 export { Heatmap, HeatmapTooltipContent } from './Heatmap.tsx';
 export type {
   HeatmapProps,
-  HeatmapCell,
   HeatmapReading,
   HeatmapTooltipContentProps,
 } from './Heatmap.tsx';
@@ -30,7 +29,10 @@ export type {
   ChartFrameProps,
   ChartFrameState,
   ChartMarkProps,
+  ChartGroupProps,
   ChartAxisProps,
+  ChartAxisScale,
+  ChartAxisValue,
   ColorLegendProps,
   ChartReferenceLineProps,
 } from './ChartFrame.tsx';
@@ -63,17 +65,14 @@ export type { BreakdownProps } from './Breakdown.tsx';
 export { Skeleton } from './Skeleton.tsx';
 export type { SkeletonProps } from './Skeleton.tsx';
 export type { DataStateProps } from './Placeholder.tsx';
-export type {
-  RankedListHeadings,
-  RankedListProps,
-  RankedListRise,
-} from './RankedList.tsx';
+export type { RankedListHeadings, RankedListProps } from './RankedList.tsx';
 export type {
   ChartReading,
   ChartReadingValue,
   ChartTooltipContentProps,
 } from './chart-reading.tsx';
 export type { RowField } from './row-field.ts';
+export type { ChartMark } from './chart-model.ts';
 export { useChartLink } from './chart-link.ts';
 export type { ChartLink } from './chart-link.ts';
 export { LineChart } from './LineChart.tsx';

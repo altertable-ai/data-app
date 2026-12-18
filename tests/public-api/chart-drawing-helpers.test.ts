@@ -1,6 +1,7 @@
 import {
   areaPath,
   linePath,
+  scaleLinear,
   spreadLabels,
 } from '@altertable/data-app-react/ui';
 import { expect, test } from 'vitest';
@@ -20,6 +21,22 @@ test('a line path breaks at missing values, and its area closes on the baseline'
   expect(linePath([])).toBe('');
 });
 
+test('a band fills between two lines, and breaks where either is missing', () => {
+  const high = [
+    [0, 10],
+    [10, 20],
+    [20, 15],
+    [30, 5],
+  ] as const;
+  const low = [
+    [0, 30],
+    [10, 40],
+    [20, NaN],
+    [30, 25],
+  ] as const;
+  expect(areaPath(high, low)).toBe('M0,10L10,20L10,40L0,30ZM29,5h2L29,25h2Z');
+});
+
 test('spread labels keep their order, a gap apart, inside the range', () => {
   const rows = [
     { name: 'a', y: 50 },
@@ -36,4 +53,11 @@ test('spread labels keep their order, a gap apart, inside the range', () => {
   expect(at(rows[0]!)).toBeLessThan(at(rows[1]!));
   expect(Math.max(...rows.map(at))).toBeLessThanOrEqual(100);
   expect(at(rows[3]!)).toBe(98);
+});
+
+test('a centered linear scale stays centered, with a zero tick that is not negative', () => {
+  const x = scaleLinear({ domain: [-0.62, 0.62], range: [0, 100] });
+  expect(x.domain).toEqual([-0.8, 0.8]);
+  expect(x(0)).toBe(50);
+  expect(Object.is(x.ticks[4], 0)).toBe(true);
 });

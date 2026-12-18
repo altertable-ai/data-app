@@ -25,6 +25,7 @@ import {
 } from './chart-sample-window.tsx';
 import { unitFor, withUnit, type ChartUnit } from './chart-unit.ts';
 import { ChartTooltip } from './ChartTooltip.tsx';
+import { classNames } from './classNames.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import { useItemMenu } from './item-menu.tsx';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
@@ -55,6 +56,7 @@ export type ScatterChartProps<Row> = HorizontalGridProps &
     xFormat?: ChartValueFormat;
     /** Formats a y value without its unit, which `yUnit` adds. */
     yFormat?: ChartValueFormat;
+    className?: string;
   };
 
 /** A row as the chart places it. */
@@ -109,6 +111,7 @@ export function ScatterChart<Row>({
   tooltip = reading => <ScatterTooltipContent reading={reading} />,
   loading = false,
   empty,
+  className,
 }: ScatterChartProps<Row>) {
   const formatX = xFormat ? formatterFor(xFormat) : formatNumber;
   const formatY = yFormat ? formatterFor(yFormat) : formatNumber;
@@ -206,7 +209,7 @@ export function ScatterChart<Row>({
   }
   return (
     <figure
-      className="altertable-scatter-chart"
+      className={classNames('altertable-scatter-chart', className)}
       aria-label={ariaLabel}
       aria-busy={loading || undefined}
     >

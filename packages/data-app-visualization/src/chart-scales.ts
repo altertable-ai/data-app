@@ -19,8 +19,9 @@ export type LinearScaleOptions = {
   tickCount?: number;
 };
 
-/** Numbers to pixels, on a domain widened to round ticks, as every chart's
- * value axis. */
+/** Numbers to pixels, as every chart's value axis: the domain's ends round
+ * out to the nearest tick, so `[3, 97]` becomes `[0, 100]`, `[1, 6]` stays,
+ * and `[-0.62, 0.62]` widens to `[-0.8, 0.8]`, still centered on zero. */
 export function scaleLinear({
   domain: [min, max],
   range,

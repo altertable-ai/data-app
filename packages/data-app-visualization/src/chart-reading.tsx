@@ -24,6 +24,7 @@ export type ChartReadingValue = {
   label: string;
   /** The series color, as a CSS color. */
   color: string;
+  /** How the series draws: `line`, `area`, or `bar`. */
   mark: ChartMark;
   /** The value, or null where the sample has none. */
   value: number | null;
@@ -34,6 +35,7 @@ export type ChartReadingValue = {
   previousText: string | null;
   /** Change from `previous`, such as "+12.4%", or null when either is missing. */
   change: string | null;
+  /** The series' `detail` for this sample, such as "120 of 400 users". */
   detail: string | null;
   /** Whether the sample is still accumulating, as the current period does. */
   partial: boolean;

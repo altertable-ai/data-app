@@ -127,8 +127,12 @@ test('pointing at a ChartFrame legend entry, or focusing a mark, picks out its g
     .hover();
   await expect.poll(() => migration.getAttribute('data-dim')).toBe('true');
   expect(await audit.getAttribute('data-dim')).toBeNull();
+  // A drawing in the done group that is no mark recedes with its marks.
+  const guide = chart.locator('.altertable-chart-group');
+  expect(await guide.getAttribute('data-dim')).toBe('true');
   await page.mouse.move(0, 0);
   await expect.poll(() => migration.getAttribute('data-dim')).toBeNull();
+  expect(await guide.getAttribute('data-dim')).toBeNull();
   // From the keyboard, a focused mark picks out its group and legend entry.
   await page.keyboard.press('Shift');
   await audit.focus();

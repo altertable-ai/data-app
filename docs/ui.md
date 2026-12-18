@@ -266,7 +266,7 @@ fill missing periods with zero only where zero is true.
   hour. `xOrder` and `yOrder` order them, and `midpoint` colors either side of
   a value. Cells without a row are hatched, never zero.
 - `<RankedList>`: top pages, sources, or countries. `previous` shows the
-  change, `rise="bad"` marks rises as bad news, `selected` marks the active
+  change, `favorableDirection` colors it as good or bad news, `selected` marks the active
   filter, and `limit` shows more on request.
 - `<FunnelFlow>`: people moving through steps toward a goal. `exits` fills the
   space under each step, such as with a `<RankedList>` of where people went;
@@ -300,15 +300,19 @@ rings. Add no hover or focus styles of your own.
 - Place marks with `scaleLinear`, `scaleBand`, `scaleTime`, and `colorScale`.
   For a vertical value axis, reverse the range, as
   `range: [plotBottom, plotTop]`. Draw lines and areas with
-  `linePath(points)` and `areaPath(points, plotBottom)`, as `Chart` draws them.
+  `linePath(points)` and `areaPath(points, plotBottom)`, as `Chart` draws them;
+  `areaPath(high, low)` fills a range between two lines. Spread
+  `inGroup(key)` on a line that is no mark, so it recedes with its group.
 - Label scales with `<ChartAxis>`. `at` is the plot's edge on that `side`;
   `grid` is the gridline length; `format` gets a number, a band key, or a
-  `Date`. A time axis picks round dates on either side, and labels that would
-  overlap are skipped. Leave room for axes: `measure` the widest left label,
-  half the last bottom label on the right, and about 28 pixels under the plot.
+  `Date`. A time axis picks round dates in UTC, and labels that would overlap
+  are skipped. Leave room for axes: the widest left label's `measure` plus 8,
+  half the first and last bottom labels on each side, and about 28 pixels
+  under the plot.
 - Write all other text with `<PlotLabel>`, which stays readable over marks and
   inside the plot; other `<text>` is reported. Pass a mark's fill as `inside`
-  for text on it, and use `variant="note"` for names of places.
+  for text on it, a series' `color` for its name, and use `variant="note"`
+  for names of places.
   `measure(text, variant)` gives a label's width as `<PlotLabel>` draws it,
   to place labels side by side or drop those that do not fit. For labels that
   may collide, such as values at line ends, place them with
@@ -322,11 +326,12 @@ rings. Add no hover or focus styles of your own.
   `ongoingFill(color)` for a mark still open, such as an incident.
 - Draw a target or now with `<ChartReferenceLine>` (scale, `side`, `value`,
   `span`, `label`) after the marks.
-- Pass `loading` with a `shape`: `columns` (default), `rows`, or `cells`, the
-  nearest to what the chart draws.
+- Pass `loading` with a `shape`: `columns` (default), `rows`, `lines`, or
+  `cells`, the nearest to what the chart draws.
 - Pass a `<ColorLegend>` or `<ChartLegend>` as `legend`. To let an entry pick
-  out its marks, give the frame `group={row => key}` and the entry
-  `<ChartLegend.Item group={key}>`.
+  out its marks, give the frame `group` and the entry
+  `<ChartLegend.Item group={key}>`; focusing a mark picks out its group too.
+  A `hollow` line marker is dashed, for a forecast.
 - A drawing whose data is not a query result needs no `evidence` in its
   `<DataWidget>`.
 

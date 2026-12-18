@@ -65,7 +65,7 @@ export function AgentCalendar() {
           <ColorLegend
             scale={color}
             label="Deploys per day"
-            format={formatCount}
+            valueFormat={{ kind: 'count' }}
             missing="No data"
           />
         }

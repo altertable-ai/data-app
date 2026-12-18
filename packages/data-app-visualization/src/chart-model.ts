@@ -6,6 +6,7 @@ import {
 } from '@altertable/data-app/format';
 import { dateTimeFormat } from '@altertable/data-app/format';
 
+import { withUnit, type ChartUnit } from './chart-unit.ts';
 import { axisValueFormatter, compactValue } from './chart-value-format.ts';
 import { chartPaletteColor } from './chartColor.ts';
 import { fieldReader, type RowField } from './row-field.ts';
@@ -21,8 +22,9 @@ type ChartSeriesBase<Row> = {
   /** Stable across renders and charts: links highlight series with the same ID. */
   id: string;
   label: string;
-  /** Names the quantity in readings, such as `requests` in "Monday: 12 requests". Axes omit it. */
-  unit?: string;
+  /** Names the quantity in readings, such as `requests` in "Monday: 12 requests",
+   * or `{ one: 'request', other: 'requests' }`. Axes omit it. */
+  unit?: ChartUnit;
   /** A numeric field, or a function. Missing values are null and break the line
    * instead of reading as zero. */
   value: RowField<Row, number | null | undefined>;
@@ -35,9 +37,9 @@ type ChartSeriesBase<Row> = {
   /** Labels these values on the plot. */
   callouts?: readonly ChartCallout[];
   /** A second line under the value in readings, such as "120 of 400 users". */
-  detail?: (row: Row) => string | null | undefined;
+  detail?: RowField<Row, string | null | undefined>;
   /** Samples still accumulating, such as the current week: lines turn dashed and bars hatched. */
-  partial?: (row: Row) => boolean;
+  partial?: RowField<Row, boolean>;
   /** The ID of the series this one belongs to: it has no legend entry of its own,
    * and hides and highlights with its owner, like a funnel's drop-off portion. */
   partOf?: string;
@@ -252,10 +254,11 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
         : formatterFor(spec.valueFormat);
     const stackKey =
       spec.stack == null ? null : `${axis}:${mark}:${spec.stack}`;
+    const unit = spec.unit;
     const readValue = fieldReader(spec.value);
-    const detail = spec.detail;
+    const detail = spec.detail && fieldReader(spec.detail);
     const details = detail ? rows.map(row => detail(row) || null) : null;
-    const isPartial = spec.partial;
+    const isPartial = spec.partial && fieldReader(spec.partial);
     const partialFlags = isPartial
       ? Uint8Array.from(rows, row => (isPartial(row) ? 1 : 0))
       : null;
@@ -279,7 +282,7 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
       axisFormat: spec.valueFormat ?? input.valueFormat,
       format,
       short: shortFormatterFor(valueFormat, format),
-      read: spec.unit ? value => `${format(value)} ${spec.unit}` : format,
+      read: unit ? value => withUnit(format(value), value, unit) : format,
       values,
       previous,
       base: new Float64Array(rows.length),
@@ -362,7 +365,8 @@ export function valueTicks(min: number, max: number, count: number) {
   const ticks: number[] = [];
   const precision = 10 ** Math.max(0, -Math.floor(Math.log10(size)) + 1);
   for (let tick = start; tick <= end + size / 2; tick += size)
-    ticks.push(Math.round(tick * precision) / precision);
+    // Adding 0 turns a rounded -0 into 0, which would format as "-0".
+    ticks.push(Math.round(tick * precision) / precision + 0);
   return { domain: [start, end] as const, ticks };
 }
 

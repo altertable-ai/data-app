@@ -60,7 +60,23 @@
 .altertable-chart-legend-marker[data-hollow] {
   overflow: visible;
 }
-.altertable-chart-legend-marker[data-hollow] > :is(rect, circle, path) {
+.altertable-chart-legend-marker[data-hollow]:is(
+    [data-kind='line'],
+    [data-kind='area']
+  )
+  > * {
+  fill: none;
+  stroke-dasharray: 4 3;
+  stroke-linecap: butt;
+}
+.altertable-chart-legend-marker[data-hollow][data-kind='line'] > circle {
+  display: none;
+}
+.altertable-chart-legend-marker[data-hollow]:not(
+    [data-kind='line'],
+    [data-kind='area']
+  )
+  > :is(rect, circle, path) {
   fill: var(--atbl-surface);
   stroke: currentColor;
   stroke-width: 1.5px;

@@ -141,7 +141,7 @@ function Fixture() {
               </ChartLegend>
             }
           >
-            {({ width, height, mark, ongoingFill }) => {
+            {({ width, height, mark, inGroup, ongoingFill }) => {
               const x = scaleLinear({ domain: [0, 10], range: [0, width] });
               const y = scaleBand({
                 keys: work.map(task => task.id),
@@ -165,6 +165,15 @@ function Fixture() {
                       }}
                     />
                   ))}
+                  {/* A guide that belongs to the done tasks but is no mark. */}
+                  <line
+                    {...inGroup('done')}
+                    x1={0}
+                    x2={width}
+                    y1={height / 2}
+                    y2={height / 2}
+                    style={{ stroke: 'var(--atbl-chart-1)' }}
+                  />
                   <ChartReferenceLine
                     scale={x}
                     side="bottom"

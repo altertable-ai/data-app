@@ -388,7 +388,8 @@ function WebAnalytics() {
           id={row => row.path}
           label={row => row.path}
           value={row => row.visitors}
-          previous={row => row.previous}
+          previous="previous"
+          favorableDirection="up"
           detail={row => row.bounce}
           headings={{ label: 'Page', detail: 'Bounce', value: 'Visitors' }}
           valueFormat={count}
@@ -444,7 +445,8 @@ function WebAnalytics() {
             </>
           )}
           value={row => row.visitors}
-          previous={row => row.previous}
+          previous="previous"
+          favorableDirection="up"
           valueFormat={count}
           color="var(--atbl-chart-3)"
           selected={row => row.source === source}

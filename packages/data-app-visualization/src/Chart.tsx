@@ -80,6 +80,7 @@ import { copyEntries, useCopy } from './item-menu.tsx';
 import { useOutsidePointerDown } from './outside-pointer.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 import { PlotLabel } from './PlotLabel.tsx';
+import { PlotShape } from './PlotShape.tsx';
 import { RankedList } from './RankedList.tsx';
 import type { RowField } from './row-field.ts';
 import { TooltipSurface } from './TooltipSurface.tsx';
@@ -821,41 +822,6 @@ function placeholderMark<Row>(series: readonly ChartSeries<Row>[]): ChartMark {
       : 'line';
 }
 
-// A gentle rise, in a 100 by 100 box, for lines and areas.
-const placeholderCurve =
-  'M0 55C2 54.2 8 52 12 50C16 48 20 42.8 24 43C28 43.2 32 48.7 36 51C40 53.3 44 58.8 48 57C52 55.2 56 44.2 60 40C64 35.8 68 33.8 72 32C76 30.2 80 29.5 84 29C88 28.5 93.3 28.3 96 29C98.7 29.7 99.3 32.3 100 33';
-
-// Heights that read as a chart without suggesting a trend.
-const placeholderBars = [46, 62, 54, 72, 58, 80, 66, 52, 70, 60, 76, 64];
-
-type PlotShapeProps = { mark: ChartMark };
-
-/** A plot's gridlines and marks, without values. */
-function PlotShape({ mark }: PlotShapeProps) {
-  return (
-    <div className="altertable-chart-placeholder" data-mark={mark}>
-      {mark === 'bar' ? (
-        placeholderBars.map((height, index) => (
-          <span
-            key={index}
-            className="altertable-placeholder-shape"
-            style={{ height: `${height}%` }}
-          />
-        ))
-      ) : (
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-          <path
-            className="altertable-placeholder-shape"
-            d={
-              mark === 'area' ? `${placeholderCurve}V100H0Z` : placeholderCurve
-            }
-          />
-        </svg>
-      )}
-    </div>
-  );
-}
-
 /** Longer series stay reachable by keyboard inspection instead of thousands of buttons. */
 const SAMPLE_CONTROL_LIMIT = 400;
 
@@ -1506,7 +1472,7 @@ function ChartCallouts({ layout, highlighted }: ChartCalloutsProps) {
             y={below ? py + 16 : py - 6}
             anchor={anchor}
             placement={below ? 'below' : 'above'}
-            tone={kind === 'last' ? 'series' : 'text'}
+            color={kind === 'last' ? series.color : undefined}
           >
             {series.short(series.values[index] ?? 0)}
           </PlotLabel>

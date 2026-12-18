@@ -16,15 +16,22 @@ export type PlotLabelProps = {
   /** `value` reads a number on the plot; `note` names a line or a region, in
    * the axis size. Defaults to `value`. */
   variant?: 'value' | 'note';
-  /** `series` takes the element's `color`, as a series it labels. Defaults to
-   * `text` for values and `muted` for notes. */
-  tone?: 'text' | 'muted' | 'series';
-  /** Draws the text inside a mark instead of over the plot: pass the mark's
-   * fill, the same CSS color, and the text takes the light or dark ink that
-   * reads on it, in every theme and palette. */
-  inside?: string;
   className?: string;
-};
+} & (
+  | {
+      /** The text's CSS color, such as the series it names. Defaults to the
+       * text color for values and the muted color for notes. */
+      color?: string;
+      inside?: never;
+    }
+  | {
+      /** Draws the text inside a mark instead of over the plot: pass the
+       * mark's fill, and the text takes the light or dark ink that reads on
+       * it, in every theme and palette. */
+      inside: string;
+      color?: never;
+    }
+);
 
 const baseline = {
   above: 'auto',
@@ -45,7 +52,7 @@ export function PlotLabel({
   anchor = 'middle',
   placement = 'center',
   variant = 'value',
-  tone = variant === 'note' ? 'muted' : 'text',
+  color,
   inside,
   className,
 }: PlotLabelProps) {
@@ -62,11 +69,12 @@ export function PlotLabel({
     <text
       className={classNames('altertable-plot-label', className)}
       data-variant={variant}
-      data-tone={tone}
       data-inside={inside === undefined ? undefined : ''}
       style={
         inside === undefined
-          ? undefined
+          ? color === undefined
+            ? undefined
+            : { fill: color }
           : ({ '--atbl-internal-plot-label-ground': inside } as CSSProperties)
       }
       x={

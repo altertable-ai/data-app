@@ -17,7 +17,11 @@ import {
 
 import type { MenuSections } from './action-menu.tsx';
 import { ChartFrameContext } from './chart-frame-context.ts';
-import { dateTicks } from './chart-model.ts';
+import {
+  dateTicks,
+  formatterFor,
+  type ChartValueFormat,
+} from './chart-model.ts';
 import {
   sampleAt,
   sampleElement,
@@ -37,16 +41,18 @@ import { plotHeight, useFrameSize } from './frame-size.ts';
 import { useItemMenu } from './item-menu.tsx';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 import { PlotLabel } from './PlotLabel.tsx';
+import { PlotShape } from './PlotShape.tsx';
+import { fieldReader, type RowField } from './row-field.ts';
 
 export type ChartFrameProps<Row> = DataStateProps & {
   ariaLabel: string;
   /** What the chart draws: each row is one mark that people can inspect. */
   rows: readonly Row[];
   /** A row's name: it starts its accessible name, tooltip, and menu. */
-  label: (row: Row) => string;
+  label: RowField<Row, string>;
   /** A row's values as text, a line per value, such as "Visits: 1,200".
    * It completes the accessible name and fills the tooltip and copies. */
-  reading: (row: Row) => string;
+  reading: RowField<Row, string>;
   /** Replaces the tooltip's content. Defaults to the label over the reading. */
   tooltip?: (row: Row) => ReactNode;
   /** Actions for a row. A sole action, or the one marked `primary`, runs on
@@ -61,9 +67,9 @@ export type ChartFrameProps<Row> = DataStateProps & {
    * the height every other chart takes at that width. */
   height?: number | ((width: number) => number);
   /** Drawn faint while loading or empty: `columns` (default), `rows` for
-   * bars across, `cells` for a grid, or an SVG whose parts have the class
-   * `altertable-placeholder-shape`. */
-  shape?: 'columns' | 'rows' | 'cells' | ReactElement;
+   * bars across, `lines` for lines and areas, `cells` for a grid, or an SVG
+   * whose parts have the class `altertable-placeholder-shape`. */
+  shape?: 'columns' | 'rows' | 'lines' | 'cells' | ReactElement;
   /** Draws the chart in an `<svg>` of the frame's size. */
   children: (frame: ChartFrameState<Row>) => ReactNode;
   /** A key to the marks, such as a `<ColorLegend>` or a `<ChartLegend>`,
@@ -72,7 +78,7 @@ export type ChartFrameProps<Row> = DataStateProps & {
   legend?: ReactNode;
   /** The legend entry a row belongs to. Pointing at the
    * `<ChartLegend.Item group>` with the same key picks out its marks. */
-  group?: (row: Row) => string;
+  group?: RowField<Row, string>;
   className?: string;
 };
 
@@ -87,6 +93,10 @@ export type ChartFrameState<Row> = {
    * `<circle>`, or a `<g>` around several shapes: they give it its tooltip,
    * menu, keyboard focus, and accessible name. Pass the row itself. */
   mark: (row: Row) => ChartMarkProps;
+  /** Props for a drawing that belongs to a `group` but is no mark, such as a
+   * line through a series' points: it recedes with the group's marks when
+   * another legend entry is pointed at or another group's mark is focused. */
+  inGroup: (group: string) => ChartGroupProps;
   /** A hatched fill for a mark without data, as `style={{ fill: missingFill }}`,
    * so missing values never read as zero; `<ColorLegend missing>` keys it. */
   missingFill: string;
@@ -94,6 +104,11 @@ export type ChartFrameState<Row> = {
    * that fades out toward the open end, `right` or `up`. Pair it with a
    * `<PlotLabel variant="note">` that says so. */
   ongoingFill: (color: string, toward?: 'right' | 'up') => string;
+};
+
+export type ChartGroupProps = {
+  className: string;
+  'data-dim': true | undefined;
 };
 
 export type ChartMarkProps = {
@@ -118,11 +133,9 @@ export type ChartMarkProps = {
 export function ChartFrame<Row>({
   ariaLabel,
   rows: items,
-  label,
-  reading,
-  tooltip = item => (
-    <ChartFrameTooltipContent item={item} label={label} reading={reading} />
-  ),
+  label: labelField,
+  reading: readingField,
+  tooltip,
   itemActions,
   menu,
   cell,
@@ -132,9 +145,12 @@ export function ChartFrame<Row>({
   empty,
   children,
   legend,
-  group,
+  group: groupField,
   className,
 }: ChartFrameProps<Row>) {
+  const label = fieldReader(labelField);
+  const reading = fieldReader(readingField);
+  const group = groupField === undefined ? undefined : fieldReader(groupField);
   const hatchId = useId();
   const frameRef = useRef<ComponentRef<'div'>>(null);
   const plotRef = useRef<ComponentRef<'svg'>>(null);
@@ -299,6 +315,11 @@ export function ChartFrame<Row>({
           height,
           measure: size.measure,
           mark,
+          inGroup: key => ({
+            className: 'altertable-chart-group',
+            'data-dim':
+              (shownGroup !== null && key !== shownGroup) || undefined,
+          }),
           missingFill: `url(#${hatchId})`,
           ongoingFill,
         })
@@ -350,7 +371,15 @@ export function ChartFrame<Row>({
                 }}
                 content={index => {
                   const item = items[index];
-                  return item === undefined ? null : tooltip(item);
+                  return item === undefined ? null : tooltip ? (
+                    tooltip(item)
+                  ) : (
+                    <ChartFrameTooltipContent
+                      item={item}
+                      label={label}
+                      reading={reading}
+                    />
+                  );
                 }}
               >
                 <svg
@@ -569,49 +598,59 @@ function MissingPattern({ id }: MissingPatternProps) {
 /** A row of bars, without values. */
 const shapeSizes = [46, 72, 58, 88, 64, 40];
 
-type FrameShapeProps = { kind: 'columns' | 'rows' | 'cells' };
+type FrameShapeProps = { kind: 'columns' | 'rows' | 'lines' | 'cells' };
 
 /** Marks without values, in the layout the chart draws. */
 function FrameShape({ kind }: FrameShapeProps) {
   return (
     <div className="altertable-chart-frame-custom-placeholder" data-kind={kind}>
-      {kind === 'cells'
-        ? Array.from({ length: 28 }, (_, index) => (
-            <span key={index} className="altertable-placeholder-shape" />
-          ))
-        : shapeSizes.map((size, index) => (
-            <span
-              key={index}
-              className="altertable-placeholder-shape"
-              style={
-                kind === 'rows' ? { width: `${size}%` } : { height: `${size}%` }
-              }
-            />
-          ))}
+      {kind === 'lines' ? (
+        <PlotShape mark="line" />
+      ) : kind === 'cells' ? (
+        Array.from({ length: 28 }, (_, index) => (
+          <span key={index} className="altertable-placeholder-shape" />
+        ))
+      ) : (
+        shapeSizes.map((size, index) => (
+          <span
+            key={index}
+            className="altertable-placeholder-shape"
+            style={
+              kind === 'rows' ? { width: `${size}%` } : { height: `${size}%` }
+            }
+          />
+        ))
+      )}
     </div>
   );
 }
 
-type AxisScale = LinearScale | BandScale<string> | TimeScale;
-/** What an axis labels: a number, a band's key, or a date. */
-type AxisValue<Scale extends AxisScale> = Scale extends TimeScale
-  ? Date
-  : Scale extends BandScale<string>
-    ? string
-    : number;
+/** A scale an axis or a reference line can be drawn along. */
+export type ChartAxisScale = LinearScale | BandScale<string> | TimeScale;
+/** A value on a scale: a number on a linear scale, a band's key, or a date on
+ * a time scale. */
+export type ChartAxisValue<Scale extends ChartAxisScale> =
+  Scale extends TimeScale
+    ? Date
+    : Scale extends BandScale<string>
+      ? string
+      : number;
 
-export type ChartAxisProps<Scale extends AxisScale = AxisScale> = {
+export type ChartAxisProps<Scale extends ChartAxisScale = ChartAxisScale> = {
   /** The scale the axis labels: ticks for a linear scale, every band's key for
    * a band scale, and round dates for a time scale, such as days or months.
    * Labels that would overlap are skipped, so `tickCount` can stay as is. */
   scale: Scale;
   /** `bottom` labels horizontal positions; `left` labels vertical ones. */
   side: 'bottom' | 'left';
-  /** Where the axis sits across: the y of a bottom axis, or the x of a left one. */
+  /** Where the axis sits across: the y of a bottom axis, whose labels hang
+   * below it, or the x of a left one, whose labels end a small gap left of
+   * it. Leave room for them: about 20 pixels under a bottom axis, and the
+   * widest label's `measure` plus 8 before a left one. */
   at: number;
   /** Formats a tick, a key, or a time scale's date. A date's default label
    * names what changed since the last tick, such as the month or the day. */
-  format?: (value: AxisValue<Scale>) => string;
+  format?: (value: ChartAxisValue<Scale>) => string;
   /** Draws gridlines from each tick this far across the plot, as its height
    * for a bottom axis or its width for a left one. */
   grid?: number;
@@ -621,7 +660,7 @@ export type ChartAxisProps<Scale extends AxisScale = AxisScale> = {
 const lineHeight = 18;
 
 /** Labels a scale's ticks or bands along one side of a ChartFrame drawing. */
-export function ChartAxis<Scale extends AxisScale>({
+export function ChartAxis<Scale extends ChartAxisScale>({
   scale: axisScale,
   side,
   at,
@@ -629,8 +668,8 @@ export function ChartAxis<Scale extends AxisScale>({
   grid,
 }: ChartAxisProps<Scale>) {
   // Widened for the checks below; each kind of scale passes `format` the
-  // value AxisValue names for it.
-  const scale: AxisScale = axisScale;
+  // value ChartAxisValue names for it.
+  const scale: ChartAxisScale = axisScale;
   const format = formatValue as
     | ((value: number | string | Date) => string)
     | undefined;
@@ -721,12 +760,15 @@ export function ChartAxis<Scale extends AxisScale>({
   );
 }
 
-export type ChartReferenceLineProps = {
+export type ChartReferenceLineProps<
+  Scale extends LinearScale | TimeScale = LinearScale | TimeScale,
+> = {
   /** The scale `value` is on: a bottom scale draws a vertical line, a left
    * one a horizontal line, as with `<ChartAxis>`. */
-  scale: LinearScale | TimeScale;
+  scale: Scale;
   side: 'bottom' | 'left';
-  value: number | Date;
+  /** A number on a linear scale, or a date on a time scale. */
+  value: ChartAxisValue<Scale>;
   /** Where the line starts and ends across, in either order: the plot's top
    * and bottom for a bottom scale, its left and right for a left one. */
   span: readonly [number, number];
@@ -738,13 +780,13 @@ export type ChartReferenceLineProps = {
 /** A dashed line at a value, such as a target or the current time, drawn and
  * labeled as `Chart` draws its references. Values outside the scale draw
  * nothing. */
-export function ChartReferenceLine({
+export function ChartReferenceLine<Scale extends LinearScale | TimeScale>({
   scale,
   side,
   value,
   span,
   label,
-}: ChartReferenceLineProps) {
+}: ChartReferenceLineProps<Scale>) {
   const position = (scale as (value: number) => number)(Number(value));
   const [low, high] = [
     Math.min(...scale.range),
@@ -792,8 +834,9 @@ const referenceLabelInset = 9;
 
 export type ColorLegendProps = {
   scale: ColorScale;
-  /** Formats the values at the legend's ends and midpoint. */
-  format?: (value: number) => string;
+  /** Formats the values at the legend's ends and midpoint, as every chart
+   * formats its values. */
+  valueFormat?: ChartValueFormat;
   /** Names what the colors measure, before the scale. */
   label?: ReactNode;
   /** Keys the hatching of marks without data, after the scale, such as
@@ -805,12 +848,13 @@ export type ColorLegendProps = {
 /** The colors a ColorScale draws, from its lowest to its highest value. */
 export function ColorLegend({
   scale,
-  format = String,
+  valueFormat,
   label,
   missing,
   className,
 }: ColorLegendProps) {
   const hatchId = useId();
+  const format = formatterFor(valueFormat);
   const [low, high] = scale.domain;
   const stops = Array.from({ length: 9 }, (_, index) => {
     const value = low + ((high - low) * index) / 8;
