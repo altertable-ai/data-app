@@ -23,6 +23,8 @@ import {
 } from '@altertable/data-app-react/ui';
 import { createDataClient } from '@altertable/data-app/client';
 
+import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
+
 const context = registerContext({ count: 'count' })({
   description: 'Fixture context',
   glossary: {
@@ -96,7 +98,7 @@ const withoutView: DataAppProps<number, Record<string, never>> = {
   datasets: [dataset],
 };
 // @ts-expect-error Raw request hooks are outside the authoring API.
-void hooks.useView;
+compileOnly(hooks.useView);
 // @ts-expect-error A request state is not a declared view.
 <DataSection content={{ view, loadingFallback: null, children: () => null }} />;
 // @ts-expect-error Default metrics require view bindings and a displayed source.
@@ -110,12 +112,12 @@ const rawTable: TableWidgetProps<number> = {
   emptyFallback: { title: 'Empty' },
 };
 <TableWidget {...rawTable} />;
-void [withoutView, useAppFilters, PresentStory, AboutData];
+compileOnly(withoutView, useAppFilters, PresentStory, AboutData);
 
 // @ts-expect-error Request subscriptions belong to app and section components.
-void view.useResult;
+compileOnly(view.useResult);
 // @ts-expect-error Apps derive exports from listed datasets.
-void view.csvExport;
+compileOnly(view.csvExport);
 // @ts-expect-error Raw CSV callbacks are outside the standard data app API.
 <DataApp {...app} csvExport={() => ({ filename: 'manual.csv', tables: [] })} />;
 // @ts-expect-error At least one dataset is required for the app's displayed results.
@@ -128,20 +130,20 @@ void view.csvExport;
 />;
 
 // @ts-expect-error Raw charts belong to direct UI composition.
-void authoring.BarChart;
+compileOnly(authoring.BarChart);
 // @ts-expect-error Charts accept ordinary arrays; no preparation factory is public.
-void authoring.defineChartItems;
+compileOnly(authoring.defineChartItems);
 
 // @ts-expect-error Generic frames belong to direct UI composition.
-void authoring.DataWidget;
+compileOnly(authoring.DataWidget);
 // @ts-expect-error Binding adapters are internal.
-void dataset.props;
+compileOnly(dataset.props);
 // @ts-expect-error Exports are owned by DataApp.datasets.
-void dataset.csv;
+compileOnly(dataset.csv);
 // @ts-expect-error Request configuration is private after declaration.
-void view.operation;
+compileOnly(view.operation);
 // @ts-expect-error Filters belong to the operation, not the view.
-void view.filters;
+compileOnly(view.filters);
 const boundMetric = view.metric(
   {
     id: 'count',
@@ -152,7 +154,7 @@ const boundMetric = view.metric(
   data => ({ current: data })
 );
 // @ts-expect-error Metric adapters are internal.
-void boundMetric.props;
+compileOnly(boundMetric.props);
 <VisualizationWidget dataset={dataset} source={{ data: 1, input: {} }}>
   {rows => <p>{rows[0]}</p>}
 </VisualizationWidget>;
@@ -202,9 +204,9 @@ type _RawMetricReading = authoring.MetricReading;
 
 view.content(source => {
   // @ts-expect-error Readings come from declarations, not anonymous content selectors.
-  void source.select;
+  compileOnly(source.select);
   // @ts-expect-error Metrics are declared through the view.
-  void source.metric;
+  compileOnly(source.metric);
   return <DataValue scope={source.scope} />;
 });
 // @ts-expect-error Context belongs to the declared view.
@@ -233,9 +235,9 @@ view.metric(
 // @ts-expect-error Loading layout belongs to view.content.
 <DataSection content={content} loadingFallback={null} />;
 // @ts-expect-error Render callbacks are private section adapters.
-void content.children;
+compileOnly(content.children);
 // @ts-expect-error Request owners are private section adapters.
-void content.view;
+compileOnly(content.view);
 view.dataset<number>({
   name: 'Bad evidence',
   select: data => [data],
@@ -378,7 +380,7 @@ DataAppProvider({
 });
 
 // @ts-expect-error App fields are direct; there is no separate configuration wrapper.
-void dataApp.config;
+compileOnly(dataApp.config);
 
 view.dataset({
   name: 'Record suggestions',
@@ -416,7 +418,7 @@ const invalidCalendarFormat: import('@altertable/data-app/format').DateFormat =
     // @ts-expect-error Calendar formats cannot specify a time zone.
     timeZone: 'UTC',
   };
-void invalidCalendarFormat;
+compileOnly(invalidCalendarFormat);
 
 <DirectShimmerText title="Activity">Loading results</DirectShimmerText>;
 <DirectShimmerText>Refreshing</DirectShimmerText>;
@@ -426,7 +428,7 @@ void invalidCalendarFormat;
 </DirectShimmerText>;
 
 // @ts-expect-error Custom activity labels belong to the direct UI entry.
-void authoring.ShimmerText;
+compileOnly(authoring.ShimmerText);
 
 const rowsApp = defineDataApp({
   title: 'Rows',
@@ -452,7 +454,7 @@ const rowsContext = registerContext(rowsApp.queryNames)({
   },
 });
 // @ts-expect-error Only registered queries have names.
-void rowsApp.queryNames.missing;
+compileOnly(rowsApp.queryNames.missing);
 const rowsOperations = rowsApp.defineOperations({
   // The duration limit defaults; the row limit stays explicit.
   groups: rowsApp.defineOperation({

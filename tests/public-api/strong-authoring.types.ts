@@ -13,6 +13,8 @@ import {
   type DimensionOption,
 } from '@altertable/data-app/contract';
 
+import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
+
 const header = {
   title: 'Contracts',
   description: 'Preserve authoring evidence.',
@@ -87,7 +89,7 @@ const region = facetFilter({
 });
 // @ts-expect-error A facet cannot be widened to a fixed-option filter.
 const erased: DimensionFilter<string> = region;
-void erased;
+compileOnly(erased);
 const regions = app.defineOperation({
   filters: { search },
   policy,

@@ -101,7 +101,7 @@ export default {
       project: ['src/**/*.ts', 'templates/starter-*/*.tsx'],
     },
     'packages/data-app-examples/templates/starter-local-*': {
-      entry: ['src/server.ts', 'src/main.tsx'],
+      entry: ['src/main.tsx'],
       project: ['src/**/*.{ts,tsx}'],
     },
   },

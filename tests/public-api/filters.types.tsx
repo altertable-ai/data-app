@@ -19,6 +19,9 @@ import {
   searchFilter,
   type FilterPresentation,
 } from '@altertable/data-app/contract';
+
+import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
+
 const options = [{ id: 'a', label: 'Alpha' }];
 const presentation: FilterPresentation = {
   control: 'widget',
@@ -28,7 +31,7 @@ const presentation: FilterPresentation = {
 const invalidGroup: FilterPresentation = { group: 'display' };
 // @ts-expect-error Prominence is primary or secondary.
 const invalidProminence: FilterPresentation = { prominence: 'hidden' };
-void [presentation, invalidGroup, invalidProminence];
+compileOnly(presentation, invalidGroup, invalidProminence);
 const controls = (
   <>
     <ChoicePicker
@@ -93,7 +96,7 @@ const mixedMode = (
 choiceFilter({ key: 'choice', defaultValue: 'a' });
 // @ts-expect-error Apply and Cancel form one draft interaction.
 const incompleteDraft = <FilterActions onApply={() => {}} />;
-void [
+compileOnly(
   controls,
   missingMode,
   mixedMode,
@@ -102,5 +105,5 @@ void [
   multiChoiceFilter({ key: 'tags', options }),
   searchFilter({ key: 'q' }),
   numberFilter({ key: 'amount', label: 'Amount' }),
-  booleanFilter({ key: 'active', label: 'Active' }),
-];
+  booleanFilter({ key: 'active', label: 'Active' })
+);

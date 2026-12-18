@@ -1,6 +1,8 @@
 import { defineDataApp } from '@altertable/data-app';
 import type { AppearanceOptions } from '@altertable/data-app/appearance';
 
+import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
+
 // Compile-only assertions; the hosted endpoint can enforce these through TypeScript.
 const dataApp = defineDataApp({
   title: 'Example',
@@ -10,7 +12,7 @@ const dataApp = defineDataApp({
   queries: {},
 });
 
-void dataApp;
+compileOnly(dataApp);
 
 export const invalidTheme: AppearanceOptions = {
   // @ts-expect-error Themes use the supported preferences.

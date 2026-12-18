@@ -7,6 +7,8 @@ import {
   type HostedLakehouse,
 } from '@altertable/data-app/contract';
 
+import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
+
 const dataApp = defineDataApp({
   title: 'Typed queries',
   description: 'Verify named query and parameter contracts.',
@@ -36,7 +38,7 @@ const hosted: HostedLakehouse = {
     return { columns: [], rows: [] };
   },
 };
-void hosted;
+compileOnly(hosted);
 
 const invalidHosted: HostedLakehouse = {
   // @ts-expect-error Hosted adapters accept registered IDs, not SQL statements.
@@ -44,7 +46,7 @@ const invalidHosted: HostedLakehouse = {
     return { columns: [], rows: [] };
   },
 };
-void invalidHosted;
+compileOnly(invalidHosted);
 
 const operation = dataApp.defineOperation({
   policy: { maxQueryRows: 10, maxDurationMs: 1000 },
@@ -90,7 +92,7 @@ const operation = dataApp.defineOperation({
 });
 
 // @ts-expect-error Evidence names are derived from the same exact registry keys.
-void operation.queryNames.inventedQuery;
+compileOnly(operation.queryNames.inventedQuery);
 
 const connection = connectionCheck({
   connection: {
@@ -100,7 +102,7 @@ const connection = connectionCheck({
   },
 });
 // @ts-expect-error Connectivity helpers preserve their query names too.
-void connection.queryNames.inventedQuery;
+compileOnly(connection.queryNames.inventedQuery);
 
 // @ts-expect-error Every app config declares its query registry, including static apps.
 defineDataApp({
@@ -174,10 +176,10 @@ const typedOutput: OutputOf<typeof typedOperation> = 'two';
 // @ts-expect-error Operation data is what run returns.
 const untypedOutput: OutputOf<typeof typedOperation> = 2;
 // @ts-expect-error Operations parse query rows once, in run; there is no output parser.
-void typedOperation.output;
-void typedInput;
-void typedOutput;
-void untypedOutput;
+compileOnly(typedOperation.output);
+compileOnly(typedInput);
+compileOnly(typedOutput);
+compileOnly(untypedOutput);
 
 dataApp.defineOperation({
   // @ts-expect-error Bound operations cannot replace the app's query registry.

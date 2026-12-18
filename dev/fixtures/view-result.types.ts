@@ -3,6 +3,7 @@ import {
   type ViewResult,
   useDeclaredResult,
 } from '@/packages/data-app-react/src/view-runtime.tsx';
+import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
 
 type Alpha = { kind: 'alpha'; count: number };
 type Beta = { kind: 'beta'; label: string };
@@ -19,7 +20,7 @@ function verifyViewResults(
   const single = useDeclaredResult(alpha);
   const singleResult: ViewResult<Alpha, AlphaInput> = single;
   // @ts-expect-error Single-view results retain their exact data fields.
-  void single.snapshot?.data.label;
+  compileOnly(single.snapshot?.data.label);
 
   const result = useDeclaredResult(chooseAlpha ? alpha : beta);
   const branches: ViewResult<Alpha, AlphaInput> | ViewResult<Beta, BetaInput> =
@@ -27,8 +28,8 @@ function verifyViewResults(
   // @ts-expect-error Conditional results keep each data type paired with its own input.
   const incompatible: typeof result = mismatched;
   // @ts-expect-error An inferred conditional result never exposes arbitrary fields.
-  void result.snapshot?.data.invented;
+  compileOnly(result.snapshot?.data.invented);
   return { singleResult, branches, incompatible };
 }
 
-void verifyViewResults;
+compileOnly(verifyViewResults);

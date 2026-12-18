@@ -6,6 +6,8 @@ import {
   navigationUpdateRoute,
 } from '@altertable/data-app/contract';
 
+import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
+
 const operations = {
   activity: {
     input(value: unknown) {
@@ -74,10 +76,10 @@ async function verifyTypes() {
     'test:operation'({ operation, input }) {
       if (operation === 'activity') {
         const days: number = input.days;
-        void days;
+        compileOnly(days);
       } else {
         const id: string = input.id;
-        void id;
+        compileOnly(id);
       }
 
       return { status: 200, body: {} };
@@ -94,4 +96,4 @@ async function verifyTypes() {
   return { count, label, title, echoed };
 }
 
-void verifyTypes;
+compileOnly(verifyTypes);

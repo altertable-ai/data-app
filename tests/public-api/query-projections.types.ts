@@ -3,6 +3,8 @@ import { createDataContext, createDataHooks } from '@altertable/data-app-react';
 import { createDataClient, type OutputOf } from '@altertable/data-app/client';
 import { defineOperation, type QueryRow } from '@altertable/data-app/contract';
 
+import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
+
 const app = defineDataApp({
   title: 'Column types',
   description: 'Verify query-to-widget type derivation.',
@@ -41,12 +43,12 @@ const row: RevenueRow = {
 const missing: RevenueRow = { country: 'France', revenue: 0, active: true };
 // @ts-expect-error Nonnullable numbers reject null.
 const wrong: RevenueRow = { ...row, revenue: null };
-void [row, missing, wrong];
+compileOnly(row, missing, wrong);
 const operation = app.defineOperation({
   policy: { maxQueryRows: 10, maxDurationMs: 1000 },
   async run({ query }) {
     const placeholder: null = (await query('nullOnly')).rows[0]!.placeholder;
-    void placeholder;
+    compileOnly(placeholder);
     const result = await query('revenue');
     const country: string = result.rows[0]!.country;
     const revenue: number = result.rows[0]!.revenue;
@@ -55,25 +57,33 @@ const operation = app.defineOperation({
     // @ts-expect-error Boolean columns do not become numbers.
     const wrongActive: number = result.rows[0]!.active;
     // @ts-expect-error Query aliases constrain available row properties.
-    void result.rows[0]!.invented;
+    compileOnly(result.rows[0]!.invented);
     // @ts-expect-error Registered query rows are named records.
-    void result.rows[0]![0];
+    compileOnly(result.rows[0]![0]);
     // @ts-expect-error Nullable columns require handling null before numeric use.
     const unchecked: number = result.rows[0]!.previous;
     const connection = await query('connection');
     const ready: number = connection.rows[0]!.ready;
     // @ts-expect-error Each query has its own row shape.
-    void connection.rows[0]!.country;
+    compileOnly(connection.rows[0]!.country);
     const name = Math.random() > 0.5 ? 'revenue' : 'connection';
     const mixed = (await query(name)).rows[0]!;
     if ('ready' in mixed) {
       const value: number = mixed.ready;
-      void value;
+      compileOnly(value);
     } else {
       const value: string = mixed.country;
-      void value;
+      compileOnly(value);
     }
-    void [country, revenue, previous, unchecked, ready, active, wrongActive];
+    compileOnly(
+      country,
+      revenue,
+      previous,
+      unchecked,
+      ready,
+      active,
+      wrongActive
+    );
     return result.rows;
   },
 });
@@ -86,7 +96,7 @@ async function verifyClient() {
   const wrongCountry: number = response.data[0]!.country;
   return [country, wrongCountry];
 }
-void [output, verifyClient];
+compileOnly(output, verifyClient);
 const context = createDataContext(operation.queryNames)({
   description: 'Revenue',
   glossary: {},
@@ -114,7 +124,7 @@ view.content(source => {
   if (!source.loading) {
     const revenue: number = source.data[0]!.revenue;
     // @ts-expect-error Row types reach displayed sources without an extra interface.
-    void source.data[0]!.invented;
+    compileOnly(source.data[0]!.invented);
     return revenue;
   }
   return null;
@@ -148,7 +158,7 @@ const nullOnly: QueryRow<{ placeholder: { type: 'null' } }> = {
 };
 // @ts-expect-error A null-only projection does not accept other values.
 const wrongNull: typeof nullOnly = { placeholder: 'value' };
-void [nullOnly, wrongNull];
+compileOnly(nullOnly, wrongNull);
 defineDataApp({
   title: 'Invalid',
   description: 'Require named projections.',

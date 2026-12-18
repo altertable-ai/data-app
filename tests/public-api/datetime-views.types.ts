@@ -6,6 +6,8 @@ import {
   type DateTimeRangeInput,
 } from '@altertable/data-app/contract';
 
+import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
+
 const period = dateTimeRangeFilter({
   key: 'period',
   defaultValue: 'yesterday',
@@ -39,7 +41,7 @@ const operations = {
     async run(_context, input) {
       const { range, comparison } = input.period;
       const bounds: { from: Date; to: Date } = range;
-      void [bounds, comparison];
+      compileOnly(bounds, comparison);
       return 1;
     },
   }),
@@ -48,7 +50,7 @@ const operations = {
     policy,
     async run(_context, input) {
       const request: DateTimeRangeInput = input.comparedPeriod;
-      void request;
+      compileOnly(request);
       return 1;
     },
   }),

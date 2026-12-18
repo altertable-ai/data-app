@@ -1,3 +1,5 @@
+import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
+
 // @ts-expect-error Missing side-effect imports must resolve.
 import '@/tests/public-api/missing-side-effect-module';
 
@@ -5,7 +7,7 @@ import '@/tests/public-api/missing-side-effect-module';
 function incompleteReturn(enabled: boolean) {
   if (enabled) return 1;
 }
-void incompleteReturn;
+compileOnly(incompleteReturn);
 
 class Parent {
   value() {
@@ -18,14 +20,14 @@ class Child extends Parent {
     return 2;
   }
 }
-void Child;
+compileOnly(Child);
 
 function unreachable() {
   return;
   // @ts-expect-error Unreachable statements are diagnosed.
   console.log('unreachable'); // eslint-disable-line no-unreachable
 }
-void unreachable;
+compileOnly(unreachable);
 
 function fallthrough(value: number) {
   switch (value) {
@@ -38,4 +40,4 @@ function fallthrough(value: number) {
       return 2;
   }
 }
-void fallthrough;
+compileOnly(fallthrough);

@@ -2,6 +2,8 @@ import { defineDataApp } from '@altertable/data-app';
 import { createDataContext, createDataHooks } from '@altertable/data-app-react';
 import { createDataClient } from '@altertable/data-app/client';
 
+import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
+
 const app = defineDataApp({
   title: 'Run results',
   description: 'Derive results once.',
@@ -31,10 +33,10 @@ async function verifyRunResult() {
   // @ts-expect-error Clients preserve the result returned by run.
   const text: string = response.data.total;
   // @ts-expect-error No separate declaration can add fields to run's result.
-  void response.data.invented;
+  compileOnly(response.data.invented);
   return { total, count, text };
 }
-void verifyRunResult;
+compileOnly(verifyRunResult);
 
 createDataClient<typeof operations>({
   // @ts-expect-error Output parsers are not client configuration.
@@ -46,7 +48,7 @@ createDataHooks(client).defineView({
   isEmpty(data) {
     const count: number = data.total;
     // @ts-expect-error View data derives from the same operation return type.
-    void data.invented;
+    compileOnly(data.invented);
     return count === 0;
   },
   emptyFallback: { title: 'No totals' },

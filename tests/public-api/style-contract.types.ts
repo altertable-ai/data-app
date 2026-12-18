@@ -3,6 +3,8 @@ import type {
   DataAppStyleHooks,
 } from '@altertable/data-app-react';
 
+import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
+
 const style = {
   padding: '8px',
   '--atbl-control-height': '40px',
@@ -24,4 +26,4 @@ const unknownFocus = {
   // @ts-expect-error Focus treatments are constrained.
   'data-atbl-focus': 'always',
 } satisfies DataAppStyleHooks;
-void [style, hooks, privateToken, unknownToken, unknownFocus];
+compileOnly(style, hooks, privateToken, unknownToken, unknownFocus);

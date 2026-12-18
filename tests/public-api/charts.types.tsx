@@ -10,6 +10,8 @@ import {
   type MenuAction,
 } from '@altertable/data-app-react/ui';
 
+import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
+
 // Compile public declarations as an app would: existing item props and composable row props.
 const items = [{ id: 'jan', label: 'Jan', value: 12 }] as const;
 const existing: LineChartProps = {
@@ -104,19 +106,19 @@ const charts = (
     </ChartLegend>
   </>
 );
-void charts;
-void missingName;
+compileOnly(charts);
+compileOnly(missingName);
 
 // @ts-expect-error Marker geometry must be deliberate when composing a legend.
 const unspecifiedMarker = <ChartLegend.Marker color="var(--atbl-chart-1)" />;
-void unspecifiedMarker;
+compileOnly(unspecifiedMarker);
 
 const unexpectedTitle: ComposedChartProps<Row> = {
   ...composed,
   // @ts-expect-error Plot descriptions belong to the containing widget.
   title: 'Revenue',
 };
-void unexpectedTitle;
+compileOnly(unexpectedTitle);
 
 const incompatibleAxisAccessor: Parameters<
   typeof ComposedChart.XAxis<Row, string>
@@ -124,7 +126,7 @@ const incompatibleAxisAccessor: Parameters<
   // @ts-expect-error Authored accessors retain their declared value type.
   dataKey: row => row.observedAt,
 };
-void incompatibleAxisAccessor;
+compileOnly(incompatibleAxisAccessor);
 
 // Every menu entry acts: it runs, links, or both.
 const runs: MenuAction = { id: 'filter', label: 'Filter', onSelect: () => {} };
@@ -138,4 +140,4 @@ const newTabWithoutLink: MenuAction = {
   onSelect: () => {},
   newTab: true,
 };
-void [runs, links, inert, newTabWithoutLink];
+compileOnly(runs, links, inert, newTabWithoutLink);

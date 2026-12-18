@@ -11,9 +11,9 @@ configures its sandbox, loads its source, and reports connection status. It rend
 only the iframe; it adds no loading, error, or retry UI and does not hide the frame.
 
 ```tsx
-import { useReducer, useState } from 'react';
-import { DataAppBridge } from '@altertable/data-app-embed/react';
 import type { DataAppStatus } from '@altertable/data-app-embed';
+import { DataAppBridge } from '@altertable/data-app-embed/react';
+import { useReducer, useState } from 'react';
 
 // ... authorized router
 function Shell() {
@@ -72,8 +72,8 @@ Use the same `<DataAppBridge>` with `iframe` and `connection` when the host alre
 owns a loaded iframe and its security policy:
 
 ```tsx
-import { useState, type ComponentRef } from 'react';
 import { DataAppBridge } from '@altertable/data-app-embed/react';
+import { useState, type ComponentRef } from 'react';
 
 // ... appUrl and authorized router
 function Host() {
@@ -111,12 +111,12 @@ Render the app's page actions in the parent with `onActionsChange`, and run them
 through the bridge's `ref`:
 
 ```tsx
-import { useRef, useState } from 'react';
+import type { DataAppActions } from '@altertable/data-app-embed';
 import {
   DataAppBridge,
   type DataAppBridgeHandle,
 } from '@altertable/data-app-embed/react';
-import type { DataAppActions } from '@altertable/data-app-embed';
+import { useRef, useState } from 'react';
 
 // ... javascript bundle and router
 function Shell() {

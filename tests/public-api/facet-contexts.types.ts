@@ -11,6 +11,8 @@ import {
   type DimensionSelection,
 } from '@altertable/data-app/contract';
 
+import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
+
 const app = defineDataApp({
   title: 'Facets',
   description: 'Facet options follow their operation filters.',
@@ -45,7 +47,7 @@ const numericValue: number =
   numeric.defaultValue.members[0]?.kind === 'value'
     ? numeric.defaultValue.members[0].value
     : 0;
-void numericValue;
+compileOnly(numericValue);
 
 const operations = {
   // The facet's context is its options operation's filters.
@@ -56,10 +58,10 @@ const operations = {
       const text: string = input.search;
       const dates: DateTimeRangeInput = input.period;
       // @ts-expect-error The context is the operation's filters, not an arbitrary map.
-      void input.invented;
+      compileOnly(input.invented);
       // @ts-expect-error Date filters resolve to requests rather than URL selections.
       const selection: 'preset' = input.period.kind;
-      void [text, dates, selection];
+      compileOnly(text, dates, selection);
       return [];
     },
   }),
@@ -78,7 +80,7 @@ const operations = {
         const member = input.region.members[0];
         if (member?.kind === 'value') {
           const value: string = member.value;
-          void value;
+          compileOnly(value);
         }
       }
       return [];
@@ -102,7 +104,7 @@ const operations = {
     async run(_context, input) {
       const regions: DimensionSelection<string> = input.region;
       const numbers: DimensionSelection<number> = input.numeric;
-      void [regions, numbers];
+      compileOnly(regions, numbers);
       return 1;
     },
   }),
@@ -181,4 +183,4 @@ const namedOptions = {
 dimensionFilter(namedOptions);
 
 // @ts-expect-error Executable facet metadata is not a public field callers can replace.
-void region.facet;
+compileOnly(region.facet);

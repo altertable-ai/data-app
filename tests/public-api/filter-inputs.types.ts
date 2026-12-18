@@ -15,6 +15,8 @@ import {
   type NumberSelection,
 } from '@altertable/data-app/contract';
 
+import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
+
 const app = defineDataApp({
   title: 'Filter inputs',
   description: 'Operations receive one flat field per filter.',
@@ -78,10 +80,10 @@ const operations = {
       // @ts-expect-error A dimension arrives as its selection, not a scalar value.
       const organizationId: string = input.organization;
       // @ts-expect-error A comparison range arrives as a resolved request, not a URL selection.
-      void input.period.selection.range.kind;
+      compileOnly(input.period.selection.range.kind);
       // @ts-expect-error The input has no field beyond the declared filters.
-      void input.invented;
-      void [expected, windowDays, organizationId];
+      compileOnly(input.invented);
+      compileOnly(expected, windowDays, organizationId);
       return 1;
     },
   }),
@@ -94,7 +96,7 @@ app.defineOperation({
   async run(_context, input) {
     // @ts-expect-error Narrow a filter declaration before reading its input.
     const selection: DimensionSelection<string> = input.organization;
-    void selection;
+    compileOnly(selection);
     return 1;
   },
 });
@@ -138,23 +140,23 @@ function narrowsUntrustedValues(raw: unknown) {
   const query = searchFilter({ key: 'q' });
   if (amount.valid(raw)) {
     const selection: NumberSelection = raw;
-    void selection;
+    compileOnly(selection);
   }
   if (active.valid(raw)) {
     const selection: BooleanSelection = raw;
-    void selection;
+    compileOnly(selection);
   }
   if (period.valid(raw)) {
     const id: 'day' | 'week' = raw;
-    void id;
+    compileOnly(id);
   }
   if (regions.valid(raw)) {
     const ids: readonly string[] = raw;
-    void ids;
+    compileOnly(ids);
   }
   if (query.valid(raw)) {
     const text: string = raw;
-    void text;
+    compileOnly(text);
   }
 }
-void narrowsUntrustedValues;
+compileOnly(narrowsUntrustedValues);

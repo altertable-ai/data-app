@@ -1,6 +1,8 @@
 import type { WidgetEvidence } from '@altertable/data-app-react';
 import type { DataWidgetProps } from '@altertable/data-app-react/ui';
 
+import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
+
 // Compile-only assertions: readings always carry evidence and empty-result semantics.
 function verifyBoundWidgets(evidence: WidgetEvidence) {
   const content = {
@@ -33,4 +35,4 @@ function verifyBoundWidgets(evidence: WidgetEvidence) {
   };
 }
 
-void verifyBoundWidgets;
+compileOnly(verifyBoundWidgets);

@@ -182,11 +182,11 @@ Register the external link route to let apps request HTTPS navigation without
 relaxing the iframe sandbox:
 
 ```ts
+import { createExternalLinkHandler } from '@altertable/data-app-embed';
 import {
   createMessageRouter,
   openExternalLinkRoute,
 } from '@altertable/data-app/contract';
-import { createExternalLinkHandler } from '@altertable/data-app-embed';
 
 const router = createMessageRouter(
   { 'navigation:openExternal': openExternalLinkRoute },
@@ -236,12 +236,12 @@ host/server.
 Name routes `{scope}:{action}`, for example `data:query` or `navigation:update`.
 
 ```ts
+import { createNavigationHandler } from '@altertable/data-app-embed';
 import {
   createMessageRouter,
   defineMessageRoute,
   navigationUpdateRoute,
 } from '@altertable/data-app/contract';
-import { createNavigationHandler } from '@altertable/data-app-embed';
 
 function parseString(value: unknown) {
   if (typeof value !== 'string') throw new Error('Expected a string.');

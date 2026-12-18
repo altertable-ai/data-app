@@ -7,6 +7,8 @@ import {
   facetFilter,
 } from '@altertable/data-app/contract';
 
+import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
+
 const period = dateTimeRangeFilter({
   key: 'period',
   maxRangeDays: 30,
@@ -51,8 +53,8 @@ const operations = {
     async run({ query }, input) {
       const p: { from: Date; to: Date } = input.period.range;
       const g: 'all' | 'a' = input.group;
-      void p;
-      void g;
+      compileOnly(p);
+      compileOnly(g);
       const r = await query('q');
       return { current: r.rows.length };
     },

@@ -9,8 +9,9 @@ when typechecking a Bun app.
 
 ```ts
 import { serveLocalApp } from '@altertable/data-app-bun';
-import page from './index.html';
+
 import { dataApp } from './app.ts';
+import page from './index.html';
 
 serveLocalApp({
   page,

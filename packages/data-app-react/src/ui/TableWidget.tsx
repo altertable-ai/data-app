@@ -225,6 +225,21 @@ function useControllable<Value>(
   ] as const;
 }
 
+// Fills each entry on first read; repeated reads return the same value, so
+// render and later popover reads stay consistent for one memoized instance.
+class LazyCache<Value> {
+  readonly #values = new Map<string, Value>();
+
+  get(key: string, compute: () => Value): Value {
+    let value = this.#values.get(key);
+    if (value === undefined) {
+      value = compute();
+      this.#values.set(key, value);
+    }
+    return value;
+  }
+}
+
 function columnKind<Row>(column: TableWidgetColumn<Row>): TableColumnKind {
   return column.type ?? 'text';
 }
@@ -318,7 +333,7 @@ function TableWidgetContent<Row>({
     .map(column => `${column.id}:${column.type ?? ''}`)
     .join();
   const columnCache = useMemo(
-    () => new Map<string, ColumnValues>(),
+    () => new LazyCache<ColumnValues>(),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the signature identifies the columns.
     [rows, timeZone, columnSignature]
   );
@@ -326,16 +341,13 @@ function TableWidgetContent<Row>({
     column: TableWidgetColumn<Row>,
     value: (row: Row) => TableCellValue
   ) {
-    let values = columnCache.get(column.id);
-    if (!values) {
-      values = normalizeColumn(
+    return columnCache.get(column.id, () =>
+      normalizeColumn(
         columnKind(column),
         rows.map(row => value(row)),
         timeZone
-      );
-      columnCache.set(column.id, values);
-    }
-    return values;
+      )
+    );
   }
   const rowIndex = useMemo(
     () => new Map(rows.map((row, index) => [row, index])),

@@ -152,8 +152,10 @@
   flex-wrap: nowrap;
   max-inline-size: calc(
     100vw - 2 *
-      (var(--atbl-space-md) +
-        max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)))
+      (
+        var(--atbl-space-md) +
+          max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))
+      )
   );
   padding: var(--atbl-space-xs);
   border: 1px solid var(--atbl-border);

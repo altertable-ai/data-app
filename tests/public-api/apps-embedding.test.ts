@@ -562,8 +562,8 @@ for (const source of ['bundle', 'packaged', 'url']) {
     expect(
       await frame.evaluate(() => {
         try {
-          void parent.document;
-          return false;
+          // Reading a cross-origin parent's document throws.
+          return parent.document === null;
         } catch {
           return true;
         }

@@ -9,6 +9,8 @@ import {
   type SqlLakehouse,
 } from '@altertable/data-app/contract';
 
+import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
+
 // Compile-only assertions: invalid configurations must never run.
 async function verifyClientOptions(
   lakehouse: HostedLakehouse,
@@ -24,17 +26,17 @@ async function verifyClientOptions(
     }),
   };
   // @ts-expect-error The connection helper does not declare arbitrary query names.
-  void operations.connection.queryNames.invented;
+  compileOnly(operations.connection.queryNames.invented);
   const external = createDataClient({ operations });
   const externalData: true = (await external.query('connection', {})).data;
-  void externalData;
+  compileOnly(externalData);
   // @ts-expect-error An operation registry is required.
   createDataClient<typeof operations>({});
   const setup = createDataClient<{ connection: ConnectionOperation }>({
     operations,
   });
   const setupData: true = (await setup.query('connection', {})).data;
-  void setupData;
+  compileOnly(setupData);
   const browser = createDataClient({ operations });
   const injected = createDataClient({ operations, lakehouse });
   const data: true = (await injected.query('connection', {})).data;
@@ -69,4 +71,4 @@ async function verifyClientOptions(
   return data;
 }
 
-void verifyClientOptions;
+compileOnly(verifyClientOptions);

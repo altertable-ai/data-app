@@ -2,6 +2,8 @@ import { defineDataApp } from '@altertable/data-app';
 import { createDataClient } from '@altertable/data-app/client';
 import { defineOperation } from '@altertable/data-app/contract';
 
+import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
+
 const definition = {
   queries: {},
   policy: { maxQueryRows: 1, maxDurationMs: 1000 },
@@ -60,12 +62,12 @@ async function verifyResults() {
     const kind: 'count' = nullable.data.kind;
     const count: number = nullable.data.count;
     // @ts-expect-error Nullable unions retain their exact branch fields.
-    void nullable.data.invented;
-    void [kind, count];
+    compileOnly(nullable.data.invented);
+    compileOnly(kind, count);
   }
   return { first, note, count };
 }
-void verifyResults;
+compileOnly(verifyResults);
 
 const clock = defineOperation({
   ...definition,
@@ -81,4 +83,4 @@ async function verifyInferredOutput() {
   const date: Date = response.data;
   return date;
 }
-void verifyInferredOutput;
+compileOnly(verifyInferredOutput);
