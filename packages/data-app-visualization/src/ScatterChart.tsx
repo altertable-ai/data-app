@@ -31,6 +31,7 @@ import { fieldReader, type RowField } from './row-field.ts';
 
 export type ScatterChartProps<Row> = HorizontalGridProps &
   DataStateProps & {
+    ariaLabel: string;
     rows: readonly Row[];
     /** A stable key per point. */
     id: RowField<Row, string>;
@@ -49,7 +50,6 @@ export type ScatterChartProps<Row> = HorizontalGridProps &
     yLabel: string;
     xUnit: string;
     yUnit: string;
-    ariaLabel: string;
     /** Formats an x value without its unit, which `xUnit` adds. */
     xFormat?: ChartValueFormat;
     /** Formats a y value without its unit, which `yUnit` adds. */

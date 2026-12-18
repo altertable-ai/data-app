@@ -127,7 +127,7 @@ function IncidentTimeline() {
       shape="rows"
       legend={severityLegend}
       ariaLabel="Incidents by service, December 7 to 13, 2026"
-      items={incidents}
+      rows={incidents}
       label={incident => `${incident.id}, ${incident.service}`}
       reading={incidentReading}
       menu={incident => [

@@ -289,13 +289,13 @@ rows. Search [REFERENCE.md](../REFERENCE.md) for each chart's input type.
 
 Build it with `<ChartFrame>`, not raw SVG, so it gets every chart's loading
 and empty states, tooltips, menus with copying, and keyboard navigation. Give
-it `items`, and for each a `label` and a `reading`, a line per value: the
-tooltip shows the label over the reading, and the accessible name joins them.
-Its child draws inside an `<svg>` of the frame's size, which defaults to the
-height other charts take; `height` may instead be a function of that width.
-Spread `mark(item)` on the element that draws each item, passing the item
-itself: a shape, or a `<g>` around several. Pass `cell` when items form rows
-and columns, as zero-based `{ row, column }`, so arrow keys follow them and
+it `rows`, one per mark, and for each a `label` and a `reading`, a line per
+value: the tooltip shows the label over the reading, and the accessible name
+joins them. Its child draws inside an `<svg>` of the frame's size, which
+defaults to the height other charts take; `height` may instead be a function
+of that width. Spread `mark(row)` on the element that draws each row, passing
+the row itself: a shape, or a `<g>` around several. Pass `cell` when marks form
+rows and columns, as zero-based `{ row, column }`, so arrow keys follow them and
 skip empty places. The frame draws every state of a mark: hovering one fades
 the rest, and keyboard focus gets a ring with the theme's radius. Add no hover
 or focus styles of your own.
@@ -335,7 +335,7 @@ or focus styles of your own.
 ```tsx
 <ChartFrame
   ariaLabel="Quota attainment by rep"
-  items={reps}
+  rows={reps}
   label={rep => rep.name}
   reading={rep => `Won: ${usd(rep.won)}\nTarget: ${usd(rep.target)}`}
   height={reps.length * 40 + 28}

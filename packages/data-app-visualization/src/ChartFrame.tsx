@@ -38,25 +38,25 @@ import { useItemMenu } from './item-menu.tsx';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 import { PlotLabel } from './PlotLabel.tsx';
 
-export type ChartFrameProps<Item> = DataStateProps & {
+export type ChartFrameProps<Row> = DataStateProps & {
   ariaLabel: string;
-  /** What the chart draws: each item is one mark that people can inspect. */
-  items: readonly Item[];
-  /** An item's name: it starts its accessible name, tooltip, and menu. */
-  label: (item: Item) => string;
-  /** An item's values as text, a line per value, such as "Visits: 1,200".
+  /** What the chart draws: each row is one mark that people can inspect. */
+  rows: readonly Row[];
+  /** A row's name: it starts its accessible name, tooltip, and menu. */
+  label: (row: Row) => string;
+  /** A row's values as text, a line per value, such as "Visits: 1,200".
    * It completes the accessible name and fills the tooltip and copies. */
-  reading: (item: Item) => string;
+  reading: (row: Row) => string;
   /** Replaces the tooltip's content. Defaults to the label over the reading. */
-  tooltip?: (item: Item) => ReactNode;
-  /** Actions for an item. A sole action, or the one marked `primary`, runs on
-   * press; every item also has a menu that copies it and every item. */
-  itemActions?: ItemActions<Item>;
-  /** More entries for an item's menu, after its actions and before copying. */
-  menu?: (item: Item) => MenuSections;
-  /** Where an item sits when items form rows and columns, so arrow keys move
-   * along them instead of through the items in order. */
-  cell?: (item: Item) => { row: number; column: number };
+  tooltip?: (row: Row) => ReactNode;
+  /** Actions for a row. A sole action, or the one marked `primary`, runs on
+   * press; every row also has a menu that copies it and every row. */
+  itemActions?: ItemActions<Row>;
+  /** More entries for a row's menu, after its actions and before copying. */
+  menu?: (row: Row) => MenuSections;
+  /** Where a mark sits when marks form rows and columns, so arrow keys move
+   * along them instead of through the rows in order. */
+  cell?: (row: Row) => { row: number; column: number };
   /** The drawing's height in pixels, or a function of its width. Defaults to
    * the height every other chart takes at that width. */
   height?: number | ((width: number) => number);
@@ -65,27 +65,27 @@ export type ChartFrameProps<Item> = DataStateProps & {
    * grid; or a drawing of `altertable-placeholder-shape` parts. */
   shape?: 'columns' | 'rows' | 'cells' | ReactElement;
   /** Draws the chart in an `<svg>` of the frame's size. */
-  children: (frame: ChartFrameState<Item>) => ReactNode;
+  children: (frame: ChartFrameState<Row>) => ReactNode;
   /** A key to the marks, such as a `<ColorLegend>` or a `<ChartLegend>`,
    * drawn above the plot at the gap every chart keeps; hidden while loading
    * or empty. */
   legend?: ReactNode;
-  /** The legend entry an item belongs to. Pointing at the
+  /** The legend entry a row belongs to. Pointing at the
    * `<ChartLegend.Item group>` with the same key picks out its marks. */
-  group?: (item: Item) => string;
+  group?: (row: Row) => string;
   className?: string;
 };
 
 /** What a chart draws with: its size, a text measure, and its marks' props. */
-export type ChartFrameState<Item> = {
+export type ChartFrameState<Row> = {
   width: number;
   height: number;
   /** A text's width in pixels, in the axis font, to fit labels. */
   measure: (text: string) => number;
-  /** Props for the SVG element that draws `item`, such as a `<rect>`, a
+  /** Props for the SVG element that draws `row`, such as a `<rect>`, a
    * `<circle>`, or a `<g>` around several shapes: they give it its tooltip,
-   * menu, keyboard focus, and accessible name. Pass the item itself. */
-  mark: (item: Item) => ChartMarkProps;
+   * menu, keyboard focus, and accessible name. Pass the row itself. */
+  mark: (row: Row) => ChartMarkProps;
   /** A hatched fill for a mark without data, as `style={{ fill: missingFill }}`,
    * so missing values never read as zero; `<ColorLegend missing>` keys it. */
   missingFill: string;
@@ -114,9 +114,9 @@ export type ChartMarkProps = {
  * navigation. Spread `mark(item)` on each item's element; draw the rest, such
  * as axes and labels, freely. Scales come from `scaleLinear`, `scaleBand`,
  * and `colorScale`; `<ChartAxis>` labels them. */
-export function ChartFrame<Item>({
+export function ChartFrame<Row>({
   ariaLabel,
-  items,
+  rows: items,
   label,
   reading,
   tooltip = item => (
@@ -133,7 +133,7 @@ export function ChartFrame<Item>({
   legend,
   group,
   className,
-}: ChartFrameProps<Item>) {
+}: ChartFrameProps<Row>) {
   const hatchId = useId();
   const frameRef = useRef<ComponentRef<'div'>>(null);
   const plotRef = useRef<ComponentRef<'svg'>>(null);
@@ -142,7 +142,7 @@ export function ChartFrame<Item>({
     () => new Map(items.map((item, index) => [item, index])),
     [items]
   );
-  const itemMenu = useItemMenu<Item>({
+  const itemMenu = useItemMenu<Row>({
     ariaLabel,
     itemActions,
     menu,
@@ -179,7 +179,7 @@ export function ChartFrame<Item>({
   const [pointedGroup, setPointedGroup] = useState<string | null>(null);
   const [ringed, setRinged] = useState<number | null>(null);
 
-  function mark(item: Item): ChartMarkProps {
+  function mark(item: Row): ChartMarkProps {
     const index = indexes.get(item);
     if (index === undefined)
       throw new Error(
@@ -372,9 +372,9 @@ const gridSteps: Partial<Record<string, readonly [number, number]>> = {
 
 /** Where an arrow, Home, or End key moves from `index`, if anywhere: through the
  * items in order, or along a grid's row or column to its next item. */
-function navigation<Item>(
-  items: readonly Item[],
-  cell: ((item: Item) => { row: number; column: number }) | undefined
+function navigation<Row>(
+  items: readonly Row[],
+  cell: ((item: Row) => { row: number; column: number }) | undefined
 ) {
   const cells = cell ? items.map(cell) : [];
   const at = new Map(
@@ -416,18 +416,18 @@ function navigation<Item>(
   };
 }
 
-type ChartFrameTooltipContentProps<Item> = {
-  item: Item;
-  label: (item: Item) => string;
-  reading: (item: Item) => string;
+type ChartFrameTooltipContentProps<Row> = {
+  item: Row;
+  label: (item: Row) => string;
+  reading: (item: Row) => string;
 };
 
 /** The default tooltip: the item's label over its reading, a line per value. */
-function ChartFrameTooltipContent<Item>({
+function ChartFrameTooltipContent<Row>({
   item,
   label,
   reading,
-}: ChartFrameTooltipContentProps<Item>) {
+}: ChartFrameTooltipContentProps<Row>) {
   return (
     <>
       <strong>{label(item)}</strong>

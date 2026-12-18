@@ -60,7 +60,7 @@ export function AgentCalendar() {
         loading={useLoading()}
         shape="cells"
         ariaLabel="Deploys per day, 26 weeks ending December 18, 2026"
-        items={days}
+        rows={days}
         legend={
           <ColorLegend
             scale={color}

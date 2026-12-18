@@ -388,10 +388,10 @@ function Example() {
       />
       <FunnelFlow
         ariaLabel="Funnel steps"
-        steps={route}
+        rows={route}
         id={step => step.page}
         label={step => step.page}
-        count={step => step.visits}
+        value={step => step.visits}
         unit={{ one: 'visit', other: 'visits' }}
         still
         itemActions={step => [

@@ -224,29 +224,29 @@ ChartAxisProps (type, @altertable/data-app-react/ui): <Scale> = props listed as 
 ChartCallout (type, @altertable/data-app-react/ui): = 'last' | 'max' | 'min' — A value label drawn on the plot: the lowest, highest, or latest value.
 chartColor (function, @altertable/data-app-react): (id: LiteralUnion<'other'>): string — Resolve a stable category ID to a color, reserving silver for "other". Different IDs can hash to the same palette slot.
 ChartCursorGroup (type, @altertable/data-app-react/ui): Deprecated: Use `ChartLink`. Cursor groups are chart links, so old and new charts link together.
-ChartFrame (component, @altertable/data-app-react/ui): <Item>(props: ChartFrameProps<Item>) — Draws a chart that no built-in chart covers, with what every chart has: loading and empty states, tooltips, item menus with copying, and keyboard navigation.
+ChartFrame (component, @altertable/data-app-react/ui): <Row>(props: ChartFrameProps<Row>) — Draws a chart that no built-in chart covers, with what every chart has: loading and empty states, tooltips, item menus with copying, and keyboard navigation.
 ChartFrame.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 ChartFrame.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 ChartFrame.ariaLabel: string
-ChartFrame.items: readonly Item[] — What the chart draws: each item is one mark that people can inspect.
-ChartFrame.label: (item: Item) => string — An item's name: it starts its accessible name, tooltip, and menu.
-ChartFrame.reading: (item: Item) => string — An item's values as text, a line per value, such as "Visits: 1,200". It completes the accessible name and fills the tooltip and copies.
-ChartFrame.tooltip?: ((item: Item) => ReactNode) — Replaces the tooltip's content. Defaults to the label over the reading.
-ChartFrame.itemActions?: ItemActions<Item> — Actions for an item. A sole action, or the one marked `primary`, runs on press; every item also has a menu that copies it and every item.
-ChartFrame.menu?: ((item: Item) => MenuSections) — More entries for an item's menu, after its actions and before copying.
-ChartFrame.cell?: ((item: Item) => { row: number; column: number; }) — Where an item sits when items form rows and columns, so arrow keys move along them instead of through the items in order.
+ChartFrame.rows: readonly Row[] — What the chart draws: each row is one mark that people can inspect.
+ChartFrame.label: (row: Row) => string — A row's name: it starts its accessible name, tooltip, and menu.
+ChartFrame.reading: (row: Row) => string — A row's values as text, a line per value, such as "Visits: 1,200". It completes the accessible name and fills the tooltip and copies.
+ChartFrame.tooltip?: ((row: Row) => ReactNode) — Replaces the tooltip's content. Defaults to the label over the reading.
+ChartFrame.itemActions?: ItemActions<Row> — Actions for a row. A sole action, or the one marked `primary`, runs on press; every row also has a menu that copies it and every row.
+ChartFrame.menu?: ((row: Row) => MenuSections) — More entries for a row's menu, after its actions and before copying.
+ChartFrame.cell?: ((row: Row) => { row: number; column: number; }) — Where a mark sits when marks form rows and columns, so arrow keys move along them instead of through the rows in order.
 ChartFrame.height?: number | ((width: number) => number) — The drawing's height in pixels, or a function of its width. Defaults to the height every other chart takes at that width.
 ChartFrame.shape?: 'cells' | 'columns' | 'rows' | ReactElement<unknown, string | JSXElementConstructor<any>> — Drawn faint while loading or empty: `columns` of varied heights, the default; `rows` of varied lengths, for bars or spans across; `cells` of a grid; or a drawing of `altertable-placeholder-shape` par…
-ChartFrame.children: (frame: ChartFrameState<Item>) => ReactNode — Draws the chart in an `<svg>` of the frame's size.
+ChartFrame.children: (frame: ChartFrameState<Row>) => ReactNode — Draws the chart in an `<svg>` of the frame's size.
 ChartFrame.legend?: ReactNode — A key to the marks, such as a `<ColorLegend>` or a `<ChartLegend>`, drawn above the plot at the gap every chart keeps; hidden while loading or empty.
-ChartFrame.group?: ((item: Item) => string) — The legend entry an item belongs to. Pointing at the `<ChartLegend.Item group>` with the same key picks out its marks.
+ChartFrame.group?: ((row: Row) => string) — The legend entry a row belongs to. Pointing at the `<ChartLegend.Item group>` with the same key picks out its marks.
 ChartFrame.className?: string
-ChartFrameProps (type, @altertable/data-app-react/ui): <Item> = props listed as ChartFrame.*
-ChartFrameState (type, @altertable/data-app-react/ui): <Item> — What a chart draws with: its size, a text measure, and its marks' props.
+ChartFrameProps (type, @altertable/data-app-react/ui): <Row> = props listed as ChartFrame.*
+ChartFrameState (type, @altertable/data-app-react/ui): <Row> — What a chart draws with: its size, a text measure, and its marks' props.
 ChartFrameState.width: number
 ChartFrameState.height: number
 ChartFrameState.measure: (text: string) => number — A text's width in pixels, in the axis font, to fit labels.
-ChartFrameState.mark: (item: Item) => ChartMarkProps — Props for the SVG element that draws `item`, such as a `<rect>`, a `<circle>`, or a `<g>` around several shapes: they give it its tooltip, menu, keyboard focus, and accessible name.
+ChartFrameState.mark: (row: Row) => ChartMarkProps — Props for the SVG element that draws `row`, such as a `<rect>`, a `<circle>`, or a `<g>` around several shapes: they give it its tooltip, menu, keyboard focus, and accessible name.
 ChartFrameState.missingFill: string — A hatched fill for a mark without data, as `style={{ fill: missingFill }}`, so missing values never read as zero; `<ColorLegend missing>` keys it.
 ChartFrameState.ongoingFill: (color: string, toward?: 'right' | 'up' | undefined) => string — A fill for a mark that has not ended, such as an open incident: `color` that fades out toward the open end, `right` or `up`. Pair it with a `<PlotLabel variant="note">` that says so.
 ChartLegend (component, @altertable/data-app-react/ui): (props: ChartLegendProps)
@@ -1114,10 +1114,10 @@ FunnelChartStep.id: string
 FunnelChartStep.label: string
 FunnelFlow (component, @altertable/data-app-react/ui): <Step>(props: FunnelFlowProps<Step>) — People moving through ordered steps, with how many reached each one and where the others went. Narrow containers scroll from one step to the next.
 FunnelFlow.ariaLabel: string
-FunnelFlow.steps: readonly Step[] — In order; the last one is the goal.
+FunnelFlow.rows: readonly Step[] — The steps in order; the last one is the goal.
 FunnelFlow.id: RowField<Step, string> — A stable key per step.
 FunnelFlow.label: RowField<Step, ReactNode> — What the step is, such as a page.
-FunnelFlow.count: RowField<Step, number> — How many reached the step. Counts should not grow from step to step.
+FunnelFlow.value: RowField<Step, number> — How many reached the step. Counts should not grow from step to step.
 FunnelFlow.unit?: FunnelFlowUnit
 FunnelFlow.valueFormat?: ChartValueFormat
 FunnelFlow.exits?: ((step: Step, index: number) => ReactNode) — What those who leave do instead, below the flow, such as a `RankedList`. The goal's are what happens after it.
@@ -1189,6 +1189,7 @@ Heatmap.midpoint?: number — Colors two ways from this value, such as 0 for a c
 Heatmap.cellLabels?: boolean — Writes each value in its cell when it fits. Defaults to true.
 Heatmap.itemActions?: ItemActions<Row> — Actions for a cell with data.
 Heatmap.menu?: ((row: Row) => MenuSections) — More entries for a cell's menu, after its actions and before copying.
+Heatmap.className?: string
 Heatmap.tooltip?: ((reading: HeatmapReading<Row>) => ReactNode) — Draws the tooltip for a cell; the chart places it. Render `<HeatmapTooltipContent reading={reading} />` inside to extend it.
 HeatmapCell (type, @altertable/data-app-react/ui): <Row> — One cell: its row and column, and its row of data when it has one.
 HeatmapCell.x: string
@@ -1801,6 +1802,7 @@ ScatterChart (component, @altertable/data-app-react/ui): <Row>(props: ScatterCha
 ScatterChart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
 ScatterChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 ScatterChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
+ScatterChart.ariaLabel: string
 ScatterChart.rows: readonly Row[]
 ScatterChart.id: RowField<Row, string> — A stable key per point.
 ScatterChart.label: RowField<Row, string>
@@ -1813,7 +1815,6 @@ ScatterChart.xLabel: string
 ScatterChart.yLabel: string
 ScatterChart.xUnit: string
 ScatterChart.yUnit: string
-ScatterChart.ariaLabel: string
 ScatterChart.xFormat?: ChartValueFormat — Formats an x value without its unit, which `xUnit` adds.
 ScatterChart.yFormat?: ChartValueFormat — Formats a y value without its unit, which `yUnit` adds.
 ScatterChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as ScatterChart.*

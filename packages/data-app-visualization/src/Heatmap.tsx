@@ -4,6 +4,7 @@ import type { MenuSections } from './action-menu.tsx';
 import { formatterFor, type ChartValueFormat } from './chart-model.ts';
 import { colorScale, scaleBand } from './chart-scales.ts';
 import { ChartAxis, ChartFrame, ColorLegend } from './ChartFrame.tsx';
+import { classNames } from './classNames.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import type { DataStateProps } from './Placeholder.tsx';
 import { PlotLabel } from './PlotLabel.tsx';
@@ -34,6 +35,7 @@ export type HeatmapProps<Row> = DataStateProps & {
   itemActions?: ItemActions<Row>;
   /** More entries for a cell's menu, after its actions and before copying. */
   menu?: (row: Row) => MenuSections;
+  className?: string;
   /** Draws the tooltip for a cell; the chart places it. Render
    * `<HeatmapTooltipContent reading={reading} />` inside to extend it. */
   tooltip?: (reading: HeatmapReading<Row>) => ReactNode;
@@ -77,6 +79,7 @@ export function Heatmap<Row>({
   tooltip = reading => <HeatmapTooltipContent reading={reading} />,
   loading,
   empty,
+  className,
 }: HeatmapProps<Row>) {
   const format = formatterFor(valueFormat);
   function text(cell: HeatmapCell<Row>) {
@@ -122,10 +125,10 @@ export function Heatmap<Row>({
   }, [xKeys, yKeys]);
 
   return (
-    <div className="altertable-heatmap">
+    <div className={classNames('altertable-heatmap', className)}>
       <ChartFrame
         ariaLabel={ariaLabel}
-        items={hasData ? cells : []}
+        rows={hasData ? cells : []}
         loading={loading}
         empty={empty}
         shape="cells"

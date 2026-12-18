@@ -80,7 +80,7 @@ function Fixture() {
         />
         <ChartFrame
           ariaLabel="Goals by region"
-          items={goals}
+          rows={goals}
           label={goal => goal.region}
           reading={goal => `Won: ${goal.won}\nTarget: ${goal.target}`}
           height={120}
@@ -123,7 +123,7 @@ function Fixture() {
         <div>
           <ChartFrame
             ariaLabel="Open work"
-            items={work}
+            rows={work}
             label={task => task.label}
             reading={task => (task.end === null ? 'Ongoing' : 'Done')}
             height={100}
@@ -186,7 +186,7 @@ function Fixture() {
         </div>
         <ChartFrame
           ariaLabel="Release days"
-          items={releases}
+          rows={releases}
           label={release => release.name}
           reading={release => release.day.toISOString().slice(0, 10)}
           height={60}

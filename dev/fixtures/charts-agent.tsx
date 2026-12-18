@@ -60,7 +60,7 @@ export function AgentWaterfall() {
       <ChartFrame
         loading={useLoading()}
         ariaLabel="Monthly revenue bridge"
-        items={steps}
+        rows={steps}
         label={step => step.name}
         reading={reading}
         height={320}

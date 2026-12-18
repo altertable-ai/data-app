@@ -27,14 +27,14 @@ export type FunnelFlowUnit = { one: string; other: string };
 
 export type FunnelFlowProps<Step> = {
   ariaLabel: string;
-  /** In order; the last one is the goal. */
-  steps: readonly Step[];
+  /** The steps in order; the last one is the goal. */
+  rows: readonly Step[];
   /** A stable key per step. */
   id: RowField<Step, string>;
   /** What the step is, such as a page. */
   label: RowField<Step, ReactNode>;
   /** How many reached the step. Counts should not grow from step to step. */
-  count: RowField<Step, number>;
+  value: RowField<Step, number>;
   unit?: FunnelFlowUnit;
   valueFormat?: ChartValueFormat;
   /** What those who leave do instead, below the flow, such as a `RankedList`.
@@ -59,10 +59,10 @@ export type FunnelFlowProps<Step> = {
  * the others went. Narrow containers scroll from one step to the next. */
 export function FunnelFlow<Step>({
   ariaLabel,
-  steps,
+  rows: steps,
   id: idField,
   label: labelField,
-  count: countField,
+  value: countField,
   unit,
   valueFormat,
   exits,

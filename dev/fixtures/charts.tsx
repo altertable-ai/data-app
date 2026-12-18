@@ -346,10 +346,10 @@ function WebAnalytics() {
         <FunnelFlow
           ariaLabel="Funnel steps"
           loading={useLoading()}
-          steps={useRows(funnel)}
+          rows={useRows(funnel)}
           id={step => step.page}
           label={step => step.page}
-          count={step => step.visits}
+          value={step => step.visits}
           unit={{ one: 'visit', other: 'visits' }}
           valueFormat={count}
           columns={5}

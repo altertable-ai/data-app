@@ -96,7 +96,7 @@ export function AgentDumbbell() {
         legend={changeLegend}
         group={row => (row.change >= 0 ? 'improved' : 'declined')}
         ariaLabel="Conversion rate before and after the redesign, by country"
-        items={rates}
+        rows={rates}
         label={row => row.country}
         reading={row =>
           `Before: ${percent(row.before)}\nAfter: ${percent(row.after)}\nChange: ${points(row.change)}`

@@ -186,7 +186,7 @@ function QuotaBullets({ loading }: QuotaBulletsProps) {
       ariaLabel="Quota attainment by rep"
       loading={loading}
       shape="rows"
-      items={quotas}
+      rows={quotas}
       label={quota => quota.rep}
       reading={quota =>
         `Won: ${usd(quota.won)}\nTarget: ${usd(quota.target)}\nAttainment: ${Math.round((quota.won / quota.target) * 100)}%`
