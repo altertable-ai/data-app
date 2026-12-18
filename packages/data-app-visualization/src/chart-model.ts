@@ -509,11 +509,14 @@ export function layoutChart<Row>(
 
   const startAxis = axes.find(axis => axis.side === 'start');
   const endAxis = axes.find(axis => axis.side === 'end');
+  // A chart measured before layout, or in a hidden panel, has no room: its
+  // plot collapses to a line instead of turning inside out.
+  const left = startAxis?.width ?? 8;
   const plot: PlotRect = {
-    left: startAxis?.width ?? 8,
-    right: size.width - (endAxis?.width ?? 16),
+    left,
+    right: Math.max(left, size.width - (endAxis?.width ?? 16)),
     top,
-    bottom: size.height - bottom,
+    bottom: Math.max(top, size.height - bottom),
   };
   const plotWidth = Math.max(1, plot.right - plot.left);
   const plotHeight = Math.max(1, plot.bottom - plot.top);

@@ -439,3 +439,27 @@ test('a journey wider than its card fades only the edges it continues past', asy
     .poll(async () => (await fadedEdges()).mask)
     .toMatch(/^linear-gradient\(to right, rgba\(0, 0, 0, 0\)/);
 });
+
+test('a chart with no room yet draws nothing inside out', async ({ page }) => {
+  await openChartExamples(page, ['Standalone line']);
+  const chart = page.getByRole('region', {
+    name: 'Standalone line basic example',
+    exact: true,
+  });
+  // Hidden panels and charts measured before layout report no width.
+  await chart.evaluate(element => {
+    element.style.width = '0px';
+    element.style.overflow = 'hidden';
+  });
+  await expect
+    .poll(() => chart.locator('svg.altertable-chart-svg').getAttribute('width'))
+    .toBe('0');
+  const negative = await chart.evaluate(element =>
+    Array.from(element.querySelectorAll('svg *')).flatMap(shape =>
+      ['width', 'height']
+        .map(name => shape.getAttribute(name) ?? '')
+        .filter(value => value.startsWith('-'))
+    )
+  );
+  expect(negative).toEqual([]);
+});
