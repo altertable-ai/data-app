@@ -12,7 +12,9 @@ request states to populate a shell.
 
 Custom controls own values and change handlers; use `useAppFilters()` for
 custom URL state. Use `<DataTable>` for custom tables and `<Tabs>`, `<Sheet>`,
-and `<HelpPopover>` for navigation and overlays.
+and `<HelpPopover>` for navigation and overlays; `useViewTab()` keeps a page's
+tab in the URL. `searchItems()` finds items in a complete local list, and
+`matchSearchText()` highlights a query in text, for `<SearchMatch>`.
 
 Standalone `<AboutData>`, glossary components, and `<PresentStory>` support
 custom inspection and presentation. Supply registered context and evidence, and
@@ -182,6 +184,7 @@ loading, evidence, and inspection. Label null dimensions in the query, such as
   `{ one: 'visit', other: 'visits' }`; readings and menus add it to values.
 - **Deprecated**: `<LineChart>`, `<AreaChart>`, `<BarChart>`, and
   `<ComposedChart>`; use `<Chart>`. `<Ranking>`; use `<RankedList>`.
+  `useChartCursorGroup()`; use `useChartLink()`.
   `steps` and `series` on `<FunnelChart>`, `series` on `<RetentionChart>`,
   and `paths` on `<JourneyChart>`; pass `rows`. `ExplorationAction`; return
   `MenuAction`s.
@@ -320,7 +323,8 @@ rings. Add no hover or focus styles of your own.
 - Write all other text with `<PlotLabel>`, which stays readable over marks and
   inside the plot; other `<text>` is reported. Pass a mark's fill as `inside`
   for text on it, a series' `color` for its name, and use `variant="note"`
-  for names of places.
+  for names of places. For HTML text on a fill, such as a badge, set
+  `color: textColorOn(fill)`: white or a dark shade that reads on it.
   `measure(text, variant)` gives a label's width as `<PlotLabel>` draws it,
   to place labels side by side or drop those that do not fit. For labels that
   may collide, such as values at line ends, place them with
@@ -328,7 +332,8 @@ rings. Add no hover or focus styles of your own.
 - Fill through `style`, so themes apply: `chartColor(id)` for open-ended
   series, `var(--atbl-chart-1)` to `var(--atbl-chart-10)` for a fixed set,
   `colorScale` for intensity, `divergingColors(count)` for ordered answers
-  either side of neutral, `var(--atbl-positive)` and
+  either side of neutral, `chartPaletteColor(index)` for the color at a
+  position, `var(--atbl-positive)` and
   `var(--atbl-negative, var(--atbl-danger))` for gains and losses, and
   `var(--atbl-warning)` for what needs attention without being a loss. Use
   `missingFill` for no data, keyed by `<ColorLegend missing="No data">`, and

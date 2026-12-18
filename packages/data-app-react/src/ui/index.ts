@@ -251,6 +251,7 @@ export {
   chartColor,
   chartPaletteColor,
   divergingColors,
+  textColorOn,
 } from '@altertable/data-app-visualization';
 export type {
   DivergingColorsOptions,

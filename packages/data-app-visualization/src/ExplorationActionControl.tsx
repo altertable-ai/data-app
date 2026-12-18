@@ -23,7 +23,7 @@ export type ExplorationAction = {
   label: string;
   onSelect: (trigger?: HTMLElement | SVGElement) => void;
   primary?: boolean;
-  /** @deprecated Ignored. */
+  /** Puts the action in its own menu section, after the others. */
   group?: 'clipboard';
 };
 
@@ -64,11 +64,11 @@ export function ExplorationActionControl({
   const menu = useMenu();
   const trigger = useRef<ComponentRef<'button'> | null>(null);
   const mergedTrigger = useMergeRefs([trigger, ref]);
-  const actions = menuActions(suppliedActions);
-  const primary = primaryAction([actions]);
-  const hiddenMenuTrigger = contextOnly || actions.length === 1;
+  const sections = actionSections(suppliedActions);
+  const primary = primaryAction(sections);
+  const hiddenMenuTrigger = contextOnly || suppliedActions.length === 1;
 
-  if (actions.length === 0) return null;
+  if (suppliedActions.length === 0) return null;
 
   // The host draws the menu, as it does for chart items.
   function open(origin: MenuOrigin, anchor: MenuAnchor) {
@@ -76,7 +76,7 @@ export function ExplorationActionControl({
       origin,
       anchor,
       label: `${ariaLabel} actions`,
-      sections: withOrigin([actions], origin),
+      sections: withOrigin(sections, origin),
     });
   }
 
@@ -84,7 +84,9 @@ export function ExplorationActionControl({
     <span
       className={classNames('altertable-exploration-actions', className)}
       data-context-only={
-        contextOnly || (hidePrimary && actions.length === 1) || undefined
+        contextOnly ||
+        (hidePrimary && suppliedActions.length === 1) ||
+        undefined
       }
     >
       {primary && !hidePrimary && !contextOnly && (
@@ -136,16 +138,23 @@ export function rowMenu<Row>(
   if (!itemActions && !menu) return undefined;
   return row =>
     filledSections([
-      menuActions(itemActions?.(row) ?? []),
+      ...actionSections(itemActions?.(row) ?? []),
       ...(menu?.(row) ?? []),
     ]);
 }
 
-/** Item actions as menu actions. A deprecated `ExplorationAction` takes an
- * HTML or SVG element where a menu action takes any element; every origin a
- * chart or list passes is one of those. */
-function menuActions(
+/** Item actions as menu sections, with a deprecated `ExplorationAction` in
+ * the `clipboard` group kept apart as before. Such an action takes an HTML or
+ * SVG element where a menu action takes any element; every origin a chart or
+ * list passes is one of those. */
+function actionSections(
   actions: readonly (MenuAction | ExplorationAction)[]
-): MenuAction[] {
-  return [...(actions as readonly MenuAction[])];
+): MenuSections {
+  function apart(action: MenuAction | ExplorationAction) {
+    return 'group' in action && action.group === 'clipboard';
+  }
+  return [
+    actions.filter(action => !apart(action)) as MenuAction[],
+    actions.filter(apart) as MenuAction[],
+  ];
 }

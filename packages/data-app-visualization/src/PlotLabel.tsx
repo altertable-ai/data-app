@@ -1,6 +1,7 @@
-import { use, type CSSProperties, type ReactNode } from 'react';
+import { use, type ReactNode } from 'react';
 
 import { ChartFrameContext } from './chart-frame-context.ts';
+import { textColorOn } from './chartColor.ts';
 import { classNames } from './classNames.ts';
 import { nodeText } from './node-text.ts';
 
@@ -75,7 +76,7 @@ export function PlotLabel({
           ? color === undefined
             ? undefined
             : { fill: color }
-          : ({ '--atbl-internal-plot-label-ground': inside } as CSSProperties)
+          : { fill: textColorOn(inside) }
       }
       x={
         frame ? insidePlot(x, anchor, frame, measured(frame, text, variant)) : x

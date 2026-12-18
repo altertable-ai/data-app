@@ -10,6 +10,25 @@
 [data-atbl-control='help'] {
   cursor: var(--atbl-cursor-help);
 }
+/* Charts draw their labels, values, and legends as marks, not prose: they
+   keep the arrow, and only actions, plots, and help terms change it. */
+:is(
+  .altertable-chart,
+  .altertable-chart-frame-custom,
+  .altertable-chart-legend,
+  .altertable-color-legend,
+  .altertable-breakdown,
+  .altertable-funnel-chart,
+  .altertable-funnel-flow,
+  .altertable-heatmap,
+  .altertable-journey-chart,
+  .altertable-pie-chart,
+  .altertable-ranked-list,
+  .altertable-retention-chart,
+  .altertable-scatter-chart
+) {
+  cursor: default;
+}
 /* Pressing or double-clicking a control must not select its label. Text
    fields and inline help terms in prose stay selectable. */
 [data-atbl-control='action'],

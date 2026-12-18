@@ -2,6 +2,7 @@ import {
   areaPath,
   chartColor,
   divergingColors,
+  textColorOn,
   linePath,
   scaleLinear,
   spreadLabels,
@@ -72,4 +73,10 @@ test('diverging colors run from the low side through a neutral middle to the hig
   expect(colors[1]).toContain('var(--atbl-chart-4)');
   expect(colors[4]).toContain('var(--atbl-chart-1) 100%');
   expect(divergingColors(4)).not.toContain(chartColor('other'));
+});
+
+test('text on a fill takes its color from that fill', () => {
+  expect(textColorOn('var(--atbl-chart-3)')).toMatch(
+    /^oklch\(from var\(--atbl-chart-3\) /
+  );
 });

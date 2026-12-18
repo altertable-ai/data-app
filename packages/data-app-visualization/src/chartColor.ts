@@ -71,3 +71,16 @@ export function divergingColors(
     ...Array.from({ length: side }, (_, index) => step(color, index + 1)),
   ];
 }
+
+/** The text color that reads on a fill: white on dark fills, else a dark
+ * shade of the fill's own hue, with at least 4.5:1 contrast in every theme.
+ * Pass any CSS color, such as `var(--atbl-chart-3)` or a `colorScale` result,
+ * and set the result as `color` on HTML or `fill` on SVG text. Browsers
+ * without relative colors keep the inherited text color. `<PlotLabel inside>`
+ * uses it. */
+export function textColorOn(fill: string): string {
+  // The switch sits at OKLCH lightness 0.565, luminance 0.18, where white and
+  // black read equally well; the dark ink nears black close to the switch.
+  const light = 'clamp(0, (0.565 - l) * 1000, 1)';
+  return `oklch(from ${fill} max(${light}, clamp(0, (l - 0.565) * 1.2, 0.24)) calc(c * 0.25 * (1 - ${light})) h)`;
+}

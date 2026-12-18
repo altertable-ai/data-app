@@ -1,3 +1,4 @@
+import { Stack } from '@altertable/data-app-react';
 import { DataWidget, Heatmap, RankedList } from '@altertable/data-app-react/ui';
 import { formatPercent } from '@altertable/data-app/format';
 
@@ -8,7 +9,7 @@ const PAGES = { one: 'page', other: 'pages' };
 export function AgentOnCall() {
   const loading = useLoading();
   return (
-    <>
+    <Stack>
       <DataWidget
         title="When pages happen"
         headingLevel={3}
@@ -50,7 +51,7 @@ export function AgentOnCall() {
           unit={PAGES}
         />
       </DataWidget>
-    </>
+    </Stack>
   );
 }
 

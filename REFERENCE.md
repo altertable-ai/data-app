@@ -981,7 +981,7 @@ ExplorationAction.id: string
 ExplorationAction.label: string
 ExplorationAction.onSelect: (trigger?: HTMLElement | SVGElement | undefined) => void
 ExplorationAction.primary?: boolean
-ExplorationAction.group?: 'clipboard' — Deprecated: Ignored.
+ExplorationAction.group?: 'clipboard' — Puts the action in its own menu section, after the others.
 ExplorationActionControl (component, @altertable/data-app-react/ui): (props: ExplorationActionControlProps) — Presents exploration actions consistently: a sole action is direct, an explicit primary action stays direct, and all available choices remain in the menu.
 ExplorationActionControl.actions: readonly (ExplorationAction | MenuAction)[]
 ExplorationActionControl.ariaLabel: string — Identifies the item whose actions the control exposes.
@@ -2095,6 +2095,7 @@ TabPanels (function, @altertable/data-app-react/ui): <T>(props: TabPanelsProps<T
 TabPanels.props.…: plus props inherited from @react-types/shared, React, react-aria-components
 Tabs (component, @altertable/data-app-react/ui): (props: ComponentProps<typeof import('react-aria-components/Tabs').Tabs>)
 Tabs.…: plus props inherited from @react-types/shared, React, react-aria, react-aria-components, react-stately
+textColorOn (function, @altertable/data-app-react/ui): (fill: string): string — The text color that reads on a fill: white on dark fills, else a dark shade of the fill's own hue, with at least 4.5:1 contrast in every theme.
 TextContent (component, @altertable/data-app-react): (props: TextContentProps) — Prose typography for page introductions, widget bodies, and inspection content.
 TextContent.…: plus props inherited from React
 TextContentProps (type, @altertable/data-app-react): <HTMLAttributes<HTMLDivElement>, HTMLDivElement>
