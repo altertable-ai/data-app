@@ -130,3 +130,15 @@ test('pointing at a ChartFrame legend entry picks out its marks', async ({
   await page.mouse.move(0, 0);
   await expect.poll(() => migration.getAttribute('data-dim')).toBeNull();
 });
+
+test("a time axis labels its dates in the app's format", async ({ page }) => {
+  await page.goto('/custom-charts');
+  const axis = page
+    .getByRole('figure', { name: 'Release days' })
+    .locator('.altertable-chart-axis-custom');
+  await expect
+    .poll(async () => (await axis.locator('text').allTextContents()).length)
+    .toBeGreaterThan(1);
+  for (const label of await axis.locator('text').allTextContents())
+    expect(label).toMatch(/^Day \d+$/);
+});

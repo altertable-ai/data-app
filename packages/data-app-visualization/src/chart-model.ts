@@ -1078,7 +1078,11 @@ export function dateTicks(
     measure,
     0,
     null
-  ).map(tick => ({ position: tick.x, label: tick.label }));
+  ).map(tick => ({
+    position: tick.x,
+    time: Math.round(domain[0] + (tick.x / width) * (domain[1] - domain[0])),
+    label: tick.label,
+  }));
 }
 
 function timeAxisTicks(

@@ -208,7 +208,7 @@ function QuotaBullets({ loading }: QuotaBulletsProps) {
               side="bottom"
               at={height - 28}
               grid={height - 28}
-              format={value => usd(Number(value))}
+              format={usd}
             />
             <ChartAxis
               scale={y}

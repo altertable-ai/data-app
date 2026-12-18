@@ -559,30 +559,45 @@ function FrameShape() {
   );
 }
 
-export type ChartAxisProps = {
+type AxisScale = LinearScale | BandScale<string> | TimeScale;
+/** What an axis labels: a number, a band's key, or a date. */
+type AxisValue<Scale extends AxisScale> = Scale extends TimeScale
+  ? Date
+  : Scale extends BandScale<string>
+    ? string
+    : number;
+
+export type ChartAxisProps<Scale extends AxisScale = AxisScale> = {
   /** The scale the axis labels: ticks for a linear scale, every band's key for
    * a band scale, and round dates for a time scale, such as days or months,
    * skipping some when they would overlap. */
-  scale: LinearScale | BandScale<string> | TimeScale;
+  scale: Scale;
   /** `bottom` labels horizontal positions; `left` labels vertical ones. */
   side: 'bottom' | 'left';
   /** Where the axis sits across: the y of a bottom axis, or the x of a left one. */
   at: number;
-  /** Formats a tick or a key. */
-  format?: (value: number | string) => string;
+  /** Formats a tick, a key, or a time scale's date. A date's default label
+   * names what changed since the last tick, such as the month or the day. */
+  format?: (value: AxisValue<Scale>) => string;
   /** Draws gridlines from each tick this far across the plot, as its height
    * for a bottom axis or its width for a left one. */
   grid?: number;
 };
 
 /** Labels a scale's ticks or bands along one side of a ChartFrame drawing. */
-export function ChartAxis({
-  scale,
+export function ChartAxis<Scale extends AxisScale>({
+  scale: axisScale,
   side,
   at,
-  format = String,
+  format: formatValue,
   grid,
-}: ChartAxisProps) {
+}: ChartAxisProps<Scale>) {
+  // Widened for the checks below; each kind of scale passes `format` the
+  // value AxisValue names for it.
+  const scale: AxisScale = axisScale;
+  const format = formatValue as
+    | ((value: number | string | Date) => string)
+    | undefined;
   const frame = use(ChartFrameContext);
   if (!frame) throw new Error('ChartAxis is drawn inside a ChartFrame.');
   const band = 'bandwidth' in scale;
@@ -609,8 +624,8 @@ export function ChartAxis({
     return (scale as LinearScale)(Number(value));
   }
   const labels = dates
-    ? dates.map(tick => tick.label)
-    : values.map(value => format(value));
+    ? dates.map(tick => (format ? format(new Date(tick.time)) : tick.label))
+    : values.map(value => (format ? format(value) : String(value)));
   // Labels that would touch skip evenly, so they never overlap.
   const room = band
     ? scale.step

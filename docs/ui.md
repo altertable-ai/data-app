@@ -299,10 +299,12 @@ or focus styles of your own.
 - Fill a mark without data with `style={{ fill: missingFill }}`, never as zero,
   and pass `<ColorLegend missing="No data">` to key it.
 - Fill a mark that has not ended, such as an open incident, with
-  `ongoingFill(color)`: it fades out toward the open end.
+  `ongoingFill(color)`: it fades out to the right, or upward with
+  `ongoingFill(color, 'up')`.
 - Mark a target or the current time with `<ChartReferenceLine>`: give it the
   scale and `side` as for `<ChartAxis>`, the `value`, the `span` across the
-  plot, and a `label`.
+  plot (its top and bottom for a bottom scale), and a `label`. Draw it after
+  the marks, so none covers it.
 - Pass a `<ColorLegend>` or `<ChartLegend>` as `legend`: the frame draws it
   above the plot at the spacing every chart keeps.
 - Leave room for axes yourself: measure the widest tick label with `measure`
@@ -311,6 +313,7 @@ or focus styles of your own.
   edge and labels sit left of it. `grid` draws gridlines that long, the plot's
   width or height; omit it for none. A bottom axis on a `scaleTime` labels
   round dates, such as days or months, and draws a gridline at each.
+  `format` gets what the scale places: a number, a band's key, or a `Date`.
 - Write every other text inside the `<svg>` with `<PlotLabel>`, which keeps it
   readable over marks; any other `<text>` is reported as a warning. For text
   inside a mark, pass the mark's fill as `inside`, and the text takes the ink

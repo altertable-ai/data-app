@@ -157,13 +157,6 @@ function IncidentTimeline() {
               at={plotBottom}
               grid={plotBottom - TOP}
             />
-            <ChartReferenceLine
-              scale={x}
-              side="bottom"
-              value={NOW}
-              span={[TOP, plotBottom]}
-              label="Now"
-            />
             {incidents.map(incident => {
               const open = incident.end === null;
               const color = severityColor[incident.severity];
@@ -205,6 +198,13 @@ function IncidentTimeline() {
                 </g>
               );
             })}
+            <ChartReferenceLine
+              scale={x}
+              side="bottom"
+              value={NOW}
+              span={[TOP, plotBottom]}
+              label="Now"
+            />
           </>
         );
       }}

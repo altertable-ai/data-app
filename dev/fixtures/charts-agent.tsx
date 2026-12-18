@@ -82,16 +82,14 @@ export function AgentWaterfall() {
                 scale={y}
                 side="left"
                 at={margin.left}
-                format={value => formatK(Number(value))}
+                format={formatK}
                 grid={width - margin.left}
               />
               <ChartAxis
                 scale={x}
                 side="bottom"
                 at={plotBottom}
-                format={key =>
-                  steps.find(step => step.id === key)?.name ?? String(key)
-                }
+                format={key => steps.find(step => step.id === key)?.name ?? key}
               />
               {steps.map(step => {
                 const top = y(Math.max(step.from, step.to));

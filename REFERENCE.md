@@ -214,13 +214,13 @@ Chart.style?: CSSProperties — Sets theme tokens for this chart, such as `--atb
 Chart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
 Chart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 Chart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
-ChartAxis (component, @altertable/data-app-react/ui): (props: ChartAxisProps) — Labels a scale's ticks or bands along one side of a ChartFrame drawing.
-ChartAxis.scale: BandScale<string> | LinearScale | TimeScale — The scale the axis labels: ticks for a linear scale, every band's key for a band scale, and round dates for a time scale, such as days or months, skipping some when they would overlap.
+ChartAxis (component, @altertable/data-app-react/ui): <Scale extends AxisScale>(props: ChartAxisProps<Scale>) — Labels a scale's ticks or bands along one side of a ChartFrame drawing.
+ChartAxis.scale: Scale — The scale the axis labels: ticks for a linear scale, every band's key for a band scale, and round dates for a time scale, such as days or months, skipping some when they would overlap.
 ChartAxis.side: 'bottom' | 'left' — `bottom` labels horizontal positions; `left` labels vertical ones.
 ChartAxis.at: number — Where the axis sits across: the y of a bottom axis, or the x of a left one.
-ChartAxis.format?: ((value: string | number) => string) — Formats a tick or a key.
+ChartAxis.format?: ((value: AxisValue<Scale>) => string) — Formats a tick, a key, or a time scale's date. A date's default label names what changed since the last tick, such as the month or the day.
 ChartAxis.grid?: number — Draws gridlines from each tick this far across the plot, as its height for a bottom axis or its width for a left one.
-ChartAxisProps (type, @altertable/data-app-react/ui): = props listed as ChartAxis.*
+ChartAxisProps (type, @altertable/data-app-react/ui): <Scale> = props listed as ChartAxis.*
 ChartCallout (type, @altertable/data-app-react/ui): = 'last' | 'max' | 'min' — A value label drawn on the plot: the lowest, highest, or latest value.
 chartColor (function, @altertable/data-app-react): (id: LiteralUnion<'other'>): string — Resolve a stable category ID to a color, reserving silver for "other". Different IDs can hash to the same palette slot.
 ChartCursorGroup (type, @altertable/data-app-react/ui): Deprecated: Use `ChartLink`. Cursor groups are chart links, so old and new charts link together.

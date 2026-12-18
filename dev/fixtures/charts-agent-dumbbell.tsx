@@ -117,7 +117,7 @@ export function AgentDumbbell() {
                 side="bottom"
                 at={plotBottom}
                 grid={plotBottom}
-                format={value => percent(Number(value))}
+                format={percent}
               />
               <ChartAxis scale={y} side="left" at={LABEL_WIDTH} grid={0} />
               {rates.map(row => {

@@ -8,6 +8,7 @@ import {
   PlotLabel,
   scaleBand,
   scaleLinear,
+  scaleTime,
   VisualizationProvider,
 } from '@altertable/data-app-react/ui';
 import { useMemo, useState } from 'react';
@@ -27,6 +28,11 @@ const sales = [
 const work = [
   { id: 'migration', label: 'Migration', start: 0, end: 6 },
   { id: 'audit', label: 'Audit', start: 3, end: null },
+];
+
+const releases = [
+  { name: 'v1', day: new Date('2026-03-03') },
+  { name: 'v2', day: new Date('2026-03-10') },
 ];
 
 const goals = [
@@ -171,6 +177,39 @@ function Fixture() {
             </ChartLegend.Item>
           </ChartLegend>
         </div>
+        <ChartFrame
+          ariaLabel="Release days"
+          items={releases}
+          label={release => release.name}
+          reading={release => release.day.toISOString().slice(0, 10)}
+          height={60}
+        >
+          {({ width, height, mark }) => {
+            const x = scaleTime({
+              domain: [new Date('2026-03-01'), new Date('2026-03-15')],
+              range: [0, width],
+            });
+            return (
+              <>
+                <ChartAxis
+                  scale={x}
+                  side="bottom"
+                  at={height - 20}
+                  format={date => `Day ${date.getUTCDate()}`}
+                />
+                {releases.map(release => (
+                  <circle
+                    key={release.name}
+                    {...mark(release)}
+                    cx={x(release.day)}
+                    cy={16}
+                    r={5}
+                  />
+                ))}
+              </>
+            );
+          }}
+        </ChartFrame>
         <output aria-label="Opened">{opened}</output>
         <output aria-label="Warnings">{warnings.join('\n')}</output>
       </main>
