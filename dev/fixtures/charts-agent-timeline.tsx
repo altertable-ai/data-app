@@ -87,7 +87,7 @@ const incidents: Incident[] = [
 const services = ['API', 'Auth', 'Billing', 'Search'];
 const severities: Severity[] = ['SEV1', 'SEV2', 'SEV3'];
 const severityColor: Record<Severity, string> = {
-  SEV1: 'var(--atbl-negative)',
+  SEV1: 'var(--atbl-negative, var(--atbl-danger))',
   SEV2: 'var(--atbl-chart-3)',
   SEV3: 'var(--atbl-chart-1)',
 };

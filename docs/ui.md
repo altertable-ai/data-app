@@ -367,7 +367,7 @@ or focus styles of your own.
 Fill marks through `style`, so themes apply: `chartColor(id)` for open-ended
 series, `var(--atbl-chart-1)` through `var(--atbl-chart-10)` for a fixed set
 such as severities, a `colorScale` for intensity, and `var(--atbl-positive)`
-and `var(--atbl-negative)` for gains and losses. A hand-drawn chart needs no
+and `var(--atbl-negative, var(--atbl-danger))` for gains and losses. A hand-drawn chart needs no
 `evidence` in its `<DataWidget>` when its data is not a query result.
 
 ### Loading and empty states

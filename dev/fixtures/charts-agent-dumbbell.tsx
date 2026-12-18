@@ -39,7 +39,7 @@ const rates: CountryRate[] = [
 const LABEL_WIDTH = 80;
 const AXIS_HEIGHT = 28;
 const IMPROVED = 'var(--atbl-positive)';
-const DECLINED = 'var(--atbl-negative)';
+const DECLINED = 'var(--atbl-negative, var(--atbl-danger))';
 
 function percent(value: number) {
   return formatMetric(value, { kind: 'ratio', maximumFractionDigits: 1 });

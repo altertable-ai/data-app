@@ -129,7 +129,9 @@ export function AgentWaterfall() {
 
 function fill(step: Step): string {
   if (step.kind === 'total') return 'var(--atbl-chart-1)';
-  return step.to >= step.from ? 'var(--atbl-positive)' : 'var(--atbl-negative)';
+  return step.to >= step.from
+    ? 'var(--atbl-positive)'
+    : 'var(--atbl-negative, var(--atbl-danger))';
 }
 
 function reading(step: Step): string {

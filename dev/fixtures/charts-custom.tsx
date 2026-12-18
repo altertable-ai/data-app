@@ -429,7 +429,7 @@ export function CustomTooltipComponentExample() {
             mark: 'bar',
             stack: 'requests',
             value: 'failed',
-            color: 'var(--atbl-negative)',
+            color: 'var(--atbl-negative, var(--atbl-danger))',
           },
         ]}
         tooltip={reading => <DayHealth day={reading.row} />}
@@ -457,7 +457,9 @@ function DayHealth({ day }: DayHealthProps) {
         <span>{day.day}</span>
         <span
           style={{
-            color: healthy ? 'var(--atbl-positive)' : 'var(--atbl-negative)',
+            color: healthy
+              ? 'var(--atbl-positive)'
+              : 'var(--atbl-negative, var(--atbl-danger))',
           }}
         >
           {healthy ? '● Healthy' : '● Degraded'}
@@ -481,7 +483,10 @@ function DayHealth({ day }: DayHealthProps) {
       >
         <span style={{ flex: day.ok, background: 'var(--atbl-chart-1)' }} />
         <span
-          style={{ flex: day.failed, background: 'var(--atbl-negative)' }}
+          style={{
+            flex: day.failed,
+            background: 'var(--atbl-negative, var(--atbl-danger))',
+          }}
         />
       </div>
       <span style={{ color: 'var(--atbl-muted)' }}>
