@@ -5,7 +5,6 @@
   fill: var(--atbl-text);
   font-size: var(--atbl-type-label-size);
   font-weight: var(--atbl-type-label-weight);
-  font-variant-numeric: tabular-nums;
   paint-order: stroke fill;
   stroke: var(--atbl-surface);
   stroke-width: 4px;

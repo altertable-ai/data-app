@@ -240,6 +240,7 @@ export type {
 } from './ComposedChart.tsx';
 
 export { ChartLegend } from '@altertable/data-app-visualization';
+export { chartColor } from '@altertable/data-app-visualization';
 export type {
   ChartLegendProps,
   ChartLegendItemProps,

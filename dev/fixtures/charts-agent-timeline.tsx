@@ -179,7 +179,7 @@ function IncidentTimeline() {
                     rx={3}
                     style={{ fill: open ? ongoingFill(color) : color }}
                   />
-                  {measure(incident.id) + 8 <= barWidth && (
+                  {measure(incident.id, 'value') + 12 <= barWidth && (
                     <PlotLabel
                       x={x1 + 6}
                       y={barY + BAR_HEIGHT / 2}

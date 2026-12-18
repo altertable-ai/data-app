@@ -60,9 +60,9 @@ export type ChartFrameProps<Row> = DataStateProps & {
   /** The drawing's height in pixels, or a function of its width. Defaults to
    * the height every other chart takes at that width. */
   height?: number | ((width: number) => number);
-  /** Drawn faint while loading or empty: `columns` of varied heights, the
-   * default; `rows` of varied lengths, for bars or spans across; `cells` of a
-   * grid; or a drawing of `altertable-placeholder-shape` parts. */
+  /** Drawn faint while loading or empty: `columns` (default), `rows` for
+   * bars across, `cells` for a grid, or an SVG whose parts have the class
+   * `altertable-placeholder-shape`. */
   shape?: 'columns' | 'rows' | 'cells' | ReactElement;
   /** Draws the chart in an `<svg>` of the frame's size. */
   children: (frame: ChartFrameState<Row>) => ReactNode;
@@ -80,8 +80,9 @@ export type ChartFrameProps<Row> = DataStateProps & {
 export type ChartFrameState<Row> = {
   width: number;
   height: number;
-  /** A text's width in pixels, in the axis font, to fit labels. */
-  measure: (text: string) => number;
+  /** A text's width in pixels, to fit labels: in the axis font, or as a
+   * `<PlotLabel>` of that `variant` draws it. */
+  measure: (text: string, variant?: 'value' | 'note') => number;
   /** Props for the SVG element that draws `row`, such as a `<rect>`, a
    * `<circle>`, or a `<g>` around several shapes: they give it its tooltip,
    * menu, keyboard focus, and accessible name. Pass the row itself. */
@@ -601,8 +602,8 @@ type AxisValue<Scale extends AxisScale> = Scale extends TimeScale
 
 export type ChartAxisProps<Scale extends AxisScale = AxisScale> = {
   /** The scale the axis labels: ticks for a linear scale, every band's key for
-   * a band scale, and round dates for a time scale, such as days or months,
-   * skipping some when they would overlap. */
+   * a band scale, and round dates for a time scale, such as days or months.
+   * Labels that would overlap are skipped, so `tickCount` can stay as is. */
   scale: Scale;
   /** `bottom` labels horizontal positions; `left` labels vertical ones. */
   side: 'bottom' | 'left';
@@ -672,7 +673,7 @@ export function ChartAxis<Scale extends AxisScale>({
     : Math.abs(position(values[1] ?? 0) - position(values[0] ?? 0)) || Infinity;
   const widest =
     side === 'bottom'
-      ? Math.max(0, ...labels.map(frame.measure)) + 8
+      ? Math.max(0, ...labels.map(label => frame.measure(label))) + 8
       : lineHeight;
   const every = Math.max(1, Math.ceil(widest / room));
   return (
@@ -726,10 +727,11 @@ export type ChartReferenceLineProps = {
   scale: LinearScale | TimeScale;
   side: 'bottom' | 'left';
   value: number | Date;
-  /** Where the line starts and ends across: the plot's top and bottom for a
-   * bottom scale, its left and right for a left one. */
+  /** Where the line starts and ends across, in either order: the plot's top
+   * and bottom for a bottom scale, its left and right for a left one. */
   span: readonly [number, number];
-  /** Names the line, such as "Target" or "Now", at its far end. */
+  /** Names the line, such as "Target" or "Now": at the top of a vertical line,
+   * on the side with room, or above the right end of a horizontal one. */
   label?: string;
 };
 

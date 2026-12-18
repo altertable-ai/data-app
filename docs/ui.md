@@ -291,7 +291,9 @@ rings. Add no hover or focus styles of your own.
   value) for each; they make the tooltip and accessible name.
 - Its child draws inside an `<svg>` of the frame's size. `height` is a number,
   or a function of the width.
-- Spread `mark(row)` on the shape, or `<g>`, that draws each row. Pass `cell`
+- Spread `mark(row)` on the shape, or `<g>`, that draws each row. A `<g>`
+  answers the pointer only where it paints, so give a thin mark, such as a
+  line or a short bar, a transparent `<rect>` over its whole band. Pass `cell`
   as zero-based `{ row, column }` when marks form a grid, so arrow keys follow
   it.
 - Place marks with `scaleLinear`, `scaleBand`, `scaleTime`, and `colorScale`.
@@ -299,11 +301,14 @@ rings. Add no hover or focus styles of your own.
   `range: [plotBottom, plotTop]`.
 - Label scales with `<ChartAxis>`. `at` is the plot's edge on that `side`;
   `grid` is the gridline length; `format` gets a number, a band key, or a
-  `Date`. A time axis picks round dates on either side. Leave room for axes:
-  `measure` the widest left label, and keep about 28 pixels under the plot.
+  `Date`. A time axis picks round dates on either side, and labels that would
+  overlap are skipped. Leave room for axes: `measure` the widest left label,
+  half the last bottom label on the right, and about 28 pixels under the plot.
 - Write all other text with `<PlotLabel>`, which stays readable over marks and
   inside the plot; other `<text>` is reported. Pass a mark's fill as `inside`
   for text on it, and use `variant="note"` for names of places.
+  `measure(text, variant)` gives a label's width as `<PlotLabel>` draws it,
+  to place labels side by side or drop those that do not fit.
 - Fill through `style`, so themes apply: `chartColor(id)` for open-ended
   series, `var(--atbl-chart-1)` to `var(--atbl-chart-10)` for a fixed set,
   `colorScale` for intensity, and `var(--atbl-positive)` and
@@ -312,7 +317,8 @@ rings. Add no hover or focus styles of your own.
   `ongoingFill(color)` for a mark still open, such as an incident.
 - Draw a target or now with `<ChartReferenceLine>` (scale, `side`, `value`,
   `span`, `label`) after the marks.
-- Pass `loading` with a `shape`: `columns` (default), `rows`, or `cells`.
+- Pass `loading` with a `shape`: `columns` (default), `rows`, or `cells`, the
+  nearest to what the chart draws.
 - Pass a `<ColorLegend>` or `<ChartLegend>` as `legend`. To let an entry pick
   out its marks, give the frame `group={row => key}` and the entry
   `<ChartLegend.Item group={key}>`.

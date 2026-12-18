@@ -135,6 +135,8 @@ export type ChartLegendMarkerKind =
   | 'slice';
 export type ChartLegendMarkerProps = Omit<ComponentProps<'svg'>, 'children'> & {
   kind: ChartLegendMarkerKind;
+  /** The mark's color, such as the fill its marks draw with. */
+  color?: string;
   /** Draws a `point`, `square`, `slice`, or `bar` as an outline, for a mark
    * the plot draws open, such as a starting value or a forecast. */
   hollow?: boolean;

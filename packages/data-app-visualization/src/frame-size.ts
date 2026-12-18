@@ -9,7 +9,7 @@ import { observeAppearance } from './appearance-change.ts';
 
 export type FrameSize = {
   width: number;
-  measure: (text: string) => number;
+  measure: (text: string, variant?: 'value' | 'note') => number;
   /** The bar radius the theme sets, in pixels. */
   barRadius: number;
 };
@@ -32,20 +32,36 @@ export function useFrameSize(
     const element = frame.current;
     if (!element) return;
     const target = element;
-    // Text widths in the axis font, measured again when fonts or the theme change.
+    // Text widths in the axis font, or a plot label's, measured again when
+    // fonts or the theme change.
     function createMeasure() {
       const style = getComputedStyle(target);
-      const font = `${style.getPropertyValue('--atbl-chart-axis-font-size') || '12px'} ${style.fontFamily}`;
+      function token(name: string, fallback: string) {
+        return style.getPropertyValue(name).trim() || fallback;
+      }
+      const axisSize = token('--atbl-chart-axis-font-size', '12px');
+      const labelWeight = token('--atbl-type-label-weight', '500');
+      const fonts = {
+        axis: `${axisSize} ${style.fontFamily}`,
+        value: `${labelWeight} ${token('--atbl-type-label-size', '13px')} ${style.fontFamily}`,
+        note: `${labelWeight} ${axisSize} ${style.fontFamily}`,
+      };
       const context = document.createElement('canvas').getContext('2d');
       const widths = new Map<string, number>();
-      return (text: string) => {
-        let width = widths.get(text);
+      return (text: string, variant?: 'value' | 'note') => {
+        // `labels.map(measure)` passes an index here; it measures axis text.
+        const font =
+          variant === 'value' || variant === 'note'
+            ? fonts[variant]
+            : fonts.axis;
+        const key = `${font}\n${text}`;
+        let width = widths.get(key);
         if (width === undefined) {
           if (context) {
             context.font = font;
             width = context.measureText(text).width;
           } else width = text.length * 7;
-          widths.set(text, width);
+          widths.set(key, width);
         }
         return width;
       };

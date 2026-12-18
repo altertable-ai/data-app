@@ -159,7 +159,7 @@ export function Heatmap<Row>({
         {({ width, height, measure, mark, missingFill }) => {
           const gutter = Math.min(
             width / 3,
-            Math.ceil(Math.max(0, ...yKeys.map(measure))) + 12
+            Math.ceil(Math.max(0, ...yKeys.map(key => measure(key)))) + 12
           );
           // One gap in pixels between cells both ways, however wide or tall
           // the cells are, so the grid reads as one even mesh.

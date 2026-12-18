@@ -106,15 +106,13 @@ function fitted(
   return `${text.slice(0, low).trimEnd()}…`;
 }
 
-/** A label's width as drawn: the frame measures at the axis size, so a value's
- * larger, bolder text runs wider, a note's a little wider, and the halo adds
- * a stroke on each side. */
+/** A label's width as drawn: its text, and the halo's stroke on each side. */
 function measured(
-  frame: { measure: (text: string) => number },
+  frame: { measure: (text: string, variant: 'value' | 'note') => number },
   text: string,
   variant: 'value' | 'note'
 ) {
-  return frame.measure(text) * (variant === 'value' ? 1.2 : 1.05) + 6;
+  return frame.measure(text, variant) + 6;
 }
 
 /** Moves a label in from an edge it would cross, so a narrow plot never cuts
