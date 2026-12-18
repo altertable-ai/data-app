@@ -268,8 +268,8 @@ ChartMarkProps.role: 'button'
 ChartMarkProps.tabIndex: number
 ChartMarkProps.aria-label: string
 ChartMarkProps.aria-haspopup: 'menu' | undefined
-ChartMarkProps.data-atbl-focus: 'ring'
-ChartMarkProps.onFocus: () => void
+ChartMarkProps.onFocus: (event: FocusEvent<Element, Element>) => void
+ChartMarkProps.onBlur: () => void
 ChartMarkProps.onKeyDown: (event: KeyboardEvent<Element>) => void
 ChartMarkProps.onClick: (event: MouseEvent<Element, MouseEvent>) => void
 ChartMarkProps.onContextMenu: (event: MouseEvent<Element, MouseEvent>) => void

@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type ComponentRef,
+  type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
@@ -88,8 +89,8 @@ export type ChartMarkProps = {
   tabIndex: number;
   'aria-label': string;
   'aria-haspopup': 'menu' | undefined;
-  'data-atbl-focus': 'ring';
-  onFocus: () => void;
+  onFocus: (event: FocusEvent<Element>) => void;
+  onBlur: () => void;
   onKeyDown: (event: KeyboardEvent<Element>) => void;
   onClick: (event: MouseEvent<Element>) => void;
   onContextMenu: (event: MouseEvent<Element>) => void;
@@ -159,6 +160,10 @@ export function ChartFrame<Item>({
     [size]
   );
 
+  // The frame draws keyboard focus itself: an outline would square off the
+  // mark's bounding box and ignore the theme's radius.
+  const [ring, setRing] = useState<Ring>();
+
   function mark(item: Item): ChartMarkProps {
     const index = indexes.get(item);
     if (index === undefined)
@@ -173,8 +178,14 @@ export function ChartFrame<Item>({
       tabIndex: index === tabStop ? 0 : -1,
       'aria-label': `${label(item)}: ${reading(item).replaceAll('\n', ', ')}`,
       'aria-haspopup': trigger['aria-haspopup'],
-      'data-atbl-focus': 'ring',
-      onFocus: () => setFocused(index),
+      onFocus: event => {
+        setFocused(index);
+        const element = event.currentTarget;
+        const svg = plotRef.current;
+        if (!svg || !element.matches(':focus-visible')) return;
+        setRing(ringAround(element, svg));
+      },
+      onBlur: () => setRing(undefined),
       onKeyDown: event => {
         const next = move(index, event.key);
         if (next !== undefined) {
@@ -197,25 +208,48 @@ export function ChartFrame<Item>({
     } as ChartMarkProps;
   }
 
-  // Text over a plot reads the same in every chart only through PlotLabel.
-  const [strayText, setStrayText] = useState(false);
+  // Text over a plot reads the same in every chart only through PlotLabel,
+  // and a key sits above the plot only through the legend slot.
+  const figureRef = useRef<ComponentRef<'figure'>>(null);
+  const [stray, setStray] = useState<{ text: boolean; legend: boolean }>({
+    text: false,
+    legend: false,
+  });
   useEffect(() => {
-    const stray = [...(plotRef.current?.querySelectorAll('text') ?? [])].some(
-      text =>
-        !text.closest('.altertable-plot-label, .altertable-chart-axis-custom')
+    const text = [...(plotRef.current?.querySelectorAll('text') ?? [])].some(
+      element =>
+        !element.closest(
+          '.altertable-plot-label, .altertable-chart-axis-custom'
+        )
     );
-    setStrayText(stray);
+    const figure = figureRef.current;
+    const legend = [...(figure?.parentElement?.children ?? [])].some(
+      sibling =>
+        sibling !== figure &&
+        sibling.matches('.altertable-chart-legend, .altertable-color-legend')
+    );
+    setStray(current =>
+      current.text === text && current.legend === legend
+        ? current
+        : { text, legend }
+    );
   }, [items, width, height, children]);
   useAuthoringWarning(
     ariaLabel,
-    strayText
-      ? 'ChartFrame draws text with <PlotLabel> and <ChartAxis>, so labels stay readable over marks and match other charts.'
-      : undefined
+    [
+      stray.text &&
+        'ChartFrame draws text with <PlotLabel> and <ChartAxis>, so labels stay readable over marks and match other charts.',
+      stray.legend &&
+        'Pass a legend to ChartFrame as `legend`, so it sits above the plot as on other charts.',
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined
   );
 
   const placeholder = loading || items.length === 0;
   return (
     <figure
+      ref={figureRef}
       className={classNames('altertable-chart-frame-custom', className)}
       aria-label={ariaLabel}
       aria-busy={loading || undefined}
@@ -257,6 +291,7 @@ export function ChartFrame<Item>({
                     mark,
                     missingFill: `url(#${hatchId})`,
                   })}
+                  {ring && <FocusRing ring={ring} />}
                 </svg>
               </ChartTooltip>
             </ChartFrameContext>
@@ -342,6 +377,56 @@ function ChartFrameTooltipContent<Item>({
           <span key={index}>{line}</span>
         ))}
     </>
+  );
+}
+
+type Ring = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  radius: number;
+};
+
+/** Space between a mark and its focus ring, in pixels. */
+const ringGap = 3;
+
+/** The box a focused mark and its ring take, in the plot's coordinates, with
+ * the theme's chart radius, so a ring around any shape or group matches. */
+function ringAround(element: Element, svg: ComponentRef<'svg'>): Ring {
+  const box = element.getBoundingClientRect();
+  const origin = svg.getBoundingClientRect();
+  const radius =
+    Number.parseFloat(
+      getComputedStyle(svg).getPropertyValue('--atbl-internal-chart-bar-radius')
+    ) || 4;
+  const width = box.width + ringGap * 2;
+  const height = box.height + ringGap * 2;
+  return {
+    x: box.left - origin.left - ringGap,
+    y: box.top - origin.top - ringGap,
+    width,
+    height,
+    radius: Math.min(radius + ringGap, width / 2, height / 2),
+  };
+}
+
+type FocusRingProps = { ring: Ring };
+
+/** A ring over a halo of the surface, readable on any fill beside it. */
+function FocusRing({ ring }: FocusRingProps) {
+  const shape = {
+    x: ring.x,
+    y: ring.y,
+    width: ring.width,
+    height: ring.height,
+    rx: ring.radius,
+  };
+  return (
+    <g className="altertable-chart-focus-ring" aria-hidden="true">
+      <rect {...shape} data-halo="" />
+      <rect {...shape} />
+    </g>
   );
 }
 

@@ -289,7 +289,9 @@ height other charts take; `height` may instead be a function of that width.
 Spread `mark(item)` on the element that draws each item, passing the item
 itself: a shape, or a `<g>` around several. Pass `grid` when items form rows
 and columns, as zero-based `{ row, column }`, so arrow keys follow them and
-skip empty places.
+skip empty places. The frame draws every state of a mark: hovering one fades
+the rest, and keyboard focus gets a ring with the theme's radius. Add no hover
+or focus styles of your own.
 
 - Place marks with `scaleLinear`, `scaleBand`, `scaleTime`, and `colorScale`.
   Band keys can be the labels themselves. For a vertical value axis, reverse

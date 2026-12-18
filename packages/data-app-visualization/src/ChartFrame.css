@@ -30,12 +30,15 @@
 /* A mark lifts its edge while inspected or focused, as every chart's marks do. */
 .altertable-chart-mark {
   cursor: var(--atbl-cursor-action);
-  outline-offset: 1px;
+  outline: none;
   transition: opacity var(--atbl-duration-fast) var(--atbl-ease-standard);
 }
-.altertable-chart-mark:is([data-open], :hover) {
-  stroke: var(--atbl-text);
-  stroke-width: 1.5px;
+/* The mark under the pointer, or with its menu open, stays; the rest recede.
+   Nothing is drawn around it, so any shape or group of shapes reads the same. */
+.altertable-chart-frame-custom-plot
+  svg:has(.altertable-chart-mark:is(:hover, [data-open]))
+  .altertable-chart-mark:not(:hover, [data-open]) {
+  opacity: 0.45;
 }
 .altertable-chart-axis-custom text {
   fill: var(--atbl-muted);
@@ -109,4 +112,14 @@
   grid-template-columns: repeat(7, 1fr);
   gap: 4px;
   height: var(--atbl-internal-plot-height, 220px);
+}
+.altertable-chart-focus-ring rect {
+  fill: none;
+  stroke: var(--atbl-focus-color, var(--atbl-text));
+  stroke-width: 2px;
+  pointer-events: none;
+}
+.altertable-chart-focus-ring rect[data-halo] {
+  stroke: var(--atbl-surface);
+  stroke-width: 5px;
 }

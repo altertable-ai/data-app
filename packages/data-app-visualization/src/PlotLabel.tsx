@@ -56,7 +56,7 @@ export function PlotLabel({
       style={
         inside === undefined
           ? undefined
-          : ({ '--atbl-plot-label-ground': inside } as CSSProperties)
+          : ({ '--atbl-internal-plot-label-ground': inside } as CSSProperties)
       }
       x={x}
       y={y + gap[placement]}
