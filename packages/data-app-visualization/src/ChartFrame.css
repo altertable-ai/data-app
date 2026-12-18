@@ -40,6 +40,9 @@
   .altertable-chart-mark:not(:hover, [data-open]) {
   opacity: 0.45;
 }
+.altertable-chart-mark[data-dim] {
+  opacity: 0.45;
+}
 .altertable-chart-axis-custom text {
   fill: var(--atbl-muted);
   font-size: var(--atbl-chart-axis-font-size);

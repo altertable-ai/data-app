@@ -113,3 +113,20 @@ test('a focused mark keeps its ring around it when the chart resizes', async ({
   await page.setViewportSize({ width: 420, height: 800 });
   await expect.poll(ringFits).toBe(true);
 });
+
+test('pointing at a ChartFrame legend entry picks out its marks', async ({
+  page,
+}) => {
+  await page.goto('/custom-charts');
+  const chart = page.getByRole('figure', { name: 'Open work' });
+  const audit = chart.getByRole('button', { name: 'Audit: Ongoing' });
+  const migration = chart.getByRole('button', { name: 'Migration: Done' });
+  await page
+    .locator('.altertable-chart-legend-item', { hasText: 'Ongoing' })
+    .first()
+    .hover();
+  await expect.poll(() => migration.getAttribute('data-dim')).toBe('true');
+  expect(await audit.getAttribute('data-dim')).toBeNull();
+  await page.mouse.move(0, 0);
+  await expect.poll(() => migration.getAttribute('data-dim')).toBeNull();
+});

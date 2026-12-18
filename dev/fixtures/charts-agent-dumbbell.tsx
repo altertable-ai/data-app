@@ -67,19 +67,16 @@ function logCountry(row: CountryRate): readonly ExplorationAction[] {
 const changeLegend = (
   <ChartLegend>
     <ChartLegend.Item>
-      <ChartLegend.Marker
-        kind="point"
-        style={{ color: 'currentColor', opacity: 0.4 }}
-      />
-      <ChartLegend.Label>Before (hollow dot)</ChartLegend.Label>
+      <ChartLegend.Marker kind="point" color="var(--atbl-muted)" hollow />
+      <ChartLegend.Label>Before</ChartLegend.Label>
     </ChartLegend.Item>
-    <ChartLegend.Item>
-      <ChartLegend.Marker kind="point" style={{ color: IMPROVED }} />
-      <ChartLegend.Label>After, improved (filled dot)</ChartLegend.Label>
+    <ChartLegend.Item group="improved">
+      <ChartLegend.Marker kind="point" color={IMPROVED} />
+      <ChartLegend.Label>After, improved</ChartLegend.Label>
     </ChartLegend.Item>
-    <ChartLegend.Item>
-      <ChartLegend.Marker kind="point" style={{ color: DECLINED }} />
-      <ChartLegend.Label>After, declined (filled dot)</ChartLegend.Label>
+    <ChartLegend.Item group="declined">
+      <ChartLegend.Marker kind="point" color={DECLINED} />
+      <ChartLegend.Label>After, declined</ChartLegend.Label>
     </ChartLegend.Item>
   </ChartLegend>
 );
@@ -93,6 +90,7 @@ export function AgentDumbbell() {
     >
       <ChartFrame
         legend={changeLegend}
+        group={row => (row.change >= 0 ? 'improved' : 'declined')}
         ariaLabel="Conversion rate before and after the redesign, by country"
         items={rates}
         label={row => row.country}

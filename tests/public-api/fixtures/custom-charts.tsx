@@ -114,6 +114,19 @@ function Fixture() {
             label={task => task.label}
             reading={task => (task.end === null ? 'Ongoing' : 'Done')}
             height={100}
+            group={task => (task.end === null ? 'ongoing' : 'done')}
+            legend={
+              <ChartLegend>
+                <ChartLegend.Item group="done">
+                  <ChartLegend.Marker kind="square" />
+                  <ChartLegend.Label>Done</ChartLegend.Label>
+                </ChartLegend.Item>
+                <ChartLegend.Item group="ongoing">
+                  <ChartLegend.Marker kind="square" hollow />
+                  <ChartLegend.Label>Ongoing</ChartLegend.Label>
+                </ChartLegend.Item>
+              </ChartLegend>
+            }
           >
             {({ width, height, mark, ongoingFill }) => {
               const x = scaleLinear({ domain: [0, 10], range: [0, width] });

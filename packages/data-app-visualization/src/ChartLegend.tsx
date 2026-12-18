@@ -104,11 +104,15 @@ function ChartLegendRoot({
 
 export type ChartLegendItemProps = ComponentProps<'li'> & {
   inactive?: boolean;
+  /** In a `<ChartFrame legend>`, the key its `group` gives this entry's
+   * marks: pointing at the entry picks them out. */
+  group?: string;
 };
 
 /** Descriptive by default; compose a button inside the item for an authored series toggle. */
 function ChartLegendItem({
   inactive,
+  group,
   className,
   ...props
 }: ChartLegendItemProps) {
@@ -116,6 +120,7 @@ function ChartLegendItem({
     <li
       {...props}
       data-inactive={inactive || undefined}
+      data-group={group}
       className={classNames('altertable-chart-legend-item', className)}
     />
   );
@@ -130,6 +135,9 @@ export type ChartLegendMarkerKind =
   | 'slice';
 export type ChartLegendMarkerProps = Omit<ComponentProps<'svg'>, 'children'> & {
   kind: ChartLegendMarkerKind;
+  /** Draws a `point`, `square`, `slice`, or `bar` as an outline, for a mark
+   * the plot draws open, such as a starting value or a forecast. */
+  hollow?: boolean;
 };
 
 /** Decorative mark; color accepts public palette tokens or any CSS color.
@@ -137,6 +145,7 @@ export type ChartLegendMarkerProps = Omit<ComponentProps<'svg'>, 'children'> & {
 function ChartLegendMarker({
   kind,
   color = kind === 'bar' ? chartBarFill : 'var(--atbl-chart-1)',
+  hollow = false,
   className,
   style,
   ...props
@@ -148,6 +157,7 @@ function ChartLegendMarker({
       focusable="false"
       viewBox={kind === 'square' ? '0 0 8 8' : '0 0 20 12'}
       data-kind={kind}
+      data-hollow={hollow || undefined}
       className={classNames('altertable-chart-legend-marker', className)}
       style={{ color, ...style }}
     >

@@ -55,6 +55,17 @@
   width: 20px;
   height: 12px;
 }
+/* An open mark: its outline in the series color around the surface. The
+   stroke straddles the shape's edge, so the marker shows past its box. */
+.altertable-chart-legend-marker[data-hollow] {
+  overflow: visible;
+}
+.altertable-chart-legend-marker[data-hollow] > :is(rect, circle, path) {
+  fill: var(--atbl-surface);
+  stroke: currentColor;
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
 .altertable-chart-legend-label {
   min-width: 0;
   overflow: hidden;

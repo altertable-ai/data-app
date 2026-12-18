@@ -239,6 +239,7 @@ ChartFrame.height?: number | ((width: number) => number) — The drawing's heigh
 ChartFrame.shape?: ReactNode — Drawn faint while loading or empty, with `altertable-placeholder-shape` parts. Defaults to a row of bars.
 ChartFrame.children: (frame: ChartFrameState<Item>) => ReactNode — Draws the chart in an `<svg>` of the frame's size.
 ChartFrame.legend?: ReactNode — A key to the marks, such as a `<ColorLegend>` or a `<ChartLegend>`, drawn above the plot at the gap every chart keeps; hidden while loading or empty.
+ChartFrame.group?: ((item: Item) => string) — The legend entry an item belongs to. Pointing at the `<ChartLegend.Item group>` with the same key picks out its marks.
 ChartFrame.className?: string
 ChartFrameProps (type, @altertable/data-app-react/ui): <Item> = props listed as ChartFrame.*
 ChartFrameState (type, @altertable/data-app-react/ui): <Item> — What a chart draws with: its size, a text measure, and its marks' props.
@@ -259,12 +260,14 @@ ChartLegend.Marker: (props: ChartLegendMarkerProps)
 ChartLegend.Label: (props: ChartLegendLabelProps)
 ChartLegendItemProps (type, @altertable/data-app-react/ui)
 ChartLegendItemProps.inactive?: boolean
+ChartLegendItemProps.group?: string — In a `<ChartFrame legend>`, the key its `group` gives this entry's marks: pointing at the entry picks them out.
 ChartLegendItemProps.…: plus props inherited from React
 ChartLegendLabelProps (type, @altertable/data-app-react/ui): <HTMLAttributes<HTMLSpanElement>, HTMLSpanElement>
 ChartLegendLabelProps.…: plus props inherited from React
 ChartLegendMarkerKind (type, @altertable/data-app-react/ui): = 'area' | 'bar' | 'line' | 'point' | 'slice' | 'square'
 ChartLegendMarkerProps (type, @altertable/data-app-react/ui)
 ChartLegendMarkerProps.kind: ChartLegendMarkerKind
+ChartLegendMarkerProps.hollow?: boolean — Draws a `point`, `square`, `slice`, or `bar` as an outline, for a mark the plot draws open, such as a starting value or a forecast.
 ChartLegendMarkerProps.…: plus props inherited from React
 ChartLegendProps (type, @altertable/data-app-react/ui): = props listed as ChartLegend.*
 ChartLink (type, @altertable/data-app-react/ui): Charts that move together. Create with `useChartLink` and pass to each chart's `link`.
@@ -274,6 +277,7 @@ ChartMarkProps.role: 'button'
 ChartMarkProps.tabIndex: number
 ChartMarkProps.aria-label: string
 ChartMarkProps.aria-haspopup: 'menu' | undefined
+ChartMarkProps.data-dim: true | undefined
 ChartMarkProps.onFocus: (event: FocusEvent<Element, Element>) => void
 ChartMarkProps.onBlur: () => void
 ChartMarkProps.onKeyDown: (event: KeyboardEvent<Element>) => void

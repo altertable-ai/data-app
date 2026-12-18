@@ -68,6 +68,9 @@ export type ChartFrameProps<Item> = DataStateProps & {
    * drawn above the plot at the gap every chart keeps; hidden while loading
    * or empty. */
   legend?: ReactNode;
+  /** The legend entry an item belongs to. Pointing at the
+   * `<ChartLegend.Item group>` with the same key picks out its marks. */
+  group?: (item: Item) => string;
   className?: string;
 };
 
@@ -96,6 +99,7 @@ export type ChartMarkProps = {
   tabIndex: number;
   'aria-label': string;
   'aria-haspopup': 'menu' | undefined;
+  'data-dim': true | undefined;
   onFocus: (event: FocusEvent<Element>) => void;
   onBlur: () => void;
   onKeyDown: (event: KeyboardEvent<Element>) => void;
@@ -128,6 +132,7 @@ export function ChartFrame<Item>({
   empty,
   children,
   legend,
+  group,
   className,
 }: ChartFrameProps<Item>) {
   const hatchId = useId();
@@ -171,6 +176,8 @@ export function ChartFrame<Item>({
   // mark's bounding box and ignore the theme's radius.
   // It holds the focused mark's index, not its box, so the ring is measured
   // again when a resize moves the mark.
+  // The legend entry under the pointer, whose marks stay while the rest recede.
+  const [pointedGroup, setPointedGroup] = useState<string | null>(null);
   const [ringed, setRinged] = useState<number | null>(null);
 
   function mark(item: Item): ChartMarkProps {
@@ -187,6 +194,8 @@ export function ChartFrame<Item>({
       tabIndex: index === tabStop ? 0 : -1,
       'aria-label': `${label(item)}: ${reading(item).replaceAll('\n', ', ')}`,
       'aria-haspopup': trigger['aria-haspopup'],
+      'data-dim':
+        (pointedGroup !== null && group?.(item) !== pointedGroup) || undefined,
       onFocus: event => {
         setFocused(index);
         setRinged(event.currentTarget.matches(':focus-visible') ? index : null);
@@ -287,7 +296,22 @@ export function ChartFrame<Item>({
       aria-busy={loading || undefined}
     >
       {legend && !placeholder && (
-        <div className="altertable-chart-frame-custom-legend">{legend}</div>
+        // Pointing at a keyed entry only previews its marks, which every
+        // reader also reaches on the plot.
+        // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- see above
+        <div
+          className="altertable-chart-frame-custom-legend"
+          onPointerOver={event =>
+            setPointedGroup(
+              (event.target as Element)
+                .closest('[data-group]')
+                ?.getAttribute('data-group') ?? null
+            )
+          }
+          onPointerLeave={() => setPointedGroup(null)}
+        >
+          {legend}
+        </div>
       )}
       <div ref={frameRef} className="altertable-chart-frame-custom-plot">
         {placeholder ? (
