@@ -59,7 +59,8 @@
   flex-wrap: wrap;
   gap: var(--atbl-space-xs) var(--atbl-space-md);
 }
-.altertable-chart-mark[data-dim] {
+.altertable-chart-mark[data-dim],
+.altertable-chart-frame-custom-legend [data-group][data-dim] {
   opacity: 0.45;
 }
 .altertable-chart-axis-custom text {

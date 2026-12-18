@@ -178,6 +178,21 @@ export function ChartFrame<Row>({
   // The legend entry under the pointer, whose marks stay while the rest recede.
   const [pointedGroup, setPointedGroup] = useState<string | null>(null);
   const [ringed, setRinged] = useState<number | null>(null);
+  // The group in view: the legend entry pointed at, or the keyboard-focused
+  // mark's, so either way its marks and its entry stand out.
+  const ringedItem = ringed === null ? undefined : items[ringed];
+  const shownGroup =
+    pointedGroup ??
+    (group && ringedItem !== undefined ? group(ringedItem) : null);
+  const legendRef = useRef<ComponentRef<'div'>>(null);
+  useLayoutEffect(() => {
+    for (const entry of legendRef.current?.querySelectorAll('[data-group]') ??
+      [])
+      entry.toggleAttribute(
+        'data-dim',
+        shownGroup !== null && entry.getAttribute('data-group') !== shownGroup
+      );
+  }, [shownGroup]);
 
   function mark(item: Row): ChartMarkProps {
     const index = indexes.get(item);
@@ -194,7 +209,7 @@ export function ChartFrame<Row>({
       'aria-label': `${label(item)}: ${reading(item).replaceAll('\n', ', ')}`,
       'aria-haspopup': trigger['aria-haspopup'],
       'data-dim':
-        (pointedGroup !== null && group?.(item) !== pointedGroup) || undefined,
+        (shownGroup !== null && group?.(item) !== shownGroup) || undefined,
       onFocus: event => {
         setFocused(index);
         setRinged(event.currentTarget.matches(':focus-visible') ? index : null);
@@ -299,6 +314,7 @@ export function ChartFrame<Row>({
         // reader also reaches on the plot.
         // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- see above
         <div
+          ref={legendRef}
           className="altertable-chart-frame-custom-legend"
           onPointerOver={event =>
             setPointedGroup(

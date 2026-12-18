@@ -332,7 +332,7 @@ or focus styles of your own.
   variant suits names of places, such as months over a calendar.
 - `itemActions` returns `{ id, label, onSelect, primary }` entries, and the
   primary one runs on press. For a link, pass `menu` with an entry's `href`.
-- Key series with `<ChartLegend>`: give `ChartLegend.Marker` its `color`, and `hollow` for a mark the plot draws open. To let an entry pick out its marks, give the frame `group={item => key}` and the entry `<ChartLegend.Item group={key}>`.
+- Key series with `<ChartLegend>`: give `ChartLegend.Marker` its `color`, and `hollow` for a mark the plot draws open. To let an entry pick out its marks, give the frame `group={row => key}` and the entry `<ChartLegend.Item group={key}>`: pointing at the entry, or focusing one of its marks, fades the other groups.
 
 ```tsx
 <ChartFrame

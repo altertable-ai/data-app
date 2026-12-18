@@ -114,7 +114,7 @@ test('a focused mark keeps its ring around it when the chart resizes', async ({
   await expect.poll(ringFits).toBe(true);
 });
 
-test('pointing at a ChartFrame legend entry picks out its marks', async ({
+test('pointing at a ChartFrame legend entry, or focusing a mark, picks out its group', async ({
   page,
 }) => {
   await page.goto('/custom-charts');
@@ -128,6 +128,23 @@ test('pointing at a ChartFrame legend entry picks out its marks', async ({
   await expect.poll(() => migration.getAttribute('data-dim')).toBe('true');
   expect(await audit.getAttribute('data-dim')).toBeNull();
   await page.mouse.move(0, 0);
+  await expect.poll(() => migration.getAttribute('data-dim')).toBeNull();
+  // From the keyboard, a focused mark picks out its group and legend entry.
+  await page.keyboard.press('Shift');
+  await audit.focus();
+  await expect.poll(() => migration.getAttribute('data-dim')).toBe('true');
+  const entries = chart.locator('.altertable-chart-legend-item[data-group]');
+  await expect
+    .poll(() =>
+      entries.evaluateAll(all =>
+        all.map(entry => [entry.textContent, entry.hasAttribute('data-dim')])
+      )
+    )
+    .toContainEqual([expect.stringContaining('Ongoing'), false]);
+  expect(
+    await entries.evaluateAll(all => all.some(e => e.hasAttribute('data-dim')))
+  ).toBe(true);
+  await audit.blur();
   await expect.poll(() => migration.getAttribute('data-dim')).toBeNull();
 });
 
