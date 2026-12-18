@@ -2,6 +2,7 @@ import {
   ChartAxis,
   ChartFrame,
   ChartLegend,
+  ChartReferenceLine,
   DataWidget,
   PlotLabel,
   scaleBand,
@@ -137,7 +138,7 @@ function IncidentTimeline() {
       ]}
       height={services.length * ROW_HEIGHT + TOP + BOTTOM}
     >
-      {({ width, height, measure, mark }) => {
+      {({ width, height, measure, mark, ongoingFill }) => {
         const left =
           Math.max(...services.map(service => measure(service))) + 16;
         const plotBottom = height - BOTTOM;
@@ -156,6 +157,13 @@ function IncidentTimeline() {
               at={plotBottom}
               grid={plotBottom - TOP}
             />
+            <ChartReferenceLine
+              scale={x}
+              side="bottom"
+              value={NOW}
+              span={[TOP, plotBottom]}
+              label="Now"
+            />
             {incidents.map(incident => {
               const open = incident.end === null;
               const color = severityColor[incident.severity];
@@ -172,13 +180,7 @@ function IncidentTimeline() {
                     width={barWidth}
                     height={BAR_HEIGHT}
                     rx={3}
-                    style={{
-                      fill: color,
-                      fillOpacity: open ? 0.55 : 1,
-                      stroke: open ? color : 'none',
-                      strokeDasharray: open ? '4 3' : undefined,
-                      strokeWidth: 2,
-                    }}
+                    style={{ fill: open ? ongoingFill(color) : color }}
                   />
                   {measure(incident.id) + 8 <= barWidth && (
                     <PlotLabel
