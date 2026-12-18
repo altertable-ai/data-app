@@ -68,6 +68,20 @@ test('ranked list rows without actions stay plain rows that offer copying', asyn
     .toBe(3);
 });
 
+test('pressing a row whose sole action is disabled opens its menu instead', async ({
+  page,
+}) => {
+  await page.goto('/charts');
+  const list = page.getByRole('list', { name: 'Archived pages' });
+  await list.getByRole('button', { name: /^\/legacy/ }).click();
+  const restore = page
+    .getByRole('menu', { name: '/legacy' })
+    .getByRole('menuitem', { name: 'Restore page' });
+  await expect.poll(() => restore.getAttribute('aria-disabled')).toBe('true');
+  await restore.click({ force: true });
+  expect(await page.getByLabel('Opened').textContent()).toBe('none');
+});
+
 test('a row whose primary action is a link follows it on press', async ({
   page,
 }) => {

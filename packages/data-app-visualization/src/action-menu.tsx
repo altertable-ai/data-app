@@ -369,7 +369,8 @@ export function runAction(action: MenuAction, origin?: Element) {
   else window.location.assign(action.href);
 }
 
-/** The action a plain click runs: a sole action, or the one marked primary. */
+/** The action a plain click runs: a sole action, or the one marked primary,
+ * unless it is disabled; then a click opens the menu, which shows it disabled. */
 export function primaryAction(sections: MenuSections): MenuAction | undefined {
   const actions = sections.flatMap(section =>
     'kind' in section
@@ -381,9 +382,11 @@ export function primaryAction(sections: MenuSections): MenuAction | undefined {
       count + ('kind' in section ? section.items.length : section.length),
     0
   );
-  return entries === 1 && actions.length === 1
-    ? actions[0]
-    : actions.find(action => action.primary);
+  const primary =
+    entries === 1 && actions.length === 1
+      ? actions[0]
+      : actions.find(action => action.primary);
+  return primary?.disabled ? undefined : primary;
 }
 
 function bindAction(

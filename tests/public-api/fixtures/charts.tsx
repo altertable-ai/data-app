@@ -386,6 +386,23 @@ function Example() {
             : [[{ id: 'open', label: 'Open page', href: '#exit-pricing' }]]
         }
       />
+      <RankedList
+        ariaLabel="Archived pages"
+        rows={[{ page: '/legacy', visits: 5 }]}
+        id="page"
+        label="page"
+        value="visits"
+        menu={row => [
+          [
+            {
+              id: 'restore',
+              label: 'Restore page',
+              disabled: true,
+              onSelect: () => setOpened(`restore ${row.page}`),
+            },
+          ],
+        ]}
+      />
       <FunnelFlow
         ariaLabel="Funnel steps"
         rows={route}
