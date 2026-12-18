@@ -1,5 +1,9 @@
 import { Grid, GridItem } from '@altertable/data-app-react';
-import { DataWidget, SectionHeading } from '@altertable/data-app-react/ui';
+import {
+  DataWidget,
+  SearchField,
+  SectionHeading,
+} from '@altertable/data-app-react/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 
 /** The chart gallery's layout: a contents list beside sections of examples,
@@ -85,16 +89,16 @@ function GalleryContents() {
   }
   return (
     <nav className="gallery-contents" aria-label="Charts">
-      <input
-        type="search"
-        className="gallery-search"
-        placeholder="Find a chart or component"
-        aria-label="Find a chart or component"
+      <SearchField
+        label="Find a chart or component"
+        placeholder="Find a chart"
+        size="compact"
+        focusShortcut
         value={query}
-        onChange={event => setQuery(event.target.value)}
-        onKeyDown={event => {
+        onChange={setQuery}
+        onSubmit={() => {
           const first = shown[0]?.entries[0];
-          if (event.key === 'Enter' && first) jump(first.id);
+          if (first) jump(first.id);
         }}
       />
       <ol>
@@ -241,57 +245,53 @@ const galleryStyles = `
     overscroll-behavior: contain;
   }
 }
-@media (max-width: 1099px) {
-  .gallery-contents > ol { display: flex; flex-wrap: wrap; gap: var(--atbl-space-xs); }
-  .gallery-contents > ol > li > ol { display: none; }
-  .gallery-contents > ol > li > a {
-    padding: 4px 10px;
-    border: 1px solid var(--atbl-border);
-    border-radius: 999px;
-  }
-}
 .gallery-contents {
   align-self: start;
   display: grid;
-  gap: var(--atbl-space-sm);
+  gap: var(--atbl-space-md);
   font-size: var(--atbl-type-meta-size);
+  line-height: 1.35;
 }
 .gallery-contents ol { margin: 0; padding: 0; list-style: none; }
+.gallery-contents > ol { display: grid; gap: var(--atbl-space-md); }
 .gallery-contents a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--atbl-space-xs);
-  min-height: 24px;
-  padding: 2px 6px;
+  gap: var(--atbl-space-sm);
+  min-height: 26px;
+  padding: 3px 8px;
   border-radius: var(--atbl-radius-sm, 4px);
   color: var(--atbl-muted);
   text-decoration: none;
+  text-wrap: pretty;
 }
 .gallery-contents a:hover { background: var(--atbl-subtle); color: var(--atbl-text); }
+/* Section names lead their entries as quiet small caps, so the entries carry
+   the weight a reader scans for. */
 .gallery-contents a.gallery-contents-section {
-  margin-top: var(--atbl-space-sm);
+  min-height: 0;
+  padding-block: 0 2px;
   color: var(--atbl-text);
+  font-size: 0.6875rem;
   font-weight: var(--atbl-type-label-weight);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-wrap: balance;
 }
-.gallery-contents a[aria-current] { background: var(--atbl-subtle); }
+.gallery-contents a.gallery-contents-section:hover { background: none; }
+.gallery-contents a[aria-current] { color: var(--atbl-text); }
+.gallery-contents a.gallery-contents-section[aria-current] {
+  color: var(--atbl-accent, var(--atbl-text));
+}
 .gallery-contents code {
   flex: none;
   line-height: 1;
   color: var(--atbl-muted);
-  font-size: 11px;
-  opacity: 0.8;
+  font-size: 0.6875rem;
+  opacity: 0.7;
 }
 .gallery-contents p { margin: 0; color: var(--atbl-muted); }
-.gallery-search {
-  min-height: 32px;
-  padding: 0 var(--atbl-space-sm);
-  border: 1px solid var(--atbl-border);
-  border-radius: var(--atbl-radius-md, 6px);
-  background: var(--atbl-surface);
-  color: var(--atbl-text);
-  font: inherit;
-}
 .gallery-sections { display: grid; gap: var(--atbl-space-xl); min-width: 0; }
 .gallery-section, .gallery-example {
   scroll-margin-top: calc(var(--gallery-bar, 0px) + var(--atbl-space-md));
@@ -349,4 +349,16 @@ const galleryStyles = `
 .gallery-command-menu button:focus-visible { background: var(--atbl-subtle); }
 .gallery-command-menu button[data-destructive] { color: var(--atbl-danger); }
 .gallery-command-menu kbd { color: var(--atbl-muted); font: inherit; }
+@media (max-width: 1099px) {
+  .gallery-contents > ol { display: flex; flex-wrap: wrap; gap: var(--atbl-space-xs); }
+  .gallery-contents > ol > li > ol { display: none; }
+  .gallery-contents > ol > li > a.gallery-contents-section {
+    padding: 4px 10px;
+    border: 1px solid var(--atbl-border);
+    border-radius: 999px;
+    font-size: var(--atbl-type-meta-size);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+}
 `;

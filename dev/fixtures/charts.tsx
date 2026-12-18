@@ -1062,7 +1062,7 @@ function Charts() {
         <WebAnalytics />
       </GallerySection>
       <GallerySection
-        title="Customize tooltips, menus, and slots"
+        title="Tooltips, menus, and slots"
         description="Replace a chart's tooltip, menu, toolbar, or center with your own content."
       >
         <CustomTooltipExample />
