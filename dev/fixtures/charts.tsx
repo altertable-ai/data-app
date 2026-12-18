@@ -37,9 +37,13 @@ import {
   WithVariants,
 } from '@/dev/fixtures/chart-variants.tsx';
 import { AgentBoxPlot } from '@/dev/fixtures/charts-agent-box-plot.tsx';
+import { AgentBump } from '@/dev/fixtures/charts-agent-bump.tsx';
 import { AgentCalendar } from '@/dev/fixtures/charts-agent-calendar.tsx';
 import { AgentDumbbell } from '@/dev/fixtures/charts-agent-dumbbell.tsx';
+import { AgentForecast } from '@/dev/fixtures/charts-agent-forecast.tsx';
 import { AgentHistogram } from '@/dev/fixtures/charts-agent-histogram.tsx';
+import { AgentLikert } from '@/dev/fixtures/charts-agent-likert.tsx';
+import { AgentOnCall } from '@/dev/fixtures/charts-agent-on-call.tsx';
 import { AgentSlope } from '@/dev/fixtures/charts-agent-slope.tsx';
 import { AgentSmallMultiples } from '@/dev/fixtures/charts-agent-small-multiples.tsx';
 import { AgentTimeline } from '@/dev/fixtures/charts-agent-timeline.tsx';
@@ -1255,6 +1259,22 @@ function Charts() {
         </ExampleSlot>
         <ExampleSlot title="Small multiples" component="ChartFrame" span={2}>
           <AgentSmallMultiples />
+        </ExampleSlot>
+        <ExampleSlot title="Forecast range" component="ChartFrame" span={2}>
+          <AgentForecast />
+        </ExampleSlot>
+        <ExampleSlot title="Bump" component="ChartFrame" span={2}>
+          <AgentBump />
+        </ExampleSlot>
+        <ExampleSlot title="Diverging bars" component="ChartFrame" span={2}>
+          <AgentLikert />
+        </ExampleSlot>
+        <ExampleSlot
+          title="From a brief: on-call load"
+          component="Heatmap, RankedList"
+          span={2}
+        >
+          <AgentOnCall />
         </ExampleSlot>
       </GallerySection>
       <GallerySection
