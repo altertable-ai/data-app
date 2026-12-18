@@ -210,7 +210,6 @@ Chart.hiddenSeries?: readonly string[] — IDs of the series the legend hides, t
 Chart.onHiddenSeriesChange?: ((ids: string[]) => void) — Called when the reader shows or hides a series, with every hidden ID.
 Chart.height?: number — Plot height in pixels, without the legend. By default it follows the chart's width, from 220px in a narrow card to 420px in a wide one.
 Chart.className?: string
-Chart.style?: CSSProperties — Sets theme tokens for this chart, such as `--atbl-chart-1`.
 Chart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
 Chart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 Chart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".

@@ -19,7 +19,6 @@ import {
   useState,
   useSyncExternalStore,
   type ComponentRef,
-  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
@@ -138,8 +137,6 @@ export type ChartProps<Row> = {
    * chart's width, from 220px in a narrow card to 420px in a wide one. */
   height?: number;
   className?: string;
-  /** Sets theme tokens for this chart, such as `--atbl-chart-1`. */
-  style?: CSSProperties;
 } & HorizontalGridProps &
   DataStateProps;
 
@@ -198,7 +195,6 @@ export function Chart<Row>({
   loading = false,
   empty,
   className,
-  style,
   horizontalGrid = true,
 }: ChartProps<Row>) {
   const ownLink = useChartLink();
@@ -575,7 +571,6 @@ export function Chart<Row>({
   return (
     <figure
       className={classNames('altertable-chart', className)}
-      style={style}
       aria-label={ariaLabel}
       aria-busy={loading || undefined}
     >
