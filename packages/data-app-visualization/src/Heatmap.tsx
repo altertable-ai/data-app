@@ -47,6 +47,7 @@ export type HeatmapCell<Row> = {
 };
 
 const axisHeight = 24;
+const cellGap = 3;
 
 /** A value at each pair of two categories, such as visits by weekday and hour,
  * as colored cells. Missing cells are hatched, so they never read as zero.
@@ -140,15 +141,19 @@ export function Heatmap<Row>({
             width / 3,
             Math.ceil(Math.max(0, ...yKeys.map(measure))) + 12
           );
+          // One gap in pixels between cells both ways, however wide or tall
+          // the cells are, so the grid reads as one even mesh.
+          const plotWidth = width - gutter;
+          const plotHeight = height - axisHeight;
           const columns = scaleBand({
             keys: xKeys,
             range: [gutter, width],
-            padding: 0.08,
+            padding: cellGap / Math.max(cellGap * 2, plotWidth / xKeys.length),
           });
           const lines = scaleBand({
             keys: yKeys,
-            range: [0, height - axisHeight],
-            padding: 0.08,
+            range: [0, plotHeight],
+            padding: cellGap / Math.max(cellGap * 2, plotHeight / yKeys.length),
           });
           return (
             <>

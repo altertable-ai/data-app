@@ -437,25 +437,32 @@ export function ColorLegend({
     const value = low + ((high - low) * index) / 8;
     return `${scale(value)} ${(index / 8) * 100}%`;
   });
-  const marks =
-    scale.midpoint === undefined ? [low, high] : [low, scale.midpoint, high];
+  const middle =
+    scale.midpoint === undefined || high === low
+      ? undefined
+      : (scale.midpoint - low) / (high - low);
+  // One line: the label, the lowest value, the ramp, the highest value. A
+  // midpoint is a tick on the ramp, named in its title.
   return (
     <div className={classNames('altertable-color-legend', className)}>
       {label && <span className="altertable-color-legend-label">{label}</span>}
-      <div className="altertable-color-legend-scale">
-        <span
-          className="altertable-color-legend-ramp"
-          style={{
-            background: `linear-gradient(to right, ${stops.join(', ')})`,
-          }}
-          aria-hidden="true"
-        />
-        <span className="altertable-color-legend-values">
-          {marks.map(value => (
-            <span key={value}>{format(value)}</span>
-          ))}
-        </span>
-      </div>
+      <span className="altertable-color-legend-value">{format(low)}</span>
+      <span
+        className="altertable-color-legend-ramp"
+        style={{
+          background: `linear-gradient(to right, ${stops.join(', ')})`,
+        }}
+        aria-hidden="true"
+      >
+        {middle !== undefined && scale.midpoint !== undefined && (
+          <span
+            className="altertable-color-legend-midpoint"
+            style={{ left: `${middle * 100}%` }}
+            title={format(scale.midpoint)}
+          />
+        )}
+      </span>
+      <span className="altertable-color-legend-value">{format(high)}</span>
     </div>
   );
 }
