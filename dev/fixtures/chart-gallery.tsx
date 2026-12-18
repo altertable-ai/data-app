@@ -248,14 +248,22 @@ const galleryStyles = `
 .gallery-contents {
   align-self: start;
   display: grid;
+  /* One column as wide as the sidebar: the search field's natural width
+     would otherwise widen it past its edge. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--atbl-space-md);
   font-size: var(--atbl-type-meta-size);
   line-height: 1.35;
 }
 .gallery-contents ol { margin: 0; padding: 0; list-style: none; }
-.gallery-contents > ol { display: grid; gap: var(--atbl-space-md); }
+.gallery-contents > ol {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--atbl-space-md);
+}
 .gallery-contents a {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--atbl-space-sm);
@@ -286,6 +294,7 @@ const galleryStyles = `
 }
 .gallery-contents code {
   flex: none;
+  margin-inline-start: auto;
   line-height: 1;
   color: var(--atbl-muted);
   font-size: 0.6875rem;
