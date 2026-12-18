@@ -3,6 +3,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 
 import type { MenuSections } from './action-menu.tsx';
 import { formatterFor, type ChartValueFormat } from './chart-model.ts';
+import { withUnit, type ChartUnit } from './chart-unit.ts';
 import { chartColor } from './chartColor.ts';
 import { classNames } from './classNames.ts';
 import { hasLabel, useDataWarning, useShownItems } from './data-warnings.ts';
@@ -23,6 +24,9 @@ export type BreakdownProps<Row> = {
   label: RowField<Row, ReactNode>;
   /** A nonnegative amount of `total`. */
   value: RowField<Row, number>;
+  /** Names what the values count, such as `visitors` or
+   * `{ one: 'page', other: 'pages' }`, in readings and menus. */
+  unit?: ChartUnit;
   valueFormat?: ChartValueFormat;
   /** Names the part of `total` no item accounts for, drawn hatched after the
    * items when there is one. Defaults to "Rest". */
@@ -46,6 +50,7 @@ export function Breakdown<Row>({
   id: idField,
   label: labelField,
   value: valueField,
+  unit,
   valueFormat,
   remainderLabel = 'Rest',
   itemActions,
@@ -54,7 +59,10 @@ export function Breakdown<Row>({
   empty,
   className,
 }: BreakdownProps<Row>) {
-  const text = formatterFor(valueFormat ?? { kind: 'count' });
+  const format = formatterFor(valueFormat ?? { kind: 'count' });
+  function withCount(value: number) {
+    return unit ? withUnit(format(value), value, unit) : format(value);
+  }
   const read = useMemo(() => {
     const [id, label, value] = [
       fieldReader(idField),
@@ -99,18 +107,18 @@ export function Breakdown<Row>({
     menu: menuEntries && (part => menuEntries(part.row)),
     describe: item => ({
       label: nodeText(item.label) || item.id,
-      reading: `${text(item.value)}, ${formatPercent(share(item.value))} of ${text(total)}`,
+      reading: `${withCount(item.value)}, ${formatPercent(share(item.value))} of ${withCount(total)}`,
     }),
     table: () =>
       [
         'Part\tValue\tShare',
         ...items.map(
           item =>
-            `${nodeText(item.label) || item.id}\t${text(item.value)}\t${formatPercent(share(item.value))}`
+            `${nodeText(item.label) || item.id}\t${format(item.value)}\t${formatPercent(share(item.value))}`
         ),
         ...(remainder > 0
           ? [
-              `${remainderLabel}\t${text(remainder)}\t${formatPercent(share(remainder))}`,
+              `${remainderLabel}\t${format(remainder)}\t${formatPercent(share(remainder))}`,
             ]
           : []),
       ].join('\n'),
@@ -146,7 +154,7 @@ export function Breakdown<Row>({
     >
       <div className="altertable-breakdown-summary">
         <span>Share of total</span>
-        {!placeholder && <strong>{text(total)} total</strong>}
+        {!placeholder && <strong>{format(total)} total</strong>}
       </div>
       {placeholder ? (
         <Placeholder
@@ -185,7 +193,7 @@ export function Breakdown<Row>({
                     {part.label}
                   </span>
                   <span className="altertable-breakdown-value">
-                    {text(part.value)}
+                    {format(part.value)}
                   </span>
                   <span className="altertable-breakdown-share">
                     {formatPercent(share(part.value))}

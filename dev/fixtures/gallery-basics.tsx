@@ -265,15 +265,17 @@ export function GalleryBasics() {
               <FunnelChart
                 ariaLabel="Activation funnel"
                 unit="users"
-                steps={[
-                  { id: 'visit', label: 'Visited' },
-                  { id: 'signup', label: 'Signed up' },
-                  { id: 'activate', label: 'Activated' },
+                rows={[
+                  { plan: 'Free plan', step: 'Visited', users: 1000 },
+                  { plan: 'Free plan', step: 'Signed up', users: 600 },
+                  { plan: 'Free plan', step: 'Activated', users: 240 },
+                  { plan: 'Paid plan', step: 'Visited', users: 500 },
+                  { plan: 'Paid plan', step: 'Signed up', users: 400 },
+                  { plan: 'Paid plan', step: 'Activated', users: 300 },
                 ]}
-                series={[
-                  { id: 'free', label: 'Free plan', values: [1000, 600, 240] },
-                  { id: 'paid', label: 'Paid plan', values: [500, 400, 300] },
-                ]}
+                id="step"
+                value="users"
+                group="plan"
               />
             </Example>
             <Example
@@ -283,84 +285,31 @@ export function GalleryBasics() {
               <RetentionChart
                 ariaLabel="Weekly signup retention"
                 unit="users"
-                series={[
-                  {
-                    id: 'sep7',
-                    label: 'Sep 7 signups',
-                    cohortSize: 1000,
-                    points: [
-                      {
-                        offset: 0,
-                        label: 'Week 0',
-                        rate: 1,
-                        retainedCount: 1000,
-                      },
-                      {
-                        offset: 1,
-                        label: 'Week 1',
-                        rate: 0.47,
-                        retainedCount: 470,
-                      },
-                      {
-                        offset: 2,
-                        label: 'Week 2',
-                        rate: 0.39,
-                        retainedCount: 390,
-                      },
-                      {
-                        offset: 3,
-                        label: 'Week 3',
-                        rate: 0.34,
-                        retainedCount: 340,
-                      },
-                      {
-                        offset: 4,
-                        label: 'Week 4',
-                        rate: 0.31,
-                        retainedCount: 310,
-                        incomplete: true,
-                      },
-                    ],
-                  },
-                  {
-                    id: 'sep14',
-                    label: 'Sep 14 signups',
-                    cohortSize: 800,
-                    points: [
-                      {
-                        offset: 0,
-                        label: 'Week 0',
-                        rate: 1,
-                        retainedCount: 800,
-                      },
-                      {
-                        offset: 1,
-                        label: 'Week 1',
-                        rate: 0.5,
-                        retainedCount: 400,
-                      },
-                      {
-                        offset: 2,
-                        label: 'Week 2',
-                        rate: 0.43,
-                        retainedCount: 344,
-                      },
-                      {
-                        offset: 3,
-                        label: 'Week 3',
-                        rate: 0.38,
-                        retainedCount: 304,
-                        incomplete: true,
-                      },
-                      {
-                        offset: 4,
-                        label: 'Week 4',
-                        rate: null,
-                        retainedCount: null,
-                      },
-                    ],
-                  },
+                rows={[
+                  ...[1, 0.47, 0.39, 0.34, 0.31].map((rate, week) => ({
+                    cohort: 'Sep 7 signups',
+                    size: 1000,
+                    week,
+                    rate,
+                    retained: Math.round(rate * 1000),
+                    partial: week === 4,
+                  })),
+                  ...[1, 0.5, 0.43, 0.38, null].map((rate, week) => ({
+                    cohort: 'Sep 14 signups',
+                    size: 800,
+                    week,
+                    rate,
+                    retained: rate === null ? null : Math.round(rate * 800),
+                    partial: week === 3,
+                  })),
                 ]}
+                group="cohort"
+                cohortSize="size"
+                offset="week"
+                offsetLabel={row => `Week ${row.week}`}
+                rate="rate"
+                retained="retained"
+                partial="partial"
               />
             </Example>
             <Example
@@ -371,94 +320,65 @@ export function GalleryBasics() {
               <JourneyChart
                 ariaLabel="Onboarding journey"
                 unit="users"
-                paths={[
+                rows={[
                   {
-                    id: 'a',
-                    steps: [
-                      { event: 'Signed up', property: null },
-                      { event: 'Workspace created', property: null },
-                      { event: 'Report created', property: null },
-                      { event: 'Subscribed', property: null },
+                    events: [
+                      'Signed up',
+                      'Workspace created',
+                      'Report created',
+                      'Subscribed',
                     ],
-                    count: 460,
-                    converted: true,
-                    truncated: false,
+                    users: 460,
+                    outcome: 'converted',
                   },
                   {
-                    id: 'b',
-                    steps: [
-                      { event: 'Signed up', property: null },
-                      { event: 'Workspace created', property: null },
-                      { event: 'Integration connected', property: null },
-                      { event: 'Subscribed', property: null },
+                    events: [
+                      'Signed up',
+                      'Workspace created',
+                      'Integration connected',
+                      'Subscribed',
                     ],
-                    count: 240,
-                    converted: true,
-                    truncated: false,
+                    users: 240,
+                    outcome: 'converted',
                   },
                   {
-                    id: 'c',
-                    steps: [
-                      { event: 'Signed up', property: null },
-                      { event: 'Workspace created', property: null },
-                    ],
-                    count: 180,
-                    converted: false,
-                    truncated: false,
+                    events: ['Signed up', 'Workspace created'],
+                    users: 180,
+                    outcome: 'dropped',
                   },
                   {
-                    id: 'd',
-                    steps: [
-                      { event: 'Signed up', property: null },
-                      { event: 'Documentation viewed', property: null },
-                      { event: 'Workspace created', property: null },
+                    events: [
+                      'Signed up',
+                      'Documentation viewed',
+                      'Workspace created',
                     ],
-                    count: 80,
-                    converted: null,
-                    truncated: true,
+                    users: 80,
+                    outcome: 'truncated',
                   },
                   {
-                    id: 'e',
-                    steps: [
-                      { event: 'Signed up', property: null },
-                      { event: 'Documentation viewed', property: null },
-                    ],
-                    count: 40,
-                    converted: false,
-                    truncated: false,
+                    events: ['Signed up', 'Documentation viewed'],
+                    users: 40,
+                    outcome: 'dropped',
                   },
                   {
-                    id: 'f',
-                    steps: [
-                      { event: 'Signed up', property: null },
-                      { event: 'Search', property: null },
-                      { event: 'Signed up', property: null },
-                    ],
-                    count: 30,
-                    converted: null,
-                    truncated: false,
+                    events: ['Signed up', 'Search', 'Signed up'],
+                    users: 30,
+                    outcome: null,
                   },
                   {
-                    id: 'g',
-                    steps: [
-                      { event: 'Signed up', property: null },
-                      { event: 'Settings', property: null },
-                    ],
-                    count: 20,
-                    converted: null,
-                    truncated: true,
+                    events: ['Signed up', 'Settings'],
+                    users: 20,
+                    outcome: 'truncated',
                   },
                   {
-                    id: 'h',
-                    steps: [
-                      { event: 'Signed up', property: null },
-                      { event: 'Invite sent', property: null },
-                    ],
-                    count: 10,
-                    converted: null,
-                    truncated: true,
+                    events: ['Signed up', 'Invite sent'],
+                    users: 10,
+                    outcome: 'truncated',
                   },
                 ]}
+                path="events"
+                count="users"
+                outcome="outcome"
               />
             </Example>
           </Grid>

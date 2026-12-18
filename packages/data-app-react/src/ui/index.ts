@@ -250,8 +250,10 @@ export { ChartLegend } from '@altertable/data-app-visualization';
 export {
   chartColor,
   chartPaletteColor,
+  divergingColors,
 } from '@altertable/data-app-visualization';
 export type {
+  DivergingColorsOptions,
   ChartLegendProps,
   ChartLegendItemProps,
   ChartLegendMarkerProps,

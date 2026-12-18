@@ -5,7 +5,7 @@ import {
   DataWidget,
   PlotLabel,
   chartColor,
-  colorScale,
+  divergingColors,
   scaleBand,
   scaleLinear,
 } from '@altertable/data-app-react/ui';
@@ -108,11 +108,11 @@ const extent = Math.max(
   ...statements.map(s => Math.max(s.disagree, s.agree) + s.shares[2] / 2)
 );
 
-const levels = colorScale({ domain: [-2, 2], midpoint: 0 });
-const NEUTRAL = chartColor('other');
+// One color per answer, from "Strongly disagree" to "Strongly agree".
+const answerColors = divergingColors(5);
 
 function fill(answer: Answer) {
-  return answer.level === 0 ? NEUTRAL : levels(answer.level);
+  return answerColors[answer.level + 2] ?? chartColor('other');
 }
 
 function percent(value: number) {

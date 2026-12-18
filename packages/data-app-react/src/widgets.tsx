@@ -1,4 +1,8 @@
-import { Skeleton, type ChartRange } from '@altertable/data-app-visualization';
+import {
+  Skeleton,
+  type ChartRange,
+  type MenuAction,
+} from '@altertable/data-app-visualization';
 import {
   ExplorationActionControl,
   type ItemActions,
@@ -288,11 +292,11 @@ function VisualizationWidgetContent<Row, Data, Input>(
     }
   }, [state?.value]);
   function resolvedActions(row: Row) {
-    return itemActions(row).map(action => ({
+    return itemActions(row).map((action): MenuAction => ({
       ...action,
-      onSelect(trigger?: HTMLElement | SVGElement) {
+      onSelect(origin) {
         recoverFocus.current = true;
-        action.onSelect(trigger);
+        action.onSelect?.(origin);
       },
     }));
   }

@@ -3,6 +3,8 @@ import { formatPercent } from '@altertable/data-app/format';
 
 import { useLoading } from '@/dev/fixtures/chart-variants.tsx';
 
+const PAGES = { one: 'page', other: 'pages' };
+
 export function AgentOnCall() {
   const loading = useLoading();
   return (
@@ -22,6 +24,8 @@ export function AgentOnCall() {
           valueLabel="Pages"
           valueFormat={{ kind: 'count' }}
           xOrder={HOURS}
+          xFormat={hour => `${hour}:00`}
+          unit={PAGES}
           yOrder={WEEKDAYS}
           cellLabels={false}
         />
@@ -43,6 +47,7 @@ export function AgentOnCall() {
             formatPercent(row.overnightShare, { maximumFractionDigits: 0 })
           }
           headings={{ label: 'Team', detail: 'Overnight', value: 'Pages' }}
+          unit={PAGES}
         />
       </DataWidget>
     </>

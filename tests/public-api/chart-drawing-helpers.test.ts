@@ -1,5 +1,7 @@
 import {
   areaPath,
+  chartColor,
+  divergingColors,
   linePath,
   scaleLinear,
   spreadLabels,
@@ -60,4 +62,14 @@ test('a centered linear scale stays centered, with a zero tick that is not negat
   expect(x.domain).toEqual([-0.8, 0.8]);
   expect(x(0)).toBe(50);
   expect(Object.is(x.ticks[4], 0)).toBe(true);
+});
+
+test('diverging colors run from the low side through a neutral middle to the high side', () => {
+  const colors = divergingColors(5);
+  expect(colors).toHaveLength(5);
+  expect(colors[2]).toBe(chartColor('other'));
+  expect(colors[0]).toContain('var(--atbl-chart-4) 100%');
+  expect(colors[1]).toContain('var(--atbl-chart-4)');
+  expect(colors[4]).toContain('var(--atbl-chart-1) 100%');
+  expect(divergingColors(4)).not.toContain(chartColor('other'));
 });

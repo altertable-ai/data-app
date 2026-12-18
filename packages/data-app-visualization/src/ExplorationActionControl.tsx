@@ -4,6 +4,8 @@ import { useRef, type ComponentRef, type Ref } from 'react';
 import {
   filledSections,
   isContextMenuKey,
+  primaryAction,
+  runAction,
   useMenu,
   withOrigin,
   type MenuAction,
@@ -15,22 +17,24 @@ import { Button } from './Button.tsx';
 import { classNames } from './classNames.ts';
 import { AppIcon } from './icons.ts';
 
-/** A resolved action available for one displayed exploration item. */
+/** @deprecated Return `MenuAction`s: an item's actions are menu actions. */
 export type ExplorationAction = {
   id: string;
   label: string;
   onSelect: (trigger?: HTMLElement | SVGElement) => void;
-  /** Keep this action directly available when other actions require a menu. */
   primary?: boolean;
-  /** Keep utility actions separate from exploration destinations. */
+  /** @deprecated Ignored. */
   group?: 'clipboard';
 };
 
-/** Resolves the actions available for a displayed domain row. */
-export type ItemActions<Row> = (row: Row) => readonly ExplorationAction[];
+/** An item's actions, as menu actions: a sole action, or the one marked
+ * `primary`, runs on press, and every action is in the item's menu. */
+export type ItemActions<Row> = (
+  row: Row
+) => readonly (MenuAction | ExplorationAction)[];
 
 export type ExplorationActionControlProps = {
-  actions: readonly ExplorationAction[];
+  actions: readonly (MenuAction | ExplorationAction)[];
   /** Identifies the item whose actions the control exposes. */
   ariaLabel: string;
   /** Use when another item-level hit target already exposes the primary action. */
@@ -49,7 +53,7 @@ export type ExplorationActionControlProps = {
  * primary action stays direct, and all available choices remain in the menu.
  */
 export function ExplorationActionControl({
-  actions,
+  actions: suppliedActions,
   ariaLabel,
   className,
   hidePrimary = false,
@@ -60,7 +64,8 @@ export function ExplorationActionControl({
   const menu = useMenu();
   const trigger = useRef<ComponentRef<'button'> | null>(null);
   const mergedTrigger = useMergeRefs([trigger, ref]);
-  const primary = getPrimaryExplorationAction(actions);
+  const actions = menuActions(suppliedActions);
+  const primary = primaryAction([actions]);
   const hiddenMenuTrigger = contextOnly || actions.length === 1;
 
   if (actions.length === 0) return null;
@@ -71,7 +76,7 @@ export function ExplorationActionControl({
       origin,
       anchor,
       label: `${ariaLabel} actions`,
-      sections: withOrigin(explorationSections(actions), origin),
+      sections: withOrigin([actions], origin),
     });
   }
 
@@ -85,7 +90,7 @@ export function ExplorationActionControl({
       {primary && !hidePrimary && !contextOnly && (
         <Button
           variant="inline"
-          onClick={event => primary.onSelect(event.currentTarget)}
+          onClick={event => runAction(primary, event.currentTarget)}
           aria-label={`${ariaLabel}: ${primary.label}`}
         >
           {primary.label}
@@ -131,39 +136,16 @@ export function rowMenu<Row>(
   if (!itemActions && !menu) return undefined;
   return row =>
     filledSections([
-      ...explorationSections(itemActions?.(row) ?? []),
+      menuActions(itemActions?.(row) ?? []),
       ...(menu?.(row) ?? []),
     ]);
 }
 
-/** Exploration actions as menu sections, with clipboard utilities kept apart. */
-function explorationSections(
-  actions: readonly ExplorationAction[]
-): MenuSections {
-  function entry(action: ExplorationAction): MenuAction {
-    return {
-      id: action.id,
-      label: action.label,
-      primary: action.primary,
-      onSelect: origin =>
-        action.onSelect(
-          origin instanceof HTMLElement || origin instanceof SVGElement
-            ? origin
-            : undefined
-        ),
-    };
-  }
-  return [
-    actions.filter(action => action.group !== 'clipboard').map(entry),
-    actions.filter(action => action.group === 'clipboard').map(entry),
-  ];
-}
-
-/** The direct action for an item, when the action declaration supplies one. */
-function getPrimaryExplorationAction(
-  actions: readonly ExplorationAction[]
-): ExplorationAction | undefined {
-  return actions.length === 1
-    ? actions[0]
-    : actions.find(action => action.primary);
+/** Item actions as menu actions. A deprecated `ExplorationAction` takes an
+ * HTML or SVG element where a menu action takes any element; every origin a
+ * chart or list passes is one of those. */
+function menuActions(
+  actions: readonly (MenuAction | ExplorationAction)[]
+): MenuAction[] {
+  return [...(actions as readonly MenuAction[])];
 }

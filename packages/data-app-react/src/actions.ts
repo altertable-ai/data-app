@@ -1,7 +1,4 @@
-import type {
-  ExplorationAction,
-  ItemActions,
-} from '@altertable/data-app-visualization/internal';
+import type { MenuAction } from '@altertable/data-app-visualization';
 import { assertAuthoring } from '@altertable/data-app/internal';
 
 import {
@@ -108,7 +105,7 @@ export function resolveActions<Row, Input>(
     input: unknown,
     trigger?: HTMLElement | SVGElement
   ) => void
-): ItemActions<Row> {
+): (row: Row) => readonly MenuAction[] {
   if (!set) return () => [];
   // Each set is stored under its own ExplorationActions<Row, Input>.
   const declaration = actionSets.get(set) as ActionSet<Row, Input> | undefined;
@@ -120,7 +117,7 @@ export function resolveActions<Row, Input>(
     if (source.loading) return [];
     const input = source.input as Input;
     return Object.entries(declaration.actions).flatMap(
-      ([id, action]): ExplorationAction[] => {
+      ([id, action]): MenuAction[] => {
         if (action.when && !action.when(row)) return [];
         if (
           action.kind === 'filter' &&
@@ -134,7 +131,11 @@ export function resolveActions<Row, Input>(
             id,
             label: action.label,
             primary: declaration.primary === id,
-            onSelect(trigger) {
+            onSelect(origin) {
+              const trigger =
+                origin instanceof HTMLElement || origin instanceof SVGElement
+                  ? origin
+                  : undefined;
               if (action.kind === 'detail') {
                 open(
                   action.target,

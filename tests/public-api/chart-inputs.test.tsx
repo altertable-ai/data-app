@@ -428,3 +428,113 @@ test('a ranked list colors changes only when told which way is good', () => {
   expect(tones('up')).toBe('positive');
   expect(tones('down')).toBe('negative');
 });
+
+test('funnel, retention, and journey charts draw rows as they drew their own shapes', () => {
+  const steps = [
+    { id: 'visit', label: 'Visited' },
+    { id: 'pay', label: 'Paid' },
+  ];
+  expect(
+    renderToStaticMarkup(
+      <FunnelChart
+        ariaLabel="Funnel"
+        unit="users"
+        rows={[
+          { plan: 'Free', step: 'visit', name: 'Visited', users: 100 },
+          { plan: 'Free', step: 'pay', name: 'Paid', users: 20 },
+          { plan: 'Trial', step: 'visit', name: 'Visited', users: 50 },
+          { plan: 'Trial', step: 'pay', name: 'Paid', users: 25 },
+        ]}
+        id="step"
+        label="name"
+        value="users"
+        group="plan"
+      />
+    )
+  ).toBe(
+    renderToStaticMarkup(
+      <FunnelChart
+        ariaLabel="Funnel"
+        unit="users"
+        steps={steps}
+        series={[
+          { id: 'Free', label: 'Free', values: [100, 20] },
+          { id: 'Trial', label: 'Trial', values: [50, 25] },
+        ]}
+      />
+    )
+  );
+  expect(
+    renderToStaticMarkup(
+      <RetentionChart
+        ariaLabel="Retention"
+        unit="users"
+        rows={[0, 1, 2].map(week => ({
+          cohort: 'Nov 2',
+          size: 10,
+          week,
+          rate: 1 - week * 0.3,
+          retained: 10 - week * 3,
+          partial: week === 2,
+        }))}
+        group="cohort"
+        cohortSize="size"
+        offset="week"
+        offsetLabel={row => `Week ${row.week}`}
+        rate="rate"
+        retained="retained"
+        partial="partial"
+      />
+    )
+  ).toBe(
+    renderToStaticMarkup(
+      <RetentionChart
+        ariaLabel="Retention"
+        unit="users"
+        series={[
+          {
+            id: 'Nov 2',
+            label: 'Nov 2',
+            cohortSize: 10,
+            points: [0, 1, 2].map(week => ({
+              offset: week,
+              label: `Week ${week}`,
+              rate: 1 - week * 0.3,
+              retainedCount: 10 - week * 3,
+              incomplete: week === 2,
+            })),
+          },
+        ]}
+      />
+    )
+  );
+  const events = ['Signed up', 'Subscribed'];
+  expect(
+    renderToStaticMarkup(
+      <JourneyChart
+        ariaLabel="Journey"
+        unit="users"
+        rows={[{ events, users: 40, outcome: 'converted' as const }]}
+        path="events"
+        count="users"
+        outcome="outcome"
+      />
+    )
+  ).toBe(
+    renderToStaticMarkup(
+      <JourneyChart
+        ariaLabel="Journey"
+        unit="users"
+        paths={[
+          {
+            id: 'a',
+            steps: events.map(event => ({ event, property: null })),
+            count: 40,
+            converted: true,
+            truncated: false,
+          },
+        ]}
+      />
+    )
+  );
+});

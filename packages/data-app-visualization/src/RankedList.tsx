@@ -13,6 +13,7 @@ import {
 } from './action-menu.tsx';
 import { Button } from './Button.tsx';
 import { formatterFor, type ChartValueFormat } from './chart-model.ts';
+import { withUnit, type ChartUnit } from './chart-unit.ts';
 import { classNames } from './classNames.ts';
 import { type ItemActions } from './ExplorationActionControl.tsx';
 import { AppIcon } from './icons.ts';
@@ -44,6 +45,9 @@ export type RankedListProps<Row> = {
   previous?: RowField<Row, number | null | undefined>;
   /** Another number worth knowing, under `headings.detail`. */
   detail?: RowField<Row, ReactNode>;
+  /** Names what the values count, such as `visitors` or
+   * `{ one: 'page', other: 'pages' }`, in readings and menus. */
+  unit?: ChartUnit;
   valueFormat?: ChartValueFormat;
   /** Which way the change is good news: `up` colors rises green and falls red,
    * `down` the reverse. Without it, changes stay neutral. */
@@ -75,6 +79,7 @@ export function RankedList<Row>({
   value: valueField,
   previous: previousField,
   detail: detailField,
+  unit,
   valueFormat,
   favorableDirection,
   headings,
@@ -106,7 +111,10 @@ export function RankedList<Row>({
     menu: menuEntries,
     describe: row => ({
       label: nameOf(row),
-      reading: `${headings?.value ?? 'Value'}: ${format(value(row))}`,
+      // With a unit the value reads alone, as "12 pages"; else after its heading.
+      reading: unit
+        ? withUnit(format(value(row)), value(row), unit)
+        : `${headings?.value ?? 'Value'}: ${format(value(row))}`,
     }),
     table: () =>
       [

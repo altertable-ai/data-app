@@ -3,6 +3,7 @@ import { useMemo, type ReactNode } from 'react';
 import type { MenuSections } from './action-menu.tsx';
 import { formatterFor, type ChartValueFormat } from './chart-model.ts';
 import { colorScale, scaleBand } from './chart-scales.ts';
+import { withUnit, type ChartUnit } from './chart-unit.ts';
 import { ChartAxis, ChartFrame, ColorLegend } from './ChartFrame.tsx';
 import { classNames } from './classNames.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
@@ -22,11 +23,19 @@ export type HeatmapProps<Row> = DataStateProps & {
   value: RowField<Row, number | null | undefined>;
   /** Names what the values measure, in readings and above the color scale. */
   valueLabel: string;
+  /** Names what the values count, such as `visitors` or
+   * `{ one: 'page', other: 'pages' }`, in readings and menus. */
+  unit?: ChartUnit;
   valueFormat?: ChartValueFormat;
   /** The columns in order, such as hours. Defaults to the order rows give. */
   xOrder?: readonly string[];
   /** The rows in order, such as weekdays. Defaults to the order rows give. */
   yOrder?: readonly string[];
+  /** Writes a column's key in its axis label and cell names, such as "03" as
+   * "3 AM". Defaults to the key. */
+  xFormat?: (key: string) => string;
+  /** Writes a row's key in its axis label and cell names. Defaults to the key. */
+  yFormat?: (key: string) => string;
   /** Colors two ways from this value, such as 0 for a change. */
   midpoint?: number;
   /** Writes each value in its cell when it fits. Defaults to true. */
@@ -51,7 +60,10 @@ type HeatmapCell<Row> = {
 
 /** A cell as its tooltip reads it. */
 export type HeatmapReading<Row> = HeatmapCell<Row> & {
-  /** The value as written, or "No data". */
+  /** The cell's name: its row and column, as written. */
+  label: string;
+  /** The value as read: with its `unit`, such as "12 pages", or else after
+   * `valueLabel`, such as "Pages: 12" or "Pages: No data". */
   text: string;
   valueLabel: string;
 };
@@ -69,7 +81,10 @@ export function Heatmap<Row>({
   y: yField,
   value: valueField,
   valueLabel,
+  unit,
   valueFormat,
+  xFormat = String,
+  yFormat = String,
   xOrder,
   yOrder,
   midpoint,
@@ -82,8 +97,13 @@ export function Heatmap<Row>({
   className,
 }: HeatmapProps<Row>) {
   const format = formatterFor(valueFormat);
+  function nameOf(cell: HeatmapCell<Row>) {
+    return `${yFormat(cell.y)} · ${xFormat(cell.x)}`;
+  }
   function text(cell: HeatmapCell<Row>) {
-    return cell.value === undefined ? 'No data' : format(cell.value);
+    if (unit && cell.value !== undefined)
+      return withUnit(format(cell.value), cell.value, unit);
+    return `${valueLabel}: ${cell.value === undefined ? 'No data' : format(cell.value)}`;
   }
   const { cells, xKeys, yKeys, domain, complete } = useMemo(() => {
     const readX = fieldReader(xField);
@@ -148,9 +168,16 @@ export function Heatmap<Row>({
             Math.max(12, Math.min(36, (width - 48) / xKeys.length)) +
           axisHeight
         }
-        label={cell => `${cell.y} · ${cell.x}`}
-        reading={cell => `${valueLabel}: ${text(cell)}`}
-        tooltip={cell => tooltip({ ...cell, text: text(cell), valueLabel })}
+        label={nameOf}
+        reading={text}
+        tooltip={cell =>
+          tooltip({
+            ...cell,
+            label: nameOf(cell),
+            text: text(cell),
+            valueLabel,
+          })
+        }
         itemActions={
           itemActions && (cell => (cell.row ? itemActions(cell.row) : []))
         }
@@ -159,7 +186,8 @@ export function Heatmap<Row>({
         {({ width, height, measure, mark, missingFill }) => {
           const gutter = Math.min(
             width / 3,
-            Math.ceil(Math.max(0, ...yKeys.map(key => measure(key)))) + 12
+            Math.ceil(Math.max(0, ...yKeys.map(key => measure(yFormat(key))))) +
+              12
           );
           // One gap in pixels between cells both ways, however wide or tall
           // the cells are, so the grid reads as one even mesh.
@@ -177,11 +205,17 @@ export function Heatmap<Row>({
           });
           return (
             <>
-              <ChartAxis scale={lines} side="left" at={gutter} />
+              <ChartAxis
+                scale={lines}
+                side="left"
+                at={gutter}
+                format={yFormat}
+              />
               <ChartAxis
                 scale={columns}
                 side="bottom"
                 at={height - axisHeight}
+                format={xFormat}
               />
               {cells.map(cell => {
                 const left = columns(cell.x);
@@ -236,12 +270,8 @@ export type HeatmapTooltipContentProps = { reading: HeatmapReading<unknown> };
 export function HeatmapTooltipContent({ reading }: HeatmapTooltipContentProps) {
   return (
     <>
-      <strong>
-        {reading.y} · {reading.x}
-      </strong>
-      <span>
-        {reading.valueLabel}: {reading.text}
-      </span>
+      <strong>{reading.label}</strong>
+      <span>{reading.text}</span>
     </>
   );
 }

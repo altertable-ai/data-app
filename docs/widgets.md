@@ -40,9 +40,9 @@ root `@altertable/data-app-react` entry.
 | Show a value across two categories        | `<Heatmap>`: weekday by hour, team by week; a calendar is a `<ChartFrame>` |
 | Draw a chart no component covers          | `<ChartFrame>` with scales, `<ChartAxis>`, and `<PlotLabel>`               |
 | Follow people toward one goal             | `<FunnelFlow>` with step counts; `exits` lists where people went           |
-| Compare groups across ordered steps       | `<FunnelChart>` with aligned, nonincreasing counts                         |
-| Show return by elapsed interval           | `<RetentionChart>` with cohort counts and rates                            |
-| Explore event paths                       | `<JourneyChart>` with full paths, counts, and outcomes                     |
+| Compare groups across ordered steps       | `<FunnelChart>` with a row per step and group                              |
+| Show return by elapsed interval           | `<RetentionChart>` with a row per cohort and period                        |
+| Explore event paths                       | `<JourneyChart>` with a row per path, its count, and its outcome           |
 | Compare periods                           | `<Comparison>` with a bound metric                                         |
 | Inspect exact values                      | `<TableWidget>` with a dataset binding                                     |
 

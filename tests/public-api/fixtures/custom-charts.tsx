@@ -64,6 +64,7 @@ function Fixture() {
           y="shift"
           value="orders"
           valueLabel="Orders"
+          xFormat={day => `${day}.`}
           tooltip={reading => (
             <>
               <HeatmapTooltipContent reading={reading} />

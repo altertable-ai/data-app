@@ -124,7 +124,12 @@ export type {
   JourneyChartStep,
   JourneyCardContentProps,
 } from './JourneyChart.tsx';
-export { chartColor, chartPaletteColor } from './chartColor.ts';
+export {
+  chartColor,
+  chartPaletteColor,
+  divergingColors,
+} from './chartColor.ts';
+export type { DivergingColorsOptions } from './chartColor.ts';
 export { VisualizationProvider, ActionMenu } from './action-menu.tsx';
 export type {
   VisualizationProviderProps,

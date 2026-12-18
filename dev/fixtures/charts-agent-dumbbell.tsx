@@ -5,7 +5,7 @@ import {
   DataWidget,
   scaleBand,
   scaleLinear,
-  type ExplorationAction,
+  type MenuAction,
 } from '@altertable/data-app-react/ui';
 import { formatMetric } from '@altertable/data-app/format';
 
@@ -53,7 +53,7 @@ function tone(row: CountryRate) {
   return row.change >= 0 ? IMPROVED : DECLINED;
 }
 
-function logCountry(row: CountryRate): readonly ExplorationAction[] {
+function logCountry(row: CountryRate): readonly MenuAction[] {
   return [
     {
       id: 'log-country',

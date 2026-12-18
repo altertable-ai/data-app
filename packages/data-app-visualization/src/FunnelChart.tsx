@@ -16,9 +16,10 @@ import { unitFor, withUnit } from './chart-unit.ts';
 import { Chart, type ChartProps } from './Chart.tsx';
 import { chartItemColor } from './chartColor.ts';
 import { classNames } from './classNames.ts';
-import { useShownItems } from './data-warnings.ts';
+import { useAuthoringWarning, useShownItems } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import { assertAuthoring } from './invariant.ts';
+import { fieldReader, type RowField } from './row-field.ts';
 
 /** Ordered step with a unique, nonblank ID. */
 export type FunnelChartStep = { id: string; label: string };
@@ -30,10 +31,35 @@ export type FunnelChartSeries = {
    * Other series are skipped and reported as diagnostic warnings. */
   values: readonly number[];
 };
-export type FunnelChartProps = CountChartProps &
-  HorizontalGridProps & {
-    steps: readonly FunnelChartStep[];
-    series: readonly FunnelChartSeries[];
+/** Rows of a funnel query, one per step, or per step and group. */
+type FunnelChartRowsInput<Row> = {
+  rows: readonly Row[];
+  /** A step's ID; steps follow the order rows first name them. */
+  id: RowField<Row, string>;
+  /** Names a step. Defaults to `id`. */
+  label?: RowField<Row, string>;
+  /** How many reached the step. */
+  value: RowField<Row, number>;
+  /** The population a row counts, such as a plan; each group draws its own
+   * columns. Without it, the rows make one funnel. */
+  group?: RowField<Row, string>;
+  /** Names a group in the legend and readings. Defaults to `group`. */
+  groupLabel?: RowField<Row, string>;
+  steps?: never;
+  series?: never;
+};
+
+type FunnelChartSeriesInput = {
+  /** @deprecated Pass `rows` with field names, as every chart takes them. */
+  steps: readonly FunnelChartStep[];
+  /** @deprecated Pass `rows` with field names, as every chart takes them. */
+  series: readonly FunnelChartSeries[];
+  rows?: never;
+};
+
+export type FunnelChartProps<Row = unknown> = CountChartProps &
+  HorizontalGridProps &
+  (FunnelChartRowsInput<Row> | FunnelChartSeriesInput) & {
     /** Actions for a step. A sole action, or the one marked `primary`, runs on press. */
     itemActions?: ItemActions<FunnelChartStep>;
     /** More entries for a step's menu, after its actions and before copying. */
@@ -49,20 +75,26 @@ type FunnelRow = { step: FunnelChartStep; index: number };
 
 /** Conversion columns with previous-step drop-off, normalized to each series' first step.
  * The hatched portion above each column is what the step lost. Compose inside VisualizationWidget. */
-export function FunnelChart({
-  steps,
-  series: suppliedSeries,
-  unit,
-  ariaLabel,
-  className,
-  valueFormat,
-  horizontalGrid,
-  itemActions,
-  menu,
-  tooltip,
-  loading,
-  empty,
-}: FunnelChartProps) {
+export function FunnelChart<Row>(props: FunnelChartProps<Row>) {
+  const {
+    unit,
+    ariaLabel,
+    className,
+    valueFormat,
+    horizontalGrid,
+    itemActions,
+    menu,
+    tooltip,
+    loading,
+    empty,
+  } = props;
+  const { steps, series: suppliedSeries } = useFunnelInput(props);
+  useAuthoringWarning(
+    ariaLabel,
+    props.rows === undefined
+      ? 'FunnelChart steps and series are deprecated. Pass rows with field names.'
+      : undefined
+  );
   const formatValue = useMemo(() => formatterFor(valueFormat), [valueFormat]);
   const series = useShownItems(
     ariaLabel,
@@ -178,6 +210,73 @@ export function FunnelChart({
       />
     </div>
   );
+}
+
+/** The steps and populations to draw: from `rows`, or the deprecated
+ * `steps` and `series`. */
+function useFunnelInput<Row>(props: FunnelChartProps<Row>) {
+  // Either input's fields, read once so the memo can depend on each.
+  const input: Partial<Omit<FunnelChartRowsInput<Row>, 'steps' | 'series'>> &
+    Partial<Omit<FunnelChartSeriesInput, 'rows'>> = props;
+  const { rows, steps, series, id, label, value, group, groupLabel } = input;
+  const unit = props.unit;
+  return useMemo(
+    () =>
+      rows === undefined
+        ? { steps: steps ?? [], series: series ?? [] }
+        : funnelFromRows(
+            {
+              rows,
+              id,
+              label,
+              value,
+              group,
+              groupLabel,
+            } as FunnelChartRowsInput<Row>,
+            unitFor(unit)
+          ),
+    [rows, steps, series, id, label, value, group, groupLabel, unit]
+  );
+}
+
+/** Steps in the order rows first name them, and one population per group,
+ * counting zero at a step it has no row for. */
+function funnelFromRows<Row>(
+  input: FunnelChartRowsInput<Row>,
+  unitLabel: string
+) {
+  const readId = fieldReader(input.id);
+  const readLabel = input.label ? fieldReader(input.label) : readId;
+  const readValue = fieldReader(input.value);
+  const readGroup = input.group ? fieldReader(input.group) : () => unitLabel;
+  const readGroupLabel = input.groupLabel
+    ? fieldReader(input.groupLabel)
+    : readGroup;
+  const steps = new Map<string, FunnelChartStep>();
+  const groups = new Map<
+    string,
+    { label: string; counts: Map<string, number> }
+  >();
+  for (const row of input.rows) {
+    const id = readId(row);
+    if (!steps.has(id)) steps.set(id, { id, label: readLabel(row) });
+    const key = readGroup(row);
+    let group = groups.get(key);
+    if (!group) {
+      group = { label: readGroupLabel(row), counts: new Map() };
+      groups.set(key, group);
+    }
+    group.counts.set(id, readValue(row));
+  }
+  const ids = [...steps.keys()];
+  return {
+    steps: [...steps.values()],
+    series: [...groups].map(([id, group]): FunnelChartSeries => ({
+      id,
+      label: group.label,
+      values: ids.map(step => group.counts.get(step) ?? 0),
+    })),
+  };
 }
 
 type FunnelConversionProps = { series: readonly FunnelChartSeries[] };

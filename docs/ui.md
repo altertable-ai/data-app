@@ -179,13 +179,17 @@ loading, evidence, and inspection. Label null dimensions in the query, such as
   a function such as `` value => `${value.toFixed(2)}s` ``. A scatter takes
   `xFormat` and `yFormat`.
 - **Units**: `unit` is a plural such as `'visits'`, or
-  `{ one: 'visit', other: 'visits' }`.
+  `{ one: 'visit', other: 'visits' }`; readings and menus add it to values.
 - **Deprecated**: `<LineChart>`, `<AreaChart>`, `<BarChart>`, and
   `<ComposedChart>`; use `<Chart>`. `<Ranking>`; use `<RankedList>`.
+  `steps` and `series` on `<FunnelChart>`, `series` on `<RetentionChart>`,
+  and `paths` on `<JourneyChart>`; pass `rows`. `ExplorationAction`; return
+  `MenuAction`s.
 
 ### Actions and menus
 
-Every chart takes `itemActions` and `menu`. A press runs the sole action, or
+Every chart takes `itemActions`, which returns a row's `MenuAction`s, and
+`menu`, which returns more entries. A press runs the sole action, or
 the one marked `primary`; otherwise it opens the menu. Right-click, Shift+F10,
 or the Menu key always opens it, with copy entries for the item, its reading,
 and the whole table. An entry runs `onSelect`, follows `href`, or both, and
@@ -263,21 +267,25 @@ fill missing periods with zero only where zero is true.
   shows hatched, named by `remainderLabel`.
 - `<ScatterChart>`: independent X/Y observations.
 - `<Heatmap>`: a value at each pair of two categories, such as weekday and
-  hour. `xOrder` and `yOrder` order them, and `midpoint` colors either side of
-  a value. Cells without a row are hatched, never zero.
+  hour. `xOrder` and `yOrder` order them, `xFormat` and `yFormat` write
+  their keys, and `midpoint` colors either side of a value. Cells without a
+  row are hatched, never zero.
 - `<RankedList>`: top pages, sources, or countries. `previous` shows the
   change, `favorableDirection` colors it as good or bad news, `selected` marks the active
   filter, and `limit` shows more on request.
 - `<FunnelFlow>`: people moving through steps toward a goal. `exits` fills the
   space under each step, such as with a `<RankedList>` of where people went;
   `columns` lines up several funnels.
-- `<FunnelChart>`: populations across ordered steps, with aligned,
-  nonincreasing counts. Actions, menus, and tooltips receive the step.
-- `<RetentionChart>`: numeric offsets and fractional rates (`0.25`, not `25`);
-  `null` for unobserved periods and `incomplete` for ones still accumulating.
-  Actions, menus, and tooltips receive the period.
-- `<JourneyChart>`: full ordered paths with counts and outcomes. Keep repeated
-  events, and mark cut-off paths `truncated`.
+- `<FunnelChart>`: a row per step, or per step and `group`, with
+  nonincreasing counts in `value`. Actions, menus, and tooltips receive the
+  step.
+- `<RetentionChart>`: a row per `group` and period: its `cohortSize`, a
+  numeric `offset`, a fractional `rate` (`0.25`, not `25`), and the
+  `retained` count, both `null` for an unobserved period, and `partial` for
+  one still accumulating. Actions, menus, and tooltips receive the period.
+- `<JourneyChart>`: a row per path: its events in order as `path`, its
+  `count`, and its `outcome`. Keep repeated events, and mark cut-off paths
+  `truncated`.
 
 The query owns counting, windows, and cohorts. Search
 [REFERENCE.md](../REFERENCE.md) for each chart's input type.
@@ -319,7 +327,8 @@ rings. Add no hover or focus styles of your own.
   `spreadLabels(rows, row => y(row.value), { within: [plotTop, plotBottom] })`.
 - Fill through `style`, so themes apply: `chartColor(id)` for open-ended
   series, `var(--atbl-chart-1)` to `var(--atbl-chart-10)` for a fixed set,
-  `colorScale` for intensity, `var(--atbl-positive)` and
+  `colorScale` for intensity, `divergingColors(count)` for ordered answers
+  either side of neutral, `var(--atbl-positive)` and
   `var(--atbl-negative, var(--atbl-danger))` for gains and losses, and
   `var(--atbl-warning)` for what needs attention without being a loss. Use
   `missingFill` for no data, keyed by `<ColorLegend missing="No data">`, and

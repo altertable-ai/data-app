@@ -16,7 +16,11 @@ import type { CountChartProps } from './chart-data.ts';
 import { formatterFor } from './chart-model.ts';
 import { unitFor, withUnit } from './chart-unit.ts';
 import { classNames } from './classNames.ts';
-import { hasLabel, useShownItems } from './data-warnings.ts';
+import {
+  hasLabel,
+  useAuthoringWarning,
+  useShownItems,
+} from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import { GradientScroll } from './GradientScroll.tsx';
 import { AppIcon } from './icons.ts';
@@ -30,30 +34,51 @@ import {
 import { scrollBehavior } from './motion.ts';
 import { NARROW_WIDTH } from './narrow.ts';
 import { Placeholder } from './Placeholder.tsx';
+import { fieldReader, type RowField } from './row-field.ts';
 
 export type { JourneyChartPath } from './journey-flow.ts';
-export type JourneyChartProps = CountChartProps & {
-  /** Full paths and their population counts. Branches and outcomes are derived internally.
-   * Paths with blank or repeated IDs, blank events, or counts that are not finite and
-   * nonnegative are skipped and reported as diagnostic warnings. */
-  paths: readonly JourneyChartPath[];
-  /** The flow color, as a CSS color. */
-  color?: string;
-  /** Actions for a step's event. A sole action, or the one marked `primary`,
-   * runs on press; every event also has a menu that copies it and every event. */
-  itemActions?: ItemActions<JourneyChartStep>;
-  /** More entries for an event's menu, after its actions and before copying. */
-  menu?: (step: JourneyChartStep) => MenuSections;
-  /** Draws an event's heading, inside the button that opens its menu, so keep it
-   * text. Render `<JourneyCardContent step={step} />` inside to extend it. */
-  card?: (step: JourneyChartStep) => ReactNode;
+/** Rows of a paths query, one per path people followed. */
+type JourneyChartRowsInput<Row> = {
+  rows: readonly Row[];
+  /** The events the path went through, in order. To split an event by a
+   * property, name it with both, such as "Viewed page · /pricing". */
+  path: RowField<Row, readonly string[]>;
+  /** How many followed the path. */
+  count: RowField<Row, number>;
+  /** How the path ended: `converted`, `dropped`, or `truncated` when it
+   * stops at the last event loaded; anything else, or null, leaves it
+   * unclassified. */
+  outcome?: RowField<Row, string | null>;
+  paths?: never;
 };
+
+type JourneyChartPathsInput = {
+  /** @deprecated Pass `rows` with field names, as every chart takes them. */
+  paths: readonly JourneyChartPath[];
+  rows?: never;
+};
+
+export type JourneyChartProps<Row = unknown> = CountChartProps &
+  (JourneyChartRowsInput<Row> | JourneyChartPathsInput) & {
+    /** The flow color, as a CSS color. */
+    color?: string;
+    /** Actions for a step's event. A sole action, or the one marked `primary`,
+     * runs on press; every event also has a menu that copies it and every event. */
+    itemActions?: ItemActions<JourneyChartStep>;
+    /** More entries for an event's menu, after its actions and before copying. */
+    menu?: (step: JourneyChartStep) => MenuSections;
+    /** Draws an event's heading, inside the button that opens its menu, so keep it
+     * text. Render `<JourneyCardContent step={step} />` inside to extend it. */
+    card?: (step: JourneyChartStep) => ReactNode;
+  };
 
 /** An event at one step of the journey, and how many reached it there. */
 export type JourneyChartStep = {
   /** The event, or an outcome such as "Drop-off". */
   label: string;
-  /** Counted from 1. */
+  /** How far into the journey, counted from 1. */
+  depth: number;
+  /** @deprecated Use `depth`. */
   step: number;
   count: number;
   /** The count, formatted, such as "880". */
@@ -69,19 +94,26 @@ export type JourneyChartStep = {
 
 /** Path exploration with two initial steps, expandable prefixes, and three events per depth.
  * Counts and flows use the Step 1 population. Compose inside VisualizationWidget. */
-export function JourneyChart({
-  paths: suppliedPaths,
-  unit,
-  ariaLabel,
-  className,
-  valueFormat,
-  loading = false,
-  empty,
-  color,
-  itemActions,
-  menu,
-  card = step => <JourneyCardContent step={step} />,
-}: JourneyChartProps) {
+export function JourneyChart<Row>(props: JourneyChartProps<Row>) {
+  const {
+    unit,
+    ariaLabel,
+    className,
+    valueFormat,
+    loading = false,
+    empty,
+    color,
+    itemActions,
+    menu,
+    card = step => <JourneyCardContent step={step} />,
+  } = props;
+  const suppliedPaths = useJourneyPaths(props);
+  useAuthoringWarning(
+    ariaLabel,
+    props.rows === undefined
+      ? 'JourneyChart paths is deprecated. Pass rows with field names.'
+      : undefined
+  );
   const formatValue = useMemo(() => formatterFor(valueFormat), [valueFormat]);
   const paths = useShownItems(
     ariaLabel,
@@ -125,6 +157,38 @@ export function JourneyChart({
   );
 }
 
+/** The paths to draw: from `rows`, or the deprecated `paths`. */
+function useJourneyPaths<Row>(
+  props: JourneyChartProps<Row>
+): readonly JourneyChartPath[] {
+  // Either input's fields, read once so the memo can depend on each.
+  const input: Partial<Omit<JourneyChartRowsInput<Row>, 'paths'>> &
+    Partial<Omit<JourneyChartPathsInput, 'rows'>> = props;
+  const { rows, paths, path, count, outcome } = input;
+  return useMemo(() => {
+    if (rows === undefined || !path || !count) return paths ?? [];
+    const readPath = fieldReader(path);
+    const readCount = fieldReader(count);
+    const readOutcome = outcome && fieldReader(outcome);
+    return rows.map((row): JourneyChartPath => {
+      const events = readPath(row);
+      const ended = readOutcome?.(row) ?? null;
+      return {
+        // Typed as a list, but rows straight from SQL may hold null.
+        id: JSON.stringify(events),
+        steps: (Array.isArray(events) ? events : []).map(event => ({
+          event,
+          property: null,
+        })),
+        count: readCount(row),
+        converted:
+          ended === 'converted' ? true : ended === 'dropped' ? false : null,
+        truncated: ended === 'truncated',
+      };
+    });
+  }, [rows, paths, path, count, outcome]);
+}
+
 // Branches per step, fewer as paths split off and end.
 const journeyNodes = [2, 3, 3, 2];
 
@@ -161,9 +225,10 @@ const maxLabelWidth = 232;
 
 type JourneyFlowProps = Pick<
   JourneyChartProps,
-  'ariaLabel' | 'paths' | 'unit' | 'itemActions' | 'menu'
+  'ariaLabel' | 'unit' | 'itemActions' | 'menu'
 > &
   Required<Pick<JourneyChartProps, 'card'>> & {
+    paths: readonly JourneyChartPath[];
     formatValue: (value: number) => string;
   };
 
@@ -328,6 +393,7 @@ function JourneyFlow({
   function stepOf(node: JourneyNode): JourneyChartStep {
     return {
       label: node.label,
+      depth: node.depth + 1,
       step: node.depth + 1,
       count: node.count,
       countText: formatValue(node.count),
@@ -355,7 +421,7 @@ function JourneyFlow({
     menu,
     describe: step => ({
       label: step.label,
-      reading: `Step ${step.step}: ${reading(step)}`,
+      reading: `Step ${step.depth}: ${reading(step)}`,
     }),
     table: () =>
       [

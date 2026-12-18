@@ -19,9 +19,11 @@ import {
   keepItems,
   uniqueIds,
   describeSkipped,
+  useAuthoringWarning,
   useDataWarning,
 } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
+import { fieldReader, type RowField } from './row-field.ts';
 
 export type RetentionChartPoint = {
   /** Nonnegative integer, unique per series; uneven offsets retain their distance. */
@@ -33,6 +35,8 @@ export type RetentionChartPoint = {
   /** Finite count in [0, cohortSize]; null exactly when rate is null. */
   retainedCount: number | null;
   /** Observed but still accumulating; drawn as a dotted tail. */
+  partial?: boolean;
+  /** @deprecated Use `partial`. */
   incomplete?: boolean;
 };
 export type RetentionChartSeries = {
@@ -44,9 +48,37 @@ export type RetentionChartSeries = {
   /** Points that break these contracts are skipped and reported as diagnostic warnings. */
   points: readonly RetentionChartPoint[];
 };
-export type RetentionChartProps = CountChartProps &
-  HorizontalGridProps & {
-    series: readonly RetentionChartSeries[];
+/** Rows of a retention query, one per group and period. */
+type RetentionChartRowsInput<Row> = {
+  rows: readonly Row[];
+  /** The cohort or segment a row belongs to; each group draws one line. */
+  group: RowField<Row, string>;
+  /** Names a group in the legend and readings. Defaults to `group`. */
+  groupLabel?: RowField<Row, string>;
+  /** How many the group started with; the same on each of its rows. */
+  cohortSize: RowField<Row, number>;
+  /** Periods since the start, as a nonnegative integer, such as weeks. */
+  offset: RowField<Row, number>;
+  /** Names a period, such as "Week 2". Defaults to the offset. */
+  offsetLabel?: RowField<Row, string>;
+  /** The share retained, from 0 to 1, or null for a period not observed. */
+  rate: RowField<Row, number | null>;
+  /** How many were retained, or null exactly when `rate` is. */
+  retained: RowField<Row, number | null>;
+  /** Whether the period is still accumulating; drawn as a dotted tail. */
+  partial?: RowField<Row, boolean>;
+  series?: never;
+};
+
+type RetentionChartSeriesInput = {
+  /** @deprecated Pass `rows` with field names, as every chart takes them. */
+  series: readonly RetentionChartSeries[];
+  rows?: never;
+};
+
+export type RetentionChartProps<Row = unknown> = CountChartProps &
+  HorizontalGridProps &
+  (RetentionChartRowsInput<Row> | RetentionChartSeriesInput) & {
     /** Actions for a period. A sole action, or the one marked `primary`, runs on press. */
     itemActions?: ItemActions<RetentionChartPeriod>;
     /** More entries for a period's menu, after its actions and before copying. */
@@ -141,19 +173,26 @@ function checkRetentionSeries(series: readonly RetentionChartSeries[]) {
 
 /** Query-defined retention curves with count inspection and dotted incomplete periods.
  * Rates are not recomputed from counts. Compose inside VisualizationWidget. */
-export function RetentionChart({
-  series: suppliedSeries,
-  unit,
-  ariaLabel,
-  className,
-  valueFormat,
-  horizontalGrid,
-  itemActions,
-  menu,
-  tooltip,
-  loading,
-  empty,
-}: RetentionChartProps) {
+export function RetentionChart<Row>(props: RetentionChartProps<Row>) {
+  const {
+    unit,
+    ariaLabel,
+    className,
+    valueFormat,
+    horizontalGrid,
+    itemActions,
+    menu,
+    tooltip,
+    loading,
+    empty,
+  } = props;
+  const suppliedSeries = useRetentionSeries(props);
+  useAuthoringWarning(
+    ariaLabel,
+    props.rows === undefined
+      ? 'RetentionChart series is deprecated. Pass rows with field names.'
+      : undefined
+  );
   const formatValue = useMemo(() => formatterFor(valueFormat), [valueFormat]);
   const checked = useMemo(
     () => checkRetentionSeries(suppliedSeries),
@@ -173,7 +212,10 @@ export function RetentionChart({
         label: item.label,
         color: chartItemColor(item.id, index),
         value: row => row.points.get(item.id)?.rate,
-        partial: row => row.points.get(item.id)?.incomplete === true,
+        partial: row => {
+          const point = row.points.get(item.id);
+          return (point?.partial ?? point?.incomplete) === true;
+        },
         detail: row => {
           const count = row.points.get(item.id)?.retainedCount;
           return count == null
@@ -213,6 +255,86 @@ export function RetentionChart({
       }
     />
   );
+}
+
+/** The cohorts to draw: grouped from `rows`, or the deprecated `series`. */
+function useRetentionSeries<Row>(
+  props: RetentionChartProps<Row>
+): readonly RetentionChartSeries[] {
+  // Either input's fields, read once so the memo can depend on each.
+  const input: Partial<Omit<RetentionChartRowsInput<Row>, 'series'>> &
+    Partial<Omit<RetentionChartSeriesInput, 'rows'>> = props;
+  const { rows, series, group, groupLabel, cohortSize, offset } = input;
+  const { offsetLabel, rate, retained, partial } = input;
+  return useMemo(
+    () =>
+      rows === undefined
+        ? (series ?? [])
+        : groupRetentionRows({
+            rows,
+            group,
+            groupLabel,
+            cohortSize,
+            offset,
+            offsetLabel,
+            rate,
+            retained,
+            partial,
+          } as RetentionChartRowsInput<Row>),
+    [
+      rows,
+      series,
+      group,
+      groupLabel,
+      cohortSize,
+      offset,
+      offsetLabel,
+      rate,
+      retained,
+      partial,
+    ]
+  );
+}
+
+/** One cohort per group, in the order rows first name it. */
+function groupRetentionRows<Row>(input: RetentionChartRowsInput<Row>) {
+  const readGroup = fieldReader(input.group);
+  const readLabel = input.groupLabel
+    ? fieldReader(input.groupLabel)
+    : readGroup;
+  const readSize = fieldReader(input.cohortSize);
+  const readOffset = fieldReader(input.offset);
+  const readOffsetLabel = input.offsetLabel
+    ? fieldReader(input.offsetLabel)
+    : (row: Row) => String(readOffset(row));
+  const readRate = fieldReader(input.rate);
+  const readRetained = fieldReader(input.retained);
+  const readPartial = input.partial && fieldReader(input.partial);
+  const groups = new Map<
+    string,
+    RetentionChartSeries & { points: RetentionChartPoint[] }
+  >();
+  for (const row of input.rows) {
+    const id = readGroup(row);
+    let cohort = groups.get(id);
+    if (!cohort) {
+      cohort = {
+        id,
+        label: readLabel(row),
+        cohortSize: readSize(row),
+        points: [],
+      };
+      groups.set(id, cohort);
+    }
+    cohort.points.push({
+      offset: readOffset(row),
+      label: readOffsetLabel(row),
+      rate: readRate(row),
+      retainedCount: readRetained(row),
+      partial: readPartial ? readPartial(row) : false,
+    });
+  }
+  return [...groups.values()];
 }
 
 const RATIO = { kind: 'ratio' } as const;

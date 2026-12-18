@@ -11,23 +11,23 @@ test('a heatmap moves by row and column, and keeps missing cells apart from zero
   await expect
     .poll(() => cells.evaluateAll(all => all.map(cell => cell.ariaLabel)))
     .toEqual([
-      'Morning · Mon: Orders: 12',
-      'Morning · Tue: Orders: 30',
-      'Morning · Wed: Orders: 0',
-      'Evening · Mon: Orders: 8',
-      'Evening · Tue: Orders: No data',
-      'Evening · Wed: Orders: 21',
+      'Morning · Mon.: Orders: 12',
+      'Morning · Tue.: Orders: 30',
+      'Morning · Wed.: Orders: 0',
+      'Evening · Mon.: Orders: 8',
+      'Evening · Tue.: Orders: No data',
+      'Evening · Wed.: Orders: 21',
     ]);
   const tooltip = page.getByRole('tooltip');
   await cells.first().focus();
   await page.keyboard.press('ArrowRight');
   await expect
     .poll(() => tooltip.textContent())
-    .toBe('Morning · TueOrders: 30');
+    .toBe('Morning · Tue.Orders: 30');
   await page.keyboard.press('ArrowDown');
   await expect
     .poll(() => tooltip.textContent())
-    .toBe('Evening · TueOrders: No dataClosed that shift');
+    .toBe('Evening · Tue.Orders: No dataClosed that shift');
   // A missing cell has no row to act on.
   await page.keyboard.press('Enter');
   await expect

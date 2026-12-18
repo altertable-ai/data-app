@@ -475,6 +475,80 @@ function WebAnalytics() {
   );
 }
 
+// A funnel query's rows: users reaching each step, by plan.
+const funnelRows = (
+  [
+    ['Free plan', [1000, 600, 240, 90]],
+    ['Trial', [500, 400, 300, 160]],
+  ] as const
+).flatMap(([plan, counts]) =>
+  (
+    [
+      ['visit', 'Visited'],
+      ['signup', 'Signed up'],
+      ['activate', 'Activated'],
+      ['pay', 'Paid'],
+    ] as const
+  ).map(([step, stepLabel], index) => ({
+    plan,
+    step,
+    stepLabel,
+    users: counts[index] ?? 0,
+  }))
+);
+
+// A retention query's rows: each signup cohort's share retained by week.
+const retentionRows = (
+  [
+    ['Nov 2 signups', 1000, [1, 0.47, 0.39, 0.34, 0.31, 0.29]],
+    ['Nov 9 signups', 800, [1, 0.52, 0.44, 0.4, 0.37]],
+    ['Nov 16 signups', 900, [1, 0.55, 0.47, 0.42]],
+  ] as const
+).flatMap(([cohort, cohortSize, rates]) =>
+  rates.map((rate, week) => ({
+    cohort,
+    cohortSize,
+    week,
+    rate,
+    retained: Math.round(rate * cohortSize),
+    partial: week === rates.length - 1,
+  }))
+);
+
+// A paths query's rows: the events each path went through, and how it ended.
+const journeyRows = [
+  {
+    events: ['Signed up', 'Workspace created', 'Report created', 'Subscribed'],
+    users: 460,
+    outcome: 'converted',
+  },
+  {
+    events: [
+      'Signed up',
+      'Workspace created',
+      'Integration connected',
+      'Subscribed',
+    ],
+    users: 240,
+    outcome: 'converted',
+  },
+  {
+    events: ['Signed up', 'Workspace created'],
+    users: 180,
+    outcome: 'dropped',
+  },
+  {
+    events: ['Signed up', 'Documentation viewed', 'Workspace created'],
+    users: 80,
+    outcome: 'truncated',
+  },
+  {
+    events: ['Signed up', 'Documentation viewed'],
+    users: 40,
+    outcome: 'dropped',
+  },
+] as const;
+
 function Charts() {
   const operations = useChartLink();
   const [zoom, setZoom] = useState<ChartRange | null>(null);
@@ -910,24 +984,11 @@ function Charts() {
             loading={useLoading()}
             ariaLabel="Activation funnel"
             unit="users"
-            steps={[
-              { id: 'visit', label: 'Visited' },
-              { id: 'signup', label: 'Signed up' },
-              { id: 'activate', label: 'Activated' },
-              { id: 'pay', label: 'Paid' },
-            ]}
-            series={useRows([
-              {
-                id: 'free',
-                label: 'Free plan',
-                values: [1000, 600, 240, 90],
-              },
-              {
-                id: 'trial',
-                label: 'Trial',
-                values: [500, 400, 300, 160],
-              },
-            ])}
+            rows={useRows(funnelRows)}
+            id="step"
+            label="stepLabel"
+            value="users"
+            group="plan"
           />
         </Example>
         <Example
@@ -939,44 +1000,14 @@ function Charts() {
             loading={useLoading()}
             ariaLabel="Weekly signup retention"
             unit="users"
-            series={useRows([
-              {
-                id: 'nov2',
-                label: 'Nov 2 signups',
-                cohortSize: 1000,
-                points: [1, 0.47, 0.39, 0.34, 0.31, 0.29].map((rate, week) => ({
-                  offset: week,
-                  label: `Week ${week}`,
-                  rate,
-                  retainedCount: Math.round(rate * 1000),
-                  incomplete: week === 5,
-                })),
-              },
-              {
-                id: 'nov9',
-                label: 'Nov 9 signups',
-                cohortSize: 800,
-                points: [1, 0.52, 0.44, 0.4, 0.37].map((rate, week) => ({
-                  offset: week,
-                  label: `Week ${week}`,
-                  rate,
-                  retainedCount: Math.round(rate * 800),
-                  incomplete: week === 4,
-                })),
-              },
-              {
-                id: 'nov16',
-                label: 'Nov 16 signups',
-                cohortSize: 900,
-                points: [1, 0.55, 0.47, 0.42].map((rate, week) => ({
-                  offset: week,
-                  label: `Week ${week}`,
-                  rate,
-                  retainedCount: Math.round(rate * 900),
-                  incomplete: week === 3,
-                })),
-              },
-            ])}
+            rows={useRows(retentionRows)}
+            group="cohort"
+            cohortSize="cohortSize"
+            offset="week"
+            offsetLabel={row => `Week ${row.week}`}
+            rate="rate"
+            retained="retained"
+            partial="partial"
           />
         </Example>
         <Example
@@ -989,45 +1020,10 @@ function Charts() {
             loading={useLoading()}
             ariaLabel="Onboarding journey"
             unit="users"
-            paths={useRows(
-              (
-                [
-                  [
-                    [
-                      'Signed up',
-                      'Workspace created',
-                      'Report created',
-                      'Subscribed',
-                    ],
-                    460,
-                    true,
-                  ],
-                  [
-                    [
-                      'Signed up',
-                      'Workspace created',
-                      'Integration connected',
-                      'Subscribed',
-                    ],
-                    240,
-                    true,
-                  ],
-                  [['Signed up', 'Workspace created'], 180, false],
-                  [
-                    ['Signed up', 'Documentation viewed', 'Workspace created'],
-                    80,
-                    null,
-                  ],
-                  [['Signed up', 'Documentation viewed'], 40, false],
-                ] as const
-              ).map(([events, count, converted], index) => ({
-                id: String(index),
-                steps: events.map(event => ({ event, property: null })),
-                count,
-                converted,
-                truncated: converted === null,
-              }))
-            )}
+            rows={useRows(journeyRows)}
+            path="events"
+            count="users"
+            outcome="outcome"
           />
         </Example>
       </GallerySection>
