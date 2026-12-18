@@ -9,6 +9,8 @@ import {
 } from '@altertable/data-app-react/ui';
 import { formatCount, formatDate } from '@altertable/data-app/format';
 
+import { useLoading } from '@/dev/fixtures/chart-variants.tsx';
+
 const WEEKS = 26;
 const LAST_DAY = Date.UTC(2026, 11, 18);
 const DAY_MS = 86_400_000;
@@ -55,6 +57,8 @@ export function AgentCalendar() {
       description="Deploys per day over the last 26 weeks. Hatched days have no data, which is not the same as zero deploys."
     >
       <ChartFrame
+        loading={useLoading()}
+        shape="cells"
         ariaLabel="Deploys per day, 26 weeks ending December 18, 2026"
         items={days}
         legend={

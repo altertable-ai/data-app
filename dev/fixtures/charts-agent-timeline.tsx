@@ -10,6 +10,8 @@ import {
 } from '@altertable/data-app-react/ui';
 import { formatDateTime } from '@altertable/data-app/format';
 
+import { useLoading } from '@/dev/fixtures/chart-variants.tsx';
+
 type Severity = 'SEV1' | 'SEV2' | 'SEV3';
 
 interface Incident {
@@ -121,6 +123,8 @@ export function AgentTimeline() {
 function IncidentTimeline() {
   return (
     <ChartFrame
+      loading={useLoading()}
+      shape="rows"
       legend={severityLegend}
       ariaLabel="Incidents by service, December 7 to 13, 2026"
       items={incidents}

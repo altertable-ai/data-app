@@ -27,6 +27,18 @@
 .altertable-chart-frame-custom-placeholder > span {
   flex: 1;
 }
+.altertable-chart-frame-custom-placeholder[data-kind='rows'] {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10%;
+  padding: 4% 0;
+}
+.altertable-chart-frame-custom-placeholder[data-kind='cells'] {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  padding: 0;
+}
 /* A mark lifts its edge while inspected or focused, as every chart's marks do. */
 .altertable-chart-mark {
   cursor: var(--atbl-cursor-action);
@@ -109,12 +121,6 @@
 .altertable-heatmap rect[data-missing] {
   stroke: var(--atbl-border);
   stroke-width: 1;
-}
-.altertable-heatmap-placeholder {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
-  height: var(--atbl-internal-plot-height, 220px);
 }
 .altertable-chart-focus-ring rect {
   fill: none;

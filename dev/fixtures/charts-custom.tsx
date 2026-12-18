@@ -182,6 +182,7 @@ function QuotaBullets({ loading }: QuotaBulletsProps) {
     <ChartFrame
       ariaLabel="Quota attainment by rep"
       loading={loading}
+      shape="rows"
       items={quotas}
       label={quota => quota.rep}
       reading={quota =>

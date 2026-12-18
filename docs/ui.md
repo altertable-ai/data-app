@@ -305,6 +305,8 @@ or focus styles of your own.
   scale and `side` as for `<ChartAxis>`, the `value`, the `span` across the
   plot (its top and bottom for a bottom scale), and a `label`. Draw it after
   the marks, so none covers it.
+- Give `loading` and a `shape` that matches the drawing: `columns` (the
+  default), `rows` for bars or spans across, or `cells` for a grid.
 - Pass a `<ColorLegend>` or `<ChartLegend>` as `legend`: the frame draws it
   above the plot at the spacing every chart keeps.
 - Leave room for axes yourself: measure the widest tick label with `measure`

@@ -7,6 +7,8 @@ import {
   scaleLinear,
 } from '@altertable/data-app-react/ui';
 
+import { useLoading } from '@/dev/fixtures/chart-variants.tsx';
+
 type Step = {
   id: string;
   name: string;
@@ -56,6 +58,7 @@ export function AgentWaterfall() {
       description="Monthly revenue bridge from the starting to the ending balance."
     >
       <ChartFrame
+        loading={useLoading()}
         ariaLabel="Monthly revenue bridge"
         items={steps}
         label={step => step.name}

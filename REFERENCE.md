@@ -236,7 +236,7 @@ ChartFrame.itemActions?: ItemActions<Item> — Actions for an item. A sole actio
 ChartFrame.menu?: ((item: Item) => MenuSections) — More entries for an item's menu, after its actions and before copying.
 ChartFrame.grid?: ((item: Item) => { row: number; column: number; }) — Places items on a grid, so arrow keys move along rows and columns instead of through the items in order.
 ChartFrame.height?: number | ((width: number) => number) — The drawing's height in pixels, or a function of its width. Defaults to the height every other chart takes at that width.
-ChartFrame.shape?: ReactNode — Drawn faint while loading or empty, with `altertable-placeholder-shape` parts. Defaults to a row of bars.
+ChartFrame.shape?: 'cells' | 'columns' | 'rows' | ReactElement<unknown, string | JSXElementConstructor<any>> — Drawn faint while loading or empty: `columns` of varied heights, the default; `rows` of varied lengths, for bars or spans across; `cells` of a grid; or a drawing of `altertable-placeholder-shape` par…
 ChartFrame.children: (frame: ChartFrameState<Item>) => ReactNode — Draws the chart in an `<svg>` of the frame's size.
 ChartFrame.legend?: ReactNode — A key to the marks, such as a `<ColorLegend>` or a `<ChartLegend>`, drawn above the plot at the gap every chart keeps; hidden while loading or empty.
 ChartFrame.group?: ((item: Item) => string) — The legend entry an item belongs to. Pointing at the `<ChartLegend.Item group>` with the same key picks out its marks.

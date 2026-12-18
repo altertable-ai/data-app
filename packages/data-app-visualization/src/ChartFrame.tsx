@@ -11,6 +11,7 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
+  type ReactElement,
   type ReactNode,
   type RefObject,
 } from 'react';
@@ -59,9 +60,10 @@ export type ChartFrameProps<Item> = DataStateProps & {
   /** The drawing's height in pixels, or a function of its width. Defaults to
    * the height every other chart takes at that width. */
   height?: number | ((width: number) => number);
-  /** Drawn faint while loading or empty, with `altertable-placeholder-shape`
-   * parts. Defaults to a row of bars. */
-  shape?: ReactNode;
+  /** Drawn faint while loading or empty: `columns` of varied heights, the
+   * default; `rows` of varied lengths, for bars or spans across; `cells` of a
+   * grid; or a drawing of `altertable-placeholder-shape` parts. */
+  shape?: 'columns' | 'rows' | 'cells' | ReactElement;
   /** Draws the chart in an `<svg>` of the frame's size. */
   children: (frame: ChartFrameState<Item>) => ReactNode;
   /** A key to the marks, such as a `<ColorLegend>` or a `<ChartLegend>`,
@@ -127,7 +129,7 @@ export function ChartFrame<Item>({
   menu,
   grid,
   height: suppliedHeight,
-  shape = <FrameShape />,
+  shape = 'columns',
   loading = false,
   empty,
   children,
@@ -315,7 +317,13 @@ export function ChartFrame<Item>({
       )}
       <div ref={frameRef} className="altertable-chart-frame-custom-plot">
         {placeholder ? (
-          <Placeholder loading={loading} empty={empty} shape={shape} />
+          <Placeholder
+            loading={loading}
+            empty={empty}
+            shape={
+              typeof shape === 'string' ? <FrameShape kind={shape} /> : shape
+            }
+          />
         ) : (
           size && (
             <ChartFrameContext value={context}>
@@ -545,16 +553,27 @@ function MissingPattern({ id }: MissingPatternProps) {
 }
 
 /** A row of bars, without values. */
-function FrameShape() {
+const shapeSizes = [46, 72, 58, 88, 64, 40];
+
+type FrameShapeProps = { kind: 'columns' | 'rows' | 'cells' };
+
+/** Marks without values, in the layout the chart draws. */
+function FrameShape({ kind }: FrameShapeProps) {
   return (
-    <div className="altertable-chart-frame-custom-placeholder">
-      {[46, 72, 58, 88, 64, 40].map((size, index) => (
-        <span
-          key={index}
-          className="altertable-placeholder-shape"
-          style={{ height: `${size}%` }}
-        />
-      ))}
+    <div className="altertable-chart-frame-custom-placeholder" data-kind={kind}>
+      {kind === 'cells'
+        ? Array.from({ length: 28 }, (_, index) => (
+            <span key={index} className="altertable-placeholder-shape" />
+          ))
+        : shapeSizes.map((size, index) => (
+            <span
+              key={index}
+              className="altertable-placeholder-shape"
+              style={
+                kind === 'rows' ? { width: `${size}%` } : { height: `${size}%` }
+              }
+            />
+          ))}
     </div>
   );
 }

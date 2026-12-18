@@ -9,6 +9,8 @@ import {
 } from '@altertable/data-app-react/ui';
 import { formatMetric } from '@altertable/data-app/format';
 
+import { useLoading } from '@/dev/fixtures/chart-variants.tsx';
+
 interface CountryRate {
   country: string;
   before: number;
@@ -89,6 +91,8 @@ export function AgentDumbbell() {
       description="Conversion rate before and after the redesign, by country, sorted by change."
     >
       <ChartFrame
+        loading={useLoading()}
+        shape="rows"
         legend={changeLegend}
         group={row => (row.change >= 0 ? 'improved' : 'declined')}
         ariaLabel="Conversion rate before and after the redesign, by country"

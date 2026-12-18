@@ -117,7 +117,7 @@ export function Heatmap<Row>({
         items={hasData ? cells : []}
         loading={loading}
         empty={empty}
-        shape={<HeatmapShape />}
+        shape="cells"
         legend={
           <ColorLegend
             scale={color}
@@ -211,17 +211,6 @@ export function Heatmap<Row>({
           );
         }}
       </ChartFrame>
-    </div>
-  );
-}
-
-/** A grid of cells, without values. */
-function HeatmapShape() {
-  return (
-    <div className="altertable-heatmap-placeholder">
-      {Array.from({ length: 28 }, (_, index) => (
-        <span key={index} className="altertable-placeholder-shape" />
-      ))}
     </div>
   );
 }
