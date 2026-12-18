@@ -79,17 +79,36 @@ export function formatDateRange(
 
 export type MetricFormat =
   | { kind: 'count'; compact?: boolean; locale?: string }
-  | { kind: 'ratio'; maximumFractionDigits?: number; locale?: string }
-  | { kind: 'currency'; currency: string; locale?: string };
+  | {
+      kind: 'ratio';
+      maximumFractionDigits?: number;
+      /** Prefixes gains with `+`, for a change rather than a level. */
+      signed?: boolean;
+      locale?: string;
+    }
+  | {
+      kind: 'currency';
+      currency: string;
+      /** Writes large amounts short, as `$1.2K`. */
+      compact?: boolean;
+      maximumFractionDigits?: number;
+      locale?: string;
+    };
 
 export function formatMetric(value: number, format: MetricFormat): string {
   if (format.kind === 'count') return formatCount(value, format);
   if (format.kind === 'ratio') return formatPercent(value, format);
 
+  const { compact = false, maximumFractionDigits } = format;
   return formatNumber(value, {
     style: 'currency',
     currency: format.currency,
     locale: format.locale,
+    ...(compact && { notation: 'compact', maximumFractionDigits: 1 }),
+    ...(maximumFractionDigits !== undefined && {
+      maximumFractionDigits,
+      minimumFractionDigits: Math.min(2, maximumFractionDigits),
+    }),
   });
 }
 
@@ -133,10 +152,14 @@ export function pluralize(
   return pluralRules.select(count) === 'one' ? singular : plural;
 }
 
-/** Accepts a ratio (0.116), not a percentage (11.6). */
+/** Accepts a ratio (0.116), not a percentage (11.6). `signed` prefixes gains
+ * with `+`, for a change such as `+2.4%`. */
 export function formatPercent(
   ratio: number | null | undefined,
-  options: CommonOptions & { maximumFractionDigits?: number } = {}
+  options: CommonOptions & {
+    maximumFractionDigits?: number;
+    signed?: boolean;
+  } = {}
 ): string {
   if (ratio === null || ratio === undefined || !Number.isFinite(ratio)) {
     return options.missing ?? '—';
@@ -152,10 +175,15 @@ export function formatPercent(
   if (ratio !== 0 && Math.round(Math.abs(ratio) / smallestVisibleRatio) === 0) {
     const boundary = formatNumber(smallestVisibleRatio, percentOptions);
 
-    return ratio > 0 ? `<${boundary}` : `>−${boundary}`;
+    return ratio > 0
+      ? `<${options.signed ? '+' : ''}${boundary}`
+      : `>−${boundary}`;
   }
 
-  return formatNumber(ratio, percentOptions);
+  return formatNumber(ratio, {
+    ...percentOptions,
+    ...(options.signed && { signDisplay: 'exceptZero' }),
+  });
 }
 
 export { formatDateTimeRange } from './date-time-range-value.ts';
