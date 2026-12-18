@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.85.0](https://github.com/altertable-ai/data-app/compare/v0.84.0...v0.85.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* draw every data app chart with one engine in @altertable/data-app-visualization ([#235](https://github.com/altertable-ai/data-app/issues/235))
+
+### Features
+
+* draw every data app chart with one engine in @altertable/data-app-visualization ([#235](https://github.com/altertable-ai/data-app/issues/235)) ([8041bc2](https://github.com/altertable-ai/data-app/commit/8041bc25036d117d6d48b38e7797c7d18eeec2da))
+* label daily chart axes by day, with months at the ends and where they change ([#232](https://github.com/altertable-ai/data-app/issues/232)) ([aeda4cf](https://github.com/altertable-ai/data-app/commit/aeda4cf0158b36fcc613f5165b6a5abe6f9cd679))
+* lay out data apps for wide screens with more columns and taller charts ([#233](https://github.com/altertable-ai/data-app/issues/233)) ([112d3a5](https://github.com/altertable-ai/data-app/commit/112d3a5889fdd728bc5e9f4698cf05aa60e501fb))
+
+
+### Bug Fixes
+
+* measure daily chart axes when results arrive ([#234](https://github.com/altertable-ai/data-app/issues/234)) ([0849519](https://github.com/altertable-ai/data-app/commit/08495191197c38753eef4e88b6be8cdc9b1d5cb6))
+* skip chart items with null IDs or labels instead of crashing ([#229](https://github.com/altertable-ai/data-app/issues/229)) ([2dc796c](https://github.com/altertable-ai/data-app/commit/2dc796cc7b71911bc222d3988669e5b898ead4d8))
+
 ## [0.84.0](https://github.com/altertable-ai/data-app/compare/v0.83.0...v0.84.0) (2026-12-10)
 
 
