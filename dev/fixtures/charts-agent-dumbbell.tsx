@@ -64,6 +64,26 @@ function logCountry(row: CountryRate): readonly ExplorationAction[] {
   ];
 }
 
+const changeLegend = (
+  <ChartLegend>
+    <ChartLegend.Item>
+      <ChartLegend.Marker
+        kind="point"
+        style={{ color: 'currentColor', opacity: 0.4 }}
+      />
+      <ChartLegend.Label>Before (hollow dot)</ChartLegend.Label>
+    </ChartLegend.Item>
+    <ChartLegend.Item>
+      <ChartLegend.Marker kind="point" style={{ color: IMPROVED }} />
+      <ChartLegend.Label>After, improved (filled dot)</ChartLegend.Label>
+    </ChartLegend.Item>
+    <ChartLegend.Item>
+      <ChartLegend.Marker kind="point" style={{ color: DECLINED }} />
+      <ChartLegend.Label>After, declined (filled dot)</ChartLegend.Label>
+    </ChartLegend.Item>
+  </ChartLegend>
+);
+
 export function AgentDumbbell() {
   return (
     <DataWidget
@@ -72,6 +92,7 @@ export function AgentDumbbell() {
       description="Conversion rate before and after the redesign, by country, sorted by change."
     >
       <ChartFrame
+        legend={changeLegend}
         ariaLabel="Conversion rate before and after the redesign, by country"
         items={rates}
         label={row => row.country}
@@ -143,23 +164,6 @@ export function AgentDumbbell() {
           );
         }}
       </ChartFrame>
-      <ChartLegend>
-        <ChartLegend.Item>
-          <ChartLegend.Marker
-            kind="point"
-            style={{ color: 'currentColor', opacity: 0.4 }}
-          />
-          <ChartLegend.Label>Before (hollow dot)</ChartLegend.Label>
-        </ChartLegend.Item>
-        <ChartLegend.Item>
-          <ChartLegend.Marker kind="point" style={{ color: IMPROVED }} />
-          <ChartLegend.Label>After, improved (filled dot)</ChartLegend.Label>
-        </ChartLegend.Item>
-        <ChartLegend.Item>
-          <ChartLegend.Marker kind="point" style={{ color: DECLINED }} />
-          <ChartLegend.Label>After, declined (filled dot)</ChartLegend.Label>
-        </ChartLegend.Item>
-      </ChartLegend>
     </DataWidget>
   );
 }

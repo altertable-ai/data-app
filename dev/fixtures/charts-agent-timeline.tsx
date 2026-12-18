@@ -94,6 +94,17 @@ const TOP = 8;
 const BOTTOM = 28;
 const BAR_HEIGHT = 26;
 
+const severityLegend = (
+  <ChartLegend layout="horizontal" align="start">
+    {severities.map(severity => (
+      <ChartLegend.Item key={severity}>
+        <ChartLegend.Marker kind="square" color={severityColor[severity]} />
+        <ChartLegend.Label>{severity}</ChartLegend.Label>
+      </ChartLegend.Item>
+    ))}
+  </ChartLegend>
+);
+
 export function AgentTimeline() {
   return (
     <DataWidget
@@ -101,14 +112,6 @@ export function AgentTimeline() {
       headingLevel={3}
       description="Seven incidents over one week, by service. The open incident runs to now."
     >
-      <ChartLegend layout="horizontal" align="start">
-        {severities.map(severity => (
-          <ChartLegend.Item key={severity}>
-            <ChartLegend.Marker kind="square" color={severityColor[severity]} />
-            <ChartLegend.Label>{severity}</ChartLegend.Label>
-          </ChartLegend.Item>
-        ))}
-      </ChartLegend>
       <IncidentTimeline />
     </DataWidget>
   );
@@ -117,6 +120,7 @@ export function AgentTimeline() {
 function IncidentTimeline() {
   return (
     <ChartFrame
+      legend={severityLegend}
       ariaLabel="Incidents by service, December 7 to 13, 2026"
       items={incidents}
       label={incident => `${incident.id}, ${incident.service}`}
