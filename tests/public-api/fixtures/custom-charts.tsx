@@ -217,6 +217,34 @@ function Fixture() {
             );
           }}
         </ChartFrame>
+        <ChartFrame
+          ariaLabel="Release days, down"
+          rows={releases}
+          label={release => release.name}
+          reading={release => release.day.toISOString().slice(0, 10)}
+          height={240}
+        >
+          {({ height, mark }) => {
+            const y = scaleTime({
+              domain: [new Date('2026-03-01'), new Date('2026-03-15')],
+              range: [8, height - 8],
+            });
+            return (
+              <>
+                <ChartAxis scale={y} side="left" at={64} />
+                {releases.map(release => (
+                  <circle
+                    key={release.name}
+                    {...mark(release)}
+                    cx={96}
+                    cy={y(release.day)}
+                    r={5}
+                  />
+                ))}
+              </>
+            );
+          }}
+        </ChartFrame>
         <output aria-label="Opened">{opened}</output>
         <output aria-label="Warnings">{warnings.join('\n')}</output>
       </main>

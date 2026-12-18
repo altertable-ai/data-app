@@ -616,6 +616,9 @@ export type ChartAxisProps<Scale extends AxisScale = AxisScale> = {
   grid?: number;
 };
 
+/** The room a label on a left axis takes, with the gap to the next. */
+const lineHeight = 18;
+
 /** Labels a scale's ticks or bands along one side of a ChartFrame drawing. */
 export function ChartAxis<Scale extends AxisScale>({
   scale: axisScale,
@@ -634,13 +637,14 @@ export function ChartAxis<Scale extends AxisScale>({
   if (!frame) throw new Error('ChartAxis is drawn inside a ChartFrame.');
   const band = 'bandwidth' in scale;
   const time = 'kind' in scale;
-  // A time scale's ticks come labeled at the step that fits, as on Chart.
+  // A time scale's ticks come labeled at the step that fits, as on Chart:
+  // across, by the labels' widths; down, by their line height.
   const dates =
-    'kind' in scale && side === 'bottom'
+    'kind' in scale
       ? dateTicks(
           scale.domain,
           Math.abs(scale.range[1] - scale.range[0]),
-          frame.measure
+          side === 'bottom' ? frame.measure : () => lineHeight
         )
       : undefined;
   const values: readonly (number | string)[] = band
@@ -652,7 +656,11 @@ export function ChartAxis<Scale extends AxisScale>({
         : [];
   function position(value: number | string) {
     if (band) return scale(String(value)) + scale.bandwidth / 2;
-    if (dates) return Math.min(...scale.range) + Number(value);
+    if (dates)
+      return (
+        scale.range[0] +
+        Math.sign(scale.range[1] - scale.range[0]) * Number(value)
+      );
     return (scale as LinearScale)(Number(value));
   }
   const labels = dates
@@ -663,7 +671,9 @@ export function ChartAxis<Scale extends AxisScale>({
     ? scale.step
     : Math.abs(position(values[1] ?? 0) - position(values[0] ?? 0)) || Infinity;
   const widest =
-    side === 'bottom' ? Math.max(0, ...labels.map(frame.measure)) + 8 : 18;
+    side === 'bottom'
+      ? Math.max(0, ...labels.map(frame.measure)) + 8
+      : lineHeight;
   const every = Math.max(1, Math.ceil(widest / room));
   return (
     <g

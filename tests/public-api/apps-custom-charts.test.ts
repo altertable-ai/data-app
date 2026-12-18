@@ -151,13 +151,30 @@ test('pointing at a ChartFrame legend entry, or focusing a mark, picks out its g
 test("a time axis labels its dates in the app's format", async ({ page }) => {
   await page.goto('/custom-charts');
   const axis = page
-    .getByRole('figure', { name: 'Release days' })
+    .getByRole('figure', { name: 'Release days', exact: true })
     .locator('.altertable-chart-axis-custom');
   await expect
     .poll(async () => (await axis.locator('text').allTextContents()).length)
     .toBeGreaterThan(1);
   for (const label of await axis.locator('text').allTextContents())
     expect(label).toMatch(/^Day \d+$/);
+});
+
+test('a time axis down the left labels its dates in order', async ({
+  page,
+}) => {
+  await page.goto('/custom-charts');
+  const axis = page
+    .getByRole('figure', { name: 'Release days, down' })
+    .locator('.altertable-chart-axis-custom[data-side="left"]');
+  const labels = axis.locator('text');
+  await expect.poll(() => labels.allTextContents()).toEqual(['Mar 2', 'Mar 9']);
+  const tops = await labels.evaluateAll(all =>
+    all.map(label => label.getBoundingClientRect().top)
+  );
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
+  for (const [index, top] of tops.entries())
+    if (index > 0) expect(top - tops[index - 1]!).toBeGreaterThanOrEqual(12);
 });
 
 test('a plot label near the edge moves in, so the plot never cuts it off', async ({
