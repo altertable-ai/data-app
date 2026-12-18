@@ -37,6 +37,7 @@ import {
 } from './action-menu.tsx';
 import { Button, PressButton } from './Button.tsx';
 import type { HorizontalGridProps } from './chart-data.ts';
+import { ChartFrameContext } from './chart-frame-context.ts';
 import {
   chartLinkStore,
   useChartLink,
@@ -690,13 +691,16 @@ export function Chart<Row>({
                 aria-hidden="true"
                 focusable="false"
               >
-                <ChartPlot
-                  layout={layout}
-                  grid={horizontalGrid}
-                  labelControls={actionControls && hasLabelRoom(layout)}
-                  references={references}
-                  highlighted={highlighted}
-                />
+                {/* Plot labels read the width to stay inside it. */}
+                <ChartFrameContext value={size}>
+                  <ChartPlot
+                    layout={layout}
+                    grid={horizontalGrid}
+                    labelControls={actionControls && hasLabelRoom(layout)}
+                    references={references}
+                    highlighted={highlighted}
+                  />
+                </ChartFrameContext>
                 <ChartActiveLayer
                   layout={layout}
                   index={shownIndex}

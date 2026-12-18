@@ -469,6 +469,25 @@ test('a reference label sits on its line, inside the plot', async ({
   expect(Math.abs(label.y + label.height / 2 - line.y)).toBeLessThan(2);
 });
 
+test('plot labels stay inside the plot on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto('/charts');
+  const svgs = page.locator('.altertable-chart-svg');
+  await expect.poll(() => svgs.count()).toBeGreaterThan(3);
+  const outside = await svgs.evaluateAll(all =>
+    all.flatMap(svg => {
+      const plot = svg.getBoundingClientRect();
+      return [...svg.querySelectorAll('.altertable-plot-label')]
+        .filter(label => {
+          const box = label.getBoundingClientRect();
+          return box.left < plot.left - 1 || box.right > plot.right + 1;
+        })
+        .map(label => label.textContent);
+    })
+  );
+  expect(outside).toEqual([]);
+});
+
 test('every pressable chart control shows the app’s action cursor', async ({
   page,
 }) => {

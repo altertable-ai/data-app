@@ -50,6 +50,14 @@ export function PlotLabel({
   className,
 }: PlotLabelProps) {
   const frame = use(ChartFrameContext);
+  const full = nodeText(children);
+  // Text wider than the whole plot cannot move in: it ends in an ellipsis,
+  // and its tooltip keeps the full text.
+  const text =
+    frame && typeof children === 'string'
+      ? fitted(full, frame.width, text => measured(frame, text, variant))
+      : full;
+  const shortened = text !== full;
   return (
     <text
       className={classNames('altertable-plot-label', className)}
@@ -62,32 +70,51 @@ export function PlotLabel({
           : ({ '--atbl-internal-plot-label-ground': inside } as CSSProperties)
       }
       x={
-        frame
-          ? insidePlot(
-              x,
-              anchor,
-              frame,
-              measured(frame, nodeText(children), variant)
-            )
-          : x
+        frame ? insidePlot(x, anchor, frame, measured(frame, text, variant)) : x
       }
       y={y + gap[placement]}
       textAnchor={anchor}
       dominantBaseline={baseline[placement]}
     >
-      {children}
+      {shortened ? (
+        <>
+          <title>{full}</title>
+          {text}
+        </>
+      ) : (
+        children
+      )}
     </text>
   );
 }
 
+/** The longest start of `text` that fits `width` with an ellipsis, or all of
+ * it when it fits. */
+function fitted(
+  text: string,
+  width: number,
+  measure: (text: string) => number
+) {
+  if (measure(text) <= width) return text;
+  let low = 0;
+  let high = text.length;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (measure(`${text.slice(0, middle).trimEnd()}…`) <= width) low = middle;
+    else high = middle - 1;
+  }
+  return `${text.slice(0, low).trimEnd()}…`;
+}
+
 /** A label's width as drawn: the frame measures at the axis size, so a value's
- * larger, bolder text runs wider, and the halo adds a stroke on each side. */
+ * larger, bolder text runs wider, a note's a little wider, and the halo adds
+ * a stroke on each side. */
 function measured(
   frame: { measure: (text: string) => number },
   text: string,
   variant: 'value' | 'note'
 ) {
-  return frame.measure(text) * (variant === 'value' ? 1.2 : 1) + 6;
+  return frame.measure(text) * (variant === 'value' ? 1.2 : 1.05) + 6;
 }
 
 /** Moves a label in from an edge it would cross, so a narrow plot never cuts

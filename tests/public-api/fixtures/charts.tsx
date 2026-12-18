@@ -472,6 +472,20 @@ function UndrawnParts() {
         <ComposedChart.Bar dataKey="score" />
         <ComposedChart.ReferenceLine x={0} label="Neutral" />
       </ComposedChart>
+      <div style={{ width: 200 }}>
+        <Chart
+          ariaLabel="Narrow target"
+          rows={[
+            { day: '2026-12-01', visits: 4 },
+            { day: '2026-12-02', visits: 6 },
+          ]}
+          x="day"
+          series={[{ id: 'visits', label: 'Visits', value: 'visits' }]}
+          references={[
+            { value: 5, label: 'Quarterly target agreed with the team' },
+          ]}
+        />
+      </div>
       <Ranking
         aria-label="Legacy ranking"
         id="legacy-ranking"
