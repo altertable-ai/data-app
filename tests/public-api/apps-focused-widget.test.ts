@@ -115,7 +115,7 @@ describe('widget URL', () => {
     );
     await expect.poll(() => widgetState(page)).toBe('ready');
     const main = page.getByRole('main');
-    await main.getByRole('cell', { name: '3', exact: true }).waitFor();
+    await main.getByRole('gridcell', { name: '3', exact: true }).waitFor();
     expect(await main.getByText('Event log').count()).toBe(0);
     expect(await page.getByRole('dialog').count()).toBe(0);
     await page.keyboard.press('Tab');

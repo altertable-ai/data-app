@@ -46,3 +46,16 @@ export {
 } from './data-warnings.ts';
 export { AppIcon, type AppIconName, type AppIconProps } from './icons.ts';
 export { scrollBehavior } from './motion.ts';
+export {
+  isActiveFilter,
+  matchesFilter,
+  normalizeColumn,
+  summarizeColumn,
+  textKey,
+  type ColumnSummary,
+  type ColumnValues,
+  type DistinctValue,
+  type TableColumnFilter,
+  type TableColumnKind,
+  type TableFilters,
+} from './table-values.ts';

@@ -14,7 +14,14 @@ import type {
   MetricValues,
 } from '@altertable/data-app/internal';
 import type { DataReading } from '@altertable/data-app/internal';
-import { use, useEffect, useRef, useState, type ComponentRef } from 'react';
+import {
+  use,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+} from 'react';
 import type { ReactNode } from 'react';
 
 import { resolveActions, type ExplorationActions } from './actions.ts';
@@ -50,6 +57,7 @@ import {
   TableWidget as DisplayTable,
   type TableWidgetProps as DisplayTableProps,
   type TableDisplayMode,
+  columnText,
 } from './ui/TableWidget.tsx';
 import {
   TextWidget as DisplayText,
@@ -134,7 +142,7 @@ type TablePresentation<Row> = Pick<
 >;
 export type TableWidgetProps<Row, Data = unknown, Input = unknown> = Omit<
   BoundTableProps<Row>,
-  keyof TablePresentation<Row> | 'limit' | 'pagination'
+  keyof TablePresentation<Row> | 'limit' | 'pagination' | 'itemActions'
 > &
   TableDisplayMode & {
     dataset: Dataset<Data, Input, Row>;
@@ -151,65 +159,58 @@ function TableWidgetContent<Row, Data, Input>({
 }: TableWidgetProps<Row, Data, Input>) {
   const data = datasetTable(dataset, source);
   const navigation = useDetailNavigation();
-  const itemActions = resolveActions(
-    actions,
-    dataset,
-    RegisteredBinding.owner(dataset),
-    source,
-    (target, input, trigger) => navigation.open(target, input, trigger)
+  // Stable actions keep the table's rows from redrawing on every render.
+  const itemActions = useMemo(
+    () =>
+      resolveActions(
+        actions,
+        dataset,
+        RegisteredBinding.owner(dataset),
+        source,
+        (target, input, trigger) => navigation.open(target, input, trigger)
+      ),
+    [actions, dataset, source, navigation]
   );
-  const hasRowActions =
-    actions &&
-    (data.reading.loading ||
-      data.reading.value.some(row => itemActions(row).length > 0));
   // Text cells of the searched view mark the query that found their rows.
   const search = use(DisplayedSearchContext);
   const query =
     search && search.owner === RegisteredBinding.owner(dataset)
       ? search.query
       : '';
-  const columns: typeof data.columns = query
-    ? (data.columns.map(column =>
-        column.type
-          ? column
-          : {
-              ...column,
-              cell(row: Row, hit?: SearchHit<Row>) {
-                const content = column.cell(row, hit);
-                return typeof content === 'string' ? (
-                  <SearchMatch match={matchSearchText(content, query)} />
-                ) : (
-                  content
-                );
-              },
-            }
-      ) as typeof data.columns)
-    : data.columns;
+  const columns: typeof data.columns = useMemo(
+    () =>
+      query
+        ? (data.columns.map(column =>
+            column.type || column.value === undefined
+              ? column
+              : {
+                  ...column,
+                  cell(row: Row, hit?: SearchHit<Row>) {
+                    const content = column.cell
+                      ? column.cell(row, hit)
+                      : columnText(column, row);
+                    return typeof content === 'string' && content ? (
+                      <SearchMatch match={matchSearchText(content, query)} />
+                    ) : (
+                      content || '—'
+                    );
+                  },
+                }
+          ) as typeof data.columns)
+        : data.columns,
+    [data.columns, query]
+  );
   return (
     <DisplayTable
       {...presentation}
       {...data}
       title={title ?? data.title}
-      columns={
-        hasRowActions
-          ? [
-              ...columns,
-              {
-                id: '$exploration-actions',
-                header: 'Actions',
-                cell: row => (
-                  <ExplorationActionControl
-                    actions={itemActions(row)}
-                    ariaLabel={`${data.title}: ${data.rowKey(row)}`}
-                  />
-                ),
-              },
-            ]
-          : columns
-      }
+      columns={columns}
+      itemActions={actions ? itemActions : undefined}
     />
   );
 }
+
 type BoundVisual<Row> = Extract<
   DisplayVisualProps<readonly Row[]>,
   { reading: DataReading<readonly Row[]> }

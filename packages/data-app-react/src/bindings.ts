@@ -1,6 +1,5 @@
 import type { DateTimeRangeInput } from '@altertable/data-app/contract';
 import type { DateFormat } from '@altertable/data-app/format';
-import { formatMetric } from '@altertable/data-app/format';
 import type { MetricFormat } from '@altertable/data-app/format';
 import type {
   DataView,
@@ -53,27 +52,50 @@ function readSource<Data, Input, Value, Source extends ViewSource<Data, Input>>(
   ) as SourceReading<Source, Value>;
 }
 
+/** How a number column draws beside its values, as charts do. */
+type DatasetNumberDisplay<Row> = {
+  /** Draws each value as a bar behind it, against the column's largest value. */
+  bar?: boolean;
+  /** Adds the column's sum or average over every row that matches the search
+   * and filters, across pages, to a footer row. */
+  total?: 'sum' | 'average';
+  /** The value in the comparison period, to show the change beside each value. */
+  previous?: (row: Row) => number | null | undefined;
+  /** Which way the change is good news; without it, changes stay neutral. */
+  favorableDirection?: 'up' | 'down';
+};
+
+/** Number display options are for columns with a metric format. */
+type NoNumberDisplay = {
+  [Key in keyof DatasetNumberDisplay<unknown>]?: never;
+};
+
 /** Keys supply IDs; accessors supply raw CSV values. Formats affect display only.
  * A column named after a row field reads that field; set `value` for computed columns. */
 export type DatasetColumn<Row> = { label?: string } & (
-  | { value: (row: Row) => CsvCell; format?: (row: Row) => ReactNode }
-  | { value: (row: Row) => number | null | undefined; format: MetricFormat }
-  | {
+  | ({
+      value: (row: Row) => CsvCell;
+      format?: (row: Row) => ReactNode;
+    } & NoNumberDisplay)
+  | ({
+      value: (row: Row) => number | null | undefined;
+      format: MetricFormat;
+    } & DatasetNumberDisplay<Row>)
+  | ({
       value: (row: Row) => string | number | null | undefined;
       format: Extract<DateFormat, { kind: 'dateTime' }>;
-    }
-  | {
+    } & NoNumberDisplay)
+  | ({
       value: (row: Row) => string | null | undefined;
       format: Extract<DateFormat, { kind: 'date' }>;
-    }
+    } & NoNumberDisplay)
 );
 
 /** A column that reads the row field named by its key. */
-type DatasetFieldColumn<Row> = {
-  label?: string;
-  value?: never;
-  format?: ((row: Row) => ReactNode) | MetricFormat | DateFormat;
-};
+type DatasetFieldColumn<Row> = { label?: string; value?: never } & (
+  | ({ format: MetricFormat } & DatasetNumberDisplay<Row>)
+  | ({ format?: ((row: Row) => ReactNode) | DateFormat } & NoNumberDisplay)
+);
 
 /** The field values a format can display. */
 type FormattedField<Format> = Format extends { kind: 'date' }
@@ -231,42 +253,48 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
           .replace(/^./u, letter => letter.toUpperCase()) ||
         id,
     }));
-    const columns = fields.map(column => ({
-      id: column.id,
-      header: column.label,
-      value: column.value,
-      type:
-        column.format && typeof column.format !== 'function'
-          ? column.format.kind === 'date' || column.format.kind === 'dateTime'
-            ? ('datetime' as const)
-            : ('number' as const)
-          : undefined,
-      cell(row: Row): ReactNode {
-        if (typeof column.format === 'function') return column.format(row);
-        const value = column.value(row);
-        if (
-          column.format &&
-          typeof column.format !== 'function' &&
-          (column.format.kind === 'date' || column.format.kind === 'dateTime')
-        ) {
-          const format =
-            column.format.kind === 'dateTime'
-              ? {
-                  ...column.format,
-                  timeZone: column.format.timeZone ?? timeZone,
-                }
-              : column.format;
-          return createElement(DateDisplay, {
-            value: value as string | number | null | undefined,
-            format,
-          });
+    const columns = fields.map((column): TableWidgetColumn<Row> => {
+      const { format } = column;
+      if (format && typeof format !== 'function') {
+        if (format.kind === 'date' || format.kind === 'dateTime') {
+          const dateFormat =
+            format.kind === 'dateTime'
+              ? { ...format, timeZone: format.timeZone ?? timeZone }
+              : format;
+          return {
+            id: column.id,
+            label: column.label,
+            type: 'datetime',
+            value: row => column.value(row) as string | number | null,
+            // Copies and readings use the format; the cell adds exact-time details.
+            valueFormat: dateFormat,
+            cell: row =>
+              createElement(DateDisplay, {
+                value: column.value(row) as string | number | null | undefined,
+                format: dateFormat,
+              }),
+          };
         }
-        if (value === null || value === undefined) return '—';
-        return column.format
-          ? formatMetric(value as number, column.format)
-          : String(value);
-      },
-    })) as [TableWidgetColumn<Row>, ...TableWidgetColumn<Row>[]];
+        const display = column as DatasetNumberDisplay<Row>;
+        return {
+          id: column.id,
+          label: column.label,
+          type: 'number',
+          value: row => column.value(row) as number | null | undefined,
+          valueFormat: format,
+          bar: display.bar,
+          total: display.total,
+          previous: display.previous,
+          favorableDirection: display.favorableDirection,
+        };
+      }
+      return {
+        id: column.id,
+        label: column.label,
+        value: column.value,
+        cell: typeof format === 'function' ? format : undefined,
+      };
+    }) as [TableWidgetColumn<Row>, ...TableWidgetColumn<Row>[]];
 
     super(
       definition.name,

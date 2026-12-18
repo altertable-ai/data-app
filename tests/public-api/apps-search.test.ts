@@ -8,7 +8,7 @@ const mark = 'mark' as Parameters<Page['getByRole']>[0];
 const url = '/filter-presentation?spend=all&typeahead';
 
 function tableRows(page: Page) {
-  return page.getByRole('table').getByRole('row');
+  return page.getByRole('grid').getByRole('row');
 }
 
 test('a suggested filter value replaces the text that found it and narrows the page', async ({
@@ -113,18 +113,18 @@ test('a single selection is replaced by a suggested value', async ({
 }) => {
   await page.goto(url);
   const input = page.getByRole('combobox');
-  const table = page.getByRole('table');
+  const table = page.getByRole('grid');
   await input.fill('gro');
   await page.getByRole('option', { name: /Growth/ }).click();
   await expect
-    .poll(() => table.getByRole('cell', { name: 'Enterprise' }).count())
+    .poll(() => table.getByRole('gridcell', { name: 'Enterprise' }).count())
     .toBe(0);
   await input.fill('ent');
   await page.getByRole('option', { name: /Enterprise/ }).click();
   await expect
-    .poll(() => table.getByRole('cell', { name: 'Enterprise' }).count())
+    .poll(() => table.getByRole('gridcell', { name: 'Enterprise' }).count())
     .toBe(4);
-  expect(await table.getByRole('cell', { name: 'Growth' }).count()).toBe(0);
+  expect(await table.getByRole('gridcell', { name: 'Growth' }).count()).toBe(0);
 });
 
 test('values with a word starting with the query rank first', async ({
@@ -162,12 +162,12 @@ test('the search states the scope it narrowed the page to and marks table matche
     .toBe(1);
   expect(await tableRows(page).count()).toBe(2);
   expect(
-    await page.getByRole('table').getByRole(mark).allTextContents()
+    await page.getByRole('grid').getByRole(mark).allTextContents()
   ).toEqual(['Beacon']);
   expect(await page.getByRole('listbox').count()).toBe(0);
   await input.fill('');
   await expect
-    .poll(() => page.getByRole('table').getByRole(mark).count())
+    .poll(() => page.getByRole('grid').getByRole(mark).count())
     .toBe(0);
   expect(await page.getByText(/Customers matching/).count()).toBe(0);
 });

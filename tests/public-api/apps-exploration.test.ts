@@ -201,7 +201,7 @@ test('metric and table actions share detail navigation and restore their trigger
       .count()
   ).toBe(1);
   const menu = table.getByRole('button', {
-    name: 'Revenue: eu: more actions',
+    name: 'Europe: more actions',
     exact: true,
   });
   await menu.click();
@@ -385,7 +385,7 @@ for (const { size, depth } of [
     expect(await page.evaluate(() => history.length)).toBe(historyLength);
     await page.reload();
     await expect
-      .poll(() => detail.getByRole('table').innerText())
+      .poll(() => detail.getByRole('grid').innerText())
       .toContain('order-1');
   });
 }
@@ -411,7 +411,7 @@ test('nested details replace one sheet and close to the original dashboard trigg
     exact: true,
   });
   await expect
-    .poll(() => nested.getByRole('table').innerText())
+    .poll(() => nested.getByRole('grid').innerText())
     .toContain('order-1');
   expect(await page.getByRole('dialog').count()).toBe(1);
   await nested
@@ -444,7 +444,7 @@ test('a record inspection can replace itself with a detail and return to its met
     exact: true,
   });
   await expect
-    .poll(() => nested.getByRole('table').innerText())
+    .poll(() => nested.getByRole('grid').innerText())
     .toContain('order-1');
   await expect.poll(() => page.getByRole('dialog').count()).toBe(1);
   await nested
@@ -470,8 +470,7 @@ for (const widget of ['chart', 'table'] as const) {
     await trigger.press('Enter');
     const inspection = page.getByRole('dialog', { name: title, exact: true });
     const action = inspection.getByRole('button', {
-      name:
-        widget === 'chart' ? 'Europe: Actions' : 'Revenue: eu: more actions',
+      name: widget === 'chart' ? 'Europe: Actions' : 'Europe: more actions',
       exact: true,
     });
     await action.press('Enter');
@@ -483,7 +482,7 @@ for (const widget of ['chart', 'table'] as const) {
       exact: true,
     });
     await expect
-      .poll(() => detail.getByRole('table').innerText())
+      .poll(() => detail.getByRole('grid').innerText())
       .toContain('order-1');
     await detail.press('Escape');
     await expect
@@ -610,7 +609,7 @@ test('line and area day actions pass the selected calendar day', async ({
       exact: true,
     });
     await expect
-      .poll(() => detail.getByRole('table').innerText())
+      .poll(() => detail.getByRole('grid').innerText())
       .toContain('2026-03-01');
     const route = JSON.parse(new URL(page.url()).searchParams.get('_details')!);
     expect(route[0].input.placeId).toBe('2026-03-01');
@@ -827,7 +826,7 @@ test('bar marks open records while label menus retain explicit drill-down', asyn
     exact: true,
   });
   await expect
-    .poll(() => detail.getByRole('table').innerText())
+    .poll(() => detail.getByRole('grid').innerText())
     .toContain('order-1');
   expect(new URL(page.url()).searchParams.has('region')).toBe(false);
   await detail
@@ -957,7 +956,7 @@ test('alternate visualization views retain detail and atomic filter actions', as
     exact: true,
   });
   await expect
-    .poll(() => detail.getByRole('table').innerText())
+    .poll(() => detail.getByRole('grid').innerText())
     .toContain('order-1');
   await detail
     .getByRole('button', { name: 'Close panel', exact: true })
@@ -1137,7 +1136,7 @@ test('story widgets open registered details and return focus to their story trig
     exact: true,
   });
   await expect
-    .poll(() => detail.getByRole('table').innerText())
+    .poll(() => detail.getByRole('grid').innerText())
     .toContain('order-1');
   await detail
     .getByRole('button', { name: 'Close panel', exact: true })

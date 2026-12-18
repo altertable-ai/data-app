@@ -12,6 +12,7 @@ import {
   PieChart,
   RankedList,
   RetentionChart,
+  Table,
   ScatterChart,
   ScatterTooltipContent,
   PieCenter,
@@ -1072,6 +1073,12 @@ function Charts() {
         </Example>
       </GallerySection>
       <GallerySection
+        title="Tables"
+        description="Records that read like the charts beside them."
+      >
+        <TableExamples />
+      </GallerySection>
+      <GallerySection
         title="Dashboards"
         description="Several charts composed into one view."
       >
@@ -1383,3 +1390,199 @@ createRoot(document.getElementById('root')!).render(
     </WithVariants>
   </main>
 );
+
+const pageRows = pages.map((row, index) => ({
+  ...row,
+  bounceRate: Number.parseInt(row.bounce, 10) / 100,
+  signups: Math.round(row.visitors * (0.012 + (index % 4) * 0.006)),
+}));
+const dailyTraffic = Array.from({ length: 7 }, (_, day) => {
+  const hours = traffic.slice(day * 24, day * 24 + 24);
+  const errors = hours.reduce(
+    (sum, row) => sum + row.clientErrors + row.serverErrors,
+    0
+  );
+  return {
+    day: new Date(Date.UTC(2026, 11, 10 + day)).toISOString().slice(0, 10),
+    requests: hours.reduce(
+      (sum, row) => sum + row.ok + row.clientErrors + row.serverErrors,
+      0
+    ),
+    errors,
+    previousErrors: Math.round(errors * (0.8 + (day % 3) * 0.15)),
+  };
+});
+const sessions = Array.from({ length: 1_000 }, (_, index) => ({
+  id: `session-${index + 1}`,
+  page: pages[(index * 7) % pages.length]!.path,
+  started: new Date(Date.UTC(2026, 11, 1) + index * 2_591_000).toISOString(),
+  duration: (index * 7_919) % 1_800,
+  events: (index * 37) % 61,
+}));
+function duration(value: number) {
+  return `${Math.floor(value / 60)}m ${String(value % 60).padStart(2, '0')}s`;
+}
+
+function TableExamples() {
+  const link = useChartLink();
+  const [opened, setOpened] = useState<string>();
+  const loading = useLoading();
+  const rows = useRows(pageRows);
+  const days = useRows(dailyTraffic);
+  return (
+    <>
+      <Example
+        title="Top pages"
+        component="Table"
+        description="Bars, changes, and totals. Right-click a cell, or press Shift+F10, for more."
+        span={2}
+      >
+        <Table
+          ariaLabel="Top pages"
+          loading={loading}
+          rows={rows}
+          id="path"
+          defaultSort={{ column: 'visitors', direction: 'descending' }}
+          itemActions={row => [
+            {
+              id: 'open',
+              label: 'Open page',
+              primary: true,
+              onSelect: () => setOpened(row.path),
+            },
+          ]}
+          columns={[
+            { id: 'path', label: 'Page', value: 'path' },
+            {
+              id: 'visitors',
+              label: 'Visitors',
+              type: 'number',
+              value: 'visitors',
+              valueFormat: count,
+              unit: 'visitors',
+              bar: true,
+              previous: 'previous',
+              favorableDirection: 'up',
+              total: 'sum',
+            },
+            {
+              id: 'signups',
+              label: 'Signups',
+              type: 'number',
+              value: 'signups',
+              valueFormat: count,
+              total: 'sum',
+            },
+            {
+              id: 'bounceRate',
+              label: 'Bounce',
+              type: 'number',
+              value: 'bounceRate',
+              valueFormat: { kind: 'ratio' },
+              total: 'average',
+            },
+          ]}
+        />
+        <output aria-label="Opened page">{opened ?? ''}</output>
+      </Example>
+      <Example
+        title="Requests by day"
+        component="Table"
+        description="Linked to the chart: hover a row to find its day."
+      >
+        <Table
+          ariaLabel="Requests by day"
+          link={link}
+          loading={loading}
+          rows={days}
+          id="day"
+          columns={[
+            { id: 'day', label: 'Day', type: 'datetime', value: 'day' },
+            {
+              id: 'requests',
+              label: 'Requests',
+              type: 'number',
+              value: 'requests',
+              valueFormat: count,
+              bar: true,
+              total: 'sum',
+            },
+            {
+              id: 'errors',
+              label: 'Errors',
+              type: 'number',
+              value: 'errors',
+              valueFormat: count,
+              previous: 'previousErrors',
+              favorableDirection: 'down',
+              total: 'sum',
+            },
+          ]}
+        />
+      </Example>
+      <Example
+        title="Requests over the week"
+        component="Chart"
+        description="Hover a day to find its row."
+      >
+        <Chart
+          ariaLabel="Requests by day"
+          link={link}
+          loading={loading}
+          rows={days}
+          x="day"
+          valueFormat={count}
+          series={[
+            {
+              id: 'requests',
+              label: 'Requests',
+              mark: 'bar',
+              value: 'requests',
+            },
+            { id: 'errors', label: 'Errors', mark: 'line', value: 'errors' },
+          ]}
+        />
+      </Example>
+      <Example
+        title="Sessions"
+        component="Table"
+        description="1,000 rows in a scrolling window, with a sticky header and totals."
+        span={2}
+      >
+        <Table
+          ariaLabel="Sessions"
+          loading={loading}
+          rows={useRows(sessions)}
+          id="id"
+          columns={[
+            { id: 'id', label: 'Session', value: 'id' },
+            { id: 'page', label: 'Page', value: 'page' },
+            {
+              id: 'started',
+              label: 'Started',
+              type: 'datetime',
+              value: 'started',
+            },
+            {
+              id: 'duration',
+              label: 'Duration',
+              type: 'number',
+              value: 'duration',
+              valueFormat: duration,
+              total: 'average',
+            },
+            {
+              id: 'events',
+              label: 'Events',
+              type: 'number',
+              value: 'events',
+              valueFormat: count,
+              bar: true,
+              total: 'sum',
+            },
+          ]}
+        />
+      </Example>
+    </>
+  );
+}

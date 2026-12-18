@@ -4,13 +4,20 @@ import { expect } from 'vitest';
 import { test } from '@/tests/public-api/browser';
 
 function table(page: Page) {
-  return page.getByRole('table');
+  return page.getByRole('grid');
 }
 async function rowHeaders(page: Page) {
-  return table(page).getByRole('rowheader').allInnerTexts();
+  return table(page).locator('tbody').getByRole('rowheader').allInnerTexts();
 }
 async function bodyRowCount(page: Page) {
-  return (await table(page).getByRole('row').count()) - 1;
+  // Every row but the header and the totals.
+  return (
+    (await table(page).locator('tbody').getByRole('row').count()) -
+    (await table(page).getByText('No matching results').count())
+  );
+}
+function focused(page: Page) {
+  return page.evaluate(() => document.activeElement?.textContent ?? '');
 }
 function columnMenu(page: Page, column: string) {
   return page.getByRole('columnheader', { name: column }).getByRole('button');
@@ -163,8 +170,11 @@ test('filters with no matching rows offer to clear them', async ({ page }) => {
   expect(await page.getByRole('button', { name: 'Clear all' }).count()).toBe(1);
   await table(page).getByRole('button', { name: 'Clear filters' }).click();
   await expect.poll(() => bodyRowCount(page)).toBe(12);
+  // Focus returns to the grid's active cell.
   expect(
-    await table(page).evaluate(element => element === document.activeElement)
+    await table(page).evaluate(element =>
+      element.contains(document.activeElement)
+    )
   ).toBe(true);
 });
 
@@ -198,11 +208,11 @@ test('long unpaginated tables render a window of rows under a sticky header', as
   await page.goto('/data-table?rows=1000');
   await expect
     .poll(() => table(page).getAttribute('aria-rowcount'))
-    .toBe('1001');
+    .toBe('1002');
   const rendered = await bodyRowCount(page);
   expect(rendered).toBeGreaterThan(10);
   expect(rendered).toBeLessThan(200);
-  const scroller = page.locator('.altertable-data-table-scroll');
+  const scroller = table(page).locator('xpath=..');
   await scroller.evaluate(element => {
     element.scrollTop = element.scrollHeight;
   });
@@ -216,6 +226,29 @@ test('long unpaginated tables render a window of rows under a sticky header', as
   ]);
   expect(Math.abs(headerTop - scrollerTop)).toBeLessThan(2);
 
+  // Focus stays in the grid when its row scrolls out of the drawn window, and
+  // an arrow key brings that row back.
+  await scroller.evaluate(element => {
+    element.scrollTop = 0;
+  });
+  await table(page).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => focused(page)).toBe('Account 1');
+  await scroller.evaluate(element => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await expect
+    .poll(() => rowHeaders(page).then(rows => rows.at(-1)))
+    .toBe('Account 1000');
+  expect(
+    await table(page).evaluate(element =>
+      element.contains(document.activeElement)
+    )
+  ).toBe(true);
+  expect(await table(page).getAttribute('tabindex')).toBe('0');
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => focused(page)).toBe('Account 2');
+
   // Sorting reorders every row, not only the rendered ones.
   await chooseColumnAction(page, 'Name', 'Sort Z to A');
   await scroller.evaluate(element => {
@@ -224,4 +257,104 @@ test('long unpaginated tables render a window of rows under a sticky header', as
   await expect
     .poll(() => rowHeaders(page).then(rows => rows[0]))
     .toBe('Account 1000');
+});
+
+test('a total row sums and averages every filtered row', async ({ page }) => {
+  await page.goto('/data-table?paged&rows=30');
+  const totals = table(page).locator('tfoot').getByRole('row');
+  // Over all 30 accounts, not only the first page.
+  expect(await totals.getByRole('rowheader').innerText()).toBe('Total');
+  expect(
+    await totals.getByRole('gridcell', { name: 'Total Seats' }).count()
+  ).toBe(1);
+  const seats = await totals
+    .getByRole('gridcell', { name: /^Total Seats: / })
+    .textContent();
+  expect(seats).toBe('Total Seats: 1,450');
+  await (
+    await openFilter(page, 'Plan')
+  )
+    .getByRole('option', { name: /Growth/ })
+    .click();
+  await page.keyboard.press('Escape');
+  await expect
+    .poll(() =>
+      totals.getByRole('gridcell', { name: /^Total Seats: / }).textContent()
+    )
+    .not.toBe(seats);
+  expect(
+    await totals.getByRole('gridcell', { name: /^Average ARR: / }).count()
+  ).toBe(1);
+});
+
+test('the grid moves by arrow keys and offers each cell a menu', async ({
+  page,
+}) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/data-table');
+  await expect.poll(() => bodyRowCount(page)).toBe(12);
+  // The grid's one tab stop starts on its first header.
+  await table(page).focus();
+  await expect.poll(() => focused(page)).toBe('Name');
+  expect(await table(page).locator('[tabindex="0"]').count()).toBe(1);
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => focused(page)).toBe('Account 1');
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => focused(page)).toBe('Enterprise');
+  await page.keyboard.press('End');
+  await expect.poll(() => focused(page)).toBe('Jan 10, 2026');
+  await page.keyboard.press('Control+Home');
+  await expect.poll(() => focused(page)).toBe('Name');
+  await page.keyboard.press('Control+End');
+  await expect.poll(() => focused(page)).toBe('');
+
+  // A cell's menu filters to its value and copies it.
+  await page.keyboard.press('Control+Home');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => focused(page)).toBe('Growth');
+  // Enter runs only a row's own action; this table has none.
+  await page.keyboard.press('Enter');
+  expect(await bodyRowCount(page)).toBe(12);
+  await page.keyboard.press('Shift+F10');
+  const menu = page.getByRole('menu', { name: 'Account 2' });
+  await expect
+    .poll(() => menu.getByRole('menuitem').allTextContents())
+    .toEqual([
+      'Show only “Growth”',
+      'Copy “Growth”',
+      'Copy summaryEvery column',
+      'Copy dataAs a table',
+    ]);
+  await menu.getByRole('menuitem', { name: 'Copy “Growth”' }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe('Growth');
+  await expect.poll(() => focused(page)).toBe('Growth');
+  await page.keyboard.press('Shift+F10');
+  await menu.getByRole('menuitem', { name: 'Show only “Growth”' }).click();
+  await expect.poll(() => bodyRowCount(page)).toBe(4);
+  expect(
+    await page.getByRole('list', { name: 'Column filters' }).innerText()
+  ).toContain('Plan Growth');
+});
+
+test('headers resize with Shift and an arrow key, and reset from their menu', async ({
+  page,
+}) => {
+  await page.goto('/data-table');
+  const plan = page.getByRole('columnheader', { name: 'Plan' });
+  function width() {
+    return plan.evaluate(element =>
+      Math.round(element.getBoundingClientRect().width)
+    );
+  }
+  const before = await width();
+  await columnMenu(page, 'Plan').focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect.poll(width).toBe(before + 32);
+  await chooseColumnAction(page, 'Plan', 'Reset column widths');
+  await expect.poll(width).toBe(before);
 });

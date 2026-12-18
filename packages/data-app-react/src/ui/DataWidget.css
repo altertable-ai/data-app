@@ -101,7 +101,8 @@
   :is(
     .altertable-metric-value,
     .altertable-text-content,
-    .altertable-data-table tbody th
+    .altertable-data-table tbody th,
+    .altertable-table-grid tbody th
   ) {
   color: color-mix(in srgb, var(--atbl-text) 20%, var(--atbl-muted));
 }

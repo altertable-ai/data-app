@@ -90,4 +90,18 @@ export const migrationsByVersion: Readonly<
         'Remove `suggestions` from datasets: search now suggests filter values. Open records from a row detail action.',
     },
   ],
+  '0.85.0': [
+    {
+      id: 'table-widget-columns',
+      pattern: /\bTableWidgetColumn\b|<TableWidget\b[^>]*\bcolumns=/,
+      message:
+        'TableWidget columns now take `label` and a typed `value`: name each column with `label`, and give number and datetime columns a `value`.',
+    },
+    {
+      id: 'table-grid-roles',
+      pattern: /getByRole\(\s*['"](?:table|cell)['"]/,
+      message:
+        'Tables are now ARIA grids: query them by role `grid` and their cells by role `gridcell`.',
+    },
+  ],
 };

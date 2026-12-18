@@ -191,6 +191,7 @@
       "dependencies": {
         "@altertable/data-app": "0.84.0",
         "@floating-ui/react": "0.27.20",
+        "@internationalized/date": "3.12.4",
         "lucide-react": "1.92.0",
         "react-aria-components": "1.23.0",
       },

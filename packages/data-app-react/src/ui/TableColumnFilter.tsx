@@ -1,15 +1,14 @@
 import { GradientScroll } from '@altertable/data-app-visualization/internal';
 import { PressButton } from '@altertable/data-app-visualization/internal';
-import { AppIcon } from '@altertable/data-app-visualization/internal';
-import {
-  Menu,
-  MenuItem,
-  MenuPopover,
-  MenuSeparator,
-  MenuTrigger,
-} from '@altertable/data-app-visualization/internal';
 import { PopoverSurface } from '@altertable/data-app-visualization/internal';
 import { SelectionMark } from '@altertable/data-app-visualization/internal';
+import {
+  isActiveFilter,
+  type ColumnSummary,
+  type DistinctValue,
+  type TableColumnFilter,
+  type TableColumnKind,
+} from '@altertable/data-app-visualization/internal';
 import { formatNumber } from '@altertable/data-app/format';
 import { dateTimeFormat } from '@altertable/data-app/internal';
 import { parseDate, today } from '@internationalized/date';
@@ -20,11 +19,9 @@ import {
   useRef,
   useState,
   type ComponentRef,
-  type ReactNode,
   type RefObject,
 } from 'react';
 import {
-  Button as AriaButton,
   Dialog,
   ListBox,
   ListBoxItem,
@@ -35,195 +32,25 @@ import { useDateFormatting } from '../date-formatting.ts';
 import { DateTimeRangeCalendar } from './DateTimeRangeCalendar.tsx';
 import { NumberRangeField } from './NumberField.tsx';
 import { SearchInput } from './SearchInput.tsx';
-import {
-  isActiveFilter,
-  type ColumnSummary,
-  type DistinctValue,
-  type TableColumnFilter,
-  type TableColumnKind,
-  type TableSortDirection,
-} from './table-data.ts';
 
 const MAX_LISTED_VALUES = 100;
 const EMPTY_VALUE_LABEL = '(Empty)';
 
-export type TableColumnHeaderProps = {
-  label: string;
-  header: ReactNode;
-  kind: TableColumnKind;
-  dataType?: 'number' | 'datetime';
-  /** Undefined keeps the column in its supplied order. */
-  sort?: {
-    direction: TableSortDirection | undefined;
-    onChange: (direction: TableSortDirection | undefined) => void;
-  };
-  filter?: {
-    value: TableColumnFilter | undefined;
-    /** Read only when the editor opens. */
-    summary: () => ColumnSummary;
-    onChange: (filter: TableColumnFilter | undefined) => void;
-  };
-};
-
-const sortLabels: Record<
-  TableColumnKind,
-  Record<TableSortDirection, string>
-> = {
-  text: { ascending: 'Sort A to Z', descending: 'Sort Z to A' },
-  number: {
-    ascending: 'Sort smallest first',
-    descending: 'Sort largest first',
-  },
-  datetime: { ascending: 'Sort oldest first', descending: 'Sort newest first' },
-};
-
-/** A column header whose label opens the column's sort and filter menu.
- * The label shows the column's current sort and whether it is filtered. */
-export function TableColumnHeader({
-  label,
-  header,
-  kind,
-  dataType,
-  sort,
-  filter,
-}: TableColumnHeaderProps) {
-  const triggerRef = useRef<ComponentRef<'button'>>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [filterOpen, setFilterOpen] = useState(false);
-  const direction = sort?.direction;
-  const filtered = isActiveFilter(filter?.value);
-  const endAligned = dataType !== undefined;
-  if (!sort && !filter) {
-    return (
-      <th scope="col" data-type={dataType}>
-        {header}
-      </th>
-    );
-  }
-  return (
-    <th
-      scope="col"
-      data-type={dataType}
-      aria-sort={direction}
-      className="altertable-table-column-header"
-    >
-      <MenuTrigger isOpen={menuOpen} onOpenChange={setMenuOpen}>
-        <AriaButton
-          ref={triggerRef}
-          className="altertable-table-header-button"
-          data-atbl-focus="ring"
-          data-atbl-control="action"
-          data-sorted={direction}
-          data-filtered={filtered || undefined}
-        >
-          <span className="altertable-table-header-label">{header}</span>
-          {filtered && <span className="altertable-sr-only">, filtered</span>}
-          {direction && (
-            <AppIcon
-              name={
-                direction === 'ascending' ? 'sortAscending' : 'sortDescending'
-              }
-              size={12}
-            />
-          )}
-          {filtered && (
-            <AppIcon
-              name="filters"
-              size={12}
-              className="altertable-table-header-filtered"
-            />
-          )}
-          <AppIcon
-            name="disclosure"
-            size={12}
-            className="altertable-table-header-chevron"
-          />
-        </AriaButton>
-        <MenuPopover placement={endAligned ? 'bottom end' : 'bottom start'}>
-          <Menu
-            onAction={key => {
-              if (key === 'filter') setFilterOpen(true);
-              else if (key === 'clear-sort') sort?.onChange(undefined);
-              else if (key === 'clear-filter') filter?.onChange(undefined);
-              else sort?.onChange(key as TableSortDirection);
-            }}
-          >
-            {sort &&
-              (['ascending', 'descending'] as const).map(option => (
-                <MenuItem
-                  key={option}
-                  id={option}
-                  textValue={sortLabels[kind][option]}
-                >
-                  <AppIcon
-                    name={
-                      option === 'ascending'
-                        ? 'sortAscending'
-                        : 'sortDescending'
-                    }
-                    size={14}
-                  />
-                  <span className="altertable-table-menu-label">
-                    {sortLabels[kind][option]}
-                  </span>
-                  {direction === option && (
-                    <AppIcon name="check" size={14} aria-label="Current" />
-                  )}
-                </MenuItem>
-              ))}
-            {direction && (
-              <MenuItem id="clear-sort" textValue="Clear sort">
-                <AppIcon name="close" size={14} />
-                <span className="altertable-table-menu-label">Clear sort</span>
-              </MenuItem>
-            )}
-            {sort && filter && <MenuSeparator />}
-            {filter && (
-              <MenuItem id="filter" textValue="Filter…">
-                <AppIcon name="filters" size={14} />
-                <span className="altertable-table-menu-label">
-                  {filtered ? 'Edit filter…' : 'Filter…'}
-                </span>
-              </MenuItem>
-            )}
-            {filtered && (
-              <MenuItem id="clear-filter" textValue="Clear filter">
-                <AppIcon name="clearFilters" size={14} />
-                <span className="altertable-table-menu-label">
-                  Clear filter
-                </span>
-              </MenuItem>
-            )}
-          </Menu>
-        </MenuPopover>
-      </MenuTrigger>
-      {filter && (
-        <ColumnFilterPopover
-          label={label}
-          kind={kind}
-          triggerRef={triggerRef}
-          placement={endAligned ? 'bottom end' : 'bottom start'}
-          open={filterOpen}
-          onOpenChange={open => {
-            setFilterOpen(open);
-            if (!open) triggerRef.current?.focus();
-          }}
-          {...filter}
-        />
-      )}
-    </th>
-  );
-}
-
-type ColumnFilterPopoverProps = {
+export type ColumnFilterPopoverProps = {
   label: string;
   kind: TableColumnKind;
-  triggerRef: RefObject<ComponentRef<'button'> | null>;
+  /** The column header's button, which the popover opens beside. */
+  triggerRef: RefObject<Element | null>;
   placement: 'bottom start' | 'bottom end';
   open: boolean;
   onOpenChange: (open: boolean) => void;
-} & NonNullable<TableColumnHeaderProps['filter']>;
-function ColumnFilterPopover({
+  value: TableColumnFilter | undefined;
+  /** Read only when the editor opens. */
+  summary: () => ColumnSummary;
+  onChange: (filter: TableColumnFilter | undefined) => void;
+};
+/** Edits one column's filter: values, a number range, or a range of days. */
+export function ColumnFilterPopover({
   label,
   kind,
   triggerRef,

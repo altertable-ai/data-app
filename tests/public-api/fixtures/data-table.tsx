@@ -57,8 +57,13 @@ const accountRows = accountsView.dataset({
   columns: {
     name: {},
     plan: {},
-    seats: { format: { kind: 'count' } },
-    arr: { label: 'ARR', format: { kind: 'currency', currency: 'USD' } },
+    seats: { format: { kind: 'count' }, total: 'sum' },
+    arr: {
+      label: 'ARR',
+      format: { kind: 'currency', currency: 'USD' },
+      bar: true,
+      total: 'average',
+    },
     signedUp: { label: 'Signed up', format: { kind: 'date' } },
   },
   evidence: { id: 'accounts', glossaryIds: ['accounts'] },

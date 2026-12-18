@@ -43,7 +43,7 @@ export type ColumnValues =
 const calendarDay = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Text key of a value; the empty string is the missing value. */
-function textKey(value: TableCellValue): string {
+export function textKey(value: TableCellValue): string {
   if (value === null || value === undefined) return '';
   if (value instanceof Date) return value.toISOString();
   return String(value);

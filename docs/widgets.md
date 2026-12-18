@@ -124,7 +124,9 @@ column named after a row field reads that field. Set `value` for a computed
 column, such as `{ value: row => row.revenue / row.orders }`, and `select` when
 the operation returns an object rather than its rows, such as
 `select: summary => summary.rows`. Keep row keys stable and unique. Custom cells
-use `format: row => ...`; CSV exports the raw value. Metric comparisons require
+use `format: row => ...`; CSV exports the raw value. A column with a metric
+format can also set `bar`, `previous` with `favorableDirection`, and
+`total: 'sum'` or `'average'`. Metric comparisons require
 that reporting period. Reuse bindings in stories with the snapshot of the view that owns them.
 
 Tables search and paginate only supplied rows. Use query-backed pagination with
