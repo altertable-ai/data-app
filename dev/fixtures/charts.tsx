@@ -1,11 +1,9 @@
-import { Grid, GridItem, Stack } from '@altertable/data-app-react';
 import {
   AreaChart,
   BarChart,
   Breakdown,
   Chart,
   ComposedChart,
-  DataWidget,
   FunnelChart,
   FunnelFlow,
   JourneyChart,
@@ -19,21 +17,38 @@ import {
   PieCenter,
   ChartToolbarContent,
   JourneyCardContent,
-  SectionHeading,
   useChartLink,
   type ChartRange,
   type ChartSeries,
 } from '@altertable/data-app-react/ui';
 import { Copy, ExternalLink, Filter, Globe, Goal } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import {
+  Example,
+  ExampleSlot,
+  Gallery,
+  GallerySection,
+} from '@/dev/fixtures/chart-gallery.tsx';
 import {
   useLoading,
   useRows,
   WithVariants,
 } from '@/dev/fixtures/chart-variants.tsx';
-import { CustomCharts } from '@/dev/fixtures/charts-custom.tsx';
+import { AgentCalendar } from '@/dev/fixtures/charts-agent-calendar.tsx';
+import { AgentDumbbell } from '@/dev/fixtures/charts-agent-dumbbell.tsx';
+import { AgentTimeline } from '@/dev/fixtures/charts-agent-timeline.tsx';
+import { AgentWaterfall } from '@/dev/fixtures/charts-agent.tsx';
+import {
+  BulletExample,
+  CustomMenuComponentExample,
+  CustomMenuExample,
+  CustomTooltipComponentExample,
+  CustomTooltipExample,
+  DivergingHeatmapExample,
+  HeatmapExample,
+} from '@/dev/fixtures/charts-custom.tsx';
 
 // Every chart variant on one page. The controls above the charts switch theme,
 // radius, palette, data, and width, and keep the combination in the URL.
@@ -276,23 +291,6 @@ const statusSeries: [ChartSeries<Traffic>, ...ChartSeries<Traffic>[]] = [
   },
 ];
 
-type ExampleProps = {
-  title: string;
-  description: string;
-  span?: 1 | 2;
-  children: ReactNode;
-};
-
-function Example({ title, description, span = 1, children }: ExampleProps) {
-  return (
-    <GridItem span={span}>
-      <DataWidget title={title} headingLevel={3} description={description}>
-        {children}
-      </DataWidget>
-    </GridItem>
-  );
-}
-
 function WebAnalytics() {
   const [page, setPage] = useState<string | null>(null);
   const [source, setSource] = useState<string | null>(null);
@@ -338,9 +336,10 @@ function WebAnalytics() {
     ];
   }
   return (
-    <Grid columns={2} minItemWidth="wide">
+    <>
       <Example
         title="Funnel flow"
+        component="FunnelFlow"
         description={`Visits reaching ${goal} through each step, and where the others went. Make another step the goal from its menu.`}
         span={2}
       >
@@ -375,6 +374,7 @@ function WebAnalytics() {
       </Example>
       <Example
         title="Top pages"
+        component="RankedList"
         description="Press a page to filter by it; right-click for more."
       >
         <RankedList
@@ -425,6 +425,7 @@ function WebAnalytics() {
       </Example>
       <Example
         title="Sources"
+        component="RankedList"
         description="Press a source to filter by it. Without headings, numbers take only the room they need."
       >
         <RankedList
@@ -460,7 +461,7 @@ function WebAnalytics() {
           ]}
         />
       </Example>
-    </Grid>
+    </>
   );
 }
 
@@ -468,11 +469,14 @@ function Charts() {
   const operations = useChartLink();
   const [zoom, setZoom] = useState<ChartRange | null>(null);
   return (
-    <Stack>
-      <SectionHeading>Trends over time</SectionHeading>
-      <Grid columns={2} minItemWidth="wide">
+    <Gallery>
+      <GallerySection
+        title="Trends over time"
+        description="How a measure moves over time: lines, areas, and bars on a time axis."
+      >
         <Example
           title="Area with callouts"
+          component="Chart"
           description="The highest and the latest value are labeled on the plot."
         >
           <Chart
@@ -494,6 +498,7 @@ function Charts() {
         </Example>
         <Example
           title="Period comparison on two axes"
+          component="Chart"
           description="Revenue against the previous 30 days; orders on the right axis."
         >
           <Chart
@@ -525,6 +530,7 @@ function Charts() {
         </Example>
         <Example
           title="Incomplete latest period"
+          component="Chart"
           description="Today is still being counted: dashed line, hatched bar."
         >
           <Chart
@@ -554,6 +560,7 @@ function Charts() {
         </Example>
         <Example
           title="Stacked areas"
+          component="Chart"
           description="Weekly visits by channel add up to the total."
         >
           <Chart
@@ -596,6 +603,7 @@ function Charts() {
         </Example>
         <Example
           title="Grouped bars"
+          component="Chart"
           description="Channels side by side, week by week."
         >
           <Chart
@@ -628,6 +636,7 @@ function Charts() {
         </Example>
         <Example
           title="Many series"
+          component="Chart"
           description="Eight services: the legend highlights and hides each one."
         >
           <Chart
@@ -650,6 +659,7 @@ function Charts() {
         </Example>
         <Example
           title="Gaps in the data"
+          component="Chart"
           description="Missing hours break the line instead of inventing values."
         >
           <Chart
@@ -670,6 +680,7 @@ function Charts() {
         </Example>
         <Example
           title="Kept zoom"
+          component="Chart"
           description={
             zoom
               ? `Showing ${zoom.start.toISOString().slice(0, 13)}h – ${zoom.end.toISOString().slice(0, 13)}h`
@@ -696,53 +707,14 @@ function Charts() {
             ]}
           />
         </Example>
-      </Grid>
-
-      <SectionHeading>Linked charts</SectionHeading>
-      <Grid columns={2} minItemWidth="wide">
-        <Example
-          title="Requests by status"
-          description="Hover or zoom here, and the latency chart follows."
-        >
-          <Chart
-            ariaLabel="Hourly requests by status"
-            link={operations}
-            loading={useLoading()}
-            rows={useRows(traffic)}
-            x={row => row.hour}
-            valueFormat={count}
-            series={statusSeries}
-          />
-        </Example>
-        <Example
-          title="Latency against a target"
-          description="A reference line marks the 800 ms objective."
-        >
-          <Chart
-            ariaLabel="Hourly latency percentiles"
-            link={operations}
-            loading={useLoading()}
-            rows={useRows(traffic)}
-            x={row => row.hour}
-            valueFormat={milliseconds}
-            references={[{ value: 800, label: 'SLO 800 ms' }]}
-            series={[
-              { id: 'p50', label: 'p50', value: row => row.p50 },
-              {
-                id: 'p95',
-                label: 'p95',
-                value: row => row.p95,
-                callouts: ['max'],
-              },
-            ]}
-          />
-        </Example>
-      </Grid>
-
-      <SectionHeading>Categories and numbers</SectionHeading>
-      <Grid columns={2} minItemWidth="wide">
+      </GallerySection>
+      <GallerySection
+        title="Compare categories"
+        description="Which categories lead, ranked or plotted along a value axis."
+      >
         <Example
           title="Categories with actions"
+          component="Chart"
           description="Each country label opens its actions; right-click any bar."
         >
           <Chart
@@ -783,6 +755,7 @@ function Charts() {
         </Example>
         <Example
           title="Long category labels"
+          component="Chart"
           description="Labels shorten to fit; readings keep the full name."
         >
           <Chart
@@ -803,6 +776,7 @@ function Charts() {
         </Example>
         <Example
           title="Numeric axis"
+          component="Chart"
           description="Response-time buckets plot on a linear axis."
         >
           <Chart
@@ -822,14 +796,85 @@ function Charts() {
             ]}
           />
         </Example>
-      </Grid>
-
-      <SectionHeading>Web analytics</SectionHeading>
-      <WebAnalytics />
-      <SectionHeading>Product analytics</SectionHeading>
-      <Grid columns={2} minItemWidth="wide">
+      </GallerySection>
+      <GallerySection
+        title="Parts of a whole"
+        description="How a total splits into its parts."
+      >
+        <Example
+          title="PieChart"
+          component="PieChart"
+          description="Parts of a whole."
+        >
+          <PieChart
+            loading={useLoading()}
+            ariaLabel="Visits by channel"
+            unit="visits"
+            items={useRows([
+              { id: 'organic', label: 'Organic', value: 5400 },
+              { id: 'paid', label: 'Paid', value: 2600 },
+              { id: 'referral', label: 'Referral', value: 1300 },
+              { id: 'email', label: 'Email', value: 700 },
+            ])}
+          />
+        </Example>
+        <Example
+          title="Breakdown"
+          component="Breakdown"
+          description="Shares of an observed total, in one bar."
+        >
+          <Breakdown
+            aria-label="Activity by source"
+            total={20}
+            items={[
+              { id: 'http', label: 'HTTP', value: 12 },
+              { id: 'postgres', label: 'Postgres', value: 8 },
+              { id: 'other', label: 'Other', value: 0 },
+            ]}
+          />
+        </Example>
+      </GallerySection>
+      <GallerySection
+        title="Relationships"
+        description="How two measures move together."
+      >
+        <Example
+          title="ScatterChart"
+          component="ScatterChart"
+          description="Two measures per workspace."
+        >
+          <ScatterChart
+            loading={useLoading()}
+            ariaLabel="Workspace performance"
+            xLabel="Request volume"
+            yLabel="Response time"
+            xUnit="requests"
+            yUnit="ms"
+            items={useRows(
+              Array.from({ length: 24 }, (_, index) => ({
+                id: `w${index}`,
+                label: `Workspace ${index + 1}`,
+                x: 200 + index * 90 + ((index * 37) % 160),
+                y: 80 + index * 6 + ((index * 53) % 70),
+              }))
+            )}
+          />
+        </Example>
+      </GallerySection>
+      <GallerySection
+        title="Two categories"
+        description="A value at each pair of two categories, such as weekday by hour."
+      >
+        <HeatmapExample />
+        <DivergingHeatmapExample />
+      </GallerySection>
+      <GallerySection
+        title="Funnels, retention, and journeys"
+        description="How people move through steps and come back."
+      >
         <Example
           title="FunnelChart"
+          component="FunnelChart"
           description="Filled columns convert; hatching shows the drop-off from the previous step."
         >
           <FunnelChart
@@ -858,6 +903,7 @@ function Charts() {
         </Example>
         <Example
           title="RetentionChart"
+          component="RetentionChart"
           description="Weeks since signup on a numeric axis; the current week is dashed."
         >
           <RetentionChart
@@ -904,131 +950,9 @@ function Charts() {
             ])}
           />
         </Example>
-      </Grid>
-
-      <SectionHeading>Earlier APIs, drawn by Chart</SectionHeading>
-      <Grid columns={2} minItemWidth="wide">
-        <Example
-          title="ComposedChart"
-          description="Recharts-style parts: bars and an area on the left axis, a line on the right."
-          span={2}
-        >
-          <ComposedChart
-            data={revenueAndConversion}
-            ariaLabel="Monthly revenue, forecast, and conversion"
-          >
-            <ComposedChart.XAxis dataKey="month" />
-            <ComposedChart.YAxis yAxisId="revenue" unit="k€" />
-            <ComposedChart.YAxis
-              yAxisId="conversion"
-              orientation="right"
-              tickFormatter={value => `${value}%`}
-            />
-            <ComposedChart.ReferenceLine
-              yAxisId="revenue"
-              y={60}
-              label="Target"
-            />
-            <ComposedChart.Area
-              dataKey="forecast"
-              name="Forecast"
-              yAxisId="revenue"
-            />
-            <ComposedChart.Bar
-              dataKey="revenue"
-              name="Revenue"
-              yAxisId="revenue"
-            />
-            <ComposedChart.Line
-              dataKey="conversion"
-              name="Conversion"
-              yAxisId="conversion"
-            />
-          </ComposedChart>
-        </Example>
-        <Example title="LineChart" description="Items with values over time.">
-          <LineChart
-            loading={useLoading()}
-            ariaLabel="Weekly organic visits"
-            unit="visits"
-            items={useRows(channels).map(row => ({
-              id: row.week.toISOString(),
-              label: row.week.toISOString().slice(0, 10),
-              value: row.organic,
-            }))}
-          />
-        </Example>
-        <Example title="AreaChart" description="Items as a filled area.">
-          <AreaChart
-            loading={useLoading()}
-            ariaLabel="Weekly paid visits"
-            unit="visits"
-            items={useRows(channels).map(row => ({
-              id: row.week.toISOString(),
-              label: row.week.toISOString().slice(0, 10),
-              value: row.paid,
-            }))}
-          />
-        </Example>
-        <Example title="BarChart" description="Items as categories." span={2}>
-          <BarChart
-            loading={useLoading()}
-            ariaLabel="Revenue by country, items"
-            unit="USD"
-            items={useRows(countries).map(([country, value]) => ({
-              id: country,
-              label: country,
-              value,
-            }))}
-          />
-        </Example>
-        <Example title="PieChart" description="Parts of a whole.">
-          <PieChart
-            loading={useLoading()}
-            ariaLabel="Visits by channel"
-            unit="visits"
-            items={useRows([
-              { id: 'organic', label: 'Organic', value: 5400 },
-              { id: 'paid', label: 'Paid', value: 2600 },
-              { id: 'referral', label: 'Referral', value: 1300 },
-              { id: 'email', label: 'Email', value: 700 },
-            ])}
-          />
-        </Example>
-        <Example
-          title="Breakdown"
-          description="Shares of an observed total, in one bar."
-        >
-          <Breakdown
-            aria-label="Activity by source"
-            total={20}
-            items={[
-              { id: 'http', label: 'HTTP', value: 12 },
-              { id: 'postgres', label: 'Postgres', value: 8 },
-              { id: 'other', label: 'Other', value: 0 },
-            ]}
-          />
-        </Example>
-        <Example title="ScatterChart" description="Two measures per workspace.">
-          <ScatterChart
-            loading={useLoading()}
-            ariaLabel="Workspace performance"
-            xLabel="Request volume"
-            yLabel="Response time"
-            xUnit="requests"
-            yUnit="ms"
-            items={useRows(
-              Array.from({ length: 24 }, (_, index) => ({
-                id: `w${index}`,
-                label: `Workspace ${index + 1}`,
-                x: 200 + index * 90 + ((index * 37) % 160),
-                y: 80 + index * 6 + ((index * 53) % 70),
-              }))
-            )}
-          />
-        </Example>
         <Example
           title="JourneyChart"
+          component="JourneyChart"
           description="Paths people take, branch by branch."
           span={2}
         >
@@ -1077,68 +1001,68 @@ function Charts() {
             )}
           />
         </Example>
-      </Grid>
-
-      <SectionHeading>Slots</SectionHeading>
-      <Grid columns={2} minItemWidth="wide">
+      </GallerySection>
+      <GallerySection
+        title="Linked charts"
+        description="Charts that share a hover and a zoom."
+      >
         <Example
-          title="Pie center"
-          description="The total names its period; pointing still shows a part."
+          title="Requests by status"
+          component="Chart"
+          description="Hover or zoom here, and the latency chart follows."
         >
-          <PieChart
+          <Chart
+            ariaLabel="Hourly requests by status"
+            link={operations}
             loading={useLoading()}
-            ariaLabel="Visits by channel, this week"
-            unit="visits"
-            items={useRows([
-              { id: 'organic', label: 'Organic', value: 5400 },
-              { id: 'paid', label: 'Paid', value: 2600 },
-              { id: 'referral', label: 'Referral', value: 1300 },
-              { id: 'email', label: 'Email', value: 700 },
-            ])}
-            center={state =>
-              state.active ? (
-                <PieCenter {...state} />
-              ) : (
-                <p>
-                  <strong>{state.totalText}</strong>
-                  <span>visits this week</span>
-                </p>
-              )
-            }
+            rows={useRows(traffic)}
+            x={row => row.hour}
+            valueFormat={count}
+            series={statusSeries}
           />
         </Example>
         <Example
-          title="Scatter tooltip"
-          description="The default reading, plus a derived measure."
+          title="Latency against a target"
+          component="Chart"
+          description="A reference line marks the 800 ms objective."
         >
-          <ScatterChart
+          <Chart
+            ariaLabel="Hourly latency percentiles"
+            link={operations}
             loading={useLoading()}
-            ariaLabel="Workspace cost"
-            xLabel="Requests"
-            yLabel="Cost"
-            xUnit="requests"
-            yUnit="USD"
-            items={useRows(
-              Array.from({ length: 16 }, (_, index) => ({
-                id: `c${index}`,
-                label: `Workspace ${index + 1}`,
-                x: 400 + index * 120,
-                y: 20 + index * 4 + ((index * 29) % 18),
-              }))
-            )}
-            tooltip={reading => (
-              <>
-                <ScatterTooltipContent reading={reading} />
-                <span>
-                  {((reading.y / reading.x) * 1000).toFixed(2)} USD per 1,000
-                  requests
-                </span>
-              </>
-            )}
+            rows={useRows(traffic)}
+            x={row => row.hour}
+            valueFormat={milliseconds}
+            references={[{ value: 800, label: 'SLO 800 ms' }]}
+            series={[
+              { id: 'p50', label: 'p50', value: row => row.p50 },
+              {
+                id: 'p95',
+                label: 'p95',
+                value: row => row.p95,
+                callouts: ['max'],
+              },
+            ]}
           />
         </Example>
+      </GallerySection>
+      <GallerySection
+        title="Dashboards"
+        description="Several charts composed into one view."
+      >
+        <WebAnalytics />
+      </GallerySection>
+      <GallerySection
+        title="Customize tooltips, menus, and slots"
+        description="Replace a chart's tooltip, menu, toolbar, or center with your own content."
+      >
+        <CustomTooltipExample />
+        <CustomTooltipComponentExample />
+        <CustomMenuExample />
+        <CustomMenuComponentExample />
         <Example
           title="Chart toolbar"
+          component="Chart"
           description="Drag to zoom: the toolbar names the window beside Reset zoom."
         >
           <Chart
@@ -1174,7 +1098,66 @@ function Charts() {
           />
         </Example>
         <Example
+          title="Pie center"
+          component="PieChart"
+          description="The total names its period; pointing still shows a part."
+        >
+          <PieChart
+            loading={useLoading()}
+            ariaLabel="Visits by channel, this week"
+            unit="visits"
+            items={useRows([
+              { id: 'organic', label: 'Organic', value: 5400 },
+              { id: 'paid', label: 'Paid', value: 2600 },
+              { id: 'referral', label: 'Referral', value: 1300 },
+              { id: 'email', label: 'Email', value: 700 },
+            ])}
+            center={state =>
+              state.active ? (
+                <PieCenter {...state} />
+              ) : (
+                <p>
+                  <strong>{state.totalText}</strong>
+                  <span>visits this week</span>
+                </p>
+              )
+            }
+          />
+        </Example>
+        <Example
+          title="Scatter tooltip"
+          component="ScatterChart"
+          description="The default reading, plus a derived measure."
+        >
+          <ScatterChart
+            loading={useLoading()}
+            ariaLabel="Workspace cost"
+            xLabel="Requests"
+            yLabel="Cost"
+            xUnit="requests"
+            yUnit="USD"
+            items={useRows(
+              Array.from({ length: 16 }, (_, index) => ({
+                id: `c${index}`,
+                label: `Workspace ${index + 1}`,
+                x: 400 + index * 120,
+                y: 20 + index * 4 + ((index * 29) % 18),
+              }))
+            )}
+            tooltip={reading => (
+              <>
+                <ScatterTooltipContent reading={reading} />
+                <span>
+                  {((reading.y / reading.x) * 1000).toFixed(2)} USD per 1,000
+                  requests
+                </span>
+              </>
+            )}
+          />
+        </Example>
+        <Example
           title="Journey card"
+          component="JourneyChart"
           description="The default heading, plus a note on drop-offs."
         >
           <JourneyChart
@@ -1211,9 +1194,119 @@ function Charts() {
             )}
           />
         </Example>
-      </Grid>
-      <CustomCharts />
-    </Stack>
+      </GallerySection>
+      <GallerySection
+        title="Build a chart no component covers"
+        description="Charts drawn with ChartFrame, scales, ChartAxis, and PlotLabel. All but the bullet chart were written by an agent that read only the authoring docs."
+      >
+        <BulletExample />
+        <ExampleSlot title="Waterfall" component="ChartFrame" span={2}>
+          <AgentWaterfall />
+        </ExampleSlot>
+        <ExampleSlot title="Dumbbell" component="ChartFrame" span={2}>
+          <AgentDumbbell />
+        </ExampleSlot>
+        <ExampleSlot title="Calendar" component="ChartFrame" span={2}>
+          <AgentCalendar />
+        </ExampleSlot>
+        <ExampleSlot title="Timeline" component="ChartFrame" span={2}>
+          <AgentTimeline />
+        </ExampleSlot>
+      </GallerySection>
+      <GallerySection
+        title="Deprecated"
+        description="Earlier components that now render with Chart. Use Chart for new work."
+      >
+        <Example
+          title="ComposedChart"
+          component="ComposedChart"
+          description="Recharts-style parts: bars and an area on the left axis, a line on the right."
+          span={2}
+        >
+          <ComposedChart
+            data={revenueAndConversion}
+            ariaLabel="Monthly revenue, forecast, and conversion"
+          >
+            <ComposedChart.XAxis dataKey="month" />
+            <ComposedChart.YAxis yAxisId="revenue" unit="k€" />
+            <ComposedChart.YAxis
+              yAxisId="conversion"
+              orientation="right"
+              tickFormatter={value => `${value}%`}
+            />
+            <ComposedChart.ReferenceLine
+              yAxisId="revenue"
+              y={60}
+              label="Target"
+            />
+            <ComposedChart.Area
+              dataKey="forecast"
+              name="Forecast"
+              yAxisId="revenue"
+            />
+            <ComposedChart.Bar
+              dataKey="revenue"
+              name="Revenue"
+              yAxisId="revenue"
+            />
+            <ComposedChart.Line
+              dataKey="conversion"
+              name="Conversion"
+              yAxisId="conversion"
+            />
+          </ComposedChart>
+        </Example>
+        <Example
+          title="LineChart"
+          component="LineChart"
+          description="Items with values over time."
+        >
+          <LineChart
+            loading={useLoading()}
+            ariaLabel="Weekly organic visits"
+            unit="visits"
+            items={useRows(channels).map(row => ({
+              id: row.week.toISOString(),
+              label: row.week.toISOString().slice(0, 10),
+              value: row.organic,
+            }))}
+          />
+        </Example>
+        <Example
+          title="AreaChart"
+          component="AreaChart"
+          description="Items as a filled area."
+        >
+          <AreaChart
+            loading={useLoading()}
+            ariaLabel="Weekly paid visits"
+            unit="visits"
+            items={useRows(channels).map(row => ({
+              id: row.week.toISOString(),
+              label: row.week.toISOString().slice(0, 10),
+              value: row.paid,
+            }))}
+          />
+        </Example>
+        <Example
+          title="BarChart"
+          component="BarChart"
+          description="Items as categories."
+          span={2}
+        >
+          <BarChart
+            loading={useLoading()}
+            ariaLabel="Revenue by country, items"
+            unit="USD"
+            items={useRows(countries).map(([country, value]) => ({
+              id: country,
+              label: country,
+              value,
+            }))}
+          />
+        </Example>
+      </GallerySection>
+    </Gallery>
   );
 }
 

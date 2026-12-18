@@ -1,184 +1,158 @@
-import { Grid, GridItem } from '@altertable/data-app-react';
 import {
   Chart,
   ChartAxis,
   ChartFrame,
   ChartTooltipContent,
-  DataWidget,
   Heatmap,
   PieChart,
   PlotLabel,
   scaleBand,
   scaleLinear,
-  SectionHeading,
+  VisualizationProvider,
+  type MenuEntry,
+  type MenuRequest,
+  type MenuSections,
 } from '@altertable/data-app-react/ui';
-import { Copy, ExternalLink, Filter, Mail, Star } from 'lucide-react';
-import { type ReactNode } from 'react';
+import {
+  Copy,
+  EyeOff,
+  ExternalLink,
+  Filter,
+  GitCompare,
+  Mail,
+  Star,
+} from 'lucide-react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 
+import { Example } from '@/dev/fixtures/chart-gallery.tsx';
 import { useLoading } from '@/dev/fixtures/chart-variants.tsx';
-import { AgentWaterfall } from '@/dev/fixtures/charts-agent.tsx';
 
-type ExampleProps = {
-  title: string;
-  description: string;
-  span?: 1 | 2;
-  children: ReactNode;
-};
-
-function Example({ title, description, span = 1, children }: ExampleProps) {
+export function HeatmapExample() {
+  const loading = useLoading();
   return (
-    <GridItem span={span}>
-      <DataWidget title={title} headingLevel={3} description={description}>
-        {children}
-      </DataWidget>
-    </GridItem>
+    <Example
+      title="Heatmap"
+      component="Heatmap"
+      description="Visits by weekday and hour. Arrow keys move between cells."
+      span={2}
+    >
+      <Heatmap
+        ariaLabel="Visits by weekday and hour"
+        loading={loading}
+        rows={visits}
+        x="hour"
+        y="day"
+        value="visits"
+        valueLabel="Visits"
+        valueFormat={{ kind: 'count' }}
+        xOrder={hours}
+        yOrder={days}
+        itemActions={row => [
+          {
+            id: 'filter',
+            label: `Filter to ${row.day} at ${row.hour}`,
+            icon: <Filter />,
+            onSelect: () => console.info('filter', row),
+          },
+        ]}
+      />
+    </Example>
   );
 }
 
-/** Heatmaps, a chart built from ChartFrame, and custom tooltips and menus. */
-export function CustomCharts() {
+export function DivergingHeatmapExample() {
   const loading = useLoading();
   return (
-    <>
-      <SectionHeading>Heatmaps</SectionHeading>
-      <Grid columns={2} minItemWidth="wide">
-        <Example
-          title="Heatmap"
-          description="Visits by weekday and hour. Arrow keys move between cells."
-          span={2}
-        >
-          <Heatmap
-            ariaLabel="Visits by weekday and hour"
-            loading={loading}
-            rows={visits}
-            x="hour"
-            y="day"
-            value="visits"
-            valueLabel="Visits"
-            valueFormat={{ kind: 'count' }}
-            xOrder={hours}
-            yOrder={days}
-            itemActions={row => [
-              {
-                id: 'filter',
-                label: `Filter to ${row.day} at ${row.hour}`,
-                icon: <Filter />,
-                onSelect: () => console.info('filter', row),
-              },
-            ]}
-          />
-        </Example>
-        <Example
-          title="Diverging heatmap"
-          description="Change by team and week, around zero. Hatched cells have no data."
-          span={2}
-        >
-          <Heatmap
-            ariaLabel="Weekly change in active users by team"
-            loading={loading}
-            rows={changes}
-            x="week"
-            y="team"
-            value="change"
-            valueLabel="Change"
-            valueFormat={{ kind: 'ratio', maximumFractionDigits: 0 }}
-            midpoint={0}
-          />
-        </Example>
-      </Grid>
-      <SectionHeading>Build your own</SectionHeading>
-      <Grid columns={2} minItemWidth="wide">
-        <Example
-          title="Bullet chart, from ChartFrame"
-          description="Attainment against target. Drawn with scales, ChartAxis, and PlotLabel."
-          span={2}
-        >
-          <QuotaBullets loading={loading} />
-        </Example>
-        <GridItem span={2}>
-          <AgentWaterfall />
-        </GridItem>
-        <Example
-          title="Custom tooltip"
-          description="The chart's own tooltip, plus an error rate it computes."
-        >
-          <Chart
-            ariaLabel="Requests and errors by day"
-            loading={loading}
-            rows={requests}
-            x="day"
-            valueFormat={{ kind: 'count' }}
-            series={[
-              { id: 'ok', label: 'Succeeded', mark: 'bar', value: 'ok' },
-              { id: 'failed', label: 'Failed', mark: 'bar', value: 'failed' },
-            ]}
-            tooltip={reading => (
-              <>
-                <ChartTooltipContent reading={reading} />
-                <span>
-                  Error rate:{' '}
-                  {(
-                    (reading.row.failed /
-                      (reading.row.ok + reading.row.failed)) *
-                    100
-                  ).toFixed(1)}
-                  %
-                </span>
-              </>
-            )}
-          />
-        </Example>
-        <Example
-          title="Custom context menu"
-          description="Right-click a slice, or press it: sections of actions, then copying."
-        >
-          <PieChart
-            ariaLabel="Revenue by plan"
-            loading={loading}
-            unit="USD"
-            items={plans}
-            menu={plan => [
-              [
-                {
-                  id: 'filter',
-                  label: `Filter by ${plan.label}`,
-                  icon: <Filter />,
-                  primary: true,
-                  onSelect: () => console.info('filter', plan.id),
-                },
-                {
-                  id: 'favorite',
-                  label: 'Add to favorites',
-                  icon: <Star />,
-                  onSelect: () => console.info('favorite', plan.id),
-                },
-              ],
-              [
-                {
-                  id: 'share',
-                  label: 'Email this plan',
-                  icon: <Mail />,
-                  onSelect: () => console.info('share', plan.id),
-                },
-                {
-                  id: 'docs',
-                  label: 'Open pricing page',
-                  icon: <ExternalLink />,
-                  href: 'https://example.com/pricing',
-                  newTab: true,
-                },
-                {
-                  id: 'id',
-                  label: 'Copy plan ID',
-                  icon: <Copy />,
-                  onSelect: () => navigator.clipboard.writeText(plan.id),
-                },
-              ],
-            ]}
-          />
-        </Example>
-      </Grid>
-    </>
+    <Example
+      title="Diverging heatmap"
+      component="Heatmap"
+      description="Change by team and week, around zero. Hatched cells have no data."
+      span={2}
+    >
+      <Heatmap
+        ariaLabel="Weekly change in active users by team"
+        loading={loading}
+        rows={changes}
+        x="week"
+        y="team"
+        value="change"
+        valueLabel="Change"
+        valueFormat={{ kind: 'ratio', maximumFractionDigits: 0 }}
+        midpoint={0}
+      />
+    </Example>
+  );
+}
+
+export function BulletExample() {
+  const loading = useLoading();
+  return (
+    <Example
+      title="Bullet chart, from ChartFrame"
+      component="ChartFrame"
+      description="Attainment against target. Drawn with scales, ChartAxis, and PlotLabel."
+      span={2}
+    >
+      <QuotaBullets loading={loading} />
+    </Example>
+  );
+}
+
+export function CustomTooltipExample() {
+  const loading = useLoading();
+  return (
+    <Example
+      title="Tooltip with added items"
+      component="Chart"
+      description="The chart's own tooltip, plus an error rate it computes."
+    >
+      <Chart
+        ariaLabel="Requests and errors by day"
+        loading={loading}
+        rows={requests}
+        x="day"
+        valueFormat={{ kind: 'count' }}
+        series={[
+          { id: 'ok', label: 'Succeeded', mark: 'bar', value: 'ok' },
+          { id: 'failed', label: 'Failed', mark: 'bar', value: 'failed' },
+        ]}
+        tooltip={reading => (
+          <>
+            <ChartTooltipContent reading={reading} />
+            <span>
+              Error rate:{' '}
+              {(
+                (reading.row.failed / (reading.row.ok + reading.row.failed)) *
+                100
+              ).toFixed(1)}
+              %
+            </span>
+          </>
+        )}
+      />
+    </Example>
+  );
+}
+
+export function CustomMenuExample() {
+  const loading = useLoading();
+  const [shown, setShown] = useState<ReadonlySet<string>>(
+    new Set(['value', 'share'])
+  );
+  return (
+    <Example
+      title="Menu items"
+      component="PieChart"
+      description="Right-click a slice: icons, details, a link, a submenu, and checkboxes, before copying."
+    >
+      <PieChart
+        ariaLabel="Revenue by plan"
+        loading={loading}
+        unit="USD"
+        items={plans}
+        menu={plan => planMenu(plan, shown, setShown)}
+      />
+    </Example>
   );
 }
 
@@ -338,3 +312,302 @@ const plans = [
   { id: 'team', label: 'Team', value: 26_000 },
   { id: 'starter', label: 'Starter', value: 9_000 },
 ];
+
+type Plan = (typeof plans)[number];
+
+/** Every kind of menu entry a chart's `menu` can return. */
+function planMenu(
+  plan: Plan,
+  shown: ReadonlySet<string>,
+  setShown: (next: ReadonlySet<string>) => void
+): MenuSections {
+  return [
+    [
+      {
+        id: 'filter',
+        label: `Filter by ${plan.label}`,
+        icon: <Filter />,
+        primary: true,
+        onSelect: () => console.info('filter', plan.id),
+      },
+      {
+        id: 'favorite',
+        label: 'Add to favorites',
+        icon: <Star />,
+        detail: '⌘D',
+        onSelect: () => console.info('favorite', plan.id),
+      },
+      {
+        kind: 'submenu',
+        id: 'compare',
+        label: 'Compare with',
+        icon: <GitCompare />,
+        sections: [
+          plans
+            .filter(other => other.id !== plan.id)
+            .map(other => ({
+              id: other.id,
+              label: other.label,
+              detail: usd(other.value),
+              onSelect: () => console.info('compare', plan.id, other.id),
+            })),
+        ],
+      },
+    ],
+    {
+      kind: 'checkboxes',
+      items: [
+        { id: 'value', label: 'Show values', checked: shown.has('value') },
+        { id: 'share', label: 'Show shares', checked: shown.has('share') },
+      ],
+      onChange: (id, checked) => {
+        const next = new Set(shown);
+        if (checked) next.add(id);
+        else next.delete(id);
+        setShown(next);
+      },
+    },
+    [
+      {
+        id: 'share-plan',
+        label: 'Email this plan',
+        icon: <Mail />,
+        onSelect: () => console.info('share', plan.id),
+      },
+      {
+        id: 'docs',
+        label: 'Open pricing page',
+        icon: <ExternalLink />,
+        href: 'https://example.com/pricing',
+        newTab: true,
+      },
+      {
+        id: 'id',
+        label: 'Copy plan ID',
+        icon: <Copy />,
+        onSelect: () => void navigator.clipboard.writeText(plan.id),
+      },
+      {
+        id: 'hide',
+        label: 'Hide plan',
+        icon: <EyeOff />,
+        destructive: true,
+        onSelect: () => console.info('hide', plan.id),
+      },
+    ],
+  ];
+}
+
+/** A tooltip drawn from scratch: the chart still places it, follows the
+ * pointer and keyboard, and announces it. */
+export function CustomTooltipComponentExample() {
+  const loading = useLoading();
+  return (
+    <Example
+      title="Custom tooltip component"
+      component="Chart"
+      description="The tooltip replaced by an app component: a status, a total, and a split bar."
+    >
+      <Chart
+        ariaLabel="Requests by day, with health"
+        loading={loading}
+        rows={requests}
+        x="day"
+        valueFormat={{ kind: 'count' }}
+        series={[
+          {
+            id: 'ok',
+            label: 'Succeeded',
+            mark: 'bar',
+            stack: 'requests',
+            value: 'ok',
+          },
+          {
+            id: 'failed',
+            label: 'Failed',
+            mark: 'bar',
+            stack: 'requests',
+            value: 'failed',
+            color: 'var(--atbl-negative)',
+          },
+        ]}
+        tooltip={reading => <DayHealth day={reading.row} />}
+      />
+    </Example>
+  );
+}
+
+type DayHealthProps = { day: (typeof requests)[number] };
+
+function DayHealth({ day }: DayHealthProps) {
+  const total = day.ok + day.failed;
+  const failed = day.failed / total;
+  const healthy = failed < 0.03;
+  return (
+    <div style={{ display: 'grid', gap: 6, minWidth: 180 }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          gap: 12,
+          fontWeight: 600,
+        }}
+      >
+        <span>{day.day}</span>
+        <span
+          style={{
+            color: healthy ? 'var(--atbl-positive)' : 'var(--atbl-negative)',
+          }}
+        >
+          {healthy ? '● Healthy' : '● Degraded'}
+        </span>
+      </div>
+      <div style={{ fontSize: 20, fontVariantNumeric: 'tabular-nums' }}>
+        {total.toLocaleString('en-US')}{' '}
+        <span style={{ color: 'var(--atbl-muted)', fontSize: 12 }}>
+          requests
+        </span>
+      </div>
+      <div
+        aria-hidden="true"
+        style={{
+          display: 'flex',
+          height: 6,
+          overflow: 'hidden',
+          borderRadius: 3,
+          background: 'var(--atbl-subtle)',
+        }}
+      >
+        <span style={{ flex: day.ok, background: 'var(--atbl-chart-1)' }} />
+        <span
+          style={{ flex: day.failed, background: 'var(--atbl-negative)' }}
+        />
+      </div>
+      <span style={{ color: 'var(--atbl-muted)' }}>
+        {(failed * 100).toFixed(1)}% failed
+      </span>
+    </div>
+  );
+}
+
+/** A menu drawn by the host: every chart inside the provider opens this one
+ * instead of the package's, with the same entries. */
+export function CustomMenuComponentExample() {
+  const loading = useLoading();
+  return (
+    <Example
+      title="Custom menu component"
+      component="VisualizationProvider"
+      description="Right-click a bar: the host draws menus as a searchable command list, from the same entries."
+    >
+      <VisualizationProvider
+        renderMenu={request => <CommandMenu request={request} />}
+      >
+        <Chart
+          ariaLabel="Revenue by plan, with a host menu"
+          loading={loading}
+          rows={plans}
+          x="label"
+          valueFormat={{ kind: 'currency', currency: 'USD' }}
+          series={[
+            { id: 'value', label: 'Revenue', mark: 'bar', value: 'value' },
+          ]}
+          menu={plan => planMenu(plan, new Set(), () => undefined)}
+        />
+      </VisualizationProvider>
+    </Example>
+  );
+}
+
+type CommandMenuProps = { request: MenuRequest };
+
+/** Flattens a menu's entries into one list to filter as you type. */
+function CommandMenu({ request }: CommandMenuProps) {
+  const { label, sections, anchor, onClose } = request;
+  const [query, setQuery] = useState('');
+  const panel = useRef<ComponentRef<'dialog'>>(null);
+  const entries = sections.flatMap(section =>
+    'kind' in section
+      ? []
+      : section.flatMap(entry =>
+          entry.kind === 'submenu'
+            ? entry.sections.flatMap(inner =>
+                'kind' in inner
+                  ? []
+                  : inner.map(child => ({
+                      ...child,
+                      label: `${entry.label} › ${child.label}`,
+                    }))
+              )
+            : [entry]
+        )
+  ) as Exclude<MenuEntry, { kind: 'submenu' }>[];
+  const shown = entries.filter(entry =>
+    entry.label.toLowerCase().includes(query.trim().toLowerCase())
+  );
+  const point =
+    anchor instanceof Element
+      ? (() => {
+          const rect = anchor.getBoundingClientRect();
+          return { x: rect.left, y: rect.bottom };
+        })()
+      : anchor;
+  useEffect(() => {
+    function away(event: PointerEvent) {
+      if (!panel.current?.contains(event.target as Node)) onClose();
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose();
+    }
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [onClose]);
+  function run(entry: (typeof entries)[number]) {
+    if ('href' in entry && entry.href)
+      window.open(entry.href, entry.newTab ? '_blank' : '_self');
+    entry.onSelect?.();
+    onClose();
+  }
+  return (
+    <dialog
+      open
+      ref={panel}
+      aria-label={label}
+      className="gallery-command-menu"
+      style={{ left: point.x, top: point.y }}
+    >
+      <input
+        // oxlint-disable-next-line jsx-a11y/no-autofocus -- a menu takes focus as it opens
+        autoFocus
+        type="search"
+        placeholder={`Search ${label}`}
+        aria-label="Search actions"
+        value={query}
+        onChange={event => setQuery(event.target.value)}
+        onKeyDown={event => {
+          const first = shown[0];
+          if (event.key === 'Enter' && first) run(first);
+        }}
+      />
+      <ul>
+        {shown.map(entry => (
+          <li key={entry.id}>
+            <button
+              type="button"
+              disabled={entry.disabled}
+              data-destructive={entry.destructive || undefined}
+              onClick={() => run(entry)}
+            >
+              <span>{entry.label}</span>
+              {entry.detail && <kbd>{entry.detail}</kbd>}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </dialog>
+  );
+}
