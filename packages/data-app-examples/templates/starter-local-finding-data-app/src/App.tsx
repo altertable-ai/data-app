@@ -65,7 +65,8 @@ const trend = trendView.dataset({
   rowKey: row => row.periodStart,
   columns: {
     periodStart: { label: 'Period start', format: { kind: 'date' } },
-    sampleCount: { format: countFormat },
+    sampleCount: { label: 'Selected period', format: countFormat },
+    previousCount: { label: 'Previous period', format: countFormat },
   },
   evidence: { id: 'samples-over-time', glossaryIds: ['sampleCount'] },
 });
@@ -151,6 +152,11 @@ const trendContent = trendView.content(result => (
             label: 'Samples',
             mark: 'line',
             value: 'sampleCount',
+            // A dashed line shows the previous period under this one.
+            previous:
+              !result.loading && result.input.period.comparison
+                ? 'previousCount'
+                : undefined,
           },
         ]}
       />

@@ -2,9 +2,9 @@
 
 ## Choose a widget
 
-Metrics, tables, and visualizations from `@altertable/data-app-react` consume a view's datasets or metrics and a source. For static displays, use
-[direct UI composition](ui.md).
-Manage requests in [views](views.md).
+Metrics, tables, and visualizations from `@altertable/data-app-react` consume a
+view's datasets or metrics and a source. For static displays, use
+[direct UI composition](ui.md). Manage requests in [views](views.md).
 
 | Need                                             | Component               |
 | ------------------------------------------------ | ----------------------- |
@@ -58,16 +58,16 @@ values available in a table when they matter.
 
 ## Declare datasets and metrics
 
-The sample-count example below uses the views from [views](views.md).
-Use `<Chart>` from `@altertable/data-app-react/ui`.
-Bind reusable selections to the view whose operation returns them. Declare evidence references directly;
-the view validates them against its own context. A dataset's columns supply formatted
-table cells and the raw values that CSV export, sorting, and column filters use.
-Order rows in the operation; pass `defaultSort` to `<TableWidget>` only when the table
-should open in another order. Widgets derive their readings, evidence, and empty fallback from the binding.
-Declare at least one dataset column. Metric selectors may return `previous`
-only when the view's operation reads a `dateTimeRangeFilter()` with
-`comparison`.
+The sample-count example below uses the views from [views](views.md). Use
+`<Chart>` from `@altertable/data-app-react/ui`. Bind reusable selections to the
+view whose operation returns them. Declare evidence references directly; the
+view validates them against its own context. A dataset's columns supply
+formatted table cells and the raw values that CSV export, sorting, and column
+filters use. Order rows in the operation; pass `defaultSort` to `<TableWidget>`
+only when the table should open in another order. Widgets derive their readings,
+evidence, and empty fallback from the binding. Declare at least one dataset
+column. Metric selectors may return `previous` only when the view's operation
+reads a `dateTimeRangeFilter()` with `comparison`.
 
 ```tsx
 // ... sampleCountsView, sampleTotalView, and imports
@@ -119,18 +119,18 @@ const countsContent = sampleCountsView.content(result => (
 
 Render each content in its own `<DataSection>`.
 
-Column keys supply IDs and default labels; set `label` for a different header.
-A column named after a row field reads that field. Set `value` for a computed
+Column keys supply IDs and default labels; set `label` for a different header. A
+column named after a row field reads that field. Set `value` for a computed
 column, such as `{ value: row => row.revenue / row.orders }`, and `select` when
 the operation returns an object rather than its rows, such as
 `select: summary => summary.rows`. Keep row keys stable and unique. Custom cells
-use `format: row => ...`; CSV exports the raw value. Metric comparisons require that reporting period.
-Reuse bindings in stories with the snapshot of the view that owns them.
+use `format: row => ...`; CSV exports the raw value. Metric comparisons require
+that reporting period. Reuse bindings in stories with the snapshot of the view that owns them.
 
-Tables search and paginate only supplied rows. Use query-backed pagination with a
-stable sort and total `count` for larger datasets. Provide useful `emptyFallback`
-and `noMatchesFallback` copy. Supply `onClearFilters` only while relevant server
-filters are active, preserving unrelated selections.
+Tables search and paginate only supplied rows. Use query-backed pagination with
+a stable sort and total `count` for larger datasets. Provide useful
+`emptyFallback` and `noMatchesFallback` copy. Supply `onClearFilters` only while
+relevant server filters are active, preserving unrelated selections.
 
 ## Narrative text
 
@@ -141,16 +141,17 @@ Give text a purpose: frame the question, explain how to interpret a comparison,
 qualify a finding, or suggest what to explore next. Choose the content for the
 user's question.
 
-For data-dependent text, pass `metric` or `dataset` and `source` to `<TextWidget>`.
-It derives its title and evidence. A metric formats its current value by default;
-use a child renderer for authored prose. Dataset renderers receive displayed rows,
-including an empty selection, so they can explain zero activity.
+For data-dependent text, pass `metric` or `dataset` and `source` to
+`<TextWidget>`. It derives its title and evidence. A metric formats its current
+value by default; use a child renderer for authored prose. Dataset renderers
+receive displayed rows, including an empty selection, so they can explain zero
+activity.
 
-Use `<DataValue metric={totalSamples} source={result} />` for a formatted value inside
-static prose, or pass a dataset and row renderer. Its default loading fallback is
-an inline skeleton. Use `<DataValue scope={result.scope} />` for a scope label.
-Use `<TextContent>` for static instructions; local filters should feed the same
-filtered data to the text and its related visualization.
+Use `<DataValue metric={totalSamples} source={result} />` for a formatted value
+inside static prose, or pass a dataset and row renderer. Its default loading
+fallback is an inline skeleton. Use `<DataValue scope={result.scope} />` for a
+scope label. Use `<TextContent>` for static instructions; local filters should
+feed the same filtered data to the text and its related visualization.
 
 ## Custom visuals and controls
 

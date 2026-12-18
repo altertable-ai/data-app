@@ -15,7 +15,6 @@ export const dataApp = defineDataApp({
   title: 'Sample counts',
   description: 'Compare fictional sample counts across groups.',
   scope: { organization: 'demo', environment: 'sample' },
-  appearance: { theme: 'system' },
   queries: {
     sampleCountsByGroup: {
       // Fictional rows. Replace the CTE with an inspected source.

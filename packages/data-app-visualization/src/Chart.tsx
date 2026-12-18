@@ -655,6 +655,8 @@ export function Chart<Row>({
       <div
         ref={frameRef}
         className="altertable-chart-frame"
+        data-scale={data.scale}
+        data-actionable={actionable || undefined}
         style={rowSeries ? undefined : { height }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

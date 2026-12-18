@@ -150,12 +150,21 @@
   border-radius: var(--atbl-radius-control);
   outline-offset: 2px;
 }
-/* One cursor over every plot: a crosshair, whether the chart zooms, opens actions, or only reads. */
+/* The cursor says what a press does: a time plot selects a range, so it
+   shows a crosshair; another plot runs or offers its marks' actions, or
+   only reads them. */
 .altertable-chart-surface,
 .altertable-chart-sample-column {
-  cursor: crosshair;
   -webkit-user-select: none;
   user-select: none;
+}
+.altertable-chart-frame[data-scale='time']
+  :is(.altertable-chart-surface, .altertable-chart-sample-column) {
+  cursor: crosshair;
+}
+.altertable-chart-frame:not([data-scale='time'])[data-actionable]
+  :is(.altertable-chart-surface, .altertable-chart-sample-column) {
+  cursor: var(--atbl-cursor-action);
 }
 .altertable-chart-samples {
   display: contents;

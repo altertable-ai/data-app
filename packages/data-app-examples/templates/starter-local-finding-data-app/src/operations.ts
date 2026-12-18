@@ -31,16 +31,25 @@ export const operations = dataApp.defineOperations({
     policy,
     async run({ query }, { period, groupName, grain }) {
       const bounds = queryDateTimeRangeParams(periodFilter, period, 'period');
-      // The line runs through the previous period into the selected one, so
-      // the change reads against what came before.
-      const result = await query('samplesOverTime', {
-        ...bounds.combined,
-        groupName,
-        grain,
-      });
-      return result.rows.map(row => ({
+      const [current, previous] = await Promise.all([
+        query('samplesOverTime', { ...bounds.current, groupName, grain }),
+        bounds.comparison
+          ? query('samplesOverTime', {
+              ...bounds.comparison,
+              groupName,
+              grain,
+            })
+          : null,
+      ]);
+      // Line each bucket up with the one as far into the previous period, so
+      // a missing bucket reads as missing instead of shifting the rest.
+      const previousCounts = new Map(
+        previous?.rows.map(row => [row.offset_days, row.sample_count])
+      );
+      return current.rows.map(row => ({
         periodStart: row.period_start,
         sampleCount: row.sample_count,
+        previousCount: previousCounts.get(row.offset_days) ?? null,
       }));
     },
   }),

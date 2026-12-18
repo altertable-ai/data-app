@@ -37,7 +37,6 @@ export const dataApp = defineDataApp({
   description:
     'Explore sample volume over time and across groups and segments.',
   scope: { organization: 'demo', environment: 'sample' },
-  appearance: { theme: 'system' },
   // starter_demo.daily_samples contains seeded fictional observations.
   // Replace these queries with verified sources before publishing.
   queries: {
@@ -62,11 +61,13 @@ WHERE sample_date >= CAST($period_from AS TIMESTAMP) AND sample_date < CAST($per
     samplesOverTime: {
       projections: {
         period_start: { type: 'string' },
+        offset_days: { type: 'number' },
         sample_count: { type: 'number' },
       },
       maxAge: '1h',
       statement: `
 SELECT strftime(date_trunc($grain, sample_date), '%Y-%m-%d') AS period_start,
+  date_diff('day', CAST(CAST($period_from AS TIMESTAMP) AS DATE), CAST(date_trunc($grain, sample_date) AS DATE)) AS offset_days,
   SUM(sample_count) AS sample_count
 FROM starter_demo.daily_samples
 WHERE sample_date >= CAST($period_from AS TIMESTAMP) AND sample_date < CAST($period_to AS TIMESTAMP)
@@ -200,16 +201,25 @@ export const operations = dataApp.defineOperations({
     policy,
     async run({ query }, { period, groupName, grain }) {
       const bounds = queryDateTimeRangeParams(periodFilter, period, 'period');
-      // The line runs through the previous period into the selected one, so
-      // the change reads against what came before.
-      const result = await query('samplesOverTime', {
-        ...bounds.combined,
-        groupName,
-        grain,
-      });
-      return result.rows.map(row => ({
+      const [current, previous] = await Promise.all([
+        query('samplesOverTime', { ...bounds.current, groupName, grain }),
+        bounds.comparison
+          ? query('samplesOverTime', {
+              ...bounds.comparison,
+              groupName,
+              grain,
+            })
+          : null,
+      ]);
+      // Line each bucket up with the one as far into the previous period, so
+      // a missing bucket reads as missing instead of shifting the rest.
+      const previousCounts = new Map(
+        previous?.rows.map(row => [row.offset_days, row.sample_count])
+      );
+      return current.rows.map(row => ({
         periodStart: row.period_start,
         sampleCount: row.sample_count,
+        previousCount: previousCounts.get(row.offset_days) ?? null,
       }));
     },
   }),
@@ -328,7 +338,8 @@ const trend = trendView.dataset({
   rowKey: row => row.periodStart,
   columns: {
     periodStart: { label: 'Period start', format: { kind: 'date' } },
-    sampleCount: { format: countFormat },
+    sampleCount: { label: 'Selected period', format: countFormat },
+    previousCount: { label: 'Previous period', format: countFormat },
   },
   evidence: { id: 'samples-over-time', glossaryIds: ['sampleCount'] },
 });
@@ -414,6 +425,11 @@ const trendContent = trendView.content(result => (
             label: 'Samples',
             mark: 'line',
             value: 'sampleCount',
+            // A dashed line shows the previous period under this one.
+            previous:
+              !result.loading && result.input.period.comparison
+                ? 'previousCount'
+                : undefined,
           },
         ]}
       />

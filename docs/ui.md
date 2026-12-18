@@ -21,9 +21,11 @@ custom inspection and presentation. Supply registered context and evidence, and
 derive findings from the displayed data. Standard widgets and `<DataApp>`
 already own these experiences.
 
-For framework mounting, `<DataAppProvider app={dataApp}>` supplies app identity, shared requests and one inspection sheet. Wrap custom shells in it; app components inherit identity and appearance.
-`mountDataApp()` installs styles. For a custom root using `DataAppProvider`, call
-`injectDataAppStyles()` before mounting; imports do not install styles.
+For framework mounting, `<DataAppProvider app={dataApp}>` supplies app identity,
+shared requests and one inspection sheet. Wrap custom shells in it; app
+components inherit identity and appearance. `mountDataApp()` installs styles.
+For a custom root using `DataAppProvider`, call `injectDataAppStyles()` before
+mounting; imports do not install styles.
 
 ## External links
 
@@ -74,13 +76,13 @@ function ExportActions({ exportRows }: { exportRows: () => void }) {
 }
 ```
 
-A standalone `<Tooltip>` works
-without a provider; wrap adjacent custom controls in `<TooltipProvider>` to share
-the first-hover delay and open subsequent hints immediately. Keyboard focus opens
-hints immediately. The pointer can move onto the hint to keep it visible; Escape
-or pressing the control dismisses it. Existing descriptions, child handlers, and
-refs are preserved. Native span props and `ref` target the wrapper; make that
-wrapper focusable for disabled controls or plain text.
+A standalone `<Tooltip>` works without a provider; wrap adjacent custom controls
+in `<TooltipProvider>` to share the first-hover delay and open subsequent hints
+immediately. Keyboard focus opens hints immediately. The pointer can move onto
+the hint to keep it visible; Escape or pressing the control dismisses it.
+Existing descriptions, child handlers, and refs are preserved. Native span props
+and `ref` target the wrapper; make that wrapper focusable for disabled controls
+or plain text.
 
 Keep tooltip content non-interactive. Use `<HelpPopover>` for links, actions,
 longer explanations, or information users must be able to open on touch devices.
@@ -106,8 +108,9 @@ function LoadingLabel() {
 
 ## Keyboard actions
 
-Use `isPlainKeyEvent()` from `@altertable/data-app-react/ui` in custom key handlers so local actions
-leave shortcut modifiers and IME composition untouched:
+Use `isPlainKeyEvent()` from `@altertable/data-app-react/ui` in custom key
+handlers so local actions leave shortcut modifiers and IME composition
+untouched:
 
 ```tsx
 function SearchInput() {
@@ -130,14 +133,14 @@ Pass `{ allowShift: true }` when the handler also supports Shift gestures.
 
 ## Choose a selection control
 
-Use `<DimensionPicker>` for typed field filters and `<ChoicePicker>` for searchable
-values.
+Use `<DimensionPicker>` for typed field filters and `<ChoicePicker>` for
+searchable values.
 
 Use `<MenuTrigger>`, `<MenuButton>`, `<MenuPopover>`, `<Menu>`, and `<MenuItem>`
-for commands or short choice menus
-such as sort order or display mode. Actions use `onAction`. Set
-`selectionMode="single"` for mutually exclusive choices (radio menu items), or
-`selectionMode="multiple"` for independent toggles (checkbox menu items). Keep search fields and form inputs outside menus.
+for commands or short choice menus such as sort order or display mode. Actions
+use `onAction`. Set `selectionMode="single"` for mutually exclusive choices
+(radio menu items), or `selectionMode="multiple"` for independent toggles
+(checkbox menu items). Keep search fields and form inputs outside menus.
 
 ```tsx
 <MenuTrigger>
@@ -184,7 +187,8 @@ Every chart shares these inputs:
   function such as `` value => `${value.toFixed(2)}s` ``.
 - **`unit`**: a plural such as `'visits'`, or
   `{ one: 'visit', other: 'visits' }`; readings and menus add it to values.
-- **`loading` and `empty`**: see [Loading and empty states](#loading-and-empty-states).
+- **`loading` and `empty`**: see
+  [Loading and empty states](#loading-and-empty-states).
 - **`itemActions` and `menu`**: see [Actions and menus](#actions-and-menus).
 
 ### Time series and categories
@@ -224,6 +228,8 @@ fill missing periods with zero only where zero is true.
   **`references`** draw labeled lines, such as a target.
 - **Dragging** across a time chart narrows the widget's date filter, so the
   query reruns and Back undoes it. Without a date filter, the drag zooms.
+  Only time charts select a range: other charts show the arrow, or the
+  action cursor when their marks have `itemActions`.
 - **`useChartLink()`**: pass one to charts that inspect, highlight, and zoom
   together.
 - **Controlled state**: to keep zoom or hidden series, such as in the URL,
@@ -304,8 +310,9 @@ entries for the item, its reading, and the whole table. An entry runs
 `onSelect`, follows `href`, or both, and may have an `icon` or `detail`;
 `kind: 'submenu'` nests entries and `kind: 'checkboxes'` toggles them.
 
-To draw menus yourself, wrap charts in `<VisualizationProvider
-renderMenu={request => …}>` and call `request.onClose()` when the menu closes.
+To draw menus yourself, wrap charts in
+`<VisualizationProvider renderMenu={request => …}>` and call
+`request.onClose()` when the menu closes.
 Render `<ActionMenu {...request} sections={…} />` to extend the default.
 
 ### Slots
@@ -471,23 +478,26 @@ function FilterChoices() {
 }
 ```
 
-A standalone `<Checkbox>` uses `checked` and `onChange`; group items use `value`.
+A standalone `<Checkbox>` uses `checked` and `onChange`; group items use
+`value`.
 
 Use `<FilterBar>` to arrange predicates and `<ControlBar>` for a row of mixed
-search, filter, and display controls. Use `<FilterActions>` for Clear or paired Apply/Cancel actions on
-app-owned drafts; provide the handlers for your applied state.
+search, filter, and display controls. Use `<FilterActions>` for Clear or paired
+Apply/Cancel actions on app-owned drafts; provide the handlers for your applied
+state.
 
 Use `<NumberFilterPicker>` for a numeric predicate popover or numeric fields
 for inline forms.
 
 Use `<Button variant="primary">` for the main committing action, such as Apply.
-Use outline and ghost buttons for secondary actions.
-Use `<Button variant="inline">` for actions within text or table cells. Use buttons for opening sheets and links for URL navigation.
+Use outline and ghost buttons for secondary actions, and
+`<Button variant="inline">` for actions within text or table cells. Use buttons
+for opening sheets and links for URL navigation.
 
 ## Datetime selection
 
-Prefer a [datetime filter](filters.md#date-ranges)
-for generated controls and URL state. For custom screens, `<DateTimeRangePicker>`
-accepts the same `DateTimeRange` and preset sets, with calendar and natural-language
-entry. Pass `policy={period.policy}` to apply a date filter's coverage and time
-zone. See its props in [REFERENCE.md](../REFERENCE.md).
+Prefer a [datetime filter](filters.md#date-ranges) for generated controls and
+URL state. For custom screens, `<DateTimeRangePicker>` accepts the same
+`DateTimeRange` and preset sets, with calendar and natural-language entry. Pass
+`policy={period.policy}` to apply a date filter's coverage and time zone. See
+its props in [REFERENCE.md](../REFERENCE.md).

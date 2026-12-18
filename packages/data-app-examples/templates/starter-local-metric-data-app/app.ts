@@ -4,7 +4,6 @@ export const dataApp = defineDataApp({
   title: 'Sample metric',
   description: 'Explore sample volume across groups and segments.',
   scope: { organization: 'demo', environment: 'sample' },
-  appearance: { theme: 'system' },
   // starter_sample_counts is the seeded semantic view for fictional sample counts.
   // Replace these queries with verified sources before publishing.
   queries: {

@@ -510,13 +510,19 @@ test('every pressable chart control shows the app’s action cursor', async ({
         '--atbl-cursor-action',
         'help'
       );
-      // A plot that reads values keeps its crosshair; anything else pressed
-      // inside a chart follows the token.
+      // A time plot keeps its crosshair, and a plot that only reads keeps
+      // the arrow; anything else pressed inside a chart follows the token.
       return [
         ...document.querySelectorAll(
           'figure :is(button, a[href], [role="button"]):not(:disabled)'
         ),
       ]
+        .filter(
+          element =>
+            !element.matches(
+              '.altertable-chart-frame:not([data-actionable]) .altertable-chart-sample-column'
+            )
+        )
         .map(element => ({
           name: `${element.tagName} ${element.getAttribute('class')}`,
           cursor: getComputedStyle(element).cursor,
@@ -525,4 +531,26 @@ test('every pressable chart control shows the app’s action cursor', async ({
     });
     expect(astray, route).toEqual([]);
   }
+});
+
+test('only a time plot shows the crosshair that selects a range', async ({
+  page,
+}) => {
+  await page.goto('/charts');
+  await page.locator('figure').first().waitFor();
+  const cursors = await page.evaluate(() =>
+    [...document.querySelectorAll('.altertable-chart-frame')].map(frame => ({
+      scale: frame.getAttribute('data-scale'),
+      actionable: frame.hasAttribute('data-actionable'),
+      cursor: getComputedStyle(
+        frame.querySelector('.altertable-chart-surface') ?? frame
+      ).cursor,
+    }))
+  );
+  for (const { scale, actionable, cursor } of cursors)
+    expect(cursor).toBe(
+      scale === 'time' ? 'crosshair' : actionable ? 'pointer' : 'default'
+    );
+  expect(cursors.some(({ scale }) => scale === 'time')).toBe(true);
+  expect(cursors.some(({ scale }) => scale !== 'time')).toBe(true);
 });
