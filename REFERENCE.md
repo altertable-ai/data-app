@@ -1576,7 +1576,7 @@ PlotLabel.x: number
 PlotLabel.y: number
 PlotLabel.children: ReactNode
 PlotLabel.anchor?: 'end' | 'middle' | 'start' — Which end of the text sits at `x`. Defaults to `middle`.
-PlotLabel.placement?: 'above' | 'below' | 'center' — Where the text sits from `y`: `above` ends just over it, `below` starts just under it, `center` straddles it. Defaults to `center`.
+PlotLabel.placement?: 'above' | 'below' | 'center' — Where the text sits from `y`: `above` ends a small gap over it, `below` starts a small gap under it, `center` straddles it. Defaults to `center`.
 PlotLabel.variant?: 'note' | 'value' — `value` reads a number on the plot; `note` names a line or a region, in the axis size. Defaults to `value`.
 PlotLabel.tone?: 'muted' | 'series' | 'text' — `series` takes the element's `color`, as a series it labels. Defaults to `text` for values and `muted` for notes.
 PlotLabel.inside?: 'faint' | 'strong' — Draws the text inside a mark instead of over the plot, without a halo: `strong` on a fill whose `colorScale` intensity is above 0.6, else `faint`.

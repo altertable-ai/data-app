@@ -70,7 +70,7 @@
   color: var(--atbl-positive);
 }
 .altertable-metric-change[data-tone='bad'] {
-  color: var(--atbl-negative, var(--atbl-danger));
+  color: var(--atbl-negative);
 }
 .altertable-metric-description {
   color: var(--atbl-muted);

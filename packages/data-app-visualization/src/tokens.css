@@ -26,6 +26,7 @@
 
   /* Semantic outcomes are independent of brand and chart colors. */
   --atbl-positive: var(--atbl-palette-positive);
+  --atbl-negative: var(--atbl-danger);
 
   /* Error foreground; quiet surfaces derive locally at their consumption sites. */
   --atbl-danger: var(--atbl-palette-danger);

@@ -16,6 +16,7 @@ import { Copy, ExternalLink, Filter, Mail, Star } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 import { useLoading } from '@/dev/fixtures/chart-variants.tsx';
+import { AgentWaterfall } from '@/dev/fixtures/charts-agent.tsx';
 
 type ExampleProps = {
   title: string;
@@ -94,6 +95,9 @@ export function CustomCharts() {
         >
           <QuotaBullets loading={loading} />
         </Example>
+        <GridItem span={2}>
+          <AgentWaterfall />
+        </GridItem>
         <Example
           title="Custom tooltip"
           description="The chart's own tooltip, plus an error rate it computes."

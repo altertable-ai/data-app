@@ -282,12 +282,22 @@ rows. Search [REFERENCE.md](../REFERENCE.md) for each chart's input type.
 
 Build it with `<ChartFrame>`, not raw SVG, so it gets every chart's loading
 and empty states, tooltips, menus with copying, and keyboard navigation. Give
-it `items`, and for each a `label` and a `reading` (a line per value). Its
-child draws an `<svg>` of the frame's size: spread `mark(item)` on each item's
-element, and place marks with `scaleLinear`, `scaleBand`, and `colorScale`.
-Label scales with `<ChartAxis>`, and write any other text with `<PlotLabel>`,
-which stays readable over marks: other text is reported as a warning. Pass
-`grid` when items form rows and columns, so arrow keys follow them.
+it `items`, and for each a `label` and a `reading`, a line per value: the
+tooltip shows the label over the reading, and the accessible name joins them.
+Its child draws inside an `<svg>` of the frame's size, which defaults to the
+height other charts take: spread `mark(item)` on each item's element, passing
+the item itself. Pass `grid` when items form rows and columns, so arrow keys
+follow them.
+
+- Place marks with `scaleLinear`, `scaleBand`, and `colorScale`. Band keys can
+  be the labels themselves. For a vertical value axis, reverse the range, as
+  `range: [plotBottom, plotTop]`, so larger values sit higher.
+- Leave room for axes yourself: measure the widest tick label with `measure`
+  for a left axis, and keep about 28 pixels under the plot for a bottom one.
+- Label scales with `<ChartAxis>`: for `side="left"`, `at` is the plot's left
+  edge and `grid` its width. Write every other text inside the `<svg>` with
+  `<PlotLabel>`, which keeps it readable over marks; any other `<text>` is
+  reported as a warning.
 
 ```tsx
 <ChartFrame
@@ -328,8 +338,10 @@ which stays readable over marks: other text is reported as a warning. Pass
 </ChartFrame>
 ```
 
-Fill marks with `chartColor(id)`, `var(--atbl-chart-1)` through
-`var(--atbl-chart-10)`, or a `colorScale`, through `style`, so themes apply.
+Fill marks through `style`, so themes apply: `chartColor(id)` or
+`var(--atbl-chart-1)` through `var(--atbl-chart-10)` for series, a
+`colorScale` for intensity, and `var(--atbl-positive)` and
+`var(--atbl-negative)` for gains and losses.
 
 ### Loading and empty states
 

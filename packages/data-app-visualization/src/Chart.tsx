@@ -1491,7 +1491,7 @@ function ChartCallouts({ layout, highlighted }: ChartCalloutsProps) {
           <circle cx={px} cy={py} r={4} />
           <PlotLabel
             x={px + (anchor === 'end' ? 4 : anchor === 'start' ? -4 : 0)}
-            y={below ? py + 22 : py - 12}
+            y={below ? py + 16 : py - 6}
             anchor={anchor}
             placement={below ? 'below' : 'above'}
             tone={kind === 'last' ? 'series' : 'text'}

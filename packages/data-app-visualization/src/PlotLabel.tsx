@@ -8,8 +8,8 @@ export type PlotLabelProps = {
   children: ReactNode;
   /** Which end of the text sits at `x`. Defaults to `middle`. */
   anchor?: 'start' | 'middle' | 'end';
-  /** Where the text sits from `y`: `above` ends just over it, `below` starts
-   * just under it, `center` straddles it. Defaults to `center`. */
+  /** Where the text sits from `y`: `above` ends a small gap over it, `below`
+   * starts a small gap under it, `center` straddles it. Defaults to `center`. */
   placement?: 'above' | 'below' | 'center';
   /** `value` reads a number on the plot; `note` names a line or a region, in
    * the axis size. Defaults to `value`. */
@@ -28,6 +28,9 @@ const baseline = {
   below: 'hanging',
   center: 'central',
 } as const;
+
+/** Keeps text off the mark it labels, clear of the mark's edge and the halo. */
+const gap = { above: -6, below: 6, center: 0 } as const;
 
 /** Text drawn over marks, such as a value or a reference line's name. A halo of
  * the surface keeps it readable over lines, bars, and fills in every theme, so
@@ -50,7 +53,7 @@ export function PlotLabel({
       data-tone={tone}
       data-inside={inside}
       x={x}
-      y={y}
+      y={y + gap[placement]}
       textAnchor={anchor}
       dominantBaseline={baseline[placement]}
     >

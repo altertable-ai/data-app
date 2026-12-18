@@ -73,7 +73,7 @@
   color: var(--atbl-positive);
 }
 .altertable-comparison-change[data-tone='bad'] {
-  color: var(--atbl-negative, var(--atbl-danger));
+  color: var(--atbl-negative);
 }
 .altertable-about-visual .altertable-comparison-visual {
   gap: var(--atbl-space-md);
