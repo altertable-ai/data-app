@@ -82,6 +82,7 @@ export const dataAppStyleTokens = [
   '--atbl-type-metric-size',
   '--atbl-type-heading-weight',
   '--atbl-type-label-weight',
+  '--atbl-type-match-weight',
   '--atbl-type-body-leading',
   '--atbl-type-label-leading',
   '--atbl-type-heading-leading',

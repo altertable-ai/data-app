@@ -143,6 +143,8 @@
   --atbl-type-metric-size: clamp(1.625rem, 3vw, 2.125rem);
   --atbl-type-heading-weight: 650;
   --atbl-type-label-weight: 600;
+  /* Search matches stand out by weight, not a tint, so they stay as legible as their text. */
+  --atbl-type-match-weight: 600;
   --atbl-type-body-leading: 1.65;
   --atbl-type-label-leading: 1.4;
   --atbl-type-heading-leading: 1.3;

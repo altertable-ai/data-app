@@ -1,4 +1,7 @@
 .altertable-table {
+  /* Header pills and cells follow the density's spacing: 6px and 9px by 10px
+     at the default density. */
+  --atbl-internal-table-pill-inset: calc(var(--atbl-space-xs) + 1px);
   --atbl-table-row-hover: color-mix(
     in oklab,
     var(--atbl-text) 4%,
@@ -19,7 +22,8 @@
    reserves room for them, and a negative margin keeps the table in place. */
 .altertable-table-scroll {
   --atbl-internal-table-edge-space: calc(
-    6px + var(--atbl-internal-focus-ring-space)
+    var(--atbl-internal-table-pill-inset) +
+      var(--atbl-internal-focus-ring-space)
   );
   position: relative;
   max-width: calc(100% + 2 * var(--atbl-internal-table-edge-space));
@@ -53,7 +57,7 @@
   outline: none;
 }
 .altertable-table-grid tr > * {
-  padding: 9px 10px;
+  padding: calc(var(--atbl-space-sm) - 1px) var(--atbl-space-sm);
   border-bottom: 1px solid var(--atbl-border);
   background: var(--atbl-surface);
   text-align: start;
@@ -77,6 +81,16 @@
   color: var(--atbl-text);
   font-weight: var(--atbl-type-label-weight);
 }
+/* A match in a row's name would vanish in its bold text, so the name drops
+   to regular weight while it shows one. */
+.altertable-table-grid tbody th:has(mark) {
+  font-weight: normal;
+}
+.altertable-table-grid mark {
+  background: none;
+  color: var(--atbl-text);
+  font-weight: var(--atbl-type-match-weight);
+}
 .altertable-table-grid tr > *[data-type='number'] {
   text-align: end;
   font-variant-numeric: tabular-nums;
@@ -91,14 +105,65 @@
   border-bottom: 0;
 }
 
-/* Rows light up under the pointer and when a linked chart points at them. */
-@media (hover: hover) {
-  .altertable-table-grid tbody tr[data-row]:hover > * {
-    background: var(--atbl-table-row-hover);
-  }
+/* Rows light up under the pointer and when a linked chart points at them,
+   as one band that reaches past the text into the table's edge space with
+   rounded ends; the hairlines that touch it step aside. Corners and reach are
+   physical, so a right-to-left table flips them. */
+.altertable-table-grid tbody tr[data-linked] {
+  --atbl-internal-table-row-fill: var(--atbl-table-row-linked);
+  --atbl-internal-table-row-radius: var(--atbl-radius-control);
 }
 .altertable-table-grid tbody tr[data-linked] > * {
-  background: var(--atbl-table-row-linked);
+  background: var(--atbl-internal-table-row-fill);
+}
+.altertable-table-grid tbody tr[data-linked] > *,
+.altertable-table-grid tbody tr:has(+ tr[data-linked]) > * {
+  border-bottom-color: transparent;
+}
+@media (hover: hover) {
+  .altertable-table-grid tbody tr[data-row]:hover {
+    --atbl-internal-table-row-fill: var(--atbl-table-row-hover);
+    --atbl-internal-table-row-radius: var(--atbl-radius-control);
+  }
+  .altertable-table-grid tbody tr[data-row]:hover > * {
+    background: var(--atbl-internal-table-row-fill);
+  }
+  .altertable-table-grid tbody tr[data-row]:hover > *,
+  .altertable-table-grid tbody tr:has(+ tr[data-row]:hover) > * {
+    border-bottom-color: transparent;
+  }
+}
+.altertable-table-grid tbody tr > :first-child {
+  --atbl-internal-table-row-reach: calc(
+    -1 * var(--atbl-internal-table-pill-inset)
+  );
+  border-radius: var(--atbl-internal-table-row-radius, 0) 0 0
+    var(--atbl-internal-table-row-radius, 0);
+}
+.altertable-table-grid tbody tr > :last-child {
+  --atbl-internal-table-row-reach: var(--atbl-internal-table-pill-inset);
+  border-radius: 0 var(--atbl-internal-table-row-radius, 0)
+    var(--atbl-internal-table-row-radius, 0) 0;
+}
+.altertable-table[data-rtl]
+  .altertable-table-scroll:not([data-fade-start])
+  tbody
+  tr
+  > :first-child {
+  --atbl-internal-table-row-reach: var(--atbl-internal-table-pill-inset);
+  border-radius: 0 var(--atbl-internal-table-row-radius, 0)
+    var(--atbl-internal-table-row-radius, 0) 0;
+}
+.altertable-table[data-rtl] tbody tr > :last-child {
+  --atbl-internal-table-row-reach: calc(
+    -1 * var(--atbl-internal-table-pill-inset)
+  );
+  border-radius: var(--atbl-internal-table-row-radius, 0) 0 0
+    var(--atbl-internal-table-row-radius, 0);
+}
+.altertable-table-grid tbody tr > :is(:first-child, :last-child) {
+  box-shadow: var(--atbl-internal-table-row-reach) 0 0
+    var(--atbl-internal-table-row-fill, transparent);
 }
 .altertable-table-grid tr > *[data-linked],
 .altertable-table-grid tbody tr > [data-linked-col] {
@@ -121,6 +186,7 @@
   .altertable-table-grid
   tr
   > :first-child {
+  border-radius: 0;
   box-shadow:
     8px 0 8px -8px color-mix(in oklab, var(--atbl-text) 18%, transparent),
     calc(-1 * var(--atbl-internal-table-edge-space)) 0 0 var(--atbl-surface);
@@ -129,6 +195,7 @@
   .altertable-table-grid
   tr
   > :first-child {
+  border-radius: 0;
   box-shadow:
     -8px 0 8px -8px color-mix(in oklab, var(--atbl-text) 18%, transparent),
     var(--atbl-internal-table-edge-space) 0 0 var(--atbl-surface);
@@ -218,8 +285,8 @@
   max-width: 100%;
   /* Overflow the text line instead of making the header row taller. */
   height: 1lh;
-  margin: 0 -6px;
-  padding: 0 6px;
+  margin: 0 calc(-1 * var(--atbl-internal-table-pill-inset));
+  padding: 0 var(--atbl-internal-table-pill-inset);
   border: 0;
   border-radius: var(--atbl-radius-control);
   background: transparent;

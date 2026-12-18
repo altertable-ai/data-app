@@ -1,7 +1,5 @@
 .altertable-search-match mark {
-  /* Weight rather than a tint keeps matched letters as legible as the rest;
-     bolder stays visible in text that is already bold, such as a name column. */
   background: none;
   color: var(--atbl-text);
-  font-weight: bolder;
+  font-weight: var(--atbl-type-match-weight);
 }

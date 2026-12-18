@@ -330,6 +330,14 @@ export function Table<Row>({
   // Low-priority columns step aside on narrow tables until shown again.
   const rootRef = useRef<ComponentRef<'div'>>(null);
   const narrow = useNarrow(rootRef);
+  // Row bands round their physical corners, so styles need the direction.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    root?.toggleAttribute(
+      'data-rtl',
+      getComputedStyle(root).direction === 'rtl'
+    );
+  });
   const [ownVisibility, setOwnVisibility] = useState<TableColumnVisibility>(
     defaultColumnVisibility ?? {}
   );
