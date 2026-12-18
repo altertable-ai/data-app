@@ -100,7 +100,8 @@
 .altertable-table-grid tbody tr[data-linked] > * {
   background: var(--atbl-table-row-linked);
 }
-.altertable-table-grid tr > *[data-linked] {
+.altertable-table-grid tr > *[data-linked],
+.altertable-table-grid tbody tr > [data-linked-col] {
   color: var(--atbl-text);
 }
 .altertable-table-grid thead th[data-linked] {
@@ -233,6 +234,17 @@
 .altertable-table-column-header[data-type] .altertable-table-header-button {
   flex-direction: row-reverse;
 }
+/* A definition's hint wraps the header button without changing its size. */
+.altertable-table-column-header > .altertable-tooltip-trigger {
+  max-width: 100%;
+  vertical-align: top;
+}
+.altertable-table-column-header
+  > .altertable-tooltip-trigger
+  > .altertable-table-header-button {
+  max-width: none;
+  min-width: 0;
+}
 .altertable-table-header-button:hover,
 .altertable-table-header-button[aria-expanded='true'] {
   background: var(--atbl-subtle);
@@ -244,6 +256,12 @@
 .altertable-table-header-label {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* A header with a definition says so before its tooltip does. */
+.altertable-table-header-button[data-described] .altertable-table-header-label {
+  text-decoration: underline dotted
+    color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
 }
 /* The chevron appears with hover or focus so resting headers stay quiet. */
 .altertable-table-header-chevron {
@@ -393,4 +411,20 @@
   .altertable-table-resize::after {
     transition: none;
   }
+}
+
+/* A category reads in its chart color: a dot, and the name in body text. */
+.altertable-table-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+.altertable-table-category::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--atbl-internal-table-category, currentColor);
 }

@@ -323,7 +323,7 @@ function OrderResults({ result }: OrderResultsProps) {
           id: {
             label: 'Order',
             value: row => row.id,
-            format: row => (
+            cell: row => (
               <Button variant="ghost" onClick={() => setSelectedId(row.id)}>
                 #{row.id}
               </Button>

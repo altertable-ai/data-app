@@ -17,6 +17,7 @@ import {
   useSyncExternalStore,
   type ClipboardEvent,
   type ComponentRef,
+  type CSSProperties,
   type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
@@ -35,6 +36,7 @@ import {
   withOrigin,
   type MenuAction,
   type MenuAnchor,
+  type MenuEntry,
   type MenuSections,
 } from './action-menu.tsx';
 import { Button } from './Button.tsx';
@@ -46,6 +48,7 @@ import {
 } from './chart-link.ts';
 import { formatterFor, type ChartValueFormat } from './chart-model.ts';
 import { withUnit, type ChartUnit } from './chart-unit.ts';
+import { chartColor } from './chartColor.ts';
 import { classNames } from './classNames.ts';
 import { useAuthoringWarning, useShownItems } from './data-warnings.ts';
 import {
@@ -85,9 +88,24 @@ type TableColumnBase<Row> = {
   label: string;
   /** Header content when it needs more than the label, such as an icon. */
   header?: ReactNode;
+  /** What the column means, such as a metric's definition: its header shows it
+   * on hover and focus. */
+  description?: ReactNode;
+  /** A `low` column hides first when the table is too narrow for every
+   * column; its header menu shows it again. */
+  priority?: 'low';
   /** Draws a cell's content; defaults to the formatted value. Bars and changes
    * still frame it, and copies still read the value. */
-  cell?: (row: Row) => ReactNode;
+  cell?: (row: Row, cell: TableCellState) => ReactNode;
+};
+
+/** What a custom cell receives beside its row. */
+export type TableCellState = {
+  /** The value as the table writes it: formatted, without a unit; '' when missing. */
+  text: string;
+  /** Returns text the cell draws with the table's `highlight` marks, such as a
+   * search's terms, so custom cells mark matches the way default ones do. */
+  mark: (text: string) => ReactNode;
 };
 
 /** Text, the default: sorts in the reader's language, with embedded numbers in order. */
@@ -96,6 +114,9 @@ export type TableTextColumn<Row> = TableColumnBase<Row> & {
   /** The value to show, sort, and copy. Without it, the column shows `cell` and
    * cannot be sorted. */
   value?: RowField<Row, TableCellValue>;
+  /** Marks each value with a swatch in the color `chartColor` gives it, so a
+   * category reads the same in the table as in the charts beside it. */
+  category?: boolean;
 };
 
 export type TableNumberColumn<Row> = TableColumnBase<Row> & {
@@ -112,7 +133,8 @@ export type TableNumberColumn<Row> = TableColumnBase<Row> & {
   /** Which way the change is good news: `up` colors rises green and falls red,
    * `down` the reverse. Without it, changes stay neutral. */
   favorableDirection?: 'up' | 'down';
-  /** Adds the column's sum or average over every row to a footer row. */
+  /** Adds the column's sum or average over every row to a footer row. The
+   * first column names the footer row, so it cannot show a total. */
   total?: 'sum' | 'average';
 };
 
@@ -131,6 +153,10 @@ export type TableColumn<Row> =
   | TableNumberColumn<Row>
   | TableDateTimeColumn<Row>;
 
+/** Shown (`true`) or hidden (`false`) columns by ID; others keep their default.
+ * The first column always shows: it names each row. */
+export type TableColumnVisibility = Readonly<Record<string, boolean>>;
+
 export type TableProps<Row> = {
   /** Names the table for assistive technology and leads copied summaries. */
   ariaLabel: string;
@@ -145,6 +171,19 @@ export type TableProps<Row> = {
   /** Controlled sort; null keeps the order of `rows`. */
   sort?: TableSort | null;
   onSortChange?: (sort: TableSort | null) => void;
+  /** Names the order of `rows`, such as "Best match" for search results.
+   * Header menus then offer it back after sorting, in place of "Clear sort". */
+  orderLabel?: string;
+  /** Marks matches in cell text, such as a search's terms: returns the text with
+   * `<mark>`s around each match. Every column's text is marked, and custom
+   * cells get `mark` to do the same. */
+  highlight?: (text: string, column: string) => ReactNode;
+  /** Which columns show, by column ID, over the default: every column, less
+   * `low` priority ones while the table is narrow. Header menus change it. */
+  defaultColumnVisibility?: TableColumnVisibility;
+  /** Controlled column visibility. */
+  columnVisibility?: TableColumnVisibility;
+  onColumnVisibilityChange?: (visibility: TableColumnVisibility) => void;
   /** Pages of `pageSize` rows. Without it, every row shows in a scrolling table
    * that draws only the rows near the viewport. */
   pagination?: { pageSize: number } | false;
@@ -225,6 +264,11 @@ export function Table<Row>({
   defaultSort,
   sort: sortProp,
   onSortChange,
+  orderLabel,
+  highlight,
+  defaultColumnVisibility,
+  columnVisibility: columnVisibilityProp,
+  onColumnVisibilityChange,
   pagination = false,
   limit,
   page: pageProp,
@@ -257,10 +301,14 @@ export function Table<Row>({
     (Number.isSafeInteger(pagination.pageSize) && pagination.pageSize >= 1);
   const limitValid =
     limit === undefined || (Number.isSafeInteger(limit) && limit >= 1);
+  const firstColumn = columns[0];
   useAuthoringWarning(
     ariaLabel,
     [
       !validColumns && 'Table column IDs must be nonempty and unique.',
+      firstColumn.type === 'number' &&
+        firstColumn.total &&
+        'The first table column names the totals row, so its total is not shown; move it after the first column.',
       !pageSizeValid &&
         'Table pagination.pageSize must be a positive integer; showing 10 rows per page.',
       !limitValid &&
@@ -274,9 +322,31 @@ export function Table<Row>({
     () => new Intl.Collator(locale, { numeric: true, sensitivity: 'base' }),
     [locale]
   );
+  const everyColumn = useMemo(
+    () => prepareColumns(columns, rows, { timeZone, locale, highlight }),
+    [columns, rows, timeZone, locale, highlight]
+  );
+
+  // Low-priority columns step aside on narrow tables until shown again.
+  const rootRef = useRef<ComponentRef<'div'>>(null);
+  const narrow = useNarrow(rootRef);
+  const [ownVisibility, setOwnVisibility] = useState<TableColumnVisibility>(
+    defaultColumnVisibility ?? {}
+  );
+  const visibility = columnVisibilityProp ?? ownVisibility;
+  function setColumnShown(id: string, shown: boolean) {
+    const next = { ...visibility, [id]: shown };
+    if (columnVisibilityProp === undefined) setOwnVisibility(next);
+    onColumnVisibilityChange?.(next);
+  }
   const prepared = useMemo(
-    () => prepareColumns(columns, rows, { timeZone, locale }),
-    [columns, rows, timeZone, locale]
+    () =>
+      everyColumn.filter(
+        (column, index) =>
+          index === 0 ||
+          (visibility[column.id] ?? !(narrow && column.priority === 'low'))
+      ),
+    [everyColumn, visibility, narrow]
   );
 
   const [ownSort, setOwnSort] = useState<TableSort | null>(defaultSort ?? null);
@@ -361,6 +431,21 @@ export function Table<Row>({
       ? linkState.position.key
       : undefined;
   const linkedColumn = store ? linkState.series : null;
+  // A linked column lights up by attribute, so pointing across columns redraws
+  // no rows: only the cells drawn now, and those a scroll draws next.
+  const linkedCol = prepared.findIndex(column => column.id === linkedColumn);
+  useLayoutEffect(() => {
+    const body = tableRef.current?.tBodies[0];
+    if (!body) return;
+    for (const cell of body.querySelectorAll('[data-linked-col]'))
+      if (cell.getAttribute('data-col') !== String(linkedCol))
+        cell.removeAttribute('data-linked-col');
+    if (linkedCol >= 0)
+      for (const cell of body.querySelectorAll(
+        `tr > [data-col="${linkedCol}"]`
+      ))
+        cell.setAttribute('data-linked-col', '');
+  });
   useEffect(
     () => () => {
       if (store?.read().position?.source === source)
@@ -382,18 +467,44 @@ export function Table<Row>({
     [itemActions, cellMenu]
   );
 
-  // The grid has one tab stop: the active cell, kept in range as rows change.
-  const [active, setActive] = useState<CellPosition>({ row: -1, col: 0 });
+  // The grid has one tab stop: the active cell. A body row is known by its key,
+  // so the tab stop follows it through sorting and new results; when its row
+  // leaves, as a search narrows, it returns to the first row.
+  const [active, setActive] = useState<ActiveCell>({ row: -1, col: 0 });
+  const positionByKey = useMemo(
+    () =>
+      new Map(
+        shown.map((index, position) => [
+          String(readId(rows[index] as Row)),
+          position,
+        ])
+      ),
+    [shown, rows, readId]
+  );
   const lastRow = loading || shown.length === 0 ? -1 : shown.length - 1;
   const footerRow = hasTotals && lastRow >= 0 ? shown.length : null;
+  const followed =
+    active.key === undefined
+      ? active.row
+      : (positionByKey.get(active.key) ?? 0);
   const activeCell: CellPosition = {
-    row: Math.min(active.row, footerRow ?? lastRow),
+    row: Math.min(followed, footerRow ?? lastRow),
     col: Math.min(active.col, cellCount - 1),
   };
+  function activate(position: CellPosition) {
+    const row =
+      position.row >= 0 && position.row < shown.length
+        ? rowAt(position.row)
+        : undefined;
+    setActive({
+      ...position,
+      key: row === undefined ? undefined : String(readId(row)),
+    });
+  }
   const pendingFocus = useRef(false);
   function moveTo(next: CellPosition) {
     pendingFocus.current = true;
-    setActive(next);
+    activate(next);
   }
   // Focus follows a move once its row is drawn; a windowed row scrolls in first.
   useLayoutEffect(() => {
@@ -412,6 +523,27 @@ export function Table<Row>({
       scrollport.scrollTop =
         activeCell.row * rowWindow.rowHeight - scrollport.clientHeight / 2;
     }
+  });
+
+  // When the row at the top of a scrolled table leaves, as a search narrows the
+  // rows, the table starts again from its first row.
+  const topKey = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    const table = tableRef.current;
+    const scrollport = table?.parentElement;
+    if (!scrollport || !scrolling) return;
+    if (topKey.current !== undefined && !positionByKey.has(topKey.current))
+      scrollport.scrollTo({ top: 0 });
+    const top =
+      scrollport.scrollTop > 0
+        ? rowAt(
+            Math.floor(
+              scrollport.scrollTop /
+                (rowWindow?.rowHeight ?? ESTIMATED_ROW_HEIGHT)
+            )
+          )
+        : undefined;
+    topKey.current = top === undefined ? undefined : String(readId(top));
   });
 
   const menuHost = useMenu();
@@ -460,6 +592,17 @@ export function Table<Row>({
     const direction = sortColumn?.id === column.id ? sortDirection : undefined;
     const sortEntries: MenuAction[] = column.read
       ? [
+          // The order of `rows` comes first when it has a name, such as "Best match".
+          ...(orderLabel
+            ? [
+                {
+                  id: '$sort-none',
+                  label: orderLabel,
+                  icon: <AppIcon name={sortColumn ? 'reset' : 'check'} />,
+                  onSelect: () => setSort(null),
+                },
+              ]
+            : []),
           ...(['ascending', 'descending'] as const).map(option => ({
             id: `$sort-${option}`,
             label: sortLabels[column.kind][option],
@@ -476,7 +619,7 @@ export function Table<Row>({
             ),
             onSelect: () => setSort({ column: column.id, direction: option }),
           })),
-          ...(direction
+          ...(direction && !orderLabel
             ? [
                 {
                   id: '$sort-clear',
@@ -488,6 +631,43 @@ export function Table<Row>({
             : []),
         ]
       : [];
+    const hiddenCount = everyColumn.length - prepared.length;
+    const visibilityEntries: MenuEntry[] = [
+      ...(column.id === everyColumn[0]?.id
+        ? []
+        : [
+            {
+              id: '$hide-column',
+              label: 'Hide column',
+              icon: <AppIcon name="hide" />,
+              onSelect: () => setColumnShown(column.id, false),
+            },
+          ]),
+      ...(everyColumn.length > 1
+        ? [
+            {
+              kind: 'submenu' as const,
+              id: '$columns',
+              label: hiddenCount
+                ? `Columns (${formatCount(hiddenCount)} hidden)`
+                : 'Columns',
+              icon: <AppIcon name="columns" />,
+              sections: [
+                {
+                  kind: 'checkboxes' as const,
+                  items: everyColumn.map((item, index) => ({
+                    id: item.id,
+                    label: item.label,
+                    checked: prepared.includes(item),
+                    disabled: index === 0,
+                  })),
+                  onChange: setColumnShown,
+                },
+              ],
+            },
+          ]
+        : []),
+    ];
     menuHost.open({
       origin,
       anchor: origin,
@@ -496,6 +676,7 @@ export function Table<Row>({
         filledSections([
           sortEntries,
           ...(columnMenu?.(column.id) ?? []),
+          visibilityEntries,
           resize.widths
             ? [
                 {
@@ -621,7 +802,7 @@ export function Table<Row>({
     const cell = (event.target as Element).closest<HTMLElement>('[data-col]');
     const position = cell && positionOf(cell);
     if (position && cellTarget(table, position) === event.target)
-      setActive(position);
+      activate(position);
   }
 
   function onCopy(event: ClipboardEvent<ComponentRef<'table'>>) {
@@ -651,7 +832,7 @@ export function Table<Row>({
     event.preventDefault();
     const table = tableRef.current;
     const origin = (table && cellTarget(table, position)) ?? cell;
-    setActive(position);
+    activate(position);
     openCellMenu(row, prepared[position.col], origin, {
       x: event.clientX,
       y: event.clientY,
@@ -695,6 +876,7 @@ export function Table<Row>({
 
   return (
     <div
+      ref={rootRef}
       className={classNames('altertable-table', className)}
       data-resized={resize.widths ? '' : undefined}
     >
@@ -755,7 +937,9 @@ export function Table<Row>({
                     sortColumn?.id === column.id ? sortDirection : undefined
                   }
                   linked={linkedColumn === column.id}
-                  menuable={!!column.read || !!columnMenu}
+                  menuable={
+                    !!column.read || !!columnMenu || everyColumn.length > 1
+                  }
                   onOpenMenu={origin => openColumnMenu(column, origin)}
                   onResizeStart={event => resize.start(column.id, event)}
                   onResetWidths={resize.reset}
@@ -829,7 +1013,6 @@ export function Table<Row>({
                         key !== undefined &&
                         key === linkedKey
                       }
-                      linkedColumn={linkedColumn}
                       actions={hasActions ? itemActions : undefined}
                       label={rowLabel}
                     />
@@ -964,6 +1147,8 @@ export function Table<Row>({
 
 /** A row position: -1 is the header row; the footer follows the last body row. */
 type CellPosition = { row: number; col: number };
+/** The active cell, with its body row's key to follow that row as rows change. */
+type ActiveCell = CellPosition & { key?: string };
 
 const focusableSelector =
   'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([data-col])';
@@ -1030,6 +1215,8 @@ type PreparedColumn<Row> = {
   id: string;
   label: string;
   header: ReactNode;
+  description: ReactNode;
+  priority: 'low' | undefined;
   kind: TableColumnKind;
   dataType: 'number' | 'datetime' | undefined;
   read: ((row: Row) => TableCellValue) | undefined;
@@ -1050,10 +1237,28 @@ const calendarDay = /^\d{4}-\d{2}-\d{2}$/;
 function prepareColumns<Row>(
   columns: readonly TableColumn<Row>[],
   rows: readonly Row[],
-  { timeZone, locale }: { timeZone: string; locale: string }
+  {
+    timeZone,
+    locale,
+    highlight,
+  }: {
+    timeZone: string;
+    locale: string;
+    highlight: ((text: string, column: string) => ReactNode) | undefined;
+  }
 ): PreparedColumn<Row>[] {
   return columns.map(column => {
     const header = column.header ?? column.label;
+    const shared = {
+      id: column.id,
+      label: column.label,
+      header,
+      description: column.description,
+      priority: column.priority,
+    };
+    function mark(text: string): ReactNode {
+      return text && highlight ? highlight(text, column.id) : text;
+    }
     if (column.type === 'number') {
       const read = fieldReader(column.value);
       const previous = column.previous && fieldReader(column.previous);
@@ -1088,9 +1293,7 @@ function prepareColumns<Row>(
         return value === null ? '' : format(value);
       }
       return {
-        id: column.id,
-        label: column.label,
-        header,
+        ...shared,
         kind: 'number',
         dataType: 'number',
         read,
@@ -1110,7 +1313,11 @@ function prepareColumns<Row>(
               : undefined;
           return (
             <NumberCell
-              text={column.cell ? column.cell(row) : text(row)}
+              text={
+                column.cell
+                  ? column.cell(row, { text: text(row), mark })
+                  : mark(text(row))
+              }
               missing={value === null && !column.cell}
               zero={value === 0}
               bar={
@@ -1152,19 +1359,17 @@ function prepareColumns<Row>(
             });
       }
       return {
-        id: column.id,
-        label: column.label,
-        header,
+        ...shared,
         kind: 'datetime',
         dataType: 'datetime',
         read,
         text,
         reading: row => text(row) || 'No value',
         content(row) {
-          if (column.cell) return column.cell(row);
+          if (column.cell) return column.cell(row, { text: text(row), mark });
           const value = text(row);
           return value ? (
-            <time dateTime={isoOf(read(row))}>{value}</time>
+            <time dateTime={isoOf(read(row))}>{mark(value)}</time>
           ) : (
             (valueFormat?.missing ?? <Missing />)
           );
@@ -1185,22 +1390,37 @@ function prepareColumns<Row>(
     const read =
       column.value === undefined ? undefined : fieldReader(column.value);
     function text(row: Row) {
-      if (!read) return column.cell ? nodeText(column.cell(row)) : '';
+      if (!read)
+        return column.cell
+          ? nodeText(column.cell(row, { text: '', mark }))
+          : '';
       return textKey(read(row));
     }
     return {
-      id: column.id,
-      label: column.label,
-      header,
+      ...shared,
       kind: 'text',
       dataType: undefined,
       read,
       text,
       reading: row => text(row) || 'No value',
       content(row) {
-        if (column.cell) return column.cell(row);
+        if (column.cell) return column.cell(row, { text: text(row), mark });
         const value = text(row);
-        return value || <Missing />;
+        if (!value) return <Missing />;
+        return column.category ? (
+          <span
+            className="altertable-table-category"
+            style={
+              {
+                '--atbl-internal-table-category': chartColor(value),
+              } as CSSProperties
+            }
+          >
+            {mark(value)}
+          </span>
+        ) : (
+          mark(value)
+        );
       },
       linkKey: row => text(row) || undefined,
       total: undefined,
@@ -1309,6 +1529,34 @@ function TableHeaderCell<Row>({
         {resizeHandle}
       </th>
     );
+  const button = (
+    <button
+      type="button"
+      className="altertable-table-header-button"
+      data-cell-target=""
+      data-atbl-focus="ring"
+      data-atbl-control="action"
+      data-sorted={direction}
+      data-described={column.description ? '' : undefined}
+      aria-haspopup="menu"
+      aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight"
+      tabIndex={active ? 0 : -1}
+      onClick={event => onOpenMenu(event.currentTarget)}
+    >
+      <span className="altertable-table-header-label">{column.header}</span>
+      {direction && (
+        <AppIcon
+          name={direction === 'ascending' ? 'sortAscending' : 'sortDescending'}
+          size={12}
+        />
+      )}
+      <AppIcon
+        name="disclosure"
+        size={12}
+        className="altertable-table-header-chevron"
+      />
+    </button>
+  );
   return (
     <th
       scope="col"
@@ -1318,33 +1566,13 @@ function TableHeaderCell<Row>({
       aria-sort={direction}
       className="altertable-table-column-header"
     >
-      <button
-        type="button"
-        className="altertable-table-header-button"
-        data-cell-target=""
-        data-atbl-focus="ring"
-        data-atbl-control="action"
-        data-sorted={direction}
-        aria-haspopup="menu"
-        aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight"
-        tabIndex={active ? 0 : -1}
-        onClick={event => onOpenMenu(event.currentTarget)}
-      >
-        <span className="altertable-table-header-label">{column.header}</span>
-        {direction && (
-          <AppIcon
-            name={
-              direction === 'ascending' ? 'sortAscending' : 'sortDescending'
-            }
-            size={12}
-          />
-        )}
-        <AppIcon
-          name="disclosure"
-          size={12}
-          className="altertable-table-header-chevron"
-        />
-      </button>
+      {column.description ? (
+        <Tooltip content={column.description} placement="top">
+          {button}
+        </Tooltip>
+      ) : (
+        button
+      )}
       {resizeHandle}
     </th>
   );
@@ -1358,7 +1586,6 @@ type TableBodyRowProps<Row> = {
   /** The active cell's column in this row, or -1. */
   activeCol: number;
   linked: boolean;
-  linkedColumn: string | null;
   actions: ItemActions<Row> | undefined;
   label: (row: Row) => string;
 };
@@ -1371,7 +1598,6 @@ const TableBodyRow = memo(function TableBodyRow<Row>({
   columns,
   activeCol,
   linked,
-  linkedColumn,
   actions,
   label,
 }: TableBodyRowProps<Row>) {
@@ -1388,7 +1614,6 @@ const TableBodyRow = memo(function TableBodyRow<Row>({
           'data-type': column.dataType,
           'data-cell-target': '',
           'data-atbl-focus': 'inset',
-          'data-linked': linkedColumn === column.id || undefined,
           tabIndex: activeCol === col ? 0 : -1,
         };
         return col === 0 ? (
@@ -1455,6 +1680,25 @@ function useLinkState(store: ChartLinkStore | undefined) {
 const idleLink = { position: null, series: null, zoom: null } as const;
 function noSubscribe() {
   return () => {};
+}
+
+/** Below this width, low-priority columns hide so the rest stay readable. */
+const NARROW_TABLE_WIDTH = 600;
+
+/** Whether the table's frame is narrower than `NARROW_TABLE_WIDTH`. The frame's
+ * width comes from the page, not the columns, so hiding one cannot flip it back. */
+function useNarrow(root: RefObject<ComponentRef<'div'> | null>) {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setNarrow(entry.contentRect.width < NARROW_TABLE_WIDTH);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [root]);
+  return narrow;
 }
 
 type RowWindow = { start: number; end: number; rowHeight: number };

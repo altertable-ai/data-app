@@ -365,7 +365,12 @@ function PrimaryDataApp<
         <DisplayedSearchContext
           value={
             searchScope
-              ? { owner: view, query: searchQuery, scope: searchScope }
+              ? {
+                  owner: view,
+                  query: searchQuery,
+                  scope: searchScope,
+                  setSearch: result.setSearch,
+                }
               : null
           }
         >

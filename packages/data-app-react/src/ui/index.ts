@@ -199,7 +199,9 @@ export type {
 export type { CsvExport, CsvTable } from './csv-export.ts';
 export type {
   TableWidgetColumn,
+  TableCellState,
   TableCellValue,
+  TableColumnVisibility,
   TableSort,
   TableSortDirection,
   TableFilters,

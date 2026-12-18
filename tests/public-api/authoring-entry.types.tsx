@@ -500,7 +500,7 @@ const groupRows = rowsView.dataset({
     // A row may omit an optional field; its cell shows a missing value.
     optional: { format: { kind: 'count' } },
     share: { value: row => row.total / 2, format: { kind: 'ratio' } },
-    link: { value: row => row.name, format: row => <b>{row.name}</b> },
+    link: { value: row => row.name, cell: row => <b>{row.name}</b> },
   },
   evidence: { id: 'groups', glossaryIds: ['total'] },
 });

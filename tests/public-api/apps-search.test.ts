@@ -172,6 +172,33 @@ test('the search states the scope it narrowed the page to and marks table matche
   expect(await page.getByText(/Customers matching/).count()).toBe(0);
 });
 
+test('a table the page search empties announces it and offers to clear the search', async ({
+  page,
+}) => {
+  await page.goto(url);
+  const input = page.getByRole('combobox');
+  await input.fill('beacon');
+  await input.press('Enter');
+  await expect
+    .poll(() => page.getByRole('status').allTextContents())
+    .toContain('Customers: 1 result for “beacon”');
+
+  await input.fill('zzzz');
+  await input.press('Enter');
+  const customers = page.getByRole('region', {
+    name: 'Customers',
+    exact: true,
+  });
+  // The author's empty state stays; the table adds the way back.
+  await expect
+    .poll(() => customers.getByText('No matching customers').count())
+    .toBe(1);
+  await customers.getByRole('button', { name: 'Clear search' }).click();
+  await expect.poll(() => input.inputValue()).toBe('');
+  await expect.poll(() => tableRows(page).count()).toBeGreaterThan(2);
+  expect(new URL(page.url()).searchParams.get('q')).toBeNull();
+});
+
 test('Escape dismisses suggestions before clearing search', async ({
   page,
 }) => {

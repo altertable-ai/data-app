@@ -50,14 +50,12 @@ import {
   MetricWidget as DisplayMetric,
   type MetricWidgetProps as DisplayMetricProps,
 } from './ui/MetricWidget.tsx';
-import { matchSearchText, type SearchHit } from './ui/searchItems.ts';
-import { SearchMatch } from './ui/SearchMatch.tsx';
 import { Select } from './ui/Select.tsx';
+import { useTableUrlState } from './ui/table-url-state.ts';
 import {
   TableWidget as DisplayTable,
   type TableWidgetProps as DisplayTableProps,
   type TableDisplayMode,
-  columnText,
 } from './ui/TableWidget.tsx';
 import {
   TextWidget as DisplayText,
@@ -142,7 +140,11 @@ type TablePresentation<Row> = Pick<
 >;
 export type TableWidgetProps<Row, Data = unknown, Input = unknown> = Omit<
   BoundTableProps<Row>,
-  keyof TablePresentation<Row> | 'limit' | 'pagination' | 'itemActions'
+  | keyof TablePresentation<Row>
+  | 'limit'
+  | 'pagination'
+  | 'itemActions'
+  | 'pageSearch'
 > &
   TableDisplayMode & {
     dataset: Dataset<Data, Input, Row>;
@@ -157,7 +159,7 @@ function TableWidgetContent<Row, Data, Input>({
   actions,
   ...presentation
 }: TableWidgetProps<Row, Data, Input>) {
-  const data = datasetTable(dataset, source);
+  const { searchColumns, ...data } = datasetTable(dataset, source);
   const navigation = useDetailNavigation();
   // Stable actions keep the table's rows from redrawing on every render.
   const itemActions = useMemo(
@@ -171,42 +173,49 @@ function TableWidgetContent<Row, Data, Input>({
       ),
     [actions, dataset, source, navigation]
   );
-  // Text cells of the searched view mark the query that found their rows.
+  // The searched view's tables mark, announce, and recover from its query.
   const search = use(DisplayedSearchContext);
-  const query =
-    search && search.owner === RegisteredBinding.owner(dataset)
-      ? search.query
-      : '';
-  const columns: typeof data.columns = useMemo(
+  const pageSearch = useMemo(
     () =>
-      query
-        ? (data.columns.map(column =>
-            column.type || column.value === undefined
-              ? column
-              : {
-                  ...column,
-                  cell(row: Row, hit?: SearchHit<Row>) {
-                    const content = column.cell
-                      ? column.cell(row, hit)
-                      : columnText(column, row);
-                    return typeof content === 'string' && content ? (
-                      <SearchMatch match={matchSearchText(content, query)} />
-                    ) : (
-                      content || '—'
-                    );
-                  },
-                }
-          ) as typeof data.columns)
-        : data.columns,
-    [data.columns, query]
+      search && search.owner === RegisteredBinding.owner(dataset)
+        ? {
+            query: search.query,
+            columns: searchColumns,
+            onChange: search.setSearch,
+          }
+        : undefined,
+    [search, dataset, searchColumns]
+  );
+  // Sort, filters, and shown columns stay in the URL unless the author owns them.
+  const url = useTableUrlState(dataset.name, presentation);
+  const { defaultColumnVisibility } = presentation;
+  const columnVisibility = useMemo(
+    () => ({ ...defaultColumnVisibility, ...url.columnVisibility }),
+    [defaultColumnVisibility, url.columnVisibility]
   );
   return (
     <DisplayTable
       {...presentation}
       {...data}
       title={title ?? data.title}
-      columns={columns}
+      pageSearch={pageSearch}
       itemActions={actions ? itemActions : undefined}
+      sort={presentation.sort === undefined ? url.sort : presentation.sort}
+      onSortChange={sort => {
+        if (presentation.sort === undefined) url.setSort(sort);
+        presentation.onSortChange?.(sort);
+      }}
+      filters={presentation.filters ?? url.filters}
+      onFiltersChange={filters => {
+        if (presentation.filters === undefined) url.setFilters(filters);
+        presentation.onFiltersChange?.(filters);
+      }}
+      columnVisibility={presentation.columnVisibility ?? columnVisibility}
+      onColumnVisibilityChange={visibility => {
+        if (presentation.columnVisibility === undefined)
+          url.setColumnVisibility(visibility);
+        presentation.onColumnVisibilityChange?.(visibility);
+      }}
     />
   );
 }

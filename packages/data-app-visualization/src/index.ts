@@ -62,8 +62,10 @@ export type { ChartUnit } from './chart-unit.ts';
 export { RankedList } from './RankedList.tsx';
 export { Table } from './Table.tsx';
 export type {
+  TableCellState,
   TableCellValue,
   TableColumn,
+  TableColumnVisibility,
   TableDateTimeColumn,
   TableNumberColumn,
   TableProps,

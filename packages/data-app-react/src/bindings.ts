@@ -24,11 +24,11 @@ import type {
   CsvExportSource,
   CsvTableSource,
 } from './ui/csv-export.ts';
-import type { EvidenceDeclaration } from './ui/data-context.ts';
+import type { EvidenceDeclaration, GlossaryEntry } from './ui/data-context.ts';
 import { DateDisplay } from './ui/DateDisplay.tsx';
 import type { MetricDefinition } from './ui/metric.ts';
 import type { EmptyContent } from './ui/presentation.ts';
-import type { TableWidgetColumn } from './ui/TableWidget.tsx';
+import type { TableCellState, TableWidgetColumn } from './ui/TableWidget.tsx';
 import type { WidgetEvidence } from './ui/WidgetEvidence.ts';
 
 /** Displayed data, or an initial loading reading. Pending filter values are never a source. */
@@ -70,32 +70,53 @@ type NoNumberDisplay = {
   [Key in keyof DatasetNumberDisplay<unknown>]?: never;
 };
 
+/** A text column whose values name categories, such as plans or regions. */
+type CategoryFormat = { kind: 'category' };
+
+/** What every column can say about itself, whatever its values. */
+type DatasetColumnBase<Row> = {
+  label?: string;
+  /** The glossary entry that defines the column: its header shows the definition. */
+  glossaryId?: string;
+  /** A `low` column hides first when the table is narrow; its header menu shows it again. */
+  priority?: 'low';
+  /** The view's search reads this column, so its cells mark the search's terms.
+   * Without any such column, every column marks them. */
+  search?: boolean;
+  /** Draws the cell in place of the formatted value, such as a link or an icon.
+   * Mark the search's terms in text it draws with `cell.mark`. Copies, CSV,
+   * sorting, and filters keep the value. */
+  cell?: (row: Row, cell: TableCellState) => ReactNode;
+};
+
 /** Keys supply IDs; accessors supply raw CSV values. Formats affect display only.
  * A column named after a row field reads that field; set `value` for computed columns. */
-export type DatasetColumn<Row> = { label?: string } & (
-  | ({
-      value: (row: Row) => CsvCell;
-      format?: (row: Row) => ReactNode;
-    } & NoNumberDisplay)
-  | ({
-      value: (row: Row) => number | null | undefined;
-      format: MetricFormat;
-    } & DatasetNumberDisplay<Row>)
-  | ({
-      value: (row: Row) => string | number | null | undefined;
-      format: Extract<DateFormat, { kind: 'dateTime' }>;
-    } & NoNumberDisplay)
-  | ({
-      value: (row: Row) => string | null | undefined;
-      format: Extract<DateFormat, { kind: 'date' }>;
-    } & NoNumberDisplay)
-);
+export type DatasetColumn<Row> = DatasetColumnBase<Row> &
+  (
+    | ({
+        value: (row: Row) => CsvCell;
+        /** `{ kind: 'category' }` marks each value in its chart color. */
+        format?: CategoryFormat;
+      } & NoNumberDisplay)
+    | ({
+        value: (row: Row) => number | null | undefined;
+        format: MetricFormat;
+      } & DatasetNumberDisplay<Row>)
+    | ({
+        value: (row: Row) => string | number | null | undefined;
+        format: Extract<DateFormat, { kind: 'dateTime' }>;
+      } & NoNumberDisplay)
+    | ({
+        value: (row: Row) => string | null | undefined;
+        format: Extract<DateFormat, { kind: 'date' }>;
+      } & NoNumberDisplay)
+  );
 
 /** A column that reads the row field named by its key. */
-type DatasetFieldColumn<Row> = { label?: string; value?: never } & (
-  | ({ format: MetricFormat } & DatasetNumberDisplay<Row>)
-  | ({ format?: ((row: Row) => ReactNode) | DateFormat } & NoNumberDisplay)
-);
+type DatasetFieldColumn<Row> = DatasetColumnBase<Row> & { value?: never } & (
+    | ({ format: MetricFormat } & DatasetNumberDisplay<Row>)
+    | ({ format?: DateFormat | CategoryFormat } & NoNumberDisplay)
+  );
 
 /** The field values a format can display. */
 type FormattedField<Format> = Format extends { kind: 'date' }
@@ -215,11 +236,14 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
     rowKey: (row: Row) => string | number;
     evidence: WidgetEvidence;
     emptyFallback: EmptyContent;
+    /** The columns the view's search reads, when any declares it. */
+    searchColumns: readonly string[] | undefined;
   };
   constructor(
     definition: DatasetDefinition<Data, Input, Row>,
     owner?: object,
-    timeZone?: string
+    timeZone?: string,
+    glossary?: Readonly<Record<string, GlossaryEntry>>
   ) {
     assertAuthoring(!!definition.name.trim(), 'A dataset needs a name.');
     const ids = Object.keys(definition.columns);
@@ -254,31 +278,52 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
         id,
     }));
     const columns = fields.map((column): TableWidgetColumn<Row> => {
-      const { format } = column;
-      if (format && typeof format !== 'function') {
-        if (format.kind === 'date' || format.kind === 'dateTime') {
-          const dateFormat =
-            format.kind === 'dateTime'
-              ? { ...format, timeZone: format.timeZone ?? timeZone }
-              : format;
-          return {
-            id: column.id,
-            label: column.label,
-            type: 'datetime',
-            value: row => column.value(row) as string | number | null,
-            // Copies and readings use the format; the cell adds exact-time details.
-            valueFormat: dateFormat,
-            cell: row =>
-              createElement(DateDisplay, {
-                value: column.value(row) as string | number | null | undefined,
-                format: dateFormat,
-              }),
-          };
-        }
+      const { format, glossaryId } = column;
+      const entry =
+        glossaryId === undefined ? undefined : glossary?.[glossaryId];
+      assertAuthoring(
+        glossaryId === undefined || entry,
+        `Unknown glossary entry for column ${column.id}: ${glossaryId}.`
+      );
+      const shared = {
+        id: column.id,
+        label: column.label,
+        description: entry?.definition,
+        priority: column.priority,
+        cell: column.cell,
+      };
+      if (format?.kind === 'date' || format?.kind === 'dateTime') {
+        const dateFormat =
+          format.kind === 'dateTime'
+            ? { ...format, timeZone: format.timeZone ?? timeZone }
+            : format;
+        return {
+          ...shared,
+          type: 'datetime',
+          value: row => column.value(row) as string | number | null,
+          // Copies and readings use the format; the cell adds exact-time details.
+          valueFormat: dateFormat,
+          cell:
+            column.cell ??
+            ((row, cell) =>
+              createElement(
+                DateDisplay,
+                {
+                  value: column.value(row) as
+                    | string
+                    | number
+                    | null
+                    | undefined,
+                  format: dateFormat,
+                },
+                cell.text ? cell.mark(cell.text) : undefined
+              )),
+        };
+      }
+      if (format && format.kind !== 'category') {
         const display = column as DatasetNumberDisplay<Row>;
         return {
-          id: column.id,
-          label: column.label,
+          ...shared,
           type: 'number',
           value: row => column.value(row) as number | null | undefined,
           valueFormat: format,
@@ -289,12 +334,14 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
         };
       }
       return {
-        id: column.id,
-        label: column.label,
+        ...shared,
         value: column.value,
-        cell: typeof format === 'function' ? format : undefined,
+        category: format?.kind === 'category',
       };
     }) as [TableWidgetColumn<Row>, ...TableWidgetColumn<Row>[]];
+    const searchColumns = fields
+      .filter(column => column.search)
+      .map(column => column.id);
 
     super(
       definition.name,
@@ -316,6 +363,7 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
       rowKey,
       evidence: definition.evidence,
       emptyFallback: definition.emptyFallback ?? { title: 'No results' },
+      searchColumns: searchColumns.length ? searchColumns : undefined,
     };
   }
   actions<const Actions extends Record<string, ActionDeclaration<Row, Input>>>(
@@ -342,9 +390,10 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
 export function bindDataset<Data, Input, Row>(
   definition: DatasetDefinition<Data, Input, Row>,
   owner?: object,
-  timeZone?: string
+  timeZone?: string,
+  glossary?: Readonly<Record<string, GlossaryEntry>>
 ) {
-  return new Dataset(definition, owner, timeZone);
+  return new Dataset(definition, owner, timeZone, glossary);
 }
 
 export function datasetTable<Data, Input, Row>(

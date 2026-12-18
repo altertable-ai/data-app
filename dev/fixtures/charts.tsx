@@ -12,6 +12,9 @@ import {
   PieChart,
   RankedList,
   RetentionChart,
+  SearchField,
+  SearchMatch,
+  matchSearchText,
   Table,
   ScatterChart,
   ScatterTooltipContent,
@@ -1393,6 +1396,11 @@ createRoot(document.getElementById('root')!).render(
 
 const pageRows = pages.map((row, index) => ({
   ...row,
+  section: row.path.startsWith('/blog')
+    ? 'Blog'
+    : row.path.startsWith('/docs')
+      ? 'Docs'
+      : 'Product',
   bounceRate: Number.parseInt(row.bounce, 10) / 100,
   signups: Math.round(row.visitors * (0.012 + (index % 4) * 0.006)),
 }));
@@ -1429,19 +1437,36 @@ function TableExamples() {
   const loading = useLoading();
   const rows = useRows(pageRows);
   const days = useRows(dailyTraffic);
+  const [find, setFind] = useState('');
+  const found = rows.filter(row =>
+    row.path.toLowerCase().includes(find.trim().toLowerCase())
+  );
   return (
     <>
       <Example
         title="Top pages"
         component="Table"
-        description="Bars, changes, and totals. Right-click a cell, or press Shift+F10, for more."
+        description="Bars, changes, totals, categories, and definitions. Right-click a cell, or press Shift+F10, for more."
         span={2}
       >
+        <SearchField
+          label="Find pages"
+          placeholder="Find pages"
+          size="compact"
+          value={find}
+          onChange={setFind}
+          status={find.trim() ? `${found.length} of ${rows.length}` : undefined}
+        />
         <Table
           ariaLabel="Top pages"
           loading={loading}
-          rows={rows}
+          rows={found}
           id="path"
+          highlight={(text, column) => {
+            const match =
+              column === 'path' ? matchSearchText(text, find) : undefined;
+            return match?.ranges.length ? <SearchMatch match={match} /> : text;
+          }}
           defaultSort={{ column: 'visitors', direction: 'descending' }}
           itemActions={row => [
             {
@@ -1453,6 +1478,12 @@ function TableExamples() {
           ]}
           columns={[
             { id: 'path', label: 'Page', value: 'path' },
+            {
+              id: 'section',
+              label: 'Section',
+              value: 'section',
+              category: true,
+            },
             {
               id: 'visitors',
               label: 'Visitors',
@@ -1476,6 +1507,8 @@ function TableExamples() {
             {
               id: 'bounceRate',
               label: 'Bounce',
+              description: 'Share of visits that leave after this one page.',
+              priority: 'low',
               type: 'number',
               value: 'bounceRate',
               valueFormat: { kind: 'ratio' },

@@ -48,33 +48,47 @@ const { defineView } = createDataHooks(
 );
 const dataContext = createDataContext(dataApp.queryNames)({
   description: 'Sample accounts',
-  glossary: { accounts: { term: 'Accounts', definition: 'Sample accounts.' } },
+  glossary: {
+    accounts: { term: 'Accounts', definition: 'Sample accounts.' },
+    seats: { term: 'Seats', definition: 'Paid seats on the plan.' },
+  },
 });
 const accountsView = defineView({ dataContext, operation: 'accounts' });
 const accountRows = accountsView.dataset({
   name: 'Accounts',
   rowKey: row => row.id,
   columns: {
-    name: {},
-    plan: {},
-    seats: { format: { kind: 'count' }, total: 'sum' },
+    name: {
+      search: true,
+      cell: (row, cell) => (
+        <span data-account={row.id}>{cell.mark(cell.text)}</span>
+      ),
+    },
+    plan: { format: { kind: 'category' } },
+    seats: { format: { kind: 'count' }, total: 'sum', glossaryId: 'seats' },
     arr: {
       label: 'ARR',
       format: { kind: 'currency', currency: 'USD' },
       bar: true,
       total: 'average',
     },
-    signedUp: { label: 'Signed up', format: { kind: 'date' } },
+    signedUp: { label: 'Signed up', format: { kind: 'date' }, priority: 'low' },
   },
   evidence: { id: 'accounts', glossaryIds: ['accounts'] },
   emptyFallback: { title: 'No accounts' },
 });
+
+const searchAttributes = [
+  { name: 'name', getter: (row: (typeof accounts)[number]) => row.name },
+  { name: 'plan', getter: (row: (typeof accounts)[number]) => row.plan ?? '' },
+] as const;
 
 type AccountsTableProps = {
   result: Parameters<Parameters<typeof accountsView.content>[0]>[0];
 };
 function AccountsTable({ result }: AccountsTableProps) {
   const [sort, setSort] = useState<TableSort | null>(null);
+  const [query, setQuery] = useState('');
   const controlled = params.has('controlled');
   return (
     <>
@@ -87,6 +101,16 @@ function AccountsTable({ result }: AccountsTableProps) {
         dataset={accountRows}
         source={result}
         pagination={params.has('paged') ? { pageSize: 10 } : false}
+        {...(params.has('search')
+          ? {
+              search: {
+                label: 'Search accounts',
+                value: query,
+                onChange: setQuery,
+                attributes: searchAttributes,
+              },
+            }
+          : {})}
         {...(controlled ? { sort, onSortChange: setSort } : {})}
       />
     </>

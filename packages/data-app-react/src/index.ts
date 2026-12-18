@@ -67,6 +67,8 @@ export type {
   VisualizationWidgetView,
   TableWidgetProps,
   TableWidgetSearch,
+  TableCellState,
+  TableColumnVisibility,
   TableSort,
   TableSortDirection,
   TableFilters,

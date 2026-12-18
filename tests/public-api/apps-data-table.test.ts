@@ -44,12 +44,14 @@ test('column menus sort rows and clear the sort', async ({ page }) => {
   const seats = page.getByRole('columnheader', { name: 'Seats' });
 
   await columnMenu(page, 'Seats').click();
-  await expect.poll(() => page.getByRole('menuitem').count()).toBe(3);
+  await expect.poll(() => page.getByRole('menuitem').count()).toBe(5);
   const menu = page.getByRole('menu', { name: 'Seats' });
   expect(await menu.getByRole('menuitem').allInnerTexts()).toEqual([
     'Sort smallest first',
     'Sort largest first',
     'Filter…',
+    'Hide column',
+    'Columns',
   ]);
   await menu.getByRole('menuitem', { name: 'Sort largest first' }).click();
   expect(await seats.getAttribute('aria-sort')).toBe('descending');
@@ -357,4 +359,167 @@ test('headers resize with Shift and an arrow key, and reset from their menu', as
   await expect.poll(width).toBe(before + 32);
   await chooseColumnAction(page, 'Plan', 'Reset column widths');
   await expect.poll(width).toBe(before);
+});
+
+test('sort, filters, and hidden columns survive a reload through the URL', async ({
+  page,
+}) => {
+  await page.goto('/data-table');
+  await expect.poll(() => bodyRowCount(page)).toBe(12);
+  await chooseColumnAction(page, 'Seats', 'Sort largest first');
+  await page.getByRole('gridcell', { name: 'Growth' }).first().click({
+    button: 'right',
+  });
+  await page.getByRole('menuitem', { name: 'Show only “Growth”' }).click();
+  await expect.poll(() => bodyRowCount(page)).toBe(4);
+  await chooseColumnAction(page, 'Signed up', 'Hide column');
+  await expect
+    .poll(() => page.getByRole('columnheader', { name: 'Signed up' }).count())
+    .toBe(0);
+  const params = new URL(page.url()).searchParams;
+  expect(params.get('_sort.accounts')).toBe('seats:desc');
+  expect(JSON.parse(params.get('_filter.accounts') ?? '')).toEqual({
+    plan: { kind: 'values', values: ['Growth'] },
+  });
+  expect(params.get('_columns.accounts')).toBe('-signedUp');
+
+  await page.reload();
+  await expect.poll(() => bodyRowCount(page)).toBe(4);
+  expect(
+    await page
+      .getByRole('columnheader', { name: 'Seats' })
+      .getAttribute('aria-sort')
+  ).toBe('descending');
+  expect(
+    await page.getByRole('columnheader', { name: 'Signed up' }).count()
+  ).toBe(0);
+
+  // The Columns submenu lists every column and brings a hidden one back.
+  await columnMenu(page, 'Seats').click();
+  await page.getByRole('menuitem', { name: 'Columns (1 hidden)' }).click();
+  const columns = page.getByRole('menu', { name: 'Columns (1 hidden)' });
+  expect(
+    await columns
+      .getByRole('menuitemcheckbox')
+      .evaluateAll(items =>
+        items.map(item => [
+          item.textContent,
+          item.getAttribute('aria-checked'),
+          item.getAttribute('aria-disabled'),
+        ])
+      )
+  ).toEqual([
+    ['Name', 'true', 'true'],
+    ['Plan', 'true', null],
+    ['Seats', 'true', null],
+    ['ARR', 'true', null],
+    ['Signed up', 'false', null],
+  ]);
+  await columns.getByRole('menuitemcheckbox', { name: 'Signed up' }).click();
+  await expect
+    .poll(() => page.getByRole('columnheader', { name: 'Signed up' }).count())
+    .toBe(1);
+});
+
+test('cell menus show only one number or day', async ({ page }) => {
+  await page.goto('/data-table');
+  await expect.poll(() => bodyRowCount(page)).toBe(12);
+  const row = table(page).locator('tbody').getByRole('row').nth(1);
+  await row.getByRole('gridcell').nth(1).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Show only “37”' }).click();
+  await expect.poll(() => bodyRowCount(page)).toBe(1);
+  expect(
+    await page.getByRole('list', { name: 'Column filters' }).innerText()
+  ).toContain('Seats 37');
+
+  await page.goto('/data-table');
+  await expect.poll(() => bodyRowCount(page)).toBe(12);
+  await row.getByRole('gridcell').nth(3).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: /^Show only “Feb/ }).click();
+  await expect.poll(() => bodyRowCount(page)).toBe(1);
+});
+
+test('search marks matches in the columns it reads, also in custom cells', async ({
+  page,
+}) => {
+  await page.goto('/data-table?search');
+  await expect.poll(() => bodyRowCount(page)).toBe(12);
+  const field = page.getByRole('searchbox', { name: 'Search accounts' });
+  await field.fill('growth');
+  await expect.poll(() => bodyRowCount(page)).toBe(4);
+  const marks = table(page).locator('tbody mark');
+  expect(await marks.allTextContents()).toEqual(
+    Array.from({ length: 4 }, () => 'Growth')
+  );
+  expect(await page.getByText('4 of 12').count()).toBe(1);
+
+  await field.fill('account 1');
+  await expect.poll(() => bodyRowCount(page)).toBeGreaterThan(0);
+  // The author's cell marks through `cell.mark`; numbers are not searched.
+  expect(
+    await table(page)
+      .locator('[data-account="account-0"] mark')
+      .allTextContents()
+  ).toEqual(['Account', '1']);
+  expect(await table(page).locator('td[data-type] mark').count()).toBe(0);
+});
+
+test('the search field and the grid hand focus to each other', async ({
+  page,
+}) => {
+  await page.goto('/data-table?search');
+  await expect.poll(() => bodyRowCount(page)).toBe(12);
+  const field = page.getByRole('searchbox', { name: 'Search accounts' });
+  await field.fill('growth');
+  await expect.poll(() => bodyRowCount(page)).toBe(4);
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => focused(page)).toBe('Name');
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => focused(page)).toBe('Account 2');
+  await page.keyboard.press('Escape');
+  expect(
+    await field.evaluate(element => element === document.activeElement)
+  ).toBe(true);
+  expect(await field.inputValue()).toBe('growth');
+});
+
+test('columns read their definitions, categories, and priority', async ({
+  page,
+}) => {
+  await page.goto('/data-table');
+  await expect.poll(() => bodyRowCount(page)).toBe(12);
+  await columnMenu(page, 'Seats').hover();
+  await expect
+    .poll(() => page.getByRole('tooltip').textContent())
+    .toBe('Paid seats on the plan.');
+
+  // A category keeps its color wherever the same value appears.
+  const swatches = await table(page)
+    .locator('tbody .altertable-table-category')
+    .evaluateAll(items =>
+      items.map(item => [
+        item.textContent,
+        getComputedStyle(item, '::before').backgroundColor,
+      ])
+    );
+  const colors = new Map<string, Set<string>>();
+  for (const [plan, color] of swatches)
+    colors.set(plan!, (colors.get(plan!) ?? new Set()).add(color!));
+  expect([...colors.keys()].sort()).toEqual([
+    'Enterprise',
+    'Growth',
+    'Starter',
+  ]);
+  for (const set of colors.values()) expect(set.size).toBe(1);
+  expect(new Set([...colors.values()].map(set => [...set][0])).size).toBe(3);
+
+  // Low-priority columns step aside on narrow tables and return when wide.
+  await page.setViewportSize({ width: 480, height: 800 });
+  await expect
+    .poll(() => page.getByRole('columnheader', { name: 'Signed up' }).count())
+    .toBe(0);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect
+    .poll(() => page.getByRole('columnheader', { name: 'Signed up' }).count())
+    .toBe(1);
 });

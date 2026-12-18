@@ -98,6 +98,18 @@ export const migrationsByVersion: Readonly<
         'TableWidget columns now take `label` and a typed `value`: name each column with `label`, and give number and datetime columns a `value`.',
     },
     {
+      id: 'dataset-column-cell',
+      pattern: /\bformat:\s*(?:\([^)]*\)|\w+)\s*=>/,
+      message:
+        'Dataset columns render custom content with `cell(row, cell)` instead of a `format` function; mark search terms with `cell.mark(cell.text)`.',
+    },
+    {
+      id: 'table-cell-search-hit',
+      pattern: /\bcell:\s*\(\s*\w+\s*,\s*hit\b/,
+      message:
+        'Table `cell` now receives `{ text, mark }` instead of the search hit: mark search terms with `cell.mark(cell.text)`.',
+    },
+    {
       id: 'table-grid-roles',
       pattern: /getByRole\(\s*['"](?:table|cell)['"]/,
       message:

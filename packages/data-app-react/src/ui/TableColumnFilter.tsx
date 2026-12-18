@@ -317,6 +317,7 @@ export function describeFilter(filter: TableColumnFilter, locale: string) {
   if (filter.kind === 'range') {
     const min = formatNumber(filter.min, { locale });
     const max = formatNumber(filter.max, { locale });
+    if (filter.min !== undefined && filter.min === filter.max) return min;
     if (filter.min !== undefined && filter.max !== undefined)
       return `${min}–${max}`;
     return filter.min !== undefined ? `≥ ${min}` : `≤ ${max}`;

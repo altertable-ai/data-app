@@ -4,6 +4,7 @@ import {
   type MenuSections,
   type TableCellValue,
   type TableColumn,
+  type TableColumnVisibility,
   type TableSort,
 } from '@altertable/data-app-visualization';
 import {
@@ -21,10 +22,12 @@ import {
   type TableColumnFilter,
   type TableFilters,
 } from '@altertable/data-app-visualization/internal';
+import { formatCount, pluralize } from '@altertable/data-app/format';
 import { type DataReading } from '@altertable/data-app/internal';
 import { useMergeRefs } from '@floating-ui/react';
 import {
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -40,15 +43,18 @@ import { type EmptyContent } from './presentation.ts';
 import { type WidgetStatus } from './RequestHint.tsx';
 import {
   createSearchItems,
-  type SearchHit,
+  matchSearchText,
   type SearchItemsOptions,
 } from './searchItems.ts';
+import { SearchMatch } from './SearchMatch.tsx';
 import { ColumnFilterPopover, describeFilter } from './TableColumnFilter.tsx';
 import { VisualizationWidget } from './VisualizationWidget.tsx';
 import { type WidgetEvidence } from './WidgetEvidence.ts';
 
 export type {
+  TableCellState,
   TableCellValue,
+  TableColumnVisibility,
   TableSort,
   TableSortDirection,
 } from '@altertable/data-app-visualization';
@@ -57,16 +63,9 @@ export type {
   TableFilters,
 } from '@altertable/data-app-visualization/internal';
 
-/** A `Table` column whose `cell` also receives the search hit that found its row,
- * to mark the matched text. */
-export type TableWidgetColumn<Row> =
-  TableColumn<Row> extends infer Column
-    ? Column extends TableColumn<Row>
-      ? Omit<Column, 'cell'> & {
-          cell?: (row: Row, hit?: SearchHit<Row>) => ReactNode;
-        }
-      : never
-    : never;
+/** A `Table` column. A custom `cell` marks the search's terms in the text it
+ * draws with `cell.mark`. */
+export type TableWidgetColumn<Row> = TableColumn<Row>;
 
 export type TableWidgetSearch<Row> = Omit<DataTableSearch, 'itemCount'> &
   Pick<SearchItemsOptions<Row>, 'attributes' | 'mode' | 'fuzzyThreshold'>;
@@ -100,6 +99,23 @@ type TableViewState = {
   /** Controlled column filters by column ID. */
   filters?: TableFilters;
   onFiltersChange?: (filters: TableFilters) => void;
+  /** Shown and hidden columns over the default, which hides `low` priority
+   * columns while the table is narrow. */
+  defaultColumnVisibility?: TableColumnVisibility;
+  /** Controlled column visibility. */
+  columnVisibility?: TableColumnVisibility;
+  onColumnVisibilityChange?: (visibility: TableColumnVisibility) => void;
+};
+
+/** The page search that found a table's rows, such as a view's `searchFilter()`. */
+type TablePageSearch = {
+  /** The query the rows answer: the displayed one, not the one being typed. */
+  query: string;
+  /** The columns the search reads, to mark only those; every column otherwise. */
+  columns?: readonly string[];
+  /** Changes the page search: cell menus search a value, and an empty result
+   * offers to clear the search. */
+  onChange?: (query: string) => void;
 };
 
 type TableWidgetBaseProps<Row> = {
@@ -120,7 +136,11 @@ type TableWidgetBaseProps<Row> = {
   status?: WidgetStatus;
   action?: ReactNode;
   evidence?: WidgetEvidence;
+  /** Searches the supplied rows, in a field above the table. */
   search?: TableWidgetSearch<Row>;
+  /** The page search that found these rows: cells mark its terms, and the
+   * table announces and recovers from its results. */
+  pageSearch?: TablePageSearch;
   /** Actions for each row, in its menu and its actions cell. */
   itemActions?: ItemActions<Row>;
   /** Hovering a row points linked charts at the same category or time, and
@@ -208,11 +228,6 @@ function readValue<Row>(column: FilterableColumn<Row>, row: Row) {
     : (row as Record<string, TableCellValue>)[column.value];
 }
 
-/** A column's value as text: the key its filter compares; '' is missing. */
-export function columnText<Row>(column: TableWidgetColumn<Row>, row: Row) {
-  return isFilterable(column) ? textKey(readValue(column, row)) : '';
-}
-
 function TableWidgetContent<Row>({
   title,
   count,
@@ -225,6 +240,7 @@ function TableWidgetContent<Row>({
   action,
   evidence,
   search,
+  pageSearch,
   itemActions,
   link,
   limit,
@@ -239,6 +255,9 @@ function TableWidgetContent<Row>({
   defaultFilters,
   filters: filtersProp,
   onFiltersChange,
+  defaultColumnVisibility,
+  columnVisibility,
+  onColumnVisibilityChange,
   ...props
 }: TableWidgetBaseProps<Row> & {
   rows: readonly Row[];
@@ -335,10 +354,25 @@ function TableWidgetContent<Row>({
   );
   const matchCount = filtered.length;
 
-  // Text cells mark the words the search found.
-  const hitByRow = useMemo(
-    () => new Map(hits?.map(hit => [hit.item, hit])),
-    [hits]
+  // Cells mark the terms of the search that found their rows, in the columns
+  // it reads: the table's own attributes named after columns, or the page's.
+  const localQuery = search?.value.trim() ?? '';
+  const query = localQuery || pageSearch?.query.trim() || '';
+  const searchedColumns = useMemo(
+    () => attributes?.map(attribute => attribute.name),
+    [attributes]
+  );
+  const markedColumns = localQuery ? searchedColumns : pageSearch?.columns;
+  const highlight = useMemo(
+    () =>
+      query
+        ? (text: string, column: string) => {
+            if (markedColumns && !markedColumns.includes(column)) return text;
+            const match = matchSearchText(text, query);
+            return match.ranges.length ? <SearchMatch match={match} /> : text;
+          }
+        : undefined,
+    [query, markedColumns]
   );
   function setColumnFilter(id: string, filter: TableColumnFilter | undefined) {
     const { [id]: _, ...rest } = filters;
@@ -369,29 +403,25 @@ function TableWidgetContent<Row>({
 
   const tableColumns = useMemo(
     () =>
-      columns.map(column => {
-        const filteredColumn = isActiveFilter(filters[column.id]);
-        const header = filteredColumn ? (
-          <>
-            {column.header ?? column.label}
-            <span className="altertable-sr-only">, filtered</span>
-            <AppIcon
-              name="filters"
-              size={12}
-              className="altertable-table-header-filtered"
-            />
-          </>
-        ) : (
-          column.header
-        );
-        const { cell } = column;
-        return {
-          ...column,
-          header,
-          cell: cell && ((row: Row) => cell(row, hitByRow.get(row))),
-        } as TableColumn<Row>;
-      }) as unknown as readonly [TableColumn<Row>, ...TableColumn<Row>[]],
-    [columns, filters, hitByRow]
+      columns.map(column =>
+        isActiveFilter(filters[column.id])
+          ? {
+              ...column,
+              header: (
+                <>
+                  {column.header ?? column.label}
+                  <span className="altertable-sr-only">, filtered</span>
+                  <AppIcon
+                    name="filters"
+                    size={12}
+                    className="altertable-table-header-filtered"
+                  />
+                </>
+              ),
+            }
+          : column
+      ) as unknown as readonly [TableColumn<Row>, ...TableColumn<Row>[]],
+    [columns, filters]
   );
 
   function columnMenu(id: string): MenuSections {
@@ -420,27 +450,59 @@ function TableWidgetContent<Row>({
       ],
     ];
   }
+  // A cell narrows the table to its value, or searches for it.
+  const searchFor = search ? search.onChange : pageSearch?.onChange;
   function cellMenu(row: Row, id: string): MenuSections {
     const column = columns.find(item => item.id === id);
-    if (!column || !isFilterable(column) || column.type) return [];
-    const key = textKey(readValue(column, row));
+    if (!column || !isFilterable(column)) return [];
+    const filter = valueFilter(column, row);
     const current = filters[id];
-    const label = key || '(Empty)';
+    const text = column.type ? '' : textKey(readValue(column, row));
     return [
       [
-        {
-          id: '$filter-value',
-          label: `Show only “${label}”`,
-          icon: <AppIcon name="filters" />,
-          disabled:
-            current?.kind === 'values' &&
-            current.values.length === 1 &&
-            current.values[0] === key,
-          onSelect: () =>
-            setColumnFilter(id, { kind: 'values', values: [key] }),
-        },
+        ...(filter
+          ? [
+              {
+                id: '$filter-value',
+                label: `Show only “${describeFilter(filter, locale) || '(Empty)'}”`,
+                icon: <AppIcon name="filters" />,
+                disabled: JSON.stringify(current) === JSON.stringify(filter),
+                onSelect: () => setColumnFilter(id, filter),
+              },
+            ]
+          : []),
+        ...(searchFor && text && text.trim() !== query
+          ? [
+              {
+                id: '$search-value',
+                label: `Search for “${text}”`,
+                icon: <AppIcon name="search" />,
+                onSelect: () => searchFor(text),
+              },
+            ]
+          : []),
       ],
     ];
+  }
+  /** The filter that keeps only rows with this row's value; none for a
+   * missing number or time, which no range or day can hold. */
+  function valueFilter(
+    column: FilterableColumn<Row>,
+    row: Row
+  ): TableColumnFilter | undefined {
+    const index = rowIndex.get(row);
+    if (index === undefined) return undefined;
+    const values = columnValues(column);
+    if (values.kind === 'text')
+      return { kind: 'values', values: [values.keys[index] ?? ''] };
+    if (values.kind === 'number') {
+      const value = values.values[index];
+      return value === null || value === undefined
+        ? undefined
+        : { kind: 'range', min: value, max: value };
+    }
+    const day = values.days[index];
+    return day ? { kind: 'days', from: day, to: day } : undefined;
   }
 
   const filterChips = activeFilters.length > 0 && (
@@ -495,6 +557,7 @@ function TableWidgetContent<Row>({
             rowCount={rows.length}
             searchCount={searched.length}
             search={search}
+            pageSearch={pageSearch}
             emptyFallback={emptyFallback}
             noMatchesFallback={noMatchesFallback}
             onClearFilters={onClearFilters}
@@ -517,6 +580,15 @@ function TableWidgetContent<Row>({
               locale,
               columnMenu,
               menu: cellMenu,
+              highlight,
+              // Fuzzy search ranks its results; sorting can return to that order.
+              orderLabel:
+                localQuery && search?.mode === 'fuzzy'
+                  ? 'Best match'
+                  : undefined,
+              defaultColumnVisibility,
+              columnVisibility,
+              onColumnVisibilityChange,
             }}
           />
           {filterEditor && editedColumn && isFilterable(editedColumn) && (
@@ -560,11 +632,21 @@ type TableOptions<Row> = Pick<
   | 'locale'
   | 'columnMenu'
   | 'menu'
+  | 'highlight'
+  | 'orderLabel'
+  | 'defaultColumnVisibility'
+  | 'columnVisibility'
+  | 'onColumnVisibilityChange'
 >;
 
 type TableWidgetTableProps<Row> = Pick<
   TableWidgetBaseProps<Row>,
-  'rowKey' | 'search' | 'emptyFallback' | 'noMatchesFallback' | 'onClearFilters'
+  | 'rowKey'
+  | 'search'
+  | 'pageSearch'
+  | 'emptyFallback'
+  | 'noMatchesFallback'
+  | 'onClearFilters'
 > & {
   name: string;
   columns: readonly [TableColumn<Row>, ...TableColumn<Row>[]];
@@ -588,6 +670,7 @@ function TableWidgetTable<Row>({
   rowCount,
   searchCount,
   search,
+  pageSearch,
   emptyFallback,
   noMatchesFallback,
   onClearFilters,
@@ -608,7 +691,38 @@ function TableWidgetTable<Row>({
     inputProps: { ...search.inputProps, ref: searchRef },
     itemCount: rowCount,
   };
+  const searching = !!search && search.value !== (search.resetValue ?? '');
+  // Down moves from the table's search into its results, and Escape on a cell
+  // returns there. The field comes and goes with the rows, so this follows it.
+  useEffect(() => {
+    const table = tableRef.current;
+    const input = searchInputRef.current;
+    if (!table || !input) return;
+    function intoResults(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.key !== 'ArrowDown') return;
+      if (!table?.querySelector('tbody [data-row]')) return;
+      event.preventDefault();
+      table.focus();
+    }
+    function backToSearch(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      if (!(event.target as Element).hasAttribute('data-cell-target')) return;
+      event.preventDefault();
+      input?.focus();
+    }
+    input.addEventListener('keydown', intoResults);
+    table.addEventListener('keydown', backToSearch);
+    return () => {
+      input.removeEventListener('keydown', intoResults);
+      table.removeEventListener('keydown', backToSearch);
+    };
+  });
+
+  const pageQuery = pageSearch?.query.trim() ?? '';
   const searchHasNoMatches = rowCount > 0 && searchCount === 0 && !!search;
+  // Clearing the page's filters keeps the search, so it comes first.
+  const pageSearchHasNoMatches =
+    rowCount === 0 && !!pageQuery && !onClearFilters;
   const columnFiltersHaveNoMatches =
     searchCount > 0 && rows.length === 0 && !!onClearColumnFilters;
   const canClearSearch =
@@ -618,6 +732,10 @@ function TableWidgetTable<Row>({
     requestAnimationFrame(() =>
       (searchInputRef.current ?? tableRef.current)?.focus()
     );
+  }
+  function clearPageSearch() {
+    pageSearch?.onChange?.('');
+    tableRef.current?.focus();
   }
   function clearFilters() {
     onClearFilters?.();
@@ -629,18 +747,24 @@ function TableWidgetTable<Row>({
   }
   const noMatches =
     searchHasNoMatches ||
+    pageSearchHasNoMatches ||
     columnFiltersHaveNoMatches ||
     (rowCount === 0 && !!onClearFilters);
   const emptyContent = noMatches
     ? (noMatchesFallback ?? {
-        title: 'No matching results',
-        description: searchHasNoMatches
-          ? 'Try a different search.'
-          : 'Try different filters.',
+        title: pageSearchHasNoMatches
+          ? `No results for “${pageQuery}”`
+          : 'No matching results',
+        description:
+          searchHasNoMatches || pageSearchHasNoMatches
+            ? 'Try a different search.'
+            : 'Try different filters.',
       })
     : emptyFallback;
   const recovery = canClearSearch ? (
     <Button onClick={clearSearch}>Clear search</Button>
+  ) : pageSearchHasNoMatches && pageSearch?.onChange ? (
+    <Button onClick={clearPageSearch}>Clear search</Button>
   ) : columnFiltersHaveNoMatches ? (
     <Button onClick={clearColumnFilters}>Clear filters</Button>
   ) : rowCount === 0 && onClearFilters ? (
@@ -648,8 +772,24 @@ function TableWidgetTable<Row>({
   ) : undefined;
   return (
     <>
-      {searchable && !loading && (
-        <DataTableSearchField searchable={searchable} />
+      {searchable && (!loading || searching) && (
+        <DataTableSearchField
+          searchable={searchable}
+          busy={loading}
+          status={
+            searching && !loading
+              ? `${formatCount(rows.length)} of ${formatCount(rowCount)}`
+              : undefined
+          }
+        />
+      )}
+      {/* The page search's results are read out as they arrive. */}
+      {pageSearch && (
+        <output className="altertable-sr-only">
+          {pageQuery && !loading
+            ? `${name}: ${formatCount(rows.length)} ${pluralize(rows.length, 'result')} for “${pageQuery}”`
+            : ''}
+        </output>
       )}
       {filterChips}
       <Table

@@ -42,10 +42,17 @@ export function DataTable({
   );
 }
 
-type DataTableSearchFieldProps = { searchable: DataTableSearch };
+type DataTableSearchFieldProps = {
+  searchable: DataTableSearch;
+  /** Read out as the matches change, such as "12 of 340 rows". */
+  status?: ReactNode;
+  busy?: boolean;
+};
 /** Search appears once there are enough records to need it, and stays while it filters. */
 export function DataTableSearchField({
   searchable,
+  status,
+  busy,
 }: DataTableSearchFieldProps) {
   if (
     searchable.itemCount <= 5 &&
@@ -60,6 +67,8 @@ export function DataTableSearchField({
       onChange={searchable.onChange}
       resetValue={searchable.resetValue}
       inputProps={searchable.inputProps}
+      status={status}
+      busy={busy}
       size="compact"
       className="altertable-data-table-search"
     />

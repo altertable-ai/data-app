@@ -123,16 +123,28 @@ Column keys supply IDs and default labels; set `label` for a different header. A
 column named after a row field reads that field. Set `value` for a computed
 column, such as `{ value: row => row.revenue / row.orders }`, and `select` when
 the operation returns an object rather than its rows, such as
-`select: summary => summary.rows`. Keep row keys stable and unique. Custom cells
-use `format: row => ...`; CSV exports the raw value. A column with a metric
+`select: summary => summary.rows`. Keep row keys stable and unique. A column with a metric
 format can also set `bar`, `previous` with `favorableDirection`, and
 `total: 'sum'` or `'average'`. Metric comparisons require
 that reporting period. Reuse bindings in stories with the snapshot of the view that owns them.
 
+Other column options:
+
+- `cell: (row, cell) => ...` renders custom content; CSV exports the raw
+  value. Wrap text in `cell.mark(cell.text)` to keep search marks.
+- `format: { kind: 'category' }` gives each value the color it has in charts.
+- `glossaryId` shows that glossary entry's definition on the column header.
+- `priority: 'low'` hides the column on narrow tables until the person shows it.
+- `search: true` marks the page search only in the columns it reads.
+
+People can hide columns, sort, and filter from each header's menu. A dataset
+table keeps those choices in the URL unless the app controls them.
+
 Tables search and paginate only supplied rows. Use query-backed pagination with
 a stable sort and total `count` for larger datasets. Provide useful
 `emptyFallback` and `noMatchesFallback` copy. Supply `onClearFilters` only while
-relevant server filters are active, preserving unrelated selections.
+relevant server filters are active, preserving unrelated selections. A table
+emptied by the page search offers to clear the search.
 
 ## Narrative text
 
