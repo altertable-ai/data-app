@@ -166,10 +166,15 @@ BooleanSelection (type, @altertable/data-app/contract)
 BooleanSelection.kind: 'all' [variant 1 of 2]
 BooleanSelection.kind: 'is' [variant 2 of 2]
 BooleanSelection.value: boolean [variant 2 of 2]
-Breakdown (component, @altertable/data-app-react, @altertable/data-app-react/ui): (props: BreakdownProps) — Mutually exclusive parts of one observed whole. Every share uses the supplied total.
+Breakdown (component, @altertable/data-app-react, @altertable/data-app-react/ui): (props: BreakdownProps) — Mutually exclusive parts of one observed whole. Every share uses the supplied total, and whatever the parts leave of it shows as the rest.
 Breakdown.total: number
 Breakdown.items: readonly BreakdownItem[]
 Breakdown.formatValue?: ((value: number) => ReactNode)
+Breakdown.remainderLabel?: string — Names the part of `total` no item accounts for, drawn hatched after the items when there is one. Defaults to "Rest".
+Breakdown.itemActions?: ItemActions<BreakdownItem> — Actions for an item. A sole action, or the one marked `primary`, runs when its row is pressed.
+Breakdown.menu?: ((item: BreakdownItem) => MenuSections) — More entries for an item's menu, after its actions and before copying.
+Breakdown.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
+Breakdown.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 Breakdown.…: plus props inherited from React
 BreakdownItem (type, @altertable/data-app-react, @altertable/data-app-react/ui)
 BreakdownItem.id: string

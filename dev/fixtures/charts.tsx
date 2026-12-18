@@ -821,15 +821,24 @@ function Charts() {
         <Example
           title="Breakdown"
           component="Breakdown"
-          description="Shares of an observed total, in one bar."
+          description="Shares of an observed total. What the parts leave is hatched; press a part to filter."
         >
           <Breakdown
             aria-label="Activity by source"
-            total={20}
+            loading={useLoading()}
+            total={26}
+            remainderLabel="Unattributed"
             items={[
               { id: 'http', label: 'HTTP', value: 12 },
               { id: 'postgres', label: 'Postgres', value: 8 },
-              { id: 'other', label: 'Other', value: 0 },
+              { id: 'queue', label: 'Queue', value: 0 },
+            ]}
+            itemActions={item => [
+              {
+                id: 'filter',
+                label: `Filter by ${item.id}`,
+                onSelect: () => console.info('filter', item.id),
+              },
             ]}
           />
         </Example>

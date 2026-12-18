@@ -153,6 +153,28 @@ test('rankings and breakdowns skip values that are not finite and nonnegative', 
     ).toContain('3 total');
 });
 
+test('a breakdown names what its parts leave of the total', () => {
+  const items = [
+    { id: 'http', label: 'HTTP', value: 12 },
+    { id: 'postgres', label: 'Postgres', value: 8 },
+  ];
+  const rest = renderToStaticMarkup(
+    <Breakdown total={25} items={items} remainderLabel="Unattributed" />
+  );
+  expect(rest).toContain('Unattributed');
+  expect(rest).toContain('20%');
+  // Parts that make up the whole leave no rest.
+  expect(
+    renderToStaticMarkup(<Breakdown total={20} items={items} />)
+  ).not.toContain('Rest');
+  // Without parts, it says why instead of drawing an empty bar.
+  expect(
+    renderToStaticMarkup(
+      <Breakdown total={0} items={[]} empty="No traffic yet" />
+    )
+  ).toContain('No traffic yet');
+});
+
 test('items straight from SQL with null IDs, labels, or events are skipped instead of failing the chart', () => {
   // SQL returns null where app types promise strings, such as an ungrouped dimension.
   const missing = null as unknown as string;

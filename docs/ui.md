@@ -255,7 +255,7 @@ instead of dropping to zero; fill missing periods only where zero is true.
 
 - `<PieChart>`: mutually exclusive parts of one total. Shares use the sum of
   the items, so include Other when showing a subset.
-- `<Breakdown>`: shares of an observed `total`, in one bar.
+- `<Breakdown>`: shares of an observed `total`, in one bar. What the items leave of the total shows hatched, named by `remainderLabel`; it takes `itemActions`, `menu`, `loading`, and `empty` as other charts do.
 - `<ScatterChart>`: independent X/Y observations.
 - `<Heatmap>`: a value at each pair of two categories, such as visits by
   weekday and hour. Set `xOrder` and `yOrder` for ordered categories, and
