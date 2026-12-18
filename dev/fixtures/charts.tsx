@@ -36,8 +36,12 @@ import {
   useRows,
   WithVariants,
 } from '@/dev/fixtures/chart-variants.tsx';
+import { AgentBoxPlot } from '@/dev/fixtures/charts-agent-box-plot.tsx';
 import { AgentCalendar } from '@/dev/fixtures/charts-agent-calendar.tsx';
 import { AgentDumbbell } from '@/dev/fixtures/charts-agent-dumbbell.tsx';
+import { AgentHistogram } from '@/dev/fixtures/charts-agent-histogram.tsx';
+import { AgentSlope } from '@/dev/fixtures/charts-agent-slope.tsx';
+import { AgentSmallMultiples } from '@/dev/fixtures/charts-agent-small-multiples.tsx';
 import { AgentTimeline } from '@/dev/fixtures/charts-agent-timeline.tsx';
 import { AgentWaterfall } from '@/dev/fixtures/charts-agent.tsx';
 import {
@@ -1237,6 +1241,18 @@ function Charts() {
         </ExampleSlot>
         <ExampleSlot title="Timeline" component="ChartFrame" span={2}>
           <AgentTimeline />
+        </ExampleSlot>
+        <ExampleSlot title="Histogram" component="ChartFrame" span={2}>
+          <AgentHistogram />
+        </ExampleSlot>
+        <ExampleSlot title="Box plot" component="ChartFrame" span={2}>
+          <AgentBoxPlot />
+        </ExampleSlot>
+        <ExampleSlot title="Slope" component="ChartFrame" span={2}>
+          <AgentSlope />
+        </ExampleSlot>
+        <ExampleSlot title="Small multiples" component="ChartFrame" span={2}>
+          <AgentSmallMultiples />
         </ExampleSlot>
       </GallerySection>
       <GallerySection
