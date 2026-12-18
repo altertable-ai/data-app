@@ -1,7 +1,6 @@
-import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
-
 // @ts-expect-error Missing side-effect imports must resolve.
 import '@/tests/public-api/missing-side-effect-module';
+import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
 
 // @ts-expect-error Every path in a value-returning function must return explicitly.
 function incompleteReturn(enabled: boolean) {
