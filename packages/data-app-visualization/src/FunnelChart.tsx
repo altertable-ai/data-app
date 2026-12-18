@@ -12,6 +12,7 @@ import {
   type ChartXValue,
 } from './chart-model.ts';
 import type { ChartReading } from './chart-reading.tsx';
+import { unitFor, withUnit } from './chart-unit.ts';
 import { Chart, type ChartProps } from './Chart.tsx';
 import { chartItemColor } from './chartColor.ts';
 import { classNames } from './classNames.ts';
@@ -113,7 +114,7 @@ export function FunnelChart({
             color,
             value: row => share(count(row.index)),
             detail: row =>
-              `${formatValue(count(row.index))} of ${formatValue(first)} ${unit}`,
+              `${formatValue(count(row.index))} of ${withUnit(formatValue(first), first, unit)}`,
           },
           {
             id: `${item.id}:drop-off`,
@@ -130,7 +131,7 @@ export function FunnelChart({
             detail: row =>
               row.index === 0
                 ? null
-                : `${formatValue(count(row.index - 1) - count(row.index))} of ${formatValue(count(row.index - 1))} ${unit} left`,
+                : `${formatValue(count(row.index - 1) - count(row.index))} of ${withUnit(formatValue(count(row.index - 1)), count(row.index - 1), unit)} left`,
           },
         ];
       }),
@@ -142,7 +143,7 @@ export function FunnelChart({
     const [head, ...tail] = chartSeries;
     return head
       ? [head, ...tail]
-      : [{ id: 'none', label: unit, value: noValue }];
+      : [{ id: 'none', label: unitFor(unit), value: noValue }];
   }, [chartSeries, unit]);
   // Steps are unique by ID, not label: two steps may read the same.
   const stepLabel = useMemo(() => {

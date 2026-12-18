@@ -2,6 +2,7 @@ import { Ranking } from '@altertable/data-app-react';
 import {
   Breakdown,
   FunnelChart,
+  FunnelFlow,
   RetentionChart,
   LineChart,
   BarChart,
@@ -384,4 +385,24 @@ test('items straight from SQL with null IDs, labels, or events are skipped inste
     />
   );
   expect(journey).toContain('Signed up');
+});
+
+test('a unit with singular and plural forms fits each count', () => {
+  const html = renderToStaticMarkup(
+    <FunnelFlow
+      ariaLabel="Signup"
+      rows={[
+        { id: 'visit', label: 'Visit', value: 3 },
+        { id: 'signup', label: 'Signup', value: 1 },
+      ]}
+      id="id"
+      label="label"
+      value="value"
+      unit={{ one: 'person', other: 'people' }}
+    />
+  );
+  const text = html.replace(/<[^>]+>/g, '');
+  expect(text).toContain('3 people');
+  expect(text).toContain('1 person');
+  expect(text).not.toContain('1 people');
 });

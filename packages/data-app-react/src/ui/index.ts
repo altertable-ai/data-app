@@ -106,6 +106,7 @@ export type {
   ChartReference,
   ChartSeries,
   ChartValueFormat,
+  ChartUnit,
   ChartCallout,
   ChartXValue,
 } from '@altertable/data-app-visualization';
@@ -306,7 +307,6 @@ export type {
   ChartReadingValue,
   ChartTooltipContentProps,
   FunnelFlowProps,
-  FunnelFlowUnit,
   RankedListHeadings,
   RankedListProps,
   RankedListRise,

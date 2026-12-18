@@ -11,6 +11,7 @@ import {
   type ChartXValue,
 } from './chart-model.ts';
 import type { ChartReading } from './chart-reading.tsx';
+import { unitFor, withUnit } from './chart-unit.ts';
 import { Chart, type ChartProps } from './Chart.tsx';
 import { chartItemColor } from './chartColor.ts';
 import { classNames } from './classNames.ts';
@@ -177,7 +178,7 @@ export function RetentionChart({
           const count = row.points.get(item.id)?.retainedCount;
           return count == null
             ? 'Not observed'
-            : `${formatValue(count)} / ${formatValue(item.cohortSize)} ${unit}`;
+            : `${formatValue(count)} / ${withUnit(formatValue(item.cohortSize), item.cohortSize, unit)}`;
         },
       })),
     [series, formatValue, unit]
@@ -186,7 +187,7 @@ export function RetentionChart({
     const [first, ...rest] = chartSeries;
     return first
       ? [first, ...rest]
-      : [{ id: 'none', label: unit, value: noValue }];
+      : [{ id: 'none', label: unitFor(unit), value: noValue }];
   }, [chartSeries, unit]);
   const offsetLabel = useCallback(
     (offset: ChartXValue) => labels.get(Number(offset)) ?? String(offset),

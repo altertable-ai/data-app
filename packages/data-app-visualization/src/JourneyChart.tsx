@@ -14,6 +14,7 @@ import type { MenuSections } from './action-menu.tsx';
 import { Button } from './Button.tsx';
 import type { CountChartProps } from './chart-data.ts';
 import { formatterFor } from './chart-model.ts';
+import { unitFor, withUnit } from './chart-unit.ts';
 import { classNames } from './classNames.ts';
 import { hasLabel, useShownItems } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
@@ -330,7 +331,7 @@ function JourneyFlow({
       step: node.depth + 1,
       count: node.count,
       countText: formatValue(node.count),
-      text: `${formatValue(node.count)} ${unit}`,
+      text: withUnit(formatValue(node.count), node.count, unit),
       shareText: percent(node.count),
       outcome: node.outcome,
       hiddenEvents: node.hiddenBranchCount ?? 0,
@@ -358,7 +359,7 @@ function JourneyFlow({
     }),
     table: () =>
       [
-        ['Step', 'Event', unit, 'Share'],
+        ['Step', 'Event', unitFor(unit), 'Share'],
         ...graph.nodes.map(node => [
           String(node.depth + 1),
           node.label,

@@ -341,6 +341,7 @@ ChartToolbarState (type, @altertable/data-app-react/ui): = props listed as Chart
 ChartTooltipContent (component, @altertable/data-app-react/ui): (props: ChartTooltipContentProps) — The chart's own tooltip content, for custom tooltips that add to it. Many series read best as the largest values and a count of the rest.
 ChartTooltipContent.reading: ChartReading<unknown>
 ChartTooltipContentProps (type, @altertable/data-app-react/ui): = props listed as ChartTooltipContent.*
+ChartUnit (type, @altertable/data-app-react/ui): = string | { one: string; other: string; } — What a chart's values count, such as "visits", or its singular and plural forms, such as `{ one: 'visit', other: 'visits' }`, for counts of one.
 ChartValueFormat (type, @altertable/data-app-react/ui): = ((value: number) => string) | MetricFormat — How a chart formats values: a metric format, or a function for other units.
 ChartXValue (type, @altertable/data-app-react/ui): = string | number | Date — What every chart row maps to on the horizontal axis: a time, a number such as a period offset, or a category name. ISO date strings read as times.
 Checkbox (component, @altertable/data-app-react/ui): (props: CheckboxProps)
@@ -1094,7 +1095,7 @@ FunnelChart (component, @altertable/data-app-react/ui): (props: FunnelChartProps
 FunnelChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 FunnelChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 FunnelChart.ariaLabel: string — Accessible measure and scope description.
-FunnelChart.unit: string — Population unit, such as users or sessions.
+FunnelChart.unit: ChartUnit — Population unit, such as users or sessions.
 FunnelChart.valueFormat?: ChartValueFormat — Formats counts; rates use percentage formatting.
 FunnelChart.className?: string
 FunnelChart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
@@ -1118,7 +1119,7 @@ FunnelFlow.rows: readonly Step[] — The steps in order; the last one is the goa
 FunnelFlow.id: RowField<Step, string> — A stable key per step.
 FunnelFlow.label: RowField<Step, ReactNode> — What the step is, such as a page.
 FunnelFlow.value: RowField<Step, number> — How many reached the step. Counts should not grow from step to step.
-FunnelFlow.unit?: FunnelFlowUnit
+FunnelFlow.unit?: ChartUnit
 FunnelFlow.valueFormat?: ChartValueFormat
 FunnelFlow.exits?: ((step: Step, index: number) => ReactNode) — What those who leave do instead, below the flow, such as a `RankedList`. The goal's are what happens after it.
 FunnelFlow.itemActions?: ItemActions<Step> — Actions for a step's heading. A sole action, or the one marked `primary`, runs on press.
@@ -1129,10 +1130,7 @@ FunnelFlow.color?: string — The flow color, as a CSS color.
 FunnelFlow.className?: string
 FunnelFlow.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 FunnelFlow.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
-FunnelFlowProps (type, @altertable/data-app-react/ui): <Step> = props listed as FunnelFlow.*
-FunnelFlowUnit (type, @altertable/data-app-react/ui): Words for what the funnel counts, such as visits or users.
-FunnelFlowUnit.one: string
-FunnelFlowUnit.other: string
+FunnelFlowProps (type, @altertable/data-app-react/ui): <Step> = props listed as FunnelFlow.* — Words for what the funnel counts, such as visits or users.
 GettingStarted (component, @altertable/data-app-react/ui): (props: GettingStartedProps) — Query-backed connection state and next steps for a newly created app. Mount within `DataAppProvider` and supply the app's registered connection operation.
 GettingStarted.dataContext: DataContext
 GettingStarted.client: DataClient<{ connection: ConnectionOperation; }>
@@ -1252,7 +1250,7 @@ JourneyChart (component, @altertable/data-app-react/ui): (props: JourneyChartPro
 JourneyChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 JourneyChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 JourneyChart.ariaLabel: string — Accessible measure and scope description.
-JourneyChart.unit: string — Population unit, such as users or sessions.
+JourneyChart.unit: ChartUnit — Population unit, such as users or sessions.
 JourneyChart.valueFormat?: ChartValueFormat — Formats counts; rates use percentage formatting.
 JourneyChart.className?: string
 JourneyChart.paths: readonly JourneyChartPath[] — Full paths and their population counts. Branches and outcomes are derived internally.
@@ -1599,7 +1597,7 @@ PieChart.rows: readonly Row[] — The parts, in the order they go around the rin
 PieChart.id: RowField<Row, string> — A stable key per part.
 PieChart.label: RowField<Row, string>
 PieChart.value: RowField<Row, number> — A nonnegative amount; shares use the sum of every part.
-PieChart.unit: string — What the values count, such as "visits".
+PieChart.unit: ChartUnit — What the values count, such as "visits".
 PieChart.valueFormat?: ChartValueFormat
 PieChart.showLegend?: boolean — Hides the legend from sight, for a separate key; it stays for keyboards and screen readers, which reach the parts through it.
 PieChart.itemActions?: ItemActions<Row> — Actions for a part. A sole action, or the one marked `primary`, runs on press.
@@ -1762,7 +1760,7 @@ RetentionChart (component, @altertable/data-app-react/ui): (props: RetentionChar
 RetentionChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 RetentionChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 RetentionChart.ariaLabel: string — Accessible measure and scope description.
-RetentionChart.unit: string — Population unit, such as users or sessions.
+RetentionChart.unit: ChartUnit — Population unit, such as users or sessions.
 RetentionChart.valueFormat?: ChartValueFormat — Formats counts; rates use percentage formatting.
 RetentionChart.className?: string
 RetentionChart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
@@ -1813,8 +1811,8 @@ ScatterChart.menu?: ((item: Row) => MenuSections) — More entries for a point's
 ScatterChart.tooltip?: ((reading: ScatterReading<Row>) => ReactNode) — Draws the tooltip for a point; the chart places it. Render `<ScatterTooltipContent reading={reading} />` inside to extend it.
 ScatterChart.xLabel: string
 ScatterChart.yLabel: string
-ScatterChart.xUnit: string
-ScatterChart.yUnit: string
+ScatterChart.xUnit: ChartUnit
+ScatterChart.yUnit: ChartUnit
 ScatterChart.xFormat?: ChartValueFormat — Formats an x value without its unit, which `xUnit` adds.
 ScatterChart.yFormat?: ChartValueFormat — Formats a y value without its unit, which `yUnit` adds.
 ScatterChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as ScatterChart.*

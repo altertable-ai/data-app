@@ -13,6 +13,7 @@ import {
 import { itemTriggerProps, type MenuSections } from './action-menu.tsx';
 import { observeAppearance } from './appearance-change.ts';
 import { formatterFor, type ChartValueFormat } from './chart-model.ts';
+import { unitFor, withUnit, type ChartUnit } from './chart-unit.ts';
 import { classNames } from './classNames.ts';
 import { type ItemActions } from './ExplorationActionControl.tsx';
 import { createFunnelFlowRenderer } from './funnel-flow-renderer.ts';
@@ -23,8 +24,6 @@ import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 import { fieldReader, type RowField } from './row-field.ts';
 
 /** Words for what the funnel counts, such as visits or users. */
-export type FunnelFlowUnit = { one: string; other: string };
-
 export type FunnelFlowProps<Step> = {
   ariaLabel: string;
   /** The steps in order; the last one is the goal. */
@@ -35,7 +34,7 @@ export type FunnelFlowProps<Step> = {
   label: RowField<Step, ReactNode>;
   /** How many reached the step. Counts should not grow from step to step. */
   value: RowField<Step, number>;
-  unit?: FunnelFlowUnit;
+  unit?: ChartUnit;
   valueFormat?: ChartValueFormat;
   /** What those who leave do instead, below the flow, such as a `RankedList`.
    * The goal's are what happens after it. */
@@ -84,7 +83,7 @@ export function FunnelFlow<Step>({
   }
   function reachedText(step: Step) {
     const reached = counts[steps.indexOf(step)] ?? 0;
-    return `${format(reached)}${unit ? ` ${plural(reached, unit)}` : ''}`;
+    return unit ? withUnit(format(reached), reached, unit) : format(reached);
   }
   const menu = useItemMenu<Step>({
     ariaLabel,
@@ -162,7 +161,7 @@ export function FunnelFlow<Step>({
                     <span className="altertable-funnel-step-value">
                       {format(reached)}
                     </span>
-                    {unit && ` ${plural(reached, unit)}`}
+                    {unit && ` ${unitFor(unit, reached)}`}
                   </p>
                   {index > 0 && (
                     <p className="altertable-funnel-step-share">
@@ -252,12 +251,6 @@ function share(count: number, total: number) {
     style: 'percent',
     maximumFractionDigits: nearAnEnd ? 1 : 0,
   }).format(value);
-}
-
-const pluralRules = new Intl.PluralRules('en-US');
-
-function plural(count: number, unit: FunnelFlowUnit) {
-  return pluralRules.select(count) === 'one' ? unit.one : unit.other;
 }
 
 type FlowCanvasProps = { counts: readonly number[]; still: boolean };

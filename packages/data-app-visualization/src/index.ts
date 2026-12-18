@@ -51,7 +51,8 @@ export type {
   TimeScaleOptions,
 } from './chart-scales.ts';
 export { FunnelFlow } from './FunnelFlow.tsx';
-export type { FunnelFlowProps, FunnelFlowUnit } from './FunnelFlow.tsx';
+export type { FunnelFlowProps } from './FunnelFlow.tsx';
+export type { ChartUnit } from './chart-unit.ts';
 export { RankedList } from './RankedList.tsx';
 export { Breakdown } from './Breakdown.tsx';
 export type { BreakdownProps } from './Breakdown.tsx';

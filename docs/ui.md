@@ -178,7 +178,9 @@ the row; actions, menus, and tooltips receive the original row.
 Match `valueFormat` to the measure: `{ kind: 'count' }`, `{ kind: 'ratio' }`
 for fractions shown as percentages, `{ kind: 'currency', currency: 'USD' }`, or
 a function such as `` value => `${value.toFixed(2)}s` ``. A scatter takes
-`xFormat` and `yFormat` instead.
+`xFormat` and `yFormat` instead. A `unit` names what values count, such as
+`'visits'`, or `{ one: 'visit', other: 'visits' }` so a count of one reads in
+the singular.
 
 `<LineChart>`, `<AreaChart>`, `<BarChart>`, and `<ComposedChart>` are
 deprecated; use `<Chart>`. `<Ranking>` is deprecated; use `<RankedList>`.

@@ -10,6 +10,7 @@ import {
 import type { MenuSections } from './action-menu.tsx';
 import { useValueChartItems } from './chart-data.ts';
 import { formatterFor, type ChartValueFormat } from './chart-model.ts';
+import { unitFor, withUnit, type ChartUnit } from './chart-unit.ts';
 import { chartItemColor } from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
@@ -29,7 +30,7 @@ export type PieChartProps<Row> = DataStateProps & {
   /** A nonnegative amount; shares use the sum of every part. */
   value: RowField<Row, number>;
   /** What the values count, such as "visits". */
-  unit: string;
+  unit: ChartUnit;
   valueFormat?: ChartValueFormat;
   /** Hides the legend from sight, for a separate key; it stays for keyboards
    * and screen readers, which reach the parts through it. */
@@ -126,7 +127,7 @@ export function PieChart<Row>({
       row: item.row,
       label: item.label,
       value: item.value,
-      text: `${formatValue(item.value)} ${unit}`,
+      text: withUnit(formatValue(item.value), item.value, unit),
       share,
       shareText: percent(share),
       color: chartItemColor(item.id, index),
@@ -148,7 +149,7 @@ export function PieChart<Row>({
     describe: slice => ({ label: slice.label, reading: reading(slice) }),
     table: () =>
       [
-        ['Label', unit, 'Share'],
+        ['Label', unitFor(unit), 'Share'],
         ...slices.map(slice => [
           slice.label,
           String(slice.value),
@@ -249,7 +250,7 @@ export function PieChart<Row>({
                 {center({
                   total: sum,
                   totalText: formatValue(sum),
-                  unit,
+                  unit: unitFor(unit, sum),
                   active: active ?? null,
                 })}
               </div>
@@ -305,7 +306,10 @@ export function PieChart<Row>({
                     </ChartLegend.Label>
                     <strong className="altertable-pie-value">
                       {formatValue(slice.value)}
-                      <span className="altertable-sr-only"> {unit},</span>
+                      <span className="altertable-sr-only">
+                        {' '}
+                        {unitFor(unit)},
+                      </span>
                     </strong>
                     <span className="altertable-pie-share">
                       {slice.shareText}

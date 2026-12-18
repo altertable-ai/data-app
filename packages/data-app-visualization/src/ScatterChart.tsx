@@ -23,6 +23,7 @@ import {
   sampleElement,
   sampleProps,
 } from './chart-sample-window.tsx';
+import { unitFor, withUnit, type ChartUnit } from './chart-unit.ts';
 import { ChartTooltip } from './ChartTooltip.tsx';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import { useItemMenu } from './item-menu.tsx';
@@ -48,8 +49,8 @@ export type ScatterChartProps<Row> = HorizontalGridProps &
     tooltip?: (reading: ScatterReading<Row>) => ReactNode;
     xLabel: string;
     yLabel: string;
-    xUnit: string;
-    yUnit: string;
+    xUnit: ChartUnit;
+    yUnit: ChartUnit;
     /** Formats an x value without its unit, which `xUnit` adds. */
     xFormat?: ChartValueFormat;
     /** Formats a y value without its unit, which `yUnit` adds. */
@@ -130,7 +131,7 @@ export function ScatterChart<Row>({
   }, [rows, idField, labelField, xField, yField]);
   const items = useScatterChartItems(ariaLabel, points);
   function reading(item: Point<Row>) {
-    return `${xLabel} ${formatX(item.x)} ${xUnit}, ${yLabel} ${formatY(item.y)} ${yUnit}`;
+    return `${xLabel} ${withUnit(formatX(item.x), item.x, xUnit)}, ${yLabel} ${withUnit(formatY(item.y), item.y, yUnit)}`;
   }
   const itemMenu = useItemMenu<Point<Row>>({
     ariaLabel,
@@ -138,11 +139,15 @@ export function ScatterChart<Row>({
     menu: menu && (item => menu(item.row)),
     describe: item => ({
       label: item.label,
-      reading: `${xLabel}: ${formatX(item.x)} ${xUnit}\n${yLabel}: ${formatY(item.y)} ${yUnit}`,
+      reading: `${xLabel}: ${withUnit(formatX(item.x), item.x, xUnit)}\n${yLabel}: ${withUnit(formatY(item.y), item.y, yUnit)}`,
     }),
     table: () =>
       [
-        ['Label', `${xLabel} (${xUnit})`, `${yLabel} (${yUnit})`],
+        [
+          'Label',
+          `${xLabel} (${unitFor(xUnit)})`,
+          `${yLabel} (${unitFor(yUnit)})`,
+        ],
         ...items.map(item => [item.label, String(item.x), String(item.y)]),
       ]
         .map(cells => cells.join('\t'))
@@ -212,7 +217,7 @@ export function ScatterChart<Row>({
         <>
           <p className="altertable-scatter-axis-title">
             {yLabel}
-            {yUnit && ` (${yUnit})`}
+            {unitFor(yUnit) && ` (${unitFor(yUnit)})`}
           </p>
           <div
             className="altertable-scatter-axes"
@@ -272,8 +277,8 @@ export function ScatterChart<Row>({
                         label: item.label,
                         x: item.x,
                         y: item.y,
-                        xText: `${formatX(item.x)} ${xUnit}`,
-                        yText: `${formatY(item.y)} ${yUnit}`,
+                        xText: `${withUnit(formatX(item.x), item.x, xUnit)}`,
+                        yText: `${withUnit(formatY(item.y), item.y, yUnit)}`,
                         xLabel,
                         yLabel,
                       })
@@ -316,7 +321,7 @@ export function ScatterChart<Row>({
           </div>
           <p className="altertable-scatter-axis-title altertable-scatter-x-title">
             {xLabel}
-            {xUnit && ` (${xUnit})`}
+            {unitFor(xUnit) && ` (${unitFor(xUnit)})`}
           </p>
         </>
       )}
