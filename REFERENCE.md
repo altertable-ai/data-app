@@ -242,6 +242,7 @@ ChartFrameState.height: number
 ChartFrameState.measure: (text: string) => number — A text's width in pixels, in the axis font, to fit labels.
 ChartFrameState.mark: (item: Item) => ChartMarkProps — Props for the SVG element that draws `item`, such as a `<rect>`, a `<circle>`, or a `<g>` around several shapes: they give it its tooltip, menu, keyboard focus, and accessible name.
 ChartFrameState.missingFill: string — A hatched fill for a mark without data, as `style={{ fill: missingFill }}`, so missing values never read as zero; `<ColorLegend missing>` keys it.
+ChartFrameState.ongoingFill: (color: string, toward?: 'right' | 'up' | undefined) => string — A fill for a mark that has not ended, such as an open incident: `color` that fades out toward the open end, `right` or `up`. Pair it with a `<PlotLabel variant="note">` that says so.
 ChartLegend (component, @altertable/data-app-react/ui): (props: ChartLegendProps)
 ChartLegend.children: ReactNode
 ChartLegend.layout?: 'horizontal' | 'single-row' | 'vertical' — Single-row fits up to four cells before expansion, adapting to available width.
@@ -300,6 +301,13 @@ ChartReference (type, @altertable/data-app-react/ui): A labeled horizontal line,
 ChartReference.value: number
 ChartReference.label: string
 ChartReference.axis?: 'end' | 'start'
+ChartReferenceLine (component, @altertable/data-app-react/ui): (props: ChartReferenceLineProps) — A dashed line at a value, such as a target or the current time, drawn and labeled as `Chart` draws its references. Values outside the scale draw nothing.
+ChartReferenceLine.scale: LinearScale | TimeScale — The scale `value` is on: a bottom scale draws a vertical line, a left one a horizontal line, as with `<ChartAxis>`.
+ChartReferenceLine.side: 'bottom' | 'left'
+ChartReferenceLine.value: number | Date
+ChartReferenceLine.span: readonly [number, number] — Where the line starts and ends across: the plot's top and bottom for a bottom scale, its left and right for a left one.
+ChartReferenceLine.label?: string — Names the line, such as "Target" or "Now", at its far end.
+ChartReferenceLineProps (type, @altertable/data-app-react/ui): = props listed as ChartReferenceLine.*
 ChartSeries (type, @altertable/data-app-react/ui): <Row> — One measure, read from each row and drawn as a line, filled area, or bars.
 ChartSeries.id: string — Stable across renders and charts: links highlight series with the same ID.
 ChartSeries.label: string

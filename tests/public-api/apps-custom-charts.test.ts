@@ -55,7 +55,34 @@ test('a chart drawn with ChartFrame gets tooltips and asks for PlotLabel over ra
     .toBe('NorthWon: 80Target: 100');
   await expect
     .poll(() => page.getByRole('status', { name: 'Warnings' }).textContent())
-    .toBe(
+    .toContain(
       'ChartFrame draws text with <PlotLabel> and <ChartAxis>, so labels stay readable over marks and match other charts.'
+    );
+});
+
+test('ChartFrame draws ongoing marks and reference lines, and asks for legends in its slot', async ({
+  page,
+}) => {
+  await page.goto('/custom-charts');
+  const chart = page.getByRole('figure', { name: 'Open work' });
+  await expect
+    .poll(() => chart.locator('.altertable-chart-reference').textContent())
+    .toBe('Now');
+  // The open task fades through a gradient the frame defines beside it.
+  const fill = await chart
+    .getByRole('button', { name: 'Audit: Ongoing' })
+    .evaluate(element => {
+      const id = /url\("?#([^")]+)"?\)/.exec(
+        getComputedStyle(element).fill
+      )?.[1];
+      return id
+        ? (element as SVGElement).ownerSVGElement?.getElementById(id)?.tagName
+        : undefined;
+    });
+  expect(fill).toBe('linearGradient');
+  await expect
+    .poll(() => page.getByRole('status', { name: 'Warnings' }).textContent())
+    .toContain(
+      'Pass a legend to ChartFrame as `legend`, so it sits above the plot as on other charts.'
     );
 });

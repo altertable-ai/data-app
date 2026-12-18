@@ -1,6 +1,8 @@
 import {
   ChartAxis,
   ChartFrame,
+  ChartLegend,
+  ChartReferenceLine,
   Heatmap,
   injectDataAppStyles,
   PlotLabel,
@@ -20,6 +22,11 @@ const sales = [
   { day: 'Mon', shift: 'Evening', orders: 8 },
   // Tuesday evening has no row: it reads as missing, not zero.
   { day: 'Wed', shift: 'Evening', orders: 21 },
+];
+
+const work = [
+  { id: 'migration', label: 'Migration', start: 0, end: 6 },
+  { id: 'audit', label: 'Audit', start: 3, end: null },
 ];
 
 const goals = [
@@ -100,6 +107,57 @@ function Fixture() {
             );
           }}
         </ChartFrame>
+        <div>
+          <ChartFrame
+            ariaLabel="Open work"
+            items={work}
+            label={task => task.label}
+            reading={task => (task.end === null ? 'Ongoing' : 'Done')}
+            height={100}
+          >
+            {({ width, height, mark, ongoingFill }) => {
+              const x = scaleLinear({ domain: [0, 10], range: [0, width] });
+              const y = scaleBand({
+                keys: work.map(task => task.id),
+                range: [0, height],
+              });
+              return (
+                <>
+                  {work.map(task => (
+                    <rect
+                      key={task.id}
+                      {...mark(task)}
+                      x={x(task.start)}
+                      y={y(task.id)}
+                      width={x(task.end ?? 8) - x(task.start)}
+                      height={y.bandwidth}
+                      style={{
+                        fill:
+                          task.end === null
+                            ? ongoingFill('var(--atbl-chart-2)')
+                            : 'var(--atbl-chart-1)',
+                      }}
+                    />
+                  ))}
+                  <ChartReferenceLine
+                    scale={x}
+                    side="bottom"
+                    value={8}
+                    span={[0, height]}
+                    label="Now"
+                  />
+                </>
+              );
+            }}
+          </ChartFrame>
+          {/* A legend beside the frame instead of in its legend slot. */}
+          <ChartLegend>
+            <ChartLegend.Item>
+              <ChartLegend.Marker kind="square" />
+              <ChartLegend.Label>Tasks</ChartLegend.Label>
+            </ChartLegend.Item>
+          </ChartLegend>
+        </div>
         <output aria-label="Opened">{opened}</output>
         <output aria-label="Warnings">{warnings.join('\n')}</output>
       </main>

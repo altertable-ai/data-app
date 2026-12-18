@@ -298,6 +298,11 @@ or focus styles of your own.
   the range, as `range: [plotBottom, plotTop]`, so larger values sit higher.
 - Fill a mark without data with `style={{ fill: missingFill }}`, never as zero,
   and pass `<ColorLegend missing="No data">` to key it.
+- Fill a mark that has not ended, such as an open incident, with
+  `ongoingFill(color)`: it fades out toward the open end.
+- Mark a target or the current time with `<ChartReferenceLine>`: give it the
+  scale and `side` as for `<ChartAxis>`, the `value`, the `span` across the
+  plot, and a `label`.
 - Pass a `<ColorLegend>` or `<ChartLegend>` as `legend`: the frame draws it
   above the plot at the spacing every chart keeps.
 - Leave room for axes yourself: measure the widest tick label with `measure`

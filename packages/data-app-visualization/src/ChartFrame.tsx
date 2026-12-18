@@ -33,6 +33,7 @@ import type { ItemActions } from './ExplorationActionControl.tsx';
 import { plotHeight, useFrameSize } from './frame-size.ts';
 import { useItemMenu } from './item-menu.tsx';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
+import { PlotLabel } from './PlotLabel.tsx';
 
 export type ChartFrameProps<Item> = DataStateProps & {
   ariaLabel: string;
@@ -81,6 +82,10 @@ export type ChartFrameState<Item> = {
   /** A hatched fill for a mark without data, as `style={{ fill: missingFill }}`,
    * so missing values never read as zero; `<ColorLegend missing>` keys it. */
   missingFill: string;
+  /** A fill for a mark that has not ended, such as an open incident: `color`
+   * that fades out toward the open end, `right` or `up`. Pair it with a
+   * `<PlotLabel variant="note">` that says so. */
+  ongoingFill: (color: string, toward?: 'right' | 'up') => string;
 };
 
 export type ChartMarkProps = {
@@ -226,7 +231,9 @@ export function ChartFrame<Item>({
     const legend = [...(figure?.parentElement?.children ?? [])].some(
       sibling =>
         sibling !== figure &&
-        sibling.matches('.altertable-chart-legend, .altertable-color-legend')
+        sibling.matches(
+          '.altertable-chart-legend-container, .altertable-chart-legend, .altertable-color-legend'
+        )
     );
     setStray(current =>
       current.text === text && current.legend === legend
@@ -247,6 +254,30 @@ export function ChartFrame<Item>({
   );
 
   const placeholder = loading || items.length === 0;
+  // Drawn before the frame renders its defs, so the gradients the drawing
+  // asks for are defined beside it.
+  const fades = new Map<string, OngoingGradientProps>();
+  function ongoingFill(color: string, toward: 'right' | 'up' = 'right') {
+    const key = `${toward}\u0000${color}`;
+    const fade = fades.get(key) ?? {
+      id: `${hatchId}-ongoing-${fades.size}`,
+      color,
+      toward,
+    };
+    fades.set(key, fade);
+    return `url(#${fade.id})`;
+  }
+  const drawing =
+    size && !placeholder
+      ? children({
+          width,
+          height,
+          measure: size.measure,
+          mark,
+          missingFill: `url(#${hatchId})`,
+          ongoingFill,
+        })
+      : null;
   return (
     <figure
       ref={figureRef}
@@ -283,14 +314,11 @@ export function ChartFrame<Item>({
                 >
                   <defs>
                     <MissingPattern id={hatchId} />
+                    {[...fades.values()].map(fade => (
+                      <OngoingGradient key={fade.id} {...fade} />
+                    ))}
                   </defs>
-                  {children({
-                    width,
-                    height,
-                    measure: size.measure,
-                    mark,
-                    missingFill: `url(#${hatchId})`,
-                  })}
+                  {drawing}
                   {ring && <FocusRing ring={ring} />}
                 </svg>
               </ChartTooltip>
@@ -427,6 +455,28 @@ function FocusRing({ ring }: FocusRingProps) {
       <rect {...shape} data-halo="" />
       <rect {...shape} />
     </g>
+  );
+}
+
+type OngoingGradientProps = {
+  id: string;
+  color: string;
+  toward: 'right' | 'up';
+};
+
+/** Solid for most of the mark, then fading out where it has not ended. */
+function OngoingGradient({ id, color, toward }: OngoingGradientProps) {
+  return (
+    <linearGradient
+      id={id}
+      {...(toward === 'right'
+        ? { x1: 0, y1: 0, x2: 1, y2: 0 }
+        : { x1: 0, y1: 1, x2: 0, y2: 0 })}
+    >
+      <stop offset="0" style={{ stopColor: color }} />
+      <stop offset="0.55" style={{ stopColor: color }} />
+      <stop offset="1" style={{ stopColor: color, stopOpacity: 0.12 }} />
+    </linearGradient>
   );
 }
 
@@ -572,6 +622,74 @@ export function ChartAxis({
     </g>
   );
 }
+
+export type ChartReferenceLineProps = {
+  /** The scale `value` is on: a bottom scale draws a vertical line, a left
+   * one a horizontal line, as with `<ChartAxis>`. */
+  scale: LinearScale | TimeScale;
+  side: 'bottom' | 'left';
+  value: number | Date;
+  /** Where the line starts and ends across: the plot's top and bottom for a
+   * bottom scale, its left and right for a left one. */
+  span: readonly [number, number];
+  /** Names the line, such as "Target" or "Now", at its far end. */
+  label?: string;
+};
+
+/** A dashed line at a value, such as a target or the current time, drawn and
+ * labeled as `Chart` draws its references. Values outside the scale draw
+ * nothing. */
+export function ChartReferenceLine({
+  scale,
+  side,
+  value,
+  span,
+  label,
+}: ChartReferenceLineProps) {
+  const position = (scale as (value: number) => number)(Number(value));
+  const [low, high] = [
+    Math.min(...scale.range),
+    Math.max(...scale.range),
+  ] as const;
+  if (!Number.isFinite(position) || position < low || position > high)
+    return null;
+  const [start, end] = [Math.min(...span), Math.max(...span)];
+  // A vertical line names itself at the top, on the side with more room; a
+  // horizontal one at its right end, above the line.
+  const roomRight = high - position > 80;
+  return (
+    <g className="altertable-chart-reference">
+      {side === 'bottom' ? (
+        <line x1={position} x2={position} y1={start} y2={end} />
+      ) : (
+        <line x1={start} x2={end} y1={position} y2={position} />
+      )}
+      {label &&
+        (side === 'bottom' ? (
+          <PlotLabel
+            x={position + (roomRight ? 6 : -6)}
+            y={start + referenceLabelInset}
+            anchor={roomRight ? 'start' : 'end'}
+            variant="note"
+          >
+            {label}
+          </PlotLabel>
+        ) : (
+          <PlotLabel
+            x={end - 8}
+            y={position}
+            anchor="end"
+            placement="above"
+            variant="note"
+          >
+            {label}
+          </PlotLabel>
+        ))}
+    </g>
+  );
+}
+
+const referenceLabelInset = 9;
 
 export type ColorLegendProps = {
   scale: ColorScale;

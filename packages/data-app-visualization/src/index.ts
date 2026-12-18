@@ -15,13 +15,19 @@ export { PlotLabel } from './PlotLabel.tsx';
 export type { PlotLabelProps } from './PlotLabel.tsx';
 export { Heatmap } from './Heatmap.tsx';
 export type { HeatmapProps, HeatmapCell } from './Heatmap.tsx';
-export { ChartFrame, ChartAxis, ColorLegend } from './ChartFrame.tsx';
+export {
+  ChartFrame,
+  ChartAxis,
+  ColorLegend,
+  ChartReferenceLine,
+} from './ChartFrame.tsx';
 export type {
   ChartFrameProps,
   ChartFrameState,
   ChartMarkProps,
   ChartAxisProps,
   ColorLegendProps,
+  ChartReferenceLineProps,
 } from './ChartFrame.tsx';
 export {
   scaleLinear,
