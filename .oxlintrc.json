@@ -256,13 +256,6 @@
       }
     },
     {
-      "files": ["tests/vendor/d3-time/**"],
-      "rules": {
-        "no-restricted-imports": "off",
-        "unicorn/prefer-node-protocol": "off"
-      }
-    },
-    {
       "files": ["rules/**"],
       "rules": {
         "no-restricted-imports": "off"

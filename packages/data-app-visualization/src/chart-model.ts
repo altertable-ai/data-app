@@ -9,7 +9,7 @@ import { dateTimeFormat } from '@altertable/data-app/format';
 import { axisValueFormatter, compactValue } from './chart-value-format.ts';
 import { chartPaletteColor } from './chartColor.ts';
 import { fieldReader, type RowField } from './row-field.ts';
-import { tickStep } from './time-interval.ts';
+import { tickStep } from './tick-step.ts';
 
 /** How a chart formats values: a metric format, or a function for other units. */
 export type ChartValueFormat = MetricFormat | ((value: number) => string);

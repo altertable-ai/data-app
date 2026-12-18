@@ -36,15 +36,6 @@ export default defineConfig({
           ],
         },
       },
-      {
-        extends: true,
-        test: {
-          name: 'time-interval',
-          include: ['tests/vendor/d3-time/**/*.test.{js,ts}'],
-          pool: 'forks',
-          env: { TZ: 'America/Los_Angeles' },
-        },
-      },
     ],
     testTimeout: 30000,
     expect: { poll: { timeout: 10000 } },

@@ -1,9 +1,7 @@
-d3-time 3.1.0 and d3-array 3.2.4
-https://github.com/d3/d3-time
+d3-array 3.2.4 (tick-step helpers)
 https://github.com/d3/d3-array
 
-Copyright 2010-2022 Mike Bostock (d3-time)
-Copyright 2010-2023 Mike Bostock (d3-array tick-step helpers)
+Copyright 2010-2023 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
