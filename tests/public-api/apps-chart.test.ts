@@ -370,11 +370,19 @@ test('apps read fields by name and keep the legend and zoom', async ({
   await errors.click();
   await expect.poll(() => state.textContent()).toBe('none 2026-10-10');
   await expect.poll(() => errors.getAttribute('aria-pressed')).toBe('true');
+  function plotTop() {
+    return chart
+      .locator('.altertable-chart-header + *')
+      .evaluate(plot => plot.getBoundingClientRect().top);
+  }
+  const zoomedTop = await plotTop();
   await chart.getByRole('button', { name: 'Reset zoom' }).click();
   await expect.poll(() => state.textContent()).toBe('none all');
   await expect
     .poll(() => chart.getByRole('button', { name: 'Reset zoom' }).count())
     .toBe(0);
+  // The button's row stays, so resetting never moves the plot.
+  expect(await plotTop()).toBe(zoomedTop);
 });
 
 test('chart toolbar and scatter tooltip slots draw app content in place', async ({

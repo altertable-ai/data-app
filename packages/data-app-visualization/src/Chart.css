@@ -238,12 +238,22 @@
   font-size: var(--atbl-type-meta-size);
   line-height: var(--atbl-type-label-leading);
 }
-/* A toolbar with nothing to show, such as reset zoom before any zoom, takes no row. */
+/* A toolbar with nothing to show takes no row, unless the chart can zoom:
+   then the row keeps Reset zoom's height, so it appears without moving the plot. */
 .altertable-chart-toolbar:empty,
-.altertable-chart-header:not(:has(> .altertable-chart-key)):has(
-    > .altertable-chart-toolbar:empty
-  ) {
+.altertable-chart-header:not(
+    [data-zoomable],
+    :has(> .altertable-chart-key)
+  ):has(> .altertable-chart-toolbar:empty) {
   display: none;
+}
+.altertable-chart-header[data-zoomable] {
+  min-height: var(--atbl-control-compact-height);
+}
+@media (any-pointer: coarse) {
+  .altertable-chart-header[data-zoomable] {
+    min-height: max(44px, var(--atbl-control-height));
+  }
 }
 .altertable-chart-key {
   display: flex;

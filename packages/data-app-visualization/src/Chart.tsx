@@ -561,6 +561,16 @@ export function Chart<Row>({
     zoom: zoom && { start: new Date(zoom[0]), end: new Date(zoom[1]) },
     resetZoom: () => zoomTo(null),
   });
+  // A chart that can zoom keeps room for what its toolbar shows once zoomed,
+  // so resetting or zooming never moves the plot.
+  const zoomable =
+    data.scale === 'time' &&
+    !loading &&
+    (zoom !== null ||
+      toolbar({
+        zoom: { start: new Date(0), end: new Date(1) },
+        resetZoom: () => {},
+      }) != null);
 
   return (
     <figure
@@ -570,7 +580,10 @@ export function Chart<Row>({
       aria-busy={loading || undefined}
     >
       {/* The toolbar shares the legend's row, so it never covers the plot. */}
-      <div className="altertable-chart-header">
+      <div
+        className="altertable-chart-header"
+        data-zoomable={zoomable || undefined}
+      >
         {showLegend && (
           <ul
             className="altertable-chart-key"
