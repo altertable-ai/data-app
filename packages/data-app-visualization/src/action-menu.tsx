@@ -3,6 +3,7 @@ import {
   Fragment,
   use,
   useCallback,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -10,6 +11,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { SubmenuTrigger } from 'react-aria-components';
 
@@ -272,10 +274,19 @@ export function filledSections(sections: MenuSections): MenuSections {
 }
 
 /** Opens one menu at a time through the host's renderer, and returns focus to the
- * element that opened it once the menu closes. */
-export function useMenu() {
+ * element that opened it once the menu closes. The open menu lives in its own
+ * component, so opening or closing it leaves the owner, such as a table with
+ * hundreds of cells, as it was. */
+export function useMenu({
+  trackVisible = false,
+}: {
+  /** Renders the owner as the menu opens and closes, for an owner that draws
+   * differently meanwhile, such as a chart hiding its tooltip. */
+  trackVisible?: boolean;
+} = {}) {
   const { renderMenu } = use(VisualizationContext);
-  const [request, setRequest] = useState<MenuRequest | null>(null);
+  const showRef = useRef<ShowMenu>(null);
+  const [visible, setVisible] = useState(false);
   // Read during the blur that opening causes, before the state update renders.
   const opening = useRef(false);
   const open = useCallback(
@@ -288,26 +299,52 @@ export function useMenu() {
       const sections = filledSections(menu.sections);
       if (sections.length === 0) return;
       opening.current = true;
-      setRequest({
+      if (trackVisible) setVisible(true);
+      showRef.current?.({
         ...menu,
         sections,
         onClose() {
           opening.current = false;
-          setRequest(null);
+          if (trackVisible) setVisible(false);
+          showRef.current?.(null);
           origin?.focus({ preventScroll: true });
         },
       });
     },
-    []
+    [trackVisible]
   );
   // Stable, so memoized children that receive it skip renders.
   const isOpen = useCallback(() => opening.current, []);
+  const node = useMemo(
+    () => <MenuSlot showRef={showRef} renderMenu={renderMenu} />,
+    [renderMenu]
+  );
   return {
     open,
     /** Whether focus leaving now goes to the menu being opened. */
     isOpen,
-    node: request ? renderMenu(request) : null,
+    /** Whether a menu is open; tracked only with `trackVisible`. */
+    visible,
+    node,
   };
+}
+
+type ShowMenu = (request: MenuRequest | null) => void;
+
+type MenuSlotProps = {
+  showRef: RefObject<ShowMenu | null>;
+  renderMenu: MenuRenderer;
+};
+
+function MenuSlot({ showRef, renderMenu }: MenuSlotProps) {
+  const [request, setRequest] = useState<MenuRequest | null>(null);
+  useLayoutEffect(() => {
+    showRef.current = setRequest;
+    return () => {
+      showRef.current = null;
+    };
+  }, [showRef]);
+  return request ? renderMenu(request) : null;
 }
 
 /** How an element that stands for one item opens its menu, the same in every
