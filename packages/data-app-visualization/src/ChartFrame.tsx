@@ -3,6 +3,7 @@ import {
   use,
   useId,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -11,6 +12,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  type RefObject,
 } from 'react';
 
 import type { MenuSections } from './action-menu.tsx';
@@ -167,7 +169,9 @@ export function ChartFrame<Item>({
 
   // The frame draws keyboard focus itself: an outline would square off the
   // mark's bounding box and ignore the theme's radius.
-  const [ring, setRing] = useState<Ring>();
+  // It holds the focused mark's index, not its box, so the ring is measured
+  // again when a resize moves the mark.
+  const [ringed, setRinged] = useState<number | null>(null);
 
   function mark(item: Item): ChartMarkProps {
     const index = indexes.get(item);
@@ -185,12 +189,9 @@ export function ChartFrame<Item>({
       'aria-haspopup': trigger['aria-haspopup'],
       onFocus: event => {
         setFocused(index);
-        const element = event.currentTarget;
-        const svg = plotRef.current;
-        if (!svg || !element.matches(':focus-visible')) return;
-        setRing(ringAround(element, svg));
+        setRinged(event.currentTarget.matches(':focus-visible') ? index : null);
       },
-      onBlur: () => setRing(undefined),
+      onBlur: () => setRinged(null),
       onKeyDown: event => {
         const next = move(index, event.key);
         if (next !== undefined) {
@@ -319,7 +320,9 @@ export function ChartFrame<Item>({
                     ))}
                   </defs>
                   {drawing}
-                  {ring && <FocusRing ring={ring} />}
+                  {ringed !== null && (
+                    <FocusRing plotRef={plotRef} index={ringed} />
+                  )}
                 </svg>
               </ChartTooltip>
             </ChartFrameContext>
@@ -439,21 +442,34 @@ function ringAround(element: Element, svg: ComponentRef<'svg'>): Ring {
   };
 }
 
-type FocusRingProps = { ring: Ring };
+type FocusRingProps = {
+  plotRef: RefObject<ComponentRef<'svg'> | null>;
+  index: number;
+};
 
-/** A ring over a halo of the surface, readable on any fill beside it. */
-function FocusRing({ ring }: FocusRingProps) {
-  const shape = {
-    x: ring.x,
-    y: ring.y,
-    width: ring.width,
-    height: ring.height,
-    rx: ring.radius,
-  };
+/** A ring over a halo of the surface, readable on any fill beside it. It is
+ * measured after every render, so it follows its mark when the plot resizes. */
+function FocusRing({ plotRef, index }: FocusRingProps) {
+  const ringRef = useRef<ComponentRef<'g'>>(null);
+  useLayoutEffect(() => {
+    const svg = plotRef.current;
+    const element = sampleElement(svg, index);
+    if (!svg || !element || !ringRef.current) return;
+    const ring = ringAround(element, svg);
+    for (const rect of ringRef.current.children)
+      for (const [name, value] of Object.entries({
+        x: ring.x,
+        y: ring.y,
+        width: ring.width,
+        height: ring.height,
+        rx: ring.radius,
+      }))
+        rect.setAttribute(name, String(value));
+  });
   return (
-    <g className="altertable-chart-focus-ring" aria-hidden="true">
-      <rect {...shape} data-halo="" />
-      <rect {...shape} />
+    <g ref={ringRef} className="altertable-chart-focus-ring" aria-hidden="true">
+      <rect data-halo="" />
+      <rect />
     </g>
   );
 }

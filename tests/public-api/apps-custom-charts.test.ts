@@ -86,3 +86,30 @@ test('ChartFrame draws ongoing marks and reference lines, and asks for legends i
       'Pass a legend to ChartFrame as `legend`, so it sits above the plot as on other charts.'
     );
 });
+
+test('a focused mark keeps its ring around it when the chart resizes', async ({
+  page,
+}) => {
+  await page.goto('/custom-charts');
+  const chart = page.getByRole('figure', { name: 'Goals by region' });
+  const north = chart.getByRole('button', { name: /^North/ });
+  await north.focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  function ringFits() {
+    return chart.evaluate(figure => {
+      const mark = figure.querySelector(':focus')!.getBoundingClientRect();
+      const ring = figure
+        .querySelector('.altertable-chart-focus-ring rect:not([data-halo])')
+        ?.getBoundingClientRect();
+      return (
+        ring !== undefined &&
+        Math.abs(ring.left + 3 - mark.left) < 1.5 &&
+        Math.abs(ring.right - 3 - mark.right) < 1.5
+      );
+    });
+  }
+  await expect.poll(ringFits).toBe(true);
+  await page.setViewportSize({ width: 420, height: 800 });
+  await expect.poll(ringFits).toBe(true);
+});
