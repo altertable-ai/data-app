@@ -52,4 +52,3 @@
 @import './annotations/colors.css' layer(atbl.components);
 @import './annotations/AnnotationBar.css' layer(atbl.components);
 @import './annotations/AnnotationControls.css' layer(atbl.components);
-@import './interaction.css' layer(atbl.interaction);

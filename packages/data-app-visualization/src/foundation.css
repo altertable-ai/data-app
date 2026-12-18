@@ -1,6 +1,7 @@
 @layer atbl.tokens, atbl.base, atbl.components, atbl.interaction;
 
-/* Tokens, page baseline, controls, and focus rings that charts and their hosts share. */
+/* Tokens, page baseline, controls, cursors, and focus rings that charts and
+   their hosts share. */
 @import './tokens.css' layer(atbl.tokens);
 @import './appearance.css' layer(atbl.tokens);
 @import './base.css' layer(atbl.base);
@@ -11,4 +12,5 @@
 @import './Menu.css' layer(atbl.components);
 @import './Skeleton.css' layer(atbl.components);
 @import './GradientScroll.css' layer(atbl.components);
+@import './interaction.css' layer(atbl.interaction);
 @import './Focus.css' layer(atbl.interaction);
