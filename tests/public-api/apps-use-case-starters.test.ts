@@ -27,22 +27,23 @@ for (const runtime of ['hosted', 'local'] as const) {
         await route.fulfill({ status: 503, json: { reason: 'unavailable' } });
         return;
       }
+      const count = group === 'Beta' ? 8 : 32;
       const columns =
         query === 'sampleTotals'
-          ? ['sample_count']
+          ? ['observations', 'sample_count']
           : query === 'samplesOverTime'
-            ? ['period_start', 'sample_count']
+            ? ['period_start', 'bucket', 'sample_count']
             : query === 'samplesByMember'
               ? ['member', 'sample_count']
-              : ['period_start', 'member', 'sample_count'];
+              : ['sample_date', 'group_name', 'segment_name', 'sample_count'];
       const rows =
         query === 'sampleTotals'
-          ? [[group === 'Beta' ? 8 : 32]]
+          ? [[1, count]]
           : query === 'samplesOverTime'
-            ? [['2026-03-09', group === 'Beta' ? 8 : 32]]
+            ? [['2026-03-09', 0, count]]
             : query === 'samplesByMember'
               ? [[group === 'Beta' ? 'Partner' : 'Online', 32]]
-              : [['2026-03-09', 'Online', 32]];
+              : [['2026-03-09', group, 'Online', 32]];
       await route.fulfill({
         json: {
           columns: columns.map(name => ({ name })),
@@ -201,7 +202,10 @@ for (const runtime of ['hosted', 'local'] as const) {
     await expect
       .poll(() =>
         app
-          .getByRole('region', { name: 'Sample details', exact: true })
+          .getByRole('region', {
+            name: 'Daily samples in the selected period',
+            exact: true,
+          })
           .textContent()
       )
       .toContain('Online');
