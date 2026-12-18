@@ -133,7 +133,11 @@ function Example() {
         </ComposedChart>
         <ScatterChart
           {...gridProps}
-          items={items.map(item => ({ ...item, x: item.value, y: item.value }))}
+          rows={items.map(item => ({ ...item, x: item.value, y: item.value }))}
+          id="id"
+          label="label"
+          x="x"
+          y="y"
           xLabel="Traffic"
           yLabel="Latency"
           xUnit="requests"

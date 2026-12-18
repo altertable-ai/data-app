@@ -51,7 +51,7 @@ export type FunnelFlowProps<Step> = {
   /** Draws the flow's shape alone, with nothing on the move. */
   still?: boolean;
   /** The flow color, as a CSS color. */
-  tone?: string;
+  color?: string;
   className?: string;
 } & DataStateProps;
 
@@ -70,7 +70,7 @@ export function FunnelFlow<Step>({
   menu: menuEntries,
   columns = steps.length,
   still = false,
-  tone,
+  color,
   loading = false,
   empty,
   className,
@@ -113,7 +113,7 @@ export function FunnelFlow<Step>({
         className={classNames('altertable-funnel-flow', className)}
         aria-label={ariaLabel}
         aria-busy={loading || undefined}
-        style={tone ? ({ '--atbl-funnel-tone': tone } as CSSProperties) : {}}
+        style={color ? ({ '--atbl-funnel-tone': color } as CSSProperties) : {}}
       >
         <Placeholder
           loading={loading}
@@ -128,7 +128,7 @@ export function FunnelFlow<Step>({
       style={
         {
           '--atbl-funnel-columns': width,
-          ...(tone ? { '--atbl-funnel-tone': tone } : {}),
+          ...(color ? { '--atbl-funnel-tone': color } : {}),
         } as CSSProperties
       }
     >

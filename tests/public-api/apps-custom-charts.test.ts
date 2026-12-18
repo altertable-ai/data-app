@@ -27,7 +27,7 @@ test('a heatmap moves by row and column, and keeps missing cells apart from zero
   await page.keyboard.press('ArrowDown');
   await expect
     .poll(() => tooltip.textContent())
-    .toBe('Evening · TueOrders: No data');
+    .toBe('Evening · TueOrders: No dataClosed that shift');
   // A missing cell has no row to act on.
   await page.keyboard.press('Enter');
   await expect

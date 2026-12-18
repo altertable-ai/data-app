@@ -307,10 +307,13 @@ function App() {
       />
       <PieChart
         ariaLabel="Event shares"
-        items={[
+        rows={[
           { id: 'alpha', label: 'Alpha', value: 3 },
           { id: 'beta', label: 'Beta', value: 1 },
         ]}
+        id="id"
+        label="label"
+        value="value"
         unit="events"
       />
     </DataApp>

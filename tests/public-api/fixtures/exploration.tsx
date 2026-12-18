@@ -543,7 +543,10 @@ const revenueViews = [
       <PieChart
         ariaLabel="Alternate shares"
         unit="USD"
-        items={rows.map(row => ({ ...row, value: row.revenue }))}
+        rows={rows.map(row => ({ ...row, value: row.revenue }))}
+        id="id"
+        label="label"
+        value="value"
         itemActions={actions}
       />
     ),
@@ -618,7 +621,10 @@ const content = sales.content(source => (
         <PieChart
           ariaLabel="Order shares"
           unit="orders"
-          items={rows.map(row => ({ ...row, value: row.revenue }))}
+          rows={rows.map(row => ({ ...row, value: row.revenue }))}
+          id="id"
+          label="label"
+          value="value"
           itemActions={actions}
         />
       )}

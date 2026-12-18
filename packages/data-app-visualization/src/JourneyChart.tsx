@@ -1,4 +1,4 @@
-import { formatNumber, formatPercent } from '@altertable/data-app/format';
+import { formatPercent } from '@altertable/data-app/format';
 import {
   type ComponentRef,
   type ReactNode,
@@ -13,6 +13,7 @@ import {
 import type { MenuSections } from './action-menu.tsx';
 import { Button } from './Button.tsx';
 import type { CountChartProps } from './chart-data.ts';
+import { formatterFor } from './chart-model.ts';
 import { classNames } from './classNames.ts';
 import { hasLabel, useShownItems } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
@@ -36,7 +37,7 @@ export type JourneyChartProps = CountChartProps & {
    * nonnegative are skipped and reported as diagnostic warnings. */
   paths: readonly JourneyChartPath[];
   /** The flow color, as a CSS color. */
-  tone?: string;
+  color?: string;
   /** Actions for a step's event. A sole action, or the one marked `primary`,
    * runs on press; every event also has a menu that copies it and every event. */
   itemActions?: ItemActions<JourneyChartStep>;
@@ -72,14 +73,15 @@ export function JourneyChart({
   unit,
   ariaLabel,
   className,
-  formatValue = formatNumber,
+  valueFormat,
   loading = false,
   empty,
-  tone,
+  color,
   itemActions,
   menu,
   card = step => <JourneyCardContent step={step} />,
 }: JourneyChartProps) {
+  const formatValue = useMemo(() => formatterFor(valueFormat), [valueFormat]);
   const paths = useShownItems(
     ariaLabel,
     'paths',
@@ -102,7 +104,7 @@ export function JourneyChart({
       className={classNames('altertable-journey-chart', className)}
       aria-label={ariaLabel}
       aria-busy={loading || undefined}
-      style={tone ? ({ '--atbl-journey-tone': tone } as CSSProperties) : {}}
+      style={color ? ({ '--atbl-journey-tone': color } as CSSProperties) : {}}
     >
       {loading || paths.length === 0 ? (
         <Placeholder loading={loading} empty={empty} shape={<JourneyShape />} />

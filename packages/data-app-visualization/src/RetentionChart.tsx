@@ -1,11 +1,16 @@
-import { formatNumber } from '@altertable/data-app/format';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 
+import type { MenuSections } from './action-menu.tsx';
 import {
   type CountChartProps,
   type HorizontalGridProps,
 } from './chart-data.ts';
-import type { ChartSeries, ChartXValue } from './chart-model.ts';
+import {
+  formatterFor,
+  type ChartSeries,
+  type ChartXValue,
+} from './chart-model.ts';
+import type { ChartReading } from './chart-reading.tsx';
 import { Chart, type ChartProps } from './Chart.tsx';
 import { chartItemColor } from './chartColor.ts';
 import { classNames } from './classNames.ts';
@@ -15,6 +20,7 @@ import {
   describeSkipped,
   useDataWarning,
 } from './data-warnings.ts';
+import type { ItemActions } from './ExplorationActionControl.tsx';
 
 export type RetentionChartPoint = {
   /** Nonnegative integer, unique per series; uneven offsets retain their distance. */
@@ -40,13 +46,21 @@ export type RetentionChartSeries = {
 export type RetentionChartProps = CountChartProps &
   HorizontalGridProps & {
     series: readonly RetentionChartSeries[];
+    /** Actions for a period. A sole action, or the one marked `primary`, runs on press. */
+    itemActions?: ItemActions<RetentionChartPeriod>;
+    /** More entries for a period's menu, after its actions and before copying. */
+    menu?: (period: RetentionChartPeriod) => MenuSections;
+    /** Draws the tooltip for a period; the chart places it. Render
+     * `<ChartTooltipContent reading={reading} />` inside to extend it. */
+    tooltip?: (reading: ChartReading<RetentionChartPeriod>) => ReactNode;
     /** @deprecated Ignored: the legend always highlights and hides cohorts. */
     interactiveLegend?: boolean;
   };
 
-type RetentionRow = {
-  offset: number;
-  label: string;
+/** One period since the cohorts started, such as "Week 2". */
+export type RetentionChartPeriod = { offset: number; label: string };
+
+type RetentionRow = RetentionChartPeriod & {
   points: Map<string, RetentionChartPoint>;
 };
 
@@ -131,11 +145,15 @@ export function RetentionChart({
   unit,
   ariaLabel,
   className,
-  formatValue = formatNumber,
+  valueFormat,
   horizontalGrid,
+  itemActions,
+  menu,
+  tooltip,
   loading,
   empty,
 }: RetentionChartProps) {
+  const formatValue = useMemo(() => formatterFor(valueFormat), [valueFormat]);
   const checked = useMemo(
     () => checkRetentionSeries(suppliedSeries),
     [suppliedSeries]
@@ -175,7 +193,7 @@ export function RetentionChart({
     [labels]
   );
   return (
-    <Chart
+    <Chart<RetentionRow>
       className={classNames('altertable-retention-chart', className)}
       ariaLabel={ariaLabel}
       loading={loading}
@@ -186,11 +204,21 @@ export function RetentionChart({
       valueFormat={RATIO}
       horizontalGrid={horizontalGrid}
       series={plotted}
+      itemActions={itemActions && (row => itemActions(period(row)))}
+      menu={menu && (row => menu(period(row)))}
+      tooltip={
+        tooltip &&
+        (reading => tooltip({ ...reading, row: period(reading.row) }))
+      }
     />
   );
 }
 
 const RATIO = { kind: 'ratio' } as const;
+
+function period({ offset, label }: RetentionRow): RetentionChartPeriod {
+  return { offset, label };
+}
 
 function retentionOffset(row: RetentionRow) {
   return row.offset;

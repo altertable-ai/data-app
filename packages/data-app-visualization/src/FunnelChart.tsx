@@ -1,15 +1,22 @@
-import { formatNumber, formatPercent } from '@altertable/data-app/format';
-import { useMemo } from 'react';
+import { formatPercent } from '@altertable/data-app/format';
+import { useMemo, type ReactNode } from 'react';
 
+import type { MenuSections } from './action-menu.tsx';
 import {
   type CountChartProps,
   type HorizontalGridProps,
 } from './chart-data.ts';
-import type { ChartSeries, ChartXValue } from './chart-model.ts';
+import {
+  formatterFor,
+  type ChartSeries,
+  type ChartXValue,
+} from './chart-model.ts';
+import type { ChartReading } from './chart-reading.tsx';
 import { Chart, type ChartProps } from './Chart.tsx';
 import { chartItemColor } from './chartColor.ts';
 import { classNames } from './classNames.ts';
 import { useShownItems } from './data-warnings.ts';
+import type { ItemActions } from './ExplorationActionControl.tsx';
 import { assertAuthoring } from './invariant.ts';
 
 /** Ordered step with a unique, nonblank ID. */
@@ -26,6 +33,13 @@ export type FunnelChartProps = CountChartProps &
   HorizontalGridProps & {
     steps: readonly FunnelChartStep[];
     series: readonly FunnelChartSeries[];
+    /** Actions for a step. A sole action, or the one marked `primary`, runs on press. */
+    itemActions?: ItemActions<FunnelChartStep>;
+    /** More entries for a step's menu, after its actions and before copying. */
+    menu?: (step: FunnelChartStep) => MenuSections;
+    /** Draws the tooltip for a step; the chart places it. Render
+     * `<ChartTooltipContent reading={reading} />` inside to extend it. */
+    tooltip?: (reading: ChartReading<FunnelChartStep>) => ReactNode;
     /** @deprecated Ignored: the legend always highlights and hides series. */
     interactiveLegend?: boolean;
   };
@@ -40,11 +54,15 @@ export function FunnelChart({
   unit,
   ariaLabel,
   className,
-  formatValue = formatNumber,
+  valueFormat,
   horizontalGrid,
+  itemActions,
+  menu,
+  tooltip,
   loading,
   empty,
 }: FunnelChartProps) {
+  const formatValue = useMemo(() => formatterFor(valueFormat), [valueFormat]);
   const series = useShownItems(
     ariaLabel,
     'series',
@@ -139,7 +157,7 @@ export function FunnelChart({
           <FunnelConversion series={series} />
         </p>
       )}
-      <Chart
+      <Chart<FunnelRow>
         ariaLabel={ariaLabel}
         loading={loading}
         empty={empty}
@@ -151,6 +169,11 @@ export function FunnelChart({
         horizontalGrid={horizontalGrid}
         height={280}
         series={plotted}
+        itemActions={itemActions && (row => itemActions(row.step))}
+        menu={menu && (row => menu(row.step))}
+        tooltip={
+          tooltip && (reading => tooltip({ ...reading, row: reading.row.step }))
+        }
       />
     </div>
   );

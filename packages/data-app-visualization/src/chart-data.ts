@@ -1,3 +1,4 @@
+import type { ChartValueFormat } from './chart-model.ts';
 import { hasLabel, useShownItems } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import type { DataStateProps } from './Placeholder.tsx';
@@ -35,16 +36,15 @@ export type CartesianChartProps<Row extends CartesianChartItem> =
       /** Share mouse-hover timestamps with charts receiving the same handle. Matches each item's time exactly. */
       cursorGroup?: ChartCursorGroup;
     };
-export type ValueChartProps<Row extends ChartItem = ChartItem> =
-  DataStateProps & {
-    /** Ordered samples. Items with blank or repeated IDs or values the chart cannot draw are skipped and reported as diagnostic warnings. */
-    items: readonly Row[];
-    /** Actions available for each displayed item. Domain fields remain available to this callback. */
-    itemActions?: ItemActions<Row>;
-    unit: string;
-    ariaLabel: string;
-    formatValue?: (value: number) => string;
-  };
+type ValueChartProps<Row extends ChartItem = ChartItem> = DataStateProps & {
+  /** Ordered samples. Items with blank or repeated IDs or values the chart cannot draw are skipped and reported as diagnostic warnings. */
+  items: readonly Row[];
+  /** Actions available for each displayed item. Domain fields remain available to this callback. */
+  itemActions?: ItemActions<Row>;
+  unit: string;
+  ariaLabel: string;
+  formatValue?: (value: number) => string;
+};
 
 export type CountChartProps = DataStateProps & {
   /** Accessible measure and scope description. */
@@ -52,7 +52,7 @@ export type CountChartProps = DataStateProps & {
   /** Population unit, such as users or sessions. */
   unit: string;
   /** Formats counts; rates use percentage formatting. */
-  formatValue?: (value: number) => string;
+  valueFormat?: ChartValueFormat;
   className?: string;
 };
 

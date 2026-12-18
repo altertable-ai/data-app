@@ -931,7 +931,7 @@ function ChartRows<Row>({
       valueFormat={series.short}
       // RankedList ends each row's menu with copying, as samples' menus do.
       menu={actions && (item => actions(item.row))}
-      tone={series.color}
+      color={series.color}
     />
   );
 }

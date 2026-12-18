@@ -17,7 +17,10 @@ test('a pie center slot replaces or extends the default and receives the formatt
     <PieChart
       ariaLabel="Visits"
       unit="visits"
-      items={parts}
+      rows={parts}
+      id="id"
+      label="label"
+      value="value"
       center={state =>
         state.active ? (
           <PieCenter {...state} />
@@ -35,7 +38,10 @@ test('a pie center slot replaces or extends the default and receives the formatt
     <PieChart
       ariaLabel="Visits"
       unit="visits"
-      items={parts}
+      rows={parts}
+      id="id"
+      label="label"
+      value="value"
       center={() => null}
     />
   );

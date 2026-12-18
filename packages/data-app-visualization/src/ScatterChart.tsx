@@ -12,8 +12,12 @@ import {
 
 import type { MenuSections } from './action-menu.tsx';
 import { useScatterChartItems } from './chart-data.ts';
-import type { ScatterChartItem, HorizontalGridProps } from './chart-data.ts';
-import { valueTicks } from './chart-model.ts';
+import type { HorizontalGridProps } from './chart-data.ts';
+import {
+  formatterFor,
+  valueTicks,
+  type ChartValueFormat,
+} from './chart-model.ts';
 import {
   sampleAt,
   sampleElement,
@@ -23,29 +27,37 @@ import { ChartTooltip } from './ChartTooltip.tsx';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import { useItemMenu } from './item-menu.tsx';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
-export type { ScatterChartItem } from './chart-data.ts';
-export type ScatterChartProps<Row extends ScatterChartItem = ScatterChartItem> =
-  HorizontalGridProps &
-    DataStateProps & {
-      items: readonly Row[];
-      /** Actions for a point. A sole action, or the one marked `primary`, runs on
-       * press; every point also has a menu that copies it and every point. */
-      itemActions?: ItemActions<Row>;
-      /** More entries for a point's menu, after its actions and before copying. */
-      menu?: (item: Row) => MenuSections;
-      /** Draws the tooltip for a point; the chart places it. Render
-       * `<ScatterTooltipContent reading={reading} />` inside to extend it. */
-      tooltip?: (reading: ScatterReading<Row>) => ReactNode;
-      xLabel: string;
-      yLabel: string;
-      xUnit: string;
-      yUnit: string;
-      ariaLabel: string;
-      /** Formats an x value without its unit, which `xUnit` adds. */
-      formatX?: (value: number) => string;
-      /** Formats a y value without its unit, which `yUnit` adds. */
-      formatY?: (value: number) => string;
-    };
+import { fieldReader, type RowField } from './row-field.ts';
+
+export type ScatterChartProps<Row> = HorizontalGridProps &
+  DataStateProps & {
+    rows: readonly Row[];
+    /** A stable key per point. */
+    id: RowField<Row, string>;
+    label: RowField<Row, string>;
+    x: RowField<Row, number>;
+    y: RowField<Row, number>;
+    /** Actions for a point. A sole action, or the one marked `primary`, runs on
+     * press; every point also has a menu that copies it and every point. */
+    itemActions?: ItemActions<Row>;
+    /** More entries for a point's menu, after its actions and before copying. */
+    menu?: (item: Row) => MenuSections;
+    /** Draws the tooltip for a point; the chart places it. Render
+     * `<ScatterTooltipContent reading={reading} />` inside to extend it. */
+    tooltip?: (reading: ScatterReading<Row>) => ReactNode;
+    xLabel: string;
+    yLabel: string;
+    xUnit: string;
+    yUnit: string;
+    ariaLabel: string;
+    /** Formats an x value without its unit, which `xUnit` adds. */
+    xFormat?: ChartValueFormat;
+    /** Formats a y value without its unit, which `yUnit` adds. */
+    yFormat?: ChartValueFormat;
+  };
+
+/** A row as the chart places it. */
+type Point<Row> = { row: Row; id: string; label: string; x: number; y: number };
 
 function formatNumber(value: number) {
   return numberFormat(undefined, { maximumFractionDigits: 1 }).format(value);
@@ -75,17 +87,21 @@ function scale(values: readonly number[]) {
 
 /** Independent finite X/Y observations on linear axes that include zero.
  * Negative and constant coordinates are supported. Axis labels and units describe
- * tooltips as well as the plot; formatX/formatY format ticks and tooltip values.
+ * tooltips as well as the plot; xFormat/yFormat format ticks and tooltip values.
  * Compose inside VisualizationWidget; hover/touch tooltips need no caller state. */
-export function ScatterChart<Row extends ScatterChartItem>({
-  items: suppliedItems,
+export function ScatterChart<Row>({
+  rows,
+  id: idField,
+  label: labelField,
+  x: xField,
+  y: yField,
   xLabel,
   yLabel,
   xUnit,
   yUnit,
   ariaLabel,
-  formatX: suppliedFormatX,
-  formatY: suppliedFormatY,
+  xFormat,
+  yFormat,
   horizontalGrid = true,
   itemActions,
   menu,
@@ -93,18 +109,33 @@ export function ScatterChart<Row extends ScatterChartItem>({
   loading = false,
   empty,
 }: ScatterChartProps<Row>) {
-  const formatX = suppliedFormatX ?? formatNumber;
-  const formatY = suppliedFormatY ?? formatNumber;
-  const tickX = suppliedFormatX ?? formatTick;
-  const tickY = suppliedFormatY ?? formatTick;
-  const items = useScatterChartItems(ariaLabel, suppliedItems);
-  function reading(item: Row) {
+  const formatX = xFormat ? formatterFor(xFormat) : formatNumber;
+  const formatY = yFormat ? formatterFor(yFormat) : formatNumber;
+  const tickX = xFormat ? formatX : formatTick;
+  const tickY = yFormat ? formatY : formatTick;
+  const points = useMemo(() => {
+    const [id, label, x, y] = [
+      fieldReader(idField),
+      fieldReader(labelField),
+      fieldReader(xField),
+      fieldReader(yField),
+    ];
+    return rows.map((row): Point<Row> => ({
+      row,
+      id: id(row),
+      label: label(row),
+      x: x(row),
+      y: y(row),
+    }));
+  }, [rows, idField, labelField, xField, yField]);
+  const items = useScatterChartItems(ariaLabel, points);
+  function reading(item: Point<Row>) {
     return `${xLabel} ${formatX(item.x)} ${xUnit}, ${yLabel} ${formatY(item.y)} ${yUnit}`;
   }
-  const itemMenu = useItemMenu<Row>({
+  const itemMenu = useItemMenu<Point<Row>>({
     ariaLabel,
-    itemActions,
-    menu,
+    itemActions: itemActions && (item => itemActions(item.row)),
+    menu: menu && (item => menu(item.row)),
     describe: item => ({
       label: item.label,
       reading: `${xLabel}: ${formatX(item.x)} ${xUnit}\n${yLabel}: ${formatY(item.y)} ${yUnit}`,
@@ -237,7 +268,7 @@ export function ScatterChart<Row extends ScatterChartItem>({
                   const item = items[index];
                   return item
                     ? tooltip({
-                        row: item,
+                        row: item.row,
                         label: item.label,
                         x: item.x,
                         y: item.y,

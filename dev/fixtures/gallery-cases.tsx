@@ -1,5 +1,4 @@
 import {
-  Breakdown,
   Button,
   DateTimeTooltip,
   EmptyState,
@@ -17,6 +16,7 @@ import {
   Comparison,
   DataSection as ViewSection,
 } from '@altertable/data-app-react';
+import { Breakdown } from '@altertable/data-app-react/ui';
 import { BarChart } from '@altertable/data-app-react/ui';
 import {
   DimensionPicker,
@@ -724,17 +724,25 @@ export function GalleryCases({ category }: GalleryCasesProps) {
         </Case>
         <Case title="Dominant breakdown with remainder">
           <Breakdown
+            ariaLabel="Dominant breakdown"
             total={100}
-            items={[
+            rows={[
               { id: 'a', label: 'Dominant', value: 90 },
               { id: 'b', label: 'Small', value: 3 },
             ]}
+            id="id"
+            label="label"
+            value="value"
           />
         </Case>
         <Case title="Zero breakdown">
           <Breakdown
+            ariaLabel="Zero total breakdown"
             total={0}
-            items={[{ id: 'a', label: 'Measured zero', value: 0 }]}
+            rows={[{ id: 'a', label: 'Measured zero', value: 0 }]}
+            id="id"
+            label="label"
+            value="value"
           />
         </Case>
       </Section>
@@ -1016,8 +1024,12 @@ export function GalleryCases({ category }: GalleryCasesProps) {
                 headline: 'One category dominates the observed total',
                 visual: (
                   <Breakdown
+                    ariaLabel="Category mix"
                     total={100}
-                    items={[{ id: 'a', label: 'Leading', value: 90 }]}
+                    rows={[{ id: 'a', label: 'Leading', value: 90 }]}
+                    id="id"
+                    label="label"
+                    value="value"
                   />
                 ),
                 evidence: { ...evidence, id: 'story-mix' },

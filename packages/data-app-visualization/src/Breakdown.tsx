@@ -1,12 +1,8 @@
-import { formatCount, formatPercent } from '@altertable/data-app/format';
-import {
-  useState,
-  type ComponentProps,
-  type CSSProperties,
-  type ReactNode,
-} from 'react';
+import { formatPercent } from '@altertable/data-app/format';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 
 import type { MenuSections } from './action-menu.tsx';
+import { formatterFor, type ChartValueFormat } from './chart-model.ts';
 import { chartColor } from './chartColor.ts';
 import { classNames } from './classNames.ts';
 import { hasLabel, useDataWarning, useShownItems } from './data-warnings.ts';
@@ -14,41 +10,65 @@ import { type ItemActions } from './ExplorationActionControl.tsx';
 import { useItemMenu } from './item-menu.tsx';
 import { nodeText } from './node-text.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
+import { fieldReader, type RowField } from './row-field.ts';
 
-export type BreakdownItem = { id: string; label: ReactNode; value: number };
-export type BreakdownProps = {
+export type BreakdownProps<Row> = {
+  ariaLabel: string;
+  /** The observed whole, which the parts may not fill. */
   total: number;
-  items: readonly BreakdownItem[];
-  formatValue?: (value: number) => ReactNode;
+  /** The parts, in the order they fill the bar. */
+  rows: readonly Row[];
+  /** A stable key per part. */
+  id: RowField<Row, string>;
+  label: RowField<Row, ReactNode>;
+  /** A nonnegative amount of `total`. */
+  value: RowField<Row, number>;
+  valueFormat?: ChartValueFormat;
   /** Names the part of `total` no item accounts for, drawn hatched after the
    * items when there is one. Defaults to "Rest". */
   remainderLabel?: string;
   /** Actions for an item. A sole action, or the one marked `primary`, runs
    * when its row is pressed. */
-  itemActions?: ItemActions<BreakdownItem>;
+  itemActions?: ItemActions<Row>;
   /** More entries for an item's menu, after its actions and before copying. */
-  menu?: (item: BreakdownItem) => MenuSections;
-} & DataStateProps &
-  Omit<ComponentProps<'div'>, 'children'>;
+  menu?: (row: Row) => MenuSections;
+  className?: string;
+} & DataStateProps;
 
 /** Mutually exclusive parts of one observed whole. Every share uses the supplied total,
  * and whatever the parts leave of it shows as the rest. Items without a finite,
  * nonnegative value are skipped, and a total smaller than the remaining items is
  * replaced by their sum; both are reported as diagnostic warnings. */
-export function Breakdown({
+export function Breakdown<Row>({
+  ariaLabel: name,
   total: suppliedTotal,
-  items: suppliedItems,
-  formatValue = formatCount,
+  rows,
+  id: idField,
+  label: labelField,
+  value: valueField,
+  valueFormat,
   remainderLabel = 'Rest',
   itemActions,
   menu: menuEntries,
   loading = false,
   empty,
   className,
-  ...props
-}: BreakdownProps) {
-  const name = props['aria-label'] ?? 'Breakdown';
-  const items = useShownItems(name, 'items', suppliedItems, (item, unique) =>
+}: BreakdownProps<Row>) {
+  const text = formatterFor(valueFormat ?? { kind: 'count' });
+  const read = useMemo(() => {
+    const [id, label, value] = [
+      fieldReader(idField),
+      fieldReader(labelField),
+      fieldReader(valueField),
+    ];
+    return rows.map(row => ({
+      row,
+      id: id(row),
+      label: label(row),
+      value: value(row),
+    }));
+  }, [rows, idField, labelField, valueField]);
+  const items = useShownItems(name, 'rows', read, (item, unique) =>
     !hasLabel(item.label)
       ? 'with a blank label'
       : Number.isFinite(item.value) && item.value >= 0
@@ -70,16 +90,13 @@ export function Breakdown({
   const remainder = total - sum;
   // The part a reader points at or focuses, in the bar and the list at once.
   const [active, setActive] = useState<string | null>(null);
-  function text(value: number) {
-    return nodeText(formatValue(value)) || String(value);
-  }
   function share(value: number) {
     return total ? value / total : 0;
   }
-  const menu = useItemMenu<BreakdownItem>({
+  const menu = useItemMenu<(typeof read)[number]>({
     ariaLabel: name,
-    itemActions,
-    menu: menuEntries,
+    itemActions: itemActions && (part => itemActions(part.row)),
+    menu: menuEntries && (part => menuEntries(part.row)),
     describe: item => ({
       label: nodeText(item.label) || item.id,
       reading: `${text(item.value)}, ${formatPercent(share(item.value))} of ${text(total)}`,
@@ -122,16 +139,14 @@ export function Breakdown({
   }
 
   return (
-    <div
-      {...props}
+    <figure
       className={classNames('altertable-breakdown', className)}
-      role={placeholder ? 'group' : props.role}
       aria-label={name}
       aria-busy={loading || undefined}
     >
       <div className="altertable-breakdown-summary">
         <span>Share of total</span>
-        {!placeholder && <strong>{formatValue(total)} total</strong>}
+        {!placeholder && <strong>{text(total)} total</strong>}
       </div>
       {placeholder ? (
         <Placeholder
@@ -170,7 +185,7 @@ export function Breakdown({
                     {part.label}
                   </span>
                   <span className="altertable-breakdown-value">
-                    {formatValue(part.value)}
+                    {text(part.value)}
                   </span>
                   <span className="altertable-breakdown-share">
                     {formatPercent(share(part.value))}
@@ -231,7 +246,7 @@ export function Breakdown({
         </>
       )}
       {menu.node}
-    </div>
+    </figure>
   );
 }
 

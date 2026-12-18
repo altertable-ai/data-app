@@ -13,7 +13,7 @@ import { expect, test } from 'vitest';
 const shared = {
   ariaLabel: 'Product analytics',
   unit: 'users',
-  formatValue: (value: number) => value.toFixed(1),
+  valueFormat: (value: number) => value.toFixed(1),
   className: 'app-chart',
 };
 const funnel: FunnelChartProps = {

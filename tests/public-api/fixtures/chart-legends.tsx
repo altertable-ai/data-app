@@ -144,13 +144,16 @@ function PieLegendExample() {
         {showLegend ? 'Hide pie legend' : 'Show pie legend'}
       </Button>
       <PieChart
-        items={samples
+        rows={samples
           .slice(0, 3)
           .map(item => ({ ...item, value: Math.abs(item.value) }))}
+        id="id"
+        label="label"
+        value="value"
         unit="ms"
         ariaLabel="Standalone pie plot"
         showLegend={showLegend}
-        formatValue={formatValue}
+        valueFormat={formatValue}
       />
     </>
   );

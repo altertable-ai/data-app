@@ -166,21 +166,21 @@ BooleanSelection (type, @altertable/data-app/contract)
 BooleanSelection.kind: 'all' [variant 1 of 2]
 BooleanSelection.kind: 'is' [variant 2 of 2]
 BooleanSelection.value: boolean [variant 2 of 2]
-Breakdown (component, @altertable/data-app-react, @altertable/data-app-react/ui): (props: BreakdownProps) — Mutually exclusive parts of one observed whole. Every share uses the supplied total, and whatever the parts leave of it shows as the rest.
-Breakdown.total: number
-Breakdown.items: readonly BreakdownItem[]
-Breakdown.formatValue?: ((value: number) => ReactNode)
+Breakdown (component, @altertable/data-app-react/ui): <Row>(props: BreakdownProps<Row>) — Mutually exclusive parts of one observed whole. Every share uses the supplied total, and whatever the parts leave of it shows as the rest.
+Breakdown.ariaLabel: string
+Breakdown.total: number — The observed whole, which the parts may not fill.
+Breakdown.rows: readonly Row[] — The parts, in the order they fill the bar.
+Breakdown.id: RowField<Row, string> — A stable key per part.
+Breakdown.label: RowField<Row, ReactNode>
+Breakdown.value: RowField<Row, number> — A nonnegative amount of `total`.
+Breakdown.valueFormat?: ChartValueFormat
 Breakdown.remainderLabel?: string — Names the part of `total` no item accounts for, drawn hatched after the items when there is one. Defaults to "Rest".
-Breakdown.itemActions?: ItemActions<BreakdownItem> — Actions for an item. A sole action, or the one marked `primary`, runs when its row is pressed.
-Breakdown.menu?: ((item: BreakdownItem) => MenuSections) — More entries for an item's menu, after its actions and before copying.
+Breakdown.itemActions?: ItemActions<Row> — Actions for an item. A sole action, or the one marked `primary`, runs when its row is pressed.
+Breakdown.menu?: ((row: Row) => MenuSections) — More entries for an item's menu, after its actions and before copying.
+Breakdown.className?: string
 Breakdown.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 Breakdown.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
-Breakdown.…: plus props inherited from React
-BreakdownItem (type, @altertable/data-app-react, @altertable/data-app-react/ui)
-BreakdownItem.id: string
-BreakdownItem.label: ReactNode
-BreakdownItem.value: number
-BreakdownProps (type, @altertable/data-app-react, @altertable/data-app-react/ui): = props listed as Breakdown.*
+BreakdownProps (type, @altertable/data-app-react/ui): <Row> = props listed as Breakdown.*
 Button (component, @altertable/data-app-react): (props: ButtonProps)
 Button.variant?: 'elevated' | 'ghost' | 'inline' | 'outline' | 'primary' — Inline actions retain button semantics without a padded control surface.
 Button.size?: 'compact' | 'default' [variant 1 of 4]
@@ -234,7 +234,7 @@ ChartFrame.reading: (item: Item) => string — An item's values as text, a line 
 ChartFrame.tooltip?: ((item: Item) => ReactNode) — Replaces the tooltip's content. Defaults to the label over the reading.
 ChartFrame.itemActions?: ItemActions<Item> — Actions for an item. A sole action, or the one marked `primary`, runs on press; every item also has a menu that copies it and every item.
 ChartFrame.menu?: ((item: Item) => MenuSections) — More entries for an item's menu, after its actions and before copying.
-ChartFrame.grid?: ((item: Item) => { row: number; column: number; }) — Places items on a grid, so arrow keys move along rows and columns instead of through the items in order.
+ChartFrame.cell?: ((item: Item) => { row: number; column: number; }) — Where an item sits when items form rows and columns, so arrow keys move along them instead of through the items in order.
 ChartFrame.height?: number | ((width: number) => number) — The drawing's height in pixels, or a function of its width. Defaults to the height every other chart takes at that width.
 ChartFrame.shape?: 'cells' | 'columns' | 'rows' | ReactElement<unknown, string | JSXElementConstructor<any>> — Drawn faint while loading or empty: `columns` of varied heights, the default; `rows` of varied lengths, for bars or spans across; `cells` of a grid; or a drawing of `altertable-placeholder-shape` par…
 ChartFrame.children: (frame: ChartFrameState<Item>) => ReactNode — Draws the chart in an `<svg>` of the frame's size.
@@ -1095,11 +1095,14 @@ FunnelChart.loading?: boolean — Draws the visualization's shape, pulsing, at i
 FunnelChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 FunnelChart.ariaLabel: string — Accessible measure and scope description.
 FunnelChart.unit: string — Population unit, such as users or sessions.
-FunnelChart.formatValue?: ((value: number) => string) — Formats counts; rates use percentage formatting.
+FunnelChart.valueFormat?: ChartValueFormat — Formats counts; rates use percentage formatting.
 FunnelChart.className?: string
 FunnelChart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
 FunnelChart.steps: readonly FunnelChartStep[]
 FunnelChart.series: readonly FunnelChartSeries[]
+FunnelChart.itemActions?: ItemActions<FunnelChartStep> — Actions for a step. A sole action, or the one marked `primary`, runs on press.
+FunnelChart.menu?: ((step: FunnelChartStep) => MenuSections) — More entries for a step's menu, after its actions and before copying.
+FunnelChart.tooltip?: ((reading: ChartReading<FunnelChartStep>) => ReactNode) — Draws the tooltip for a step; the chart places it. Render `<ChartTooltipContent reading={reading} />` inside to extend it.
 FunnelChart.interactiveLegend?: boolean — Deprecated: Ignored: the legend always highlights and hides series.
 FunnelChartProps (type, @altertable/data-app-react/ui): = props listed as FunnelChart.*
 FunnelChartSeries (type, @altertable/data-app-react/ui)
@@ -1122,7 +1125,7 @@ FunnelFlow.itemActions?: ItemActions<Step> — Actions for a step's heading. A s
 FunnelFlow.menu?: ((step: Step) => MenuSections) — More entries for a step's menu, after its actions.
 FunnelFlow.columns?: number — Columns to lay out, at least one per step. The goal's count flows on through the rest, so funnels of different lengths line up.
 FunnelFlow.still?: boolean — Draws the flow's shape alone, with nothing on the move.
-FunnelFlow.tone?: string — The flow color, as a CSS color.
+FunnelFlow.color?: string — The flow color, as a CSS color.
 FunnelFlow.className?: string
 FunnelFlow.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 FunnelFlow.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
@@ -1186,13 +1189,23 @@ Heatmap.midpoint?: number — Colors two ways from this value, such as 0 for a c
 Heatmap.cellLabels?: boolean — Writes each value in its cell when it fits. Defaults to true.
 Heatmap.itemActions?: ItemActions<Row> — Actions for a cell with data.
 Heatmap.menu?: ((row: Row) => MenuSections) — More entries for a cell's menu, after its actions and before copying.
-Heatmap.tooltip?: ((cell: HeatmapCell<Row>) => ReactNode) — Replaces a cell's tooltip content.
+Heatmap.tooltip?: ((reading: HeatmapReading<Row>) => ReactNode) — Draws the tooltip for a cell; the chart places it. Render `<HeatmapTooltipContent reading={reading} />` inside to extend it.
 HeatmapCell (type, @altertable/data-app-react/ui): <Row> — One cell: its row and column, and its row of data when it has one.
 HeatmapCell.x: string
 HeatmapCell.y: string
 HeatmapCell.row: Row | undefined
 HeatmapCell.value: number | undefined
 HeatmapProps (type, @altertable/data-app-react/ui): <Row> = props listed as Heatmap.*
+HeatmapReading (type, @altertable/data-app-react/ui): <Row> — A cell as its tooltip reads it.
+HeatmapReading.x: string
+HeatmapReading.y: string
+HeatmapReading.row: Row | undefined
+HeatmapReading.value: number | undefined
+HeatmapReading.text: string — The value as written, or "No data".
+HeatmapReading.valueLabel: string
+HeatmapTooltipContent (component, @altertable/data-app-react/ui): (props: HeatmapTooltipContentProps) — The heatmap's own tooltip content, for custom tooltips that add to it.
+HeatmapTooltipContent.reading: HeatmapReading<unknown>
+HeatmapTooltipContentProps (type, @altertable/data-app-react/ui): = props listed as HeatmapTooltipContent.*
 HelpPopover (component, @altertable/data-app-react/ui): <Trigger extends ReactNode>(props: HelpPopoverProps<Trigger>) — A supplemental explanation that opens on click, Enter, or a deliberate mouse hover. Tabbing past the trigger does not open it, and a click keeps a hover-opened panel in place.
 HelpPopover.trigger: Trigger
 HelpPopover.triggerLabel?: ([Extract<Trigger, string | number>] extends [never] ? string : { readonly 'Omit triggerLabel: a text trigger is named by its text.': never; }) — Names a trigger without visible text, such as an icon; it defaults to `label`. A text trigger is named by its text, so speech users can say what they see (WCAG 2.5.3).
@@ -1239,10 +1252,10 @@ JourneyChart.loading?: boolean — Draws the visualization's shape, pulsing, at 
 JourneyChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 JourneyChart.ariaLabel: string — Accessible measure and scope description.
 JourneyChart.unit: string — Population unit, such as users or sessions.
-JourneyChart.formatValue?: ((value: number) => string) — Formats counts; rates use percentage formatting.
+JourneyChart.valueFormat?: ChartValueFormat — Formats counts; rates use percentage formatting.
 JourneyChart.className?: string
 JourneyChart.paths: readonly JourneyChartPath[] — Full paths and their population counts. Branches and outcomes are derived internally.
-JourneyChart.tone?: string — The flow color, as a CSS color.
+JourneyChart.color?: string — The flow color, as a CSS color.
 JourneyChart.itemActions?: ItemActions<JourneyChartStep> — Actions for a step's event. A sole action, or the one marked `primary`, runs on press; every event also has a menu that copies it and every event.
 JourneyChart.menu?: ((step: JourneyChartStep) => MenuSections) — More entries for an event's menu, after its actions and before copying.
 JourneyChart.card?: ((step: JourneyChartStep) => ReactNode) — Draws an event's heading, inside the button that opens its menu, so keep it text. Render `<JourneyCardContent step={step} />` inside to extend it.
@@ -1577,22 +1590,21 @@ PieCenter.totalText: string — The total, formatted.
 PieCenter.unit: string
 PieCenter.active: PieReading<unknown> | null — The part the reader points at, or null.
 PieCenterState (type, @altertable/data-app-react/ui): <Row> = props listed as PieCenter.*
-PieChart (component, @altertable/data-app-react/ui): <Row extends PieChartItem>(props: PieChartProps<Row>) — Nonnegative, mutually exclusive parts; shares use the sum of supplied items. Include Other to represent the whole. Zero values remain in the legend; all-zero data shows an empty circle.
+PieChart (component, @altertable/data-app-react/ui): <Row>(props: PieChartProps<Row>) — Nonnegative, mutually exclusive parts; shares use the sum of supplied items. Include Other to represent the whole. Zero values remain in the legend; all-zero data shows an empty circle.
 PieChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 PieChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
-PieChart.items: readonly Row[] — Ordered samples. Items with blank or repeated IDs or values the chart cannot draw are skipped and reported as diagnostic warnings.
-PieChart.itemActions?: ItemActions<Row> — Actions available for each displayed item. Domain fields remain available to this callback.
-PieChart.unit: string
 PieChart.ariaLabel: string
-PieChart.formatValue?: ((value: number) => string)
-PieChart.showLegend?: boolean — Omit the built-in key when composing a separate ChartLegend.
-PieChart.menu?: ((item: Row) => MenuSections) — More entries for a part's menu, after its actions and before copying.
+PieChart.rows: readonly Row[] — The parts, in the order they go around the ring.
+PieChart.id: RowField<Row, string> — A stable key per part.
+PieChart.label: RowField<Row, string>
+PieChart.value: RowField<Row, number> — A nonnegative amount; shares use the sum of every part.
+PieChart.unit: string — What the values count, such as "visits".
+PieChart.valueFormat?: ChartValueFormat
+PieChart.showLegend?: boolean — Hides the legend from sight, for a separate key; it stays for keyboards and screen readers, which reach the parts through it.
+PieChart.itemActions?: ItemActions<Row> — Actions for a part. A sole action, or the one marked `primary`, runs on press.
+PieChart.menu?: ((row: Row) => MenuSections) — More entries for a part's menu, after its actions and before copying.
 PieChart.tooltip?: ((reading: PieReading<Row>) => ReactNode) — Draws the tooltip for a part; the chart places it. Render `<PieTooltipContent reading={reading} />` inside to extend the default.
 PieChart.center?: ((state: PieCenterState<Row>) => ReactNode) — Draws the ring's center: the total, or the part the reader points at. Render `<PieCenter {...state} />` inside to extend it; `null` leaves it empty.
-PieChartItem (type, @altertable/data-app-react/ui)
-PieChartItem.id: string
-PieChartItem.label: string
-PieChartItem.value: number
 PieChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as PieChart.*
 PieReading (type, @altertable/data-app-react/ui): <Row> — One part of the whole, with its values formatted.
 PieReading.row: Row
@@ -1700,7 +1712,7 @@ RankedList.href?: ((row: Row) => string | undefined) — Opens the row's own pag
 RankedList.itemActions?: ItemActions<Row> — Actions for a row. A sole action, or the one marked `primary`, runs on press.
 RankedList.menu?: ((row: Row) => MenuSections) — More entries for a row's menu, after its actions.
 RankedList.limit?: number — Rows to show at first, and how many each "Show more" adds.
-RankedList.tone?: string — The fill color, as a CSS color.
+RankedList.color?: string — The fill color, as a CSS color.
 RankedList.className?: string
 RankedList.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 RankedList.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
@@ -1750,11 +1762,17 @@ RetentionChart.loading?: boolean — Draws the visualization's shape, pulsing, a
 RetentionChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 RetentionChart.ariaLabel: string — Accessible measure and scope description.
 RetentionChart.unit: string — Population unit, such as users or sessions.
-RetentionChart.formatValue?: ((value: number) => string) — Formats counts; rates use percentage formatting.
+RetentionChart.valueFormat?: ChartValueFormat — Formats counts; rates use percentage formatting.
 RetentionChart.className?: string
 RetentionChart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
 RetentionChart.series: readonly RetentionChartSeries[]
+RetentionChart.itemActions?: ItemActions<RetentionChartPeriod> — Actions for a period. A sole action, or the one marked `primary`, runs on press.
+RetentionChart.menu?: ((period: RetentionChartPeriod) => MenuSections) — More entries for a period's menu, after its actions and before copying.
+RetentionChart.tooltip?: ((reading: ChartReading<RetentionChartPeriod>) => ReactNode) — Draws the tooltip for a period; the chart places it. Render `<ChartTooltipContent reading={reading} />` inside to extend it.
 RetentionChart.interactiveLegend?: boolean — Deprecated: Ignored: the legend always highlights and hides cohorts.
+RetentionChartPeriod (type, @altertable/data-app-react/ui): One period since the cohorts started, such as "Week 2".
+RetentionChartPeriod.offset: number
+RetentionChartPeriod.label: string
 RetentionChartPoint (type, @altertable/data-app-react/ui)
 RetentionChartPoint.offset: number — Nonnegative integer, unique per series; uneven offsets retain their distance.
 RetentionChartPoint.label: string — Must agree across series for the same offset.
@@ -1779,11 +1797,15 @@ scaleLinear.options.tickCount?: number — About how many ticks to aim for. Defa
 scaleTime (function, @altertable/data-app-react/ui): (options: TimeScaleOptions): TimeScale — Times to pixels, for marks placed in time, such as a timeline.
 scaleTime.options.domain: readonly [number | Date, number | Date] — The first and last time, as dates or epoch milliseconds.
 scaleTime.options.range: readonly [number, number]
-ScatterChart (component, @altertable/data-app-react/ui): <Row extends ScatterChartItem>(props: ScatterChartProps<Row>) — Independent finite X/Y observations on linear axes that include zero. Negative and constant coordinates are supported.
+ScatterChart (component, @altertable/data-app-react/ui): <Row>(props: ScatterChartProps<Row>) — Independent finite X/Y observations on linear axes that include zero. Negative and constant coordinates are supported.
 ScatterChart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
 ScatterChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 ScatterChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
-ScatterChart.items: readonly Row[]
+ScatterChart.rows: readonly Row[]
+ScatterChart.id: RowField<Row, string> — A stable key per point.
+ScatterChart.label: RowField<Row, string>
+ScatterChart.x: RowField<Row, number>
+ScatterChart.y: RowField<Row, number>
 ScatterChart.itemActions?: ItemActions<Row> — Actions for a point. A sole action, or the one marked `primary`, runs on press; every point also has a menu that copies it and every point.
 ScatterChart.menu?: ((item: Row) => MenuSections) — More entries for a point's menu, after its actions and before copying.
 ScatterChart.tooltip?: ((reading: ScatterReading<Row>) => ReactNode) — Draws the tooltip for a point; the chart places it. Render `<ScatterTooltipContent reading={reading} />` inside to extend it.
@@ -1792,13 +1814,8 @@ ScatterChart.yLabel: string
 ScatterChart.xUnit: string
 ScatterChart.yUnit: string
 ScatterChart.ariaLabel: string
-ScatterChart.formatX?: ((value: number) => string) — Formats an x value without its unit, which `xUnit` adds.
-ScatterChart.formatY?: ((value: number) => string) — Formats a y value without its unit, which `yUnit` adds.
-ScatterChartItem (type, @altertable/data-app-react/ui): Independent observation on two finite numeric axes.
-ScatterChartItem.id: string
-ScatterChartItem.label: string
-ScatterChartItem.x: number
-ScatterChartItem.y: number
+ScatterChart.xFormat?: ChartValueFormat — Formats an x value without its unit, which `xUnit` adds.
+ScatterChart.yFormat?: ChartValueFormat — Formats a y value without its unit, which `yUnit` adds.
 ScatterChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as ScatterChart.*
 ScatterReading (type, @altertable/data-app-react/ui): <Row> — One point, with its coordinates formatted.
 ScatterReading.row: Row

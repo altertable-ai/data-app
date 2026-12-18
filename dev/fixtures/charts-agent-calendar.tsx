@@ -75,7 +75,7 @@ export function AgentCalendar() {
             ? 'No data'
             : `Deploys: ${formatCount(day.deploys)}`
         }
-        grid={day => ({ row: day.weekday, column: day.week })}
+        cell={day => ({ row: day.weekday, column: day.week })}
         height={width => PLOT_TOP + (7 * (width - PLOT_LEFT)) / WEEKS}
       >
         {({ width, mark, missingFill }) => {

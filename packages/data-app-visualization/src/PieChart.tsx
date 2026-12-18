@@ -1,36 +1,50 @@
-import { formatNumber } from '@altertable/data-app/format';
 import { numberFormat } from '@altertable/data-app/format';
 import {
   type ComponentRef,
   type CSSProperties,
   type ReactNode,
+  useMemo,
   useState,
 } from 'react';
 
 import type { MenuSections } from './action-menu.tsx';
-import type { ChartItem, ValueChartProps } from './chart-data.ts';
 import { useValueChartItems } from './chart-data.ts';
+import { formatterFor, type ChartValueFormat } from './chart-model.ts';
 import { chartItemColor } from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
+import type { ItemActions } from './ExplorationActionControl.tsx';
 import { useItemMenu } from './item-menu.tsx';
-import { Placeholder } from './Placeholder.tsx';
+import { Placeholder, type DataStateProps } from './Placeholder.tsx';
+import { fieldReader, type RowField } from './row-field.ts';
 import { Tooltip } from './Tooltip.tsx';
 
-export type PieChartItem = ChartItem;
-export type PieChartProps<Row extends PieChartItem = PieChartItem> =
-  ValueChartProps<Row> & {
-    /** Omit the built-in key when composing a separate ChartLegend. */
-    showLegend?: boolean;
-    /** More entries for a part's menu, after its actions and before copying. */
-    menu?: (item: Row) => MenuSections;
-    /** Draws the tooltip for a part; the chart places it. Render
-     * `<PieTooltipContent reading={reading} />` inside to extend the default. */
-    tooltip?: (reading: PieReading<Row>) => ReactNode;
-    /** Draws the ring's center: the total, or the part the reader points at.
-     * Render `<PieCenter {...state} />` inside to extend it; `null` leaves it empty. */
-    center?: (state: PieCenterState<Row>) => ReactNode;
-  };
+export type PieChartProps<Row> = DataStateProps & {
+  ariaLabel: string;
+  /** The parts, in the order they go around the ring. */
+  rows: readonly Row[];
+  /** A stable key per part. */
+  id: RowField<Row, string>;
+  label: RowField<Row, string>;
+  /** A nonnegative amount; shares use the sum of every part. */
+  value: RowField<Row, number>;
+  /** What the values count, such as "visits". */
+  unit: string;
+  valueFormat?: ChartValueFormat;
+  /** Hides the legend from sight, for a separate key; it stays for keyboards
+   * and screen readers, which reach the parts through it. */
+  showLegend?: boolean;
+  /** Actions for a part. A sole action, or the one marked `primary`, runs on press. */
+  itemActions?: ItemActions<Row>;
+  /** More entries for a part's menu, after its actions and before copying. */
+  menu?: (row: Row) => MenuSections;
+  /** Draws the tooltip for a part; the chart places it. Render
+   * `<PieTooltipContent reading={reading} />` inside to extend the default. */
+  tooltip?: (reading: PieReading<Row>) => ReactNode;
+  /** Draws the ring's center: the total, or the part the reader points at.
+   * Render `<PieCenter {...state} />` inside to extend it; `null` leaves it empty. */
+  center?: (state: PieCenterState<Row>) => ReactNode;
+};
 
 /** One part of the whole, with its values formatted. */
 export type PieReading<Row> = {
@@ -60,12 +74,15 @@ export type PieCenterState<Row> = {
  * Include Other to represent the whole. Zero values remain in the legend; all-zero
  * data shows an empty circle. Colors follow item order. Compose inside VisualizationWidget;
  * hover/touch tooltips coordinate slice and legend emphasis without caller state. */
-export function PieChart<Row extends PieChartItem>({
-  items: suppliedItems,
+export function PieChart<Row>({
+  rows,
+  id: idField,
+  label: labelField,
+  value: valueField,
   unit,
   ariaLabel,
   showLegend = true,
-  formatValue = formatNumber,
+  valueFormat,
   itemActions,
   menu,
   tooltip = reading => <PieTooltipContent reading={reading} />,
@@ -73,12 +90,26 @@ export function PieChart<Row extends PieChartItem>({
   loading = false,
   empty,
 }: PieChartProps<Row>) {
-  const items = useValueChartItems('pie', ariaLabel, suppliedItems);
+  const formatValue = formatterFor(valueFormat);
+  const parts = useMemo(() => {
+    const [id, label, value] = [
+      fieldReader(idField),
+      fieldReader(labelField),
+      fieldReader(valueField),
+    ];
+    return rows.map(row => ({
+      row,
+      id: id(row),
+      label: label(row),
+      value: value(row),
+    }));
+  }, [rows, idField, labelField, valueField]);
+  const items = useValueChartItems('pie', ariaLabel, parts);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [plotOpen, setPlotOpen] = useState(false);
   const [legendId, setLegendId] = useState<string | null>(null);
   const sum = items.reduce((value, item) => value + Math.max(0, item.value), 0);
-  const slices: (PieReading<Row> & { path: string })[] = [];
+  const slices: (PieReading<Row> & { id: string; path: string })[] = [];
   function percent(share: number) {
     return numberFormat('en-US', {
       style: 'percent',
@@ -91,7 +122,8 @@ export function PieChart<Row extends PieChartItem>({
     const start = cursor;
     cursor += share * Math.PI * 2;
     slices.push({
-      row: item,
+      id: item.id,
+      row: item.row,
       label: item.label,
       value: item.value,
       text: `${formatValue(item.value)} ${unit}`,
@@ -113,13 +145,13 @@ export function PieChart<Row extends PieChartItem>({
     ariaLabel,
     itemActions: itemActions && (slice => itemActions(slice.row)),
     menu: menu && (slice => menu(slice.row)),
-    describe: slice => ({ label: slice.row.label, reading: reading(slice) }),
+    describe: slice => ({ label: slice.label, reading: reading(slice) }),
     table: () =>
       [
         ['Label', unit, 'Share'],
         ...slices.map(slice => [
-          slice.row.label,
-          String(slice.row.value),
+          slice.label,
+          String(slice.value),
           percent(slice.share),
         ]),
       ]
@@ -127,8 +159,8 @@ export function PieChart<Row extends PieChartItem>({
         .join('\n'),
   });
   const activeId = plotOpen && previewId ? previewId : legendId;
-  const active = slices.find(slice => slice.row.id === activeId);
-  const preview = slices.find(slice => slice.row.id === previewId);
+  const active = slices.find(slice => slice.id === activeId);
+  const preview = slices.find(slice => slice.id === previewId);
   return (
     <figure
       className="altertable-pie-chart"
@@ -180,23 +212,23 @@ export function PieChart<Row extends PieChartItem>({
                     .map(slice => {
                       const { onClick, onContextMenu } = itemMenu.triggerProps(
                         slice,
-                        () => legendRows.get(slice.row.id) ?? null
+                        () => legendRows.get(slice.id) ?? null
                       );
                       return (
                         <path
-                          key={slice.row.id}
+                          key={slice.id}
                           d={slice.path}
                           fill={slice.color}
                           className="altertable-pie-slice"
-                          data-active={slice.row.id === activeId || undefined}
+                          data-active={slice.id === activeId || undefined}
                           onPointerDown={event => {
-                            if (plotOpen && previewId !== slice.row.id)
+                            if (plotOpen && previewId !== slice.id)
                               event.preventDefault();
-                            setPreviewId(slice.row.id);
+                            setPreviewId(slice.id);
                           }}
                           onPointerEnter={event => {
                             if (event.pointerType === 'mouse')
-                              setPreviewId(slice.row.id);
+                              setPreviewId(slice.id);
                           }}
                           onPointerLeave={event => {
                             if (event.pointerType === 'mouse')
@@ -239,44 +271,40 @@ export function PieChart<Row extends PieChartItem>({
             )}
           >
             {slices.map(slice => (
-              <ChartLegend.Item key={slice.row.id}>
+              <ChartLegend.Item key={slice.id}>
                 <Tooltip
                   variant="chart"
                   content={tooltip(slice)}
                   onOpenChange={open =>
                     setLegendId(current =>
-                      open
-                        ? slice.row.id
-                        : current === slice.row.id
-                          ? null
-                          : current
+                      open ? slice.id : current === slice.id ? null : current
                     )
                   }
                 >
                   <button
                     type="button"
                     data-atbl-focus="ring"
-                    data-active={slice.row.id === activeId || undefined}
+                    data-active={slice.id === activeId || undefined}
                     style={{ '--atbl-pie-color': slice.color } as CSSProperties}
                     ref={row => {
-                      if (row) legendRows.set(slice.row.id, row);
-                      else legendRows.delete(slice.row.id);
+                      if (row) legendRows.set(slice.id, row);
+                      else legendRows.delete(slice.id);
                     }}
                     {...itemMenu.triggerProps(slice)}
                     // Keyboard focus highlights the part, as hovering does.
-                    onFocus={() => setLegendId(slice.row.id)}
+                    onFocus={() => setLegendId(slice.id)}
                     onBlur={() =>
                       setLegendId(current =>
-                        current === slice.row.id ? null : current
+                        current === slice.id ? null : current
                       )
                     }
                   >
                     <ChartLegend.Marker kind="square" color={slice.color} />
                     <ChartLegend.Label className="altertable-pie-label">
-                      {slice.row.label}
+                      {slice.label}
                     </ChartLegend.Label>
                     <strong className="altertable-pie-value">
-                      {formatValue(slice.row.value)}
+                      {formatValue(slice.value)}
                       <span className="altertable-sr-only"> {unit},</span>
                     </strong>
                     <span className="altertable-pie-share">

@@ -13,8 +13,13 @@ export type {
 export { ChartTooltipContent } from './chart-reading.tsx';
 export { PlotLabel } from './PlotLabel.tsx';
 export type { PlotLabelProps } from './PlotLabel.tsx';
-export { Heatmap } from './Heatmap.tsx';
-export type { HeatmapProps, HeatmapCell } from './Heatmap.tsx';
+export { Heatmap, HeatmapTooltipContent } from './Heatmap.tsx';
+export type {
+  HeatmapProps,
+  HeatmapCell,
+  HeatmapReading,
+  HeatmapTooltipContentProps,
+} from './Heatmap.tsx';
 export {
   ChartFrame,
   ChartAxis,
@@ -49,7 +54,7 @@ export { FunnelFlow } from './FunnelFlow.tsx';
 export type { FunnelFlowProps, FunnelFlowUnit } from './FunnelFlow.tsx';
 export { RankedList } from './RankedList.tsx';
 export { Breakdown } from './Breakdown.tsx';
-export type { BreakdownItem, BreakdownProps } from './Breakdown.tsx';
+export type { BreakdownProps } from './Breakdown.tsx';
 export { Skeleton } from './Skeleton.tsx';
 export type { SkeletonProps } from './Skeleton.tsx';
 export type { DataStateProps } from './Placeholder.tsx';
@@ -75,7 +80,6 @@ export type { BarChartProps, BarChartItem } from './BarChart.tsx';
 export { PieChart, PieCenter, PieTooltipContent } from './PieChart.tsx';
 export type {
   PieChartProps,
-  PieChartItem,
   PieReading,
   PieCenterState,
   PieTooltipContentProps,
@@ -83,7 +87,6 @@ export type {
 export { ScatterChart, ScatterTooltipContent } from './ScatterChart.tsx';
 export type {
   ScatterChartProps,
-  ScatterChartItem,
   ScatterReading,
   ScatterTooltipContentProps,
 } from './ScatterChart.tsx';
@@ -106,6 +109,7 @@ export type {
 export { RetentionChart } from './RetentionChart.tsx';
 export type {
   RetentionChartProps,
+  RetentionChartPeriod,
   RetentionChartPoint,
   RetentionChartSeries,
 } from './RetentionChart.tsx';

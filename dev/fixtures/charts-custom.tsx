@@ -149,7 +149,10 @@ export function CustomMenuExample() {
         ariaLabel="Revenue by plan"
         loading={loading}
         unit="USD"
-        items={plans}
+        rows={plans}
+        id="id"
+        label="label"
+        value="value"
         menu={plan => planMenu(plan, shown, setShown)}
       />
     </Example>

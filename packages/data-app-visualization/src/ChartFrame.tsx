@@ -54,9 +54,9 @@ export type ChartFrameProps<Item> = DataStateProps & {
   itemActions?: ItemActions<Item>;
   /** More entries for an item's menu, after its actions and before copying. */
   menu?: (item: Item) => MenuSections;
-  /** Places items on a grid, so arrow keys move along rows and columns
-   * instead of through the items in order. */
-  grid?: (item: Item) => { row: number; column: number };
+  /** Where an item sits when items form rows and columns, so arrow keys move
+   * along them instead of through the items in order. */
+  cell?: (item: Item) => { row: number; column: number };
   /** The drawing's height in pixels, or a function of its width. Defaults to
    * the height every other chart takes at that width. */
   height?: number | ((width: number) => number);
@@ -124,7 +124,7 @@ export function ChartFrame<Item>({
   ),
   itemActions,
   menu,
-  grid,
+  cell,
   height: suppliedHeight,
   shape = 'columns',
   loading = false,
@@ -158,7 +158,7 @@ export function ChartFrame<Item>({
         .map(cells => cells.join('\t'))
         .join('\n'),
   });
-  const move = useMemo(() => navigation(items, grid), [items, grid]);
+  const move = useMemo(() => navigation(items, cell), [items, cell]);
   const [focused, setFocused] = useState<number | null>(null);
   const tabStop = focused !== null && focused < items.length ? focused : 0;
   const width = size?.width ?? 0;
@@ -374,9 +374,9 @@ const gridSteps: Partial<Record<string, readonly [number, number]>> = {
  * items in order, or along a grid's row or column to its next item. */
 function navigation<Item>(
   items: readonly Item[],
-  grid: ((item: Item) => { row: number; column: number }) | undefined
+  cell: ((item: Item) => { row: number; column: number }) | undefined
 ) {
-  const cells = grid ? items.map(grid) : [];
+  const cells = cell ? items.map(cell) : [];
   const at = new Map(
     cells.map((cell, index) => [`${cell.row}:${cell.column}`, index])
   );
@@ -405,7 +405,7 @@ function navigation<Item>(
   return (index: number, key: string): number | undefined => {
     if (key === 'Home') return 0;
     if (key === 'End') return items.length - 1;
-    if (grid) {
+    if (cell) {
       const step = gridSteps[key];
       return step && along(index, step[0], step[1]);
     }

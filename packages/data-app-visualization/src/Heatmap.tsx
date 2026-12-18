@@ -34,8 +34,9 @@ export type HeatmapProps<Row> = DataStateProps & {
   itemActions?: ItemActions<Row>;
   /** More entries for a cell's menu, after its actions and before copying. */
   menu?: (row: Row) => MenuSections;
-  /** Replaces a cell's tooltip content. */
-  tooltip?: (cell: HeatmapCell<Row>) => ReactNode;
+  /** Draws the tooltip for a cell; the chart places it. Render
+   * `<HeatmapTooltipContent reading={reading} />` inside to extend it. */
+  tooltip?: (reading: HeatmapReading<Row>) => ReactNode;
 };
 
 /** One cell: its row and column, and its row of data when it has one. */
@@ -44,6 +45,13 @@ export type HeatmapCell<Row> = {
   y: string;
   row: Row | undefined;
   value: number | undefined;
+};
+
+/** A cell as its tooltip reads it. */
+export type HeatmapReading<Row> = HeatmapCell<Row> & {
+  /** The value as written, or "No data". */
+  text: string;
+  valueLabel: string;
 };
 
 const axisHeight = 24;
@@ -66,11 +74,14 @@ export function Heatmap<Row>({
   cellLabels = true,
   itemActions,
   menu,
-  tooltip,
+  tooltip = reading => <HeatmapTooltipContent reading={reading} />,
   loading,
   empty,
 }: HeatmapProps<Row>) {
   const format = formatterFor(valueFormat);
+  function text(cell: HeatmapCell<Row>) {
+    return cell.value === undefined ? 'No data' : format(cell.value);
+  }
   const { cells, xKeys, yKeys, domain, complete } = useMemo(() => {
     const readX = fieldReader(xField);
     const readY = fieldReader(yField);
@@ -126,7 +137,7 @@ export function Heatmap<Row>({
             missing={complete ? undefined : 'No data'}
           />
         }
-        grid={grid}
+        cell={grid}
         // Rows as tall as columns are wide, within bounds, so cells stay square
         // on a phone as on a wide screen.
         height={width =>
@@ -135,10 +146,8 @@ export function Heatmap<Row>({
           axisHeight
         }
         label={cell => `${cell.y} · ${cell.x}`}
-        reading={cell =>
-          `${valueLabel}: ${cell.value === undefined ? 'No data' : format(cell.value)}`
-        }
-        tooltip={tooltip}
+        reading={cell => `${valueLabel}: ${text(cell)}`}
+        tooltip={cell => tooltip({ ...cell, text: text(cell), valueLabel })}
         itemActions={
           itemActions && (cell => (cell.row ? itemActions(cell.row) : []))
         }
@@ -215,5 +224,21 @@ export function Heatmap<Row>({
         }}
       </ChartFrame>
     </div>
+  );
+}
+
+export type HeatmapTooltipContentProps = { reading: HeatmapReading<unknown> };
+
+/** The heatmap's own tooltip content, for custom tooltips that add to it. */
+export function HeatmapTooltipContent({ reading }: HeatmapTooltipContentProps) {
+  return (
+    <>
+      <strong>
+        {reading.y} · {reading.x}
+      </strong>
+      <span>
+        {reading.valueLabel}: {reading.text}
+      </span>
+    </>
   );
 }

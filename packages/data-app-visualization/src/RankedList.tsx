@@ -60,7 +60,7 @@ export type RankedListProps<Row> = {
   /** Rows to show at first, and how many each "Show more" adds. */
   limit?: number;
   /** The fill color, as a CSS color. */
-  tone?: string;
+  color?: string;
   className?: string;
 } & DataStateProps;
 
@@ -82,7 +82,7 @@ export function RankedList<Row>({
   itemActions,
   menu: menuEntries,
   limit,
-  tone,
+  color,
   loading = false,
   empty,
   className,
@@ -126,7 +126,7 @@ export function RankedList<Row>({
       aria-label={placeholder ? ariaLabel : undefined}
       aria-busy={loading || undefined}
       data-headings={headings ? true : undefined}
-      style={tone ? ({ '--atbl-ranked-tone': tone } as CSSProperties) : {}}
+      style={color ? ({ '--atbl-ranked-tone': color } as CSSProperties) : {}}
     >
       {headings && (
         <div className="altertable-ranked-headings" aria-hidden>

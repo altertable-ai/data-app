@@ -4,7 +4,6 @@ import {
   TableWidget,
   VisualizationWidget,
   PeriodSummary,
-  Breakdown,
   Ranking,
   Button,
   Grid,
@@ -13,6 +12,7 @@ import {
   TextContent,
 } from '@altertable/data-app-react';
 import { type WidgetEvidence, mountDataApp } from '@altertable/data-app-react';
+import { Breakdown } from '@altertable/data-app-react/ui';
 import {
   HelpPopover,
   Checkbox,
@@ -416,12 +416,16 @@ function Overview() {
           <DataSection content={workspacesContent} />
           <DataWidget title="Activity by source" evidence={recordsEvidence}>
             <Breakdown
+              ariaLabel="Activity by source"
               total={20}
-              items={[
+              rows={[
                 { id: 'http', label: 'HTTP', value: 12 },
                 { id: 'postgres', label: 'Postgres', value: 8 },
                 { id: 'other', label: 'Other', value: 0 },
               ]}
+              id="id"
+              label="label"
+              value="value"
             />
           </DataWidget>
           <DataWidget title="Most active workspaces" evidence={recordsEvidence}>

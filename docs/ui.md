@@ -171,9 +171,14 @@ rows, loading, evidence, and inspection. Label null dimensions in the query,
 such as `'Unknown'`; rows a chart cannot draw are skipped and counted in the
 widget.
 
+Charts take the rows as they come. Each field, such as `id`, `label`, `value`,
+`x`, or `y`, is a field name, checked against the row type, or a function of
+the row; actions, menus, and tooltips receive the original row.
+
 Match `valueFormat` to the measure: `{ kind: 'count' }`, `{ kind: 'ratio' }`
 for fractions shown as percentages, `{ kind: 'currency', currency: 'USD' }`, or
-a function such as `` value => `${value.toFixed(2)}s` ``.
+a function such as `` value => `${value.toFixed(2)}s` ``. A scatter takes
+`xFormat` and `yFormat` instead.
 
 `<LineChart>`, `<AreaChart>`, `<BarChart>`, and `<ComposedChart>` are
 deprecated; use `<Chart>`. `<Ranking>` is deprecated; use `<RankedList>`.
@@ -199,13 +204,14 @@ Slots take typed state and return content; the chart keeps placement, hover,
 and accessibility. Wrap the exported default to extend it, or return `null` to
 leave the slot empty.
 
-| Slot      | On                  | Receives                      | Default                                                             |
-| --------- | ------------------- | ----------------------------- | ------------------------------------------------------------------- |
-| `tooltip` | Chart, Pie, Scatter | the reading, values formatted | `ChartTooltipContent`, `PieTooltipContent`, `ScatterTooltipContent` |
-| `tooltip` | Heatmap, ChartFrame | the cell or item              | its label over its reading                                          |
-| `center`  | Pie                 | `{ totalText, unit, active }` | `PieCenter`                                                         |
-| `toolbar` | Chart               | `{ zoom, resetZoom }`         | `ChartToolbarContent`                                               |
-| `card`    | Journey             | the step, values formatted    | `JourneyCardContent`                                                |
+| Slot      | On                       | Receives                      | Default                                                               |
+| --------- | ------------------------ | ----------------------------- | --------------------------------------------------------------------- |
+| `tooltip` | Chart, Funnel, Retention | the reading, values formatted | `ChartTooltipContent`                                                 |
+| `tooltip` | Pie, Scatter, Heatmap    | the reading, values formatted | `PieTooltipContent`, `ScatterTooltipContent`, `HeatmapTooltipContent` |
+| `tooltip` | ChartFrame               | the item                      | its label over its reading                                            |
+| `center`  | Pie                      | `{ totalText, unit, active }` | `PieCenter`                                                           |
+| `toolbar` | Chart                    | `{ zoom, resetZoom }`         | `ChartToolbarContent`                                                 |
+| `card`    | Journey                  | the step, values formatted    | `JourneyCardContent`                                                  |
 
 A Journey `card` renders inside a button, so keep it text.
 
@@ -254,8 +260,9 @@ instead of dropping to zero; fill missing periods only where zero is true.
 ### Parts, points, rankings, and flows
 
 - `<PieChart>`: mutually exclusive parts of one total. Shares use the sum of
-  the items, so include Other when showing a subset.
-- `<Breakdown>`: shares of an observed `total`, in one bar. What the items leave of the total shows hatched, named by `remainderLabel`; it takes `itemActions`, `menu`, `loading`, and `empty` as other charts do.
+  the rows, so include Other when showing a subset.
+- `<Breakdown>`: shares of an observed `total`, in one bar. What the rows
+  leave of the total shows hatched, named by `remainderLabel`.
 - `<ScatterChart>`: independent X/Y observations.
 - `<Heatmap>`: a value at each pair of two categories, such as visits by
   weekday and hour. Set `xOrder` and `yOrder` for ordered categories, and
@@ -268,10 +275,10 @@ instead of dropping to zero; fill missing periods only where zero is true.
   fills the space under each step, such as with a `<RankedList>` of where
   people went; `columns` lines up several funnels.
 - `<FunnelChart>`: populations compared across ordered steps, with aligned,
-  nonincreasing counts.
+  nonincreasing counts. Its actions, menus, and tooltips receive the step.
 - `<RetentionChart>`: numeric offsets and fractional rates (`0.25`, not `25`).
   Use `null` for unobserved periods and `incomplete` for ones still
-  accumulating.
+  accumulating. Its actions, menus, and tooltips receive the period.
 - `<JourneyChart>`: full ordered paths with counts and outcomes. Keep repeated
   events, and mark cut-off paths `truncated`.
 
@@ -287,7 +294,7 @@ tooltip shows the label over the reading, and the accessible name joins them.
 Its child draws inside an `<svg>` of the frame's size, which defaults to the
 height other charts take; `height` may instead be a function of that width.
 Spread `mark(item)` on the element that draws each item, passing the item
-itself: a shape, or a `<g>` around several. Pass `grid` when items form rows
+itself: a shape, or a `<g>` around several. Pass `cell` when items form rows
 and columns, as zero-based `{ row, column }`, so arrow keys follow them and
 skip empty places. The frame draws every state of a mark: hovering one fades
 the rest, and keyboard focus gets a ring with the theme's radius. Add no hover

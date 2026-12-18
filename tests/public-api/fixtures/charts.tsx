@@ -107,7 +107,11 @@ function Example() {
         yLabel="Cost"
         xUnit="requests"
         yUnit="USD"
-        items={[{ id: 'w1', label: 'Workspace 1', x: 1000, y: 20 }]}
+        rows={[{ id: 'w1', label: 'Workspace 1', x: 1000, y: 20 }]}
+        id="id"
+        label="label"
+        x="x"
+        y="y"
         tooltip={reading => (
           <>
             <ScatterTooltipContent reading={reading} />
@@ -119,10 +123,13 @@ function Example() {
         ariaLabel="Plans without a legend"
         unit="accounts"
         showLegend={false}
-        items={[
+        rows={[
           { id: 'free', label: 'Free', value: 60 },
           { id: 'pro', label: 'Pro', value: 30 },
         ]}
+        id="id"
+        label="label"
+        value="value"
         itemActions={item => [
           {
             id: 'filter',
@@ -137,11 +144,15 @@ function Example() {
         yLabel="Cost"
         xUnit="requests"
         yUnit="USD"
-        items={[
+        rows={[
           { id: 'b', label: 'Workspace B', x: 300, y: 1_250_000 },
           { id: 'a', label: 'Workspace A', x: 100, y: 400_000 },
         ]}
-        formatY={value => value.toLocaleString('en-US')}
+        id="id"
+        label="label"
+        x="x"
+        y="y"
+        yFormat={value => value.toLocaleString('en-US')}
         itemActions={item => [
           {
             id: 'open',

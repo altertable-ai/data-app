@@ -97,7 +97,11 @@ function HeavyCharts() {
         <GridItem span={2}>
           <DataWidget title="Accounts">
             <ScatterChart
-              items={points}
+              rows={points}
+              id="id"
+              label="label"
+              x="x"
+              y="y"
               xLabel="Queries"
               yLabel="Storage"
               xUnit="queries"

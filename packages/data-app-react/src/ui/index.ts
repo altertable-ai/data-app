@@ -131,7 +131,6 @@ export {
 } from '@altertable/data-app-visualization';
 export type {
   PieChartProps,
-  PieChartItem,
   PieReading,
   PieCenterState,
   PieTooltipContentProps,
@@ -142,13 +141,13 @@ export {
 } from '@altertable/data-app-visualization';
 export type {
   ScatterChartProps,
-  ScatterChartItem,
   ScatterReading,
   ScatterTooltipContentProps,
 } from '@altertable/data-app-visualization';
 export { BarChart } from '@altertable/data-app-visualization';
 export {
   Heatmap,
+  HeatmapTooltipContent,
   ChartFrame,
   ChartAxis,
   ColorLegend,
@@ -162,6 +161,8 @@ export {
 export type {
   HeatmapProps,
   HeatmapCell,
+  HeatmapReading,
+  HeatmapTooltipContentProps,
   ChartFrameProps,
   ChartFrameState,
   ChartMarkProps,
@@ -179,10 +180,7 @@ export type {
   ColorScaleOptions,
 } from '@altertable/data-app-visualization';
 export { Breakdown } from '@altertable/data-app-visualization';
-export type {
-  BreakdownItem,
-  BreakdownProps,
-} from '@altertable/data-app-visualization';
+export type { BreakdownProps } from '@altertable/data-app-visualization';
 export { useChartCursorGroup } from '@altertable/data-app-visualization';
 export type { ChartCursorGroup } from '@altertable/data-app-visualization';
 export type {
@@ -258,6 +256,7 @@ export type {
 export { RetentionChart } from '@altertable/data-app-visualization';
 export type {
   RetentionChartProps,
+  RetentionChartPeriod,
   RetentionChartPoint,
   RetentionChartSeries,
 } from '@altertable/data-app-visualization';

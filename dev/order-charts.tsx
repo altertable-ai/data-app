@@ -38,12 +38,15 @@ export function OrderValuePieChart({ bands }: OrderValuePieChartProps) {
     <PieChart
       ariaLabel="Order value distribution"
       unit="orders"
-      formatValue={value => formatCount(value, { compact: true })}
-      items={bands.map(band => ({
+      valueFormat={value => formatCount(value, { compact: true })}
+      rows={bands.map(band => ({
         id: band.band,
         label: band.band,
         value: band.orderCount,
       }))}
+      id="id"
+      label="label"
+      value="value"
     />
   );
 }

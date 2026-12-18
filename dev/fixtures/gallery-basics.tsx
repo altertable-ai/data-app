@@ -1,12 +1,12 @@
 import { Comparison } from '@altertable/data-app-react';
 import {
-  Breakdown,
   Grid,
   GridItem,
   Ranking,
   Stack,
   TextContent,
 } from '@altertable/data-app-react';
+import { Breakdown } from '@altertable/data-app-react/ui';
 import { DataWidget } from '@altertable/data-app-react/ui';
 import {
   BarChart,
@@ -231,7 +231,10 @@ export function GalleryBasics() {
               description="Website visits by source. Explore each channel’s share of total traffic."
             >
               <PieChart
-                items={trafficSources}
+                rows={trafficSources}
+                id="id"
+                label="label"
+                value="value"
                 unit="visits"
                 ariaLabel="Traffic by source"
               />
@@ -242,7 +245,11 @@ export function GalleryBasics() {
               description="Request volume versus response time across 12 workspaces. Spot relationships and outliers."
             >
               <ScatterChart
-                items={workspaces}
+                rows={workspaces}
+                id="id"
+                label="label"
+                x="x"
+                y="y"
                 xLabel="Request volume"
                 yLabel="Response time"
                 xUnit="requests"
@@ -484,7 +491,14 @@ export function GalleryBasics() {
               name="Breakdown"
               description="Show mutually exclusive shares of an explicit total."
             >
-              <Breakdown total={100} items={segments} />
+              <Breakdown
+                ariaLabel="Revenue by segment"
+                total={100}
+                rows={segments}
+                id="id"
+                label="label"
+                value="value"
+              />
             </Example>
             <Example
               name="DataTable"

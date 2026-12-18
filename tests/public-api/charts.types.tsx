@@ -47,7 +47,15 @@ const charts = (
     <BarChart {...existing} />
     <LineChart {...existing} />
     <AreaChart {...existing} />
-    <PieChart {...existing} showLegend={false} />
+    <PieChart
+      ariaLabel="Revenue share"
+      unit="dollars"
+      rows={rows}
+      id="month"
+      label="month"
+      value="revenue"
+      showLegend={false}
+    />
     <ComposedChart {...composed}>
       <ComposedChart.XAxis<Row> dataKey="month" />
       <ComposedChart.XAxis<Row, string>

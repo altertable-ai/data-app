@@ -4,6 +4,7 @@ import {
   ChartLegend,
   ChartReferenceLine,
   Heatmap,
+  HeatmapTooltipContent,
   injectDataAppStyles,
   PlotLabel,
   scaleBand,
@@ -63,6 +64,12 @@ function Fixture() {
           y="shift"
           value="orders"
           valueLabel="Orders"
+          tooltip={reading => (
+            <>
+              <HeatmapTooltipContent reading={reading} />
+              {reading.row === undefined && <span>Closed that shift</span>}
+            </>
+          )}
           itemActions={row => [
             {
               id: 'open',

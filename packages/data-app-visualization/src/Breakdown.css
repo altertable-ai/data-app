@@ -2,6 +2,7 @@
   display: grid;
   gap: 12px;
   min-width: 0;
+  margin: 0;
 }
 .altertable-breakdown-summary {
   display: flex;

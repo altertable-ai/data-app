@@ -1,15 +1,19 @@
-import { Breakdown, Ranking } from '@altertable/data-app-react';
+import { Ranking } from '@altertable/data-app-react';
 import {
+  Breakdown,
+  FunnelChart,
+  RetentionChart,
   LineChart,
   BarChart,
   AreaChart,
   PieChart,
   ScatterChart,
   JourneyChart,
-  type ScatterChartItem,
 } from '@altertable/data-app-react/ui';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
+
+type ScatterPoint = { id: string; label: string; x: number; y: number };
 
 test('standalone charts skip items they cannot draw and keep the rest', () => {
   type Items = readonly { id: string; label: string; value: number }[];
@@ -24,7 +28,14 @@ test('standalone charts skip items they cannot draw and keep the rest', () => {
       <AreaChart items={items} unit="ms" ariaLabel="Values" />
     ),
     pie: (items: Items) => (
-      <PieChart items={items} unit="ms" ariaLabel="Values" />
+      <PieChart
+        rows={items}
+        id="id"
+        label="label"
+        value="value"
+        unit="ms"
+        ariaLabel="Values"
+      />
     ),
   };
   const kept = { id: 'kept', label: 'Kept', value: 3 };
@@ -51,10 +62,14 @@ test('standalone charts skip items they cannot draw and keep the rest', () => {
 });
 
 test('scatter charts skip observations without a unique ID or finite coordinates', () => {
-  function render(items: readonly ScatterChartItem[]) {
+  function render(items: readonly ScatterPoint[]) {
     return renderToStaticMarkup(
       <ScatterChart
-        items={items}
+        rows={items}
+        id="id"
+        label="label"
+        x="x"
+        y="y"
         xLabel="Duration"
         yLabel="Revenue"
         xUnit="ms"
@@ -67,7 +82,7 @@ test('scatter charts skip observations without a unique ID or finite coordinates
   const kept = 'Account A: Duration -5 ms, Revenue 0 euros';
   expect(render([])).toContain('No data');
   expect(render([observation])).toContain(kept);
-  const skipped: ScatterChartItem[] = [
+  const skipped: ScatterPoint[] = [
     { ...observation, label: 'Duplicate' },
     { ...observation, id: '  ', label: 'Blank' },
   ];
@@ -117,7 +132,10 @@ test('pie actions receive original rows even when domain fields match plot metad
     const received: (typeof rows)[number][] = [];
     renderToStaticMarkup(
       <PieChart
-        items={rows}
+        rows={rows}
+        id="id"
+        label="label"
+        value="value"
         ariaLabel="Values"
         unit="orders"
         showLegend={showLegend}
@@ -133,6 +151,51 @@ test('pie actions receive original rows even when domain fields match plot metad
   }
 });
 
+test('funnel and retention actions receive the step or period they act on', () => {
+  const steps = [
+    { id: 'visit', label: 'Visit' },
+    { id: 'buy', label: 'Buy' },
+  ];
+  const stepsActed: unknown[] = [];
+  renderToStaticMarkup(
+    <FunnelChart
+      ariaLabel="Checkout"
+      unit="visitors"
+      steps={steps}
+      series={[{ id: 'all', label: 'All', values: [10, 4] }]}
+      itemActions={step => {
+        stepsActed.push(step);
+        return [{ id: 'open', label: 'Open', onSelect() {} }];
+      }}
+    />
+  );
+  expect(stepsActed.length).toBeGreaterThan(0);
+  for (const step of stepsActed) expect(steps).toContain(step);
+  const periods: unknown[] = [];
+  renderToStaticMarkup(
+    <RetentionChart
+      ariaLabel="Retention"
+      unit="users"
+      series={[
+        {
+          id: 'june',
+          label: 'June',
+          cohortSize: 10,
+          points: [
+            { offset: 0, label: 'Week 0', rate: 1, retainedCount: 10 },
+            { offset: 1, label: 'Week 1', rate: 0.5, retainedCount: 5 },
+          ],
+        },
+      ]}
+      itemActions={period => {
+        periods.push(period);
+        return [{ id: 'open', label: 'Open', onSelect() {} }];
+      }}
+    />
+  );
+  expect(periods).toContainEqual({ offset: 1, label: 'Week 1' });
+});
+
 test('rankings and breakdowns skip values that are not finite and nonnegative', () => {
   const kept = { id: 'kept', label: 'Kept', value: 3 };
   for (const value of [-1, NaN, Infinity]) {
@@ -141,7 +204,14 @@ test('rankings and breakdowns skip values that are not finite and nonnegative', 
     expect(ranking).toContain('Kept');
     expect(ranking).not.toContain('Skipped');
     const breakdown = renderToStaticMarkup(
-      <Breakdown total={10} items={[kept, skipped]} />
+      <Breakdown
+        ariaLabel="Orders by status"
+        total={10}
+        rows={[kept, skipped]}
+        id="id"
+        label="label"
+        value="value"
+      />
     );
     expect(breakdown).toContain('10 total');
     expect(breakdown).not.toContain('Skipped');
@@ -149,7 +219,16 @@ test('rankings and breakdowns skip values that are not finite and nonnegative', 
   // A total smaller than its parts cannot be the whole, so the parts' sum replaces it.
   for (const total of [1, NaN])
     expect(
-      renderToStaticMarkup(<Breakdown total={total} items={[kept]} />)
+      renderToStaticMarkup(
+        <Breakdown
+          ariaLabel="Orders by status"
+          total={total}
+          rows={[kept]}
+          id="id"
+          label="label"
+          value="value"
+        />
+      )
     ).toContain('3 total');
 });
 
@@ -159,18 +238,43 @@ test('a breakdown names what its parts leave of the total', () => {
     { id: 'postgres', label: 'Postgres', value: 8 },
   ];
   const rest = renderToStaticMarkup(
-    <Breakdown total={25} items={items} remainderLabel="Unattributed" />
+    <Breakdown
+      ariaLabel="Orders by status"
+      total={25}
+      rows={items}
+      id="id"
+      label="label"
+      value="value"
+      remainderLabel="Unattributed"
+    />
   );
   expect(rest).toContain('Unattributed');
   expect(rest).toContain('20%');
   // Parts that make up the whole leave no rest.
   expect(
-    renderToStaticMarkup(<Breakdown total={20} items={items} />)
+    renderToStaticMarkup(
+      <Breakdown
+        ariaLabel="Orders by status"
+        total={20}
+        rows={items}
+        id="id"
+        label="label"
+        value="value"
+      />
+    )
   ).not.toContain('Rest');
   // Without parts, it says why instead of drawing an empty bar.
   expect(
     renderToStaticMarkup(
-      <Breakdown total={0} items={[]} empty="No traffic yet" />
+      <Breakdown
+        ariaLabel="Orders by status"
+        total={0}
+        rows={[] as { id: string; label: string; value: number }[]}
+        id="id"
+        label="label"
+        value="value"
+        empty="No traffic yet"
+      />
     )
   ).toContain('No traffic yet');
 });
@@ -196,10 +300,26 @@ test('items straight from SQL with null IDs, labels, or events are skipped inste
       <AreaChart items={items} unit="visitors" ariaLabel="Devices" />
     ),
     renderToStaticMarkup(
-      <PieChart items={items} unit="visitors" ariaLabel="Devices" />
+      <PieChart
+        rows={items}
+        id="id"
+        label="label"
+        value="value"
+        unit="visitors"
+        ariaLabel="Devices"
+      />
     ),
     renderToStaticMarkup(<Ranking items={items} />),
-    renderToStaticMarkup(<Breakdown total={6000} items={items} />),
+    renderToStaticMarkup(
+      <Breakdown
+        ariaLabel="Orders by status"
+        total={6000}
+        rows={items}
+        id="id"
+        label="label"
+        value="value"
+      />
+    ),
   ]) {
     expect(markup).toContain('Desktop');
     expect(markup).not.toContain('Null ID');
@@ -208,11 +328,15 @@ test('items straight from SQL with null IDs, labels, or events are skipped inste
   }
   const scatter = renderToStaticMarkup(
     <ScatterChart
-      items={[
+      rows={[
         { id: 'a', label: 'Account A', x: 1, y: 2 },
         { id: missing, label: 'Null ID', x: 3, y: 4 },
         { id: 'b', label: missing, x: 5, y: 6 },
       ]}
+      id="id"
+      label="label"
+      x="x"
+      y="y"
       xLabel="Duration"
       yLabel="Revenue"
       xUnit="ms"

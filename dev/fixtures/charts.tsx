@@ -442,7 +442,7 @@ function WebAnalytics() {
           value={row => row.visitors}
           previous={row => row.previous}
           valueFormat={count}
-          tone="var(--atbl-chart-3)"
+          color="var(--atbl-chart-3)"
           selected={row => row.source === source}
           menu={row => [
             [
@@ -810,12 +810,15 @@ function Charts() {
             loading={useLoading()}
             ariaLabel="Visits by channel"
             unit="visits"
-            items={useRows([
+            rows={useRows([
               { id: 'organic', label: 'Organic', value: 5400 },
               { id: 'paid', label: 'Paid', value: 2600 },
               { id: 'referral', label: 'Referral', value: 1300 },
               { id: 'email', label: 'Email', value: 700 },
             ])}
+            id="id"
+            label="label"
+            value="value"
           />
         </Example>
         <Example
@@ -824,15 +827,18 @@ function Charts() {
           description="Shares of an observed total. What the parts leave is hatched; press a part to filter."
         >
           <Breakdown
-            aria-label="Activity by source"
+            ariaLabel="Activity by source"
             loading={useLoading()}
             total={26}
             remainderLabel="Unattributed"
-            items={[
+            rows={[
               { id: 'http', label: 'HTTP', value: 12 },
               { id: 'postgres', label: 'Postgres', value: 8 },
               { id: 'queue', label: 'Queue', value: 0 },
             ]}
+            id="id"
+            label="label"
+            value="value"
             itemActions={item => [
               {
                 id: 'filter',
@@ -859,7 +865,7 @@ function Charts() {
             yLabel="Response time"
             xUnit="requests"
             yUnit="ms"
-            items={useRows(
+            rows={useRows(
               Array.from({ length: 24 }, (_, index) => ({
                 id: `w${index}`,
                 label: `Workspace ${index + 1}`,
@@ -867,6 +873,10 @@ function Charts() {
                 y: 80 + index * 6 + ((index * 53) % 70),
               }))
             )}
+            id="id"
+            label="label"
+            x="x"
+            y="y"
           />
         </Example>
       </GallerySection>
@@ -1115,12 +1125,15 @@ function Charts() {
             loading={useLoading()}
             ariaLabel="Visits by channel, this week"
             unit="visits"
-            items={useRows([
+            rows={useRows([
               { id: 'organic', label: 'Organic', value: 5400 },
               { id: 'paid', label: 'Paid', value: 2600 },
               { id: 'referral', label: 'Referral', value: 1300 },
               { id: 'email', label: 'Email', value: 700 },
             ])}
+            id="id"
+            label="label"
+            value="value"
             center={state =>
               state.active ? (
                 <PieCenter {...state} />
@@ -1145,7 +1158,7 @@ function Charts() {
             yLabel="Cost"
             xUnit="requests"
             yUnit="USD"
-            items={useRows(
+            rows={useRows(
               Array.from({ length: 16 }, (_, index) => ({
                 id: `c${index}`,
                 label: `Workspace ${index + 1}`,
@@ -1153,6 +1166,10 @@ function Charts() {
                 y: 20 + index * 4 + ((index * 29) % 18),
               }))
             )}
+            id="id"
+            label="label"
+            x="x"
+            y="y"
             tooltip={reading => (
               <>
                 <ScatterTooltipContent reading={reading} />
