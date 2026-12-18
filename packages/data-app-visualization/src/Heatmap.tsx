@@ -127,8 +127,11 @@ export function Heatmap<Row>({
           />
         }
         grid={grid}
-        height={() =>
-          yKeys.length * Math.max(20, Math.min(36, 220 / yKeys.length)) +
+        // Rows as tall as columns are wide, within bounds, so cells stay square
+        // on a phone as on a wide screen.
+        height={width =>
+          yKeys.length *
+            Math.max(12, Math.min(36, (width - 48) / xKeys.length)) +
           axisHeight
         }
         label={cell => `${cell.y} · ${cell.x}`}

@@ -142,3 +142,21 @@ test("a time axis labels its dates in the app's format", async ({ page }) => {
   for (const label of await axis.locator('text').allTextContents())
     expect(label).toMatch(/^Day \d+$/);
 });
+
+test('a plot label near the edge moves in, so the plot never cuts it off', async ({
+  page,
+}) => {
+  await page.goto('/custom-charts');
+  const chart = page.getByRole('figure', { name: 'Goals by region' });
+  // South's label starts at the plot's right end, where it would overflow.
+  const label = chart.locator('.altertable-plot-label', { hasText: '120' });
+  await expect.poll(() => label.count()).toBe(1);
+  const [text, plot] = await Promise.all([
+    label.evaluate(element => element.getBoundingClientRect().right),
+    chart
+      .locator('svg')
+      .first()
+      .evaluate(element => element.getBoundingClientRect().right),
+  ]);
+  expect(text).toBeLessThanOrEqual(plot);
+});

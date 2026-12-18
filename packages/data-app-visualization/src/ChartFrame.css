@@ -52,6 +52,13 @@
   .altertable-chart-mark:not(:hover, [data-open]) {
   opacity: 0.45;
 }
+/* A legend in the slot wraps as Chart's own key does, instead of in columns. */
+.altertable-chart-frame-custom-legend
+  .altertable-chart-legend:not([data-layout='vertical']) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--atbl-space-xs) var(--atbl-space-md);
+}
 .altertable-chart-mark[data-dim] {
   opacity: 0.45;
 }

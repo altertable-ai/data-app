@@ -1,5 +1,4 @@
 import {
-  createContext,
   use,
   useId,
   useEffect,
@@ -17,6 +16,7 @@ import {
 } from 'react';
 
 import type { MenuSections } from './action-menu.tsx';
+import { ChartFrameContext } from './chart-frame-context.ts';
 import { dateTicks } from './chart-model.ts';
 import {
   sampleAt,
@@ -109,9 +109,6 @@ export type ChartMarkProps = {
   onContextMenu: (event: MouseEvent<Element>) => void;
 };
 
-type FrameContext = { measure: (text: string) => number } | null;
-const ChartFrameContext = createContext<FrameContext>(null);
-
 /** Draws a chart that no built-in chart covers, with what every chart has:
  * loading and empty states, tooltips, item menus with copying, and keyboard
  * navigation. Spread `mark(item)` on each item's element; draw the rest, such
@@ -170,7 +167,7 @@ export function ChartFrame<Item>({
       ? suppliedHeight(width)
       : (suppliedHeight ?? plotHeight(size?.width));
   const context = useMemo(
-    () => (size ? { measure: size.measure } : null),
+    () => (size ? { measure: size.measure, width: size.width } : null),
     [size]
   );
 

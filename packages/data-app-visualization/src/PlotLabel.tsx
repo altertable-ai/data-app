@@ -1,6 +1,8 @@
-import { type CSSProperties, type ReactNode } from 'react';
+import { use, type CSSProperties, type ReactNode } from 'react';
 
+import { ChartFrameContext } from './chart-frame-context.ts';
 import { classNames } from './classNames.ts';
+import { nodeText } from './node-text.ts';
 
 export type PlotLabelProps = {
   x: number;
@@ -47,6 +49,7 @@ export function PlotLabel({
   inside,
   className,
 }: PlotLabelProps) {
+  const frame = use(ChartFrameContext);
   return (
     <text
       className={classNames('altertable-plot-label', className)}
@@ -58,7 +61,16 @@ export function PlotLabel({
           ? undefined
           : ({ '--atbl-internal-plot-label-ground': inside } as CSSProperties)
       }
-      x={x}
+      x={
+        frame
+          ? insidePlot(
+              x,
+              anchor,
+              frame,
+              measured(frame, nodeText(children), variant)
+            )
+          : x
+      }
       y={y + gap[placement]}
       textAnchor={anchor}
       dominantBaseline={baseline[placement]}
@@ -66,4 +78,27 @@ export function PlotLabel({
       {children}
     </text>
   );
+}
+
+/** A label's width as drawn: the frame measures at the axis size, so a value's
+ * larger, bolder text runs wider, and the halo adds a stroke on each side. */
+function measured(
+  frame: { measure: (text: string) => number },
+  text: string,
+  variant: 'value' | 'note'
+) {
+  return frame.measure(text) * (variant === 'value' ? 1.2 : 1) + 6;
+}
+
+/** Moves a label in from an edge it would cross, so a narrow plot never cuts
+ * it off. */
+function insidePlot(
+  x: number,
+  anchor: 'start' | 'middle' | 'end',
+  frame: { width: number },
+  width: number
+) {
+  const start =
+    anchor === 'start' ? x : anchor === 'end' ? x - width : x - width / 2;
+  return x + Math.max(0, -start) - Math.max(0, start + width - frame.width);
 }
