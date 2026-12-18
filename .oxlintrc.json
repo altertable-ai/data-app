@@ -165,6 +165,31 @@
       }
     },
     {
+      "files": ["packages/data-app-visualization/src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/packages/**"],
+                "message": "Use relative imports within a package and package exports across packages."
+              },
+              {
+                "group": [
+                  "@altertable/data-app",
+                  "@altertable/data-app/*",
+                  "!@altertable/data-app/format",
+                  "@altertable/data-app-*"
+                ],
+                "message": "The visualization package stands alone: it takes only formatting from @altertable/data-app/format, so hosts outside data apps can use it."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["packages/*/src/**", "packages/data-app-examples/templates/**"],
       "rules": {
         "react-hooks/rules-of-hooks": "error",

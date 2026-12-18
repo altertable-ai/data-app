@@ -24,6 +24,10 @@ export {
 } from './date-format.ts';
 import { dateTimeFormat, numberFormat } from './intl-cache.ts';
 
+/** Shared `Intl` formatters, created once per locale and options, for code that
+ * formats many values, such as a chart's ticks and labels. */
+export { dateTimeFormat, numberFormat };
+
 /**
  * Date and number formatting with explicit units and missing-value behavior.
  * @module @altertable/data-app/format

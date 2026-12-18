@@ -1,4 +1,4 @@
-import { GradientScroll } from '@altertable/data-app-visualization';
+import { GradientScroll } from '@altertable/data-app-visualization/internal';
 import {
   Button,
   PressButton,

@@ -50,7 +50,7 @@ export type {
 export {
   chartColor,
   chartPaletteColor,
-} from '@altertable/data-app-visualization/internal';
+} from '@altertable/data-app-visualization';
 export { Breakdown } from '@altertable/data-app-visualization';
 export type {
   BreakdownItem,

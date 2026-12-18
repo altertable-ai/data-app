@@ -54,8 +54,8 @@ export type {
   MenuProps,
   MenuItemProps,
 } from '@altertable/data-app-visualization/internal';
-export { GradientScroll } from '@altertable/data-app-visualization';
-export type { GradientScrollProps } from '@altertable/data-app-visualization';
+export { GradientScroll } from '@altertable/data-app-visualization/internal';
+export type { GradientScrollProps } from '@altertable/data-app-visualization/internal';
 export {
   Tabs,
   TabList,
@@ -81,10 +81,8 @@ export type { StoryFinding } from './story.ts';
 export { Checkbox } from './Checkbox.tsx';
 export type { CheckboxProps } from './Checkbox.tsx';
 export { AppIcon } from '@altertable/data-app-visualization/internal';
-export type {
-  AppIconName,
-  AppIconProps,
-} from '@altertable/data-app-visualization/internal';
+export type { AppIconName } from '@altertable/data-app-visualization/internal';
+export type { AppIconProps } from '@altertable/data-app-visualization/internal';
 export { Sheet } from './Sheet.tsx';
 export type { SheetProps } from './Sheet.tsx';
 export { HelpPopover } from './HelpPopover.tsx';
@@ -316,10 +314,10 @@ export type {
 } from '@altertable/data-app-visualization';
 export { ExplorationActionControl } from '@altertable/data-app-visualization/internal';
 export type {
-  ExplorationActionControlProps,
   ExplorationAction,
   ItemActions,
 } from '@altertable/data-app-visualization/internal';
+export type { ExplorationActionControlProps } from '@altertable/data-app-visualization/internal';
 
 export {
   dateTimeRangeFilter,

@@ -1,8 +1,10 @@
-import {
-  chartPaletteSize,
-  assertAuthoring,
-  type LiteralUnion,
-} from '@altertable/data-app/internal';
+import { assertAuthoring } from './invariant.ts';
+
+/** Suggests known names in editors while accepting any string. */
+type LiteralUnion<T extends string> = T | (string & {});
+
+/** The palette's slots, `--atbl-chart-1` to `--atbl-chart-10` in tokens.css. */
+const chartPaletteSize = 10;
 
 const otherChartColor = 'var(--atbl-chart-other)';
 

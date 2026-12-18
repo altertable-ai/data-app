@@ -48,7 +48,7 @@ export const rule = {
     schema: [],
     messages: {
       useCachedFormatter:
-        'Use {{ helper }}() from core/intl-cache.ts (`@altertable/data-app/internal` in other packages) instead of new Intl.{{ formatter }}(): creating a formatter per call costs far more than formatting with it.',
+        'Use {{ helper }}() from core/intl-cache.ts (`@altertable/data-app/format` in other packages) instead of new Intl.{{ formatter }}(): creating a formatter per call costs far more than formatting with it.',
     },
   },
 

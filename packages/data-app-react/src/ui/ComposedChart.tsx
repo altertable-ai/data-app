@@ -1,20 +1,17 @@
-import {
-  chartField,
-  type HorizontalGridProps,
-} from '@altertable/data-app-visualization/internal';
 import type {
   ChartSeries,
   ChartXValue,
-} from '@altertable/data-app-visualization/internal';
+} from '@altertable/data-app-visualization';
+import { Chart, type ChartReference } from '@altertable/data-app-visualization';
+import type { ChartCursorGroup } from '@altertable/data-app-visualization';
 import {
-  Chart,
-  type ChartReference,
+  chartField,
+  type HorizontalGridProps,
 } from '@altertable/data-app-visualization/internal';
 import {
   classNames,
   useAuthoringWarning,
 } from '@altertable/data-app-visualization/internal';
-import type { ChartCursorGroup } from '@altertable/data-app-visualization/internal';
 import type { MetricFormat } from '@altertable/data-app/format';
 import {
   Children,

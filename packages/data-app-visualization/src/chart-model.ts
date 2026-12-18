@@ -4,7 +4,7 @@ import {
   parseDateTime,
   type MetricFormat,
 } from '@altertable/data-app/format';
-import { dateTimeFormat } from '@altertable/data-app/internal';
+import { dateTimeFormat } from '@altertable/data-app/format';
 
 import { axisValueFormatter, compactValue } from './chart-value-format.ts';
 import { chartPaletteColor } from './chartColor.ts';

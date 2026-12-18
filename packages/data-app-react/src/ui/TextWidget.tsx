@@ -1,5 +1,5 @@
+import { Skeleton } from '@altertable/data-app-visualization';
 import { classNames } from '@altertable/data-app-visualization/internal';
-import { Skeleton } from '@altertable/data-app-visualization/internal';
 import { type DataReading } from '@altertable/data-app/internal';
 import { type ReactNode } from 'react';
 

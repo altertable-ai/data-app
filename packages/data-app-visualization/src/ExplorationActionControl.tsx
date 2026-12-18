@@ -137,7 +137,7 @@ export function rowMenu<Row>(
 }
 
 /** Exploration actions as menu sections, with clipboard utilities kept apart. */
-export function explorationSections(
+function explorationSections(
   actions: readonly ExplorationAction[]
 ): MenuSections {
   function entry(action: ExplorationAction): MenuAction {
@@ -160,7 +160,7 @@ export function explorationSections(
 }
 
 /** The direct action for an item, when the action declaration supplies one. */
-export function getPrimaryExplorationAction(
+function getPrimaryExplorationAction(
   actions: readonly ExplorationAction[]
 ): ExplorationAction | undefined {
   return actions.length === 1

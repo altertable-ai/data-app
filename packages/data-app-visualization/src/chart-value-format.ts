@@ -1,5 +1,5 @@
 import { formatNumber, type MetricFormat } from '@altertable/data-app/format';
-import { numberFormat } from '@altertable/data-app/internal';
+import { numberFormat } from '@altertable/data-app/format';
 
 /** Use one magnitude for every tick, and enough precision to distinguish them. */
 export function axisValueFormatter(

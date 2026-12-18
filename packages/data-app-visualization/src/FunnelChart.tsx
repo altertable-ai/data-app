@@ -1,5 +1,4 @@
 import { formatNumber, formatPercent } from '@altertable/data-app/format';
-import { KEY_SEPARATOR, assertAuthoring } from '@altertable/data-app/internal';
 import { useMemo } from 'react';
 
 import {
@@ -11,6 +10,7 @@ import { Chart, type ChartProps } from './Chart.tsx';
 import { chartItemColor } from './chartColor.ts';
 import { classNames } from './classNames.ts';
 import { useShownItems } from './data-warnings.ts';
+import { assertAuthoring } from './invariant.ts';
 
 /** Ordered step with a unique, nonblank ID. */
 export type FunnelChartStep = { id: string; label: string };
@@ -98,7 +98,7 @@ export function FunnelChart({
               `${formatValue(count(row.index))} of ${formatValue(first)} ${unit}`,
           },
           {
-            id: `${item.id}${KEY_SEPARATOR}drop-off`,
+            id: `${item.id}:drop-off`,
             partOf: item.id,
             label: `${item.label} drop-off`,
             mark: 'bar',

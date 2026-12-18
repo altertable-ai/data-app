@@ -1,6 +1,5 @@
-import { invariant } from '@altertable/data-app/internal';
-
 import { valueTicks } from './chart-model.ts';
+import { invariant } from './invariant.ts';
 
 /** Maps a number to a pixel position. Its domain is widened to round ticks. */
 export type LinearScale = ((value: number) => number) & {

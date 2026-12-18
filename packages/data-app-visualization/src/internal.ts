@@ -1,26 +1,48 @@
-/** Shared with sibling Altertable packages; not a public API. */
-export * from './index.ts';
-export * from './Button.tsx';
-export * from './action-menu.tsx';
-export * from './ChartTooltip.tsx';
-export * from './ExplorationActionControl.tsx';
-export * from './HintTooltip.tsx';
-export * from './ItemChart.tsx';
-export * from './Menu.tsx';
-export * from './PopoverSurface.tsx';
-export * from './SelectionMark.tsx';
-export * from './Tooltip.tsx';
-export * from './TooltipSurface.tsx';
-export * from './chart-data.ts';
-export * from './chart-model.ts';
-export * from './chart-range.ts';
-export * from './chart-sample-window.tsx';
-export * from './chart-value-format.ts';
-export * from './chartColor.ts';
-export * from './classNames.ts';
-export * from './data-warnings.ts';
-export * from './icons.ts';
-export * from './journey-flow.ts';
-export * from './motion.ts';
-export * from './time-interval.ts';
-export { useScrollFade } from './GradientScroll.tsx';
+/** What sibling Altertable packages share with this one: the controls, menus,
+ * tooltips, and data checks that `@altertable/data-app-react` builds on. Not a
+ * public API; everything public comes from the package root. */
+export { Button, PressButton, type ButtonProps } from './Button.tsx';
+export {
+  ExplorationActionControl,
+  type ExplorationActionControlProps,
+  type ExplorationAction,
+  type ItemActions,
+} from './ExplorationActionControl.tsx';
+export {
+  GradientScroll,
+  useScrollFade,
+  type GradientScrollProps,
+} from './GradientScroll.tsx';
+export {
+  Menu,
+  MenuButton,
+  MenuItem,
+  MenuPopover,
+  MenuSection,
+  MenuSeparator,
+  MenuTrigger,
+  type MenuItemProps,
+  type MenuPopoverProps,
+  type MenuProps,
+  type MenuTriggerProps,
+} from './Menu.tsx';
+export { PopoverContainerContext, PopoverSurface } from './PopoverSurface.tsx';
+export { SelectionMark } from './SelectionMark.tsx';
+export {
+  Tooltip,
+  TooltipProvider,
+  type TooltipProps,
+  type TooltipProviderProps,
+} from './Tooltip.tsx';
+export { chartField, type HorizontalGridProps } from './chart-data.ts';
+export { ChartRangeContext } from './chart-range.ts';
+export { classNames } from './classNames.ts';
+export {
+  HiddenItemsContext,
+  hasLabel,
+  useAuthoringWarning,
+  useHiddenItemCount,
+  useShownItems,
+} from './data-warnings.ts';
+export { AppIcon, type AppIconName, type AppIconProps } from './icons.ts';
+export { scrollBehavior } from './motion.ts';

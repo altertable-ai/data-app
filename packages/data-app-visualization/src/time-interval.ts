@@ -18,7 +18,7 @@
  * THIS SOFTWARE.
  */
 
-import { invariant } from '@altertable/data-app/internal';
+import { invariant } from './invariant.ts';
 
 type DateValue = Date | number;
 type DateMutation = (date: Date) => void;

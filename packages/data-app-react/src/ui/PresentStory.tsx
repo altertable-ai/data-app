@@ -1,4 +1,4 @@
-import { GradientScroll } from '@altertable/data-app-visualization';
+import { GradientScroll } from '@altertable/data-app-visualization/internal';
 import { AppIcon } from '@altertable/data-app-visualization/internal';
 import { Tooltip } from '@altertable/data-app-visualization/internal';
 import type { ThemeController } from '@altertable/data-app/appearance';

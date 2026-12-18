@@ -732,6 +732,13 @@ DateFormat.precision?: 'minute' | 'second' [variant 2 of 2]
 DateFormatOptions (type, @altertable/data-app/format): Formatting for calendar dates and instants without implicit time-zone parsing.
 DateFormatOptions.locale?: string
 DateFormatOptions.missing?: string
+dateTimeFormat (function, @altertable/data-app/format): (locale: string | undefined, options?: Intl.DateTimeFormatOptions): DateTimeFormat — A shared `Intl.DateTimeFormat`; throws like the constructor for invalid options.
+dateTimeFormat.options.…: plus props inherited from built-in
+dateTimeFormat().format: (date?: Date | number): string; (date?: FormattableTemporalObject | Date | number): string
+dateTimeFormat().resolvedOptions: (): ResolvedDateTimeFormatOptions
+dateTimeFormat().formatToParts: (date?: Date | number): DateTimeFormatPart[]; (date?: FormattableTemporalObject | Date | number): DateTimeFormatPart[]
+dateTimeFormat().formatRange: (startDate: Date | number | bigint, endDate: Date | number | bigint): string; (startDate: FormattableTemporalObject | Date | number, endDate: FormattableTemporalObject | Date | number): string
+dateTimeFormat().formatRangeToParts: (startDate: Date | number | bigint, endDate: Date | number | bigint): DateTimeRangeFormatPart[]; (startDate: FormattableTemporalObject | Date | number, endDate: FormattableTemporalObject | Date | number): DateTimeRangeFormatPart[]
 DateTimeFormatOptions (type, @altertable/data-app/format)
 DateTimeFormatOptions.locale?: string
 DateTimeFormatOptions.missing?: string
@@ -1437,6 +1444,13 @@ NumberFilterPicker.value: NumberSelection
 NumberFilterPicker.onChange: (value: NumberSelection) => void
 NumberFilterPicker.disabled?: boolean
 NumberFilterPickerProps (type, @altertable/data-app-react/ui): = props listed as NumberFilterPicker.*
+numberFormat (function, @altertable/data-app/format): (locale: string | undefined, options?: Intl.NumberFormatOptions): NumberFormat — A shared `Intl.NumberFormat`; throws like the constructor for invalid options.
+numberFormat.options.…: plus props inherited from built-in
+numberFormat().format: (value: number): string; (value: number | bigint): string; (value: number | bigint | StringNumericLiteral): string
+numberFormat().resolvedOptions: (): ResolvedNumberFormatOptions
+numberFormat().formatToParts: (number?: number | bigint): NumberFormatPart[]; (value: number | bigint | StringNumericLiteral): NumberFormatPart[]
+numberFormat().formatRange: (start: number | bigint | StringNumericLiteral, end: number | bigint | StringNumericLiteral): string
+numberFormat().formatRangeToParts: (start: number | bigint | StringNumericLiteral, end: number | bigint | StringNumericLiteral): NumberRangeFormatPart[]
 NumberOperator (type, @altertable/data-app/contract): = 'eq' | 'gt' | 'gte' | 'lt' | 'lte' | 'ne'
 NumberRange (type, @altertable/data-app-react/ui)
 NumberRange.min?: number

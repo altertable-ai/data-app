@@ -1,5 +1,5 @@
 import { formatNumber } from '@altertable/data-app/format';
-import { numberFormat } from '@altertable/data-app/internal';
+import { numberFormat } from '@altertable/data-app/format';
 import {
   type ComponentRef,
   type CSSProperties,

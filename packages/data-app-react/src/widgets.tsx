@@ -1,12 +1,9 @@
+import { Skeleton, type ChartRange } from '@altertable/data-app-visualization';
 import {
   ExplorationActionControl,
   type ItemActions,
 } from '@altertable/data-app-visualization/internal';
-import {
-  ChartRangeContext,
-  Skeleton,
-  type ChartRange,
-} from '@altertable/data-app-visualization/internal';
+import { ChartRangeContext } from '@altertable/data-app-visualization/internal';
 import { formatMetric } from '@altertable/data-app/format';
 import type {
   FilterCollection,

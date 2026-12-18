@@ -52,8 +52,6 @@ export { Breakdown } from './Breakdown.tsx';
 export type { BreakdownItem, BreakdownProps } from './Breakdown.tsx';
 export { Skeleton } from './Skeleton.tsx';
 export type { SkeletonProps } from './Skeleton.tsx';
-export { GradientScroll } from './GradientScroll.tsx';
-export type { GradientScrollProps } from './GradientScroll.tsx';
 export type { DataStateProps } from './Placeholder.tsx';
 export type {
   RankedListHeadings,
@@ -118,6 +116,7 @@ export type {
   JourneyChartStep,
   JourneyCardContentProps,
 } from './JourneyChart.tsx';
+export { chartColor, chartPaletteColor } from './chartColor.ts';
 export { VisualizationProvider, ActionMenu } from './action-menu.tsx';
 export type {
   VisualizationProviderProps,

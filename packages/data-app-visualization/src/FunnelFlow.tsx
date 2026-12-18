@@ -1,4 +1,4 @@
-import { numberFormat } from '@altertable/data-app/internal';
+import { numberFormat } from '@altertable/data-app/format';
 import {
   useEffect,
   useEffectEvent,
