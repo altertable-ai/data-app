@@ -259,7 +259,7 @@ const galleryStyles = `
 .gallery-contents ol { margin: 0; padding: 0; list-style: none; }
 .gallery-contents a {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--atbl-space-xs);
   min-height: 24px;
@@ -277,6 +277,7 @@ const galleryStyles = `
 .gallery-contents a[aria-current] { background: var(--atbl-subtle); }
 .gallery-contents code {
   flex: none;
+  line-height: 1;
   color: var(--atbl-muted);
   font-size: 11px;
   opacity: 0.8;

@@ -177,10 +177,15 @@ export function ChartTooltipContent({ reading }: ChartTooltipContentProps) {
           .toSorted((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity))
           .slice(0, TOOLTIP_ROW_LIMIT)
       : values;
+  const single = values.length === 1 && !showComparison;
   return (
     <>
       <span className="altertable-chart-tooltip-title">{reading.label}</span>
-      <span className="altertable-chart-tooltip-rows">
+      <span
+        className="altertable-chart-tooltip-rows"
+        // One value needs no name beside it: it reads as the tooltip's figure.
+        data-single={single || undefined}
+      >
         {rows.map(item => (
           <span key={item.id} className="altertable-chart-tooltip-row">
             <span
@@ -188,11 +193,11 @@ export function ChartTooltipContent({ reading }: ChartTooltipContentProps) {
               data-mark={item.mark}
               style={{ color: item.color }}
             />
-            <span className="altertable-chart-tooltip-label">
-              {values.length > 1 || item.previousText !== null
-                ? item.label
-                : ''}
-            </span>
+            {!single && (
+              <span className="altertable-chart-tooltip-label">
+                {item.label}
+              </span>
+            )}
             <span className="altertable-chart-tooltip-value">{item.text}</span>
             {(item.detail || item.partial) && (
               <span className="altertable-chart-tooltip-detail">

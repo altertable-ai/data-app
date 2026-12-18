@@ -356,6 +356,17 @@
 .altertable-chart-tooltip-more {
   color: var(--atbl-muted);
 }
+.altertable-chart-tooltip:has(.altertable-chart-tooltip-rows[data-single]) {
+  min-width: 0;
+}
+.altertable-chart-tooltip-rows[data-single] {
+  grid-template-columns: auto auto;
+  justify-content: start;
+}
+.altertable-chart-tooltip-rows[data-single] .altertable-chart-tooltip-value {
+  font-size: calc(var(--atbl-type-label-size) + 2px);
+  text-align: start;
+}
 .altertable-chart-tooltip-detail {
   grid-column: 2 / -1;
   margin-top: -2px;
