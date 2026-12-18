@@ -401,7 +401,8 @@ test('a unit with singular and plural forms fits each count', () => {
       unit={{ one: 'person', other: 'people' }}
     />
   );
-  const text = html.replace(/<[^>]+>/g, '');
+  // The rendered text, without its tags.
+  const text = html.split(/<[^>]*>/).join('');
   expect(text).toContain('3 people');
   expect(text).toContain('1 person');
   expect(text).not.toContain('1 people');
