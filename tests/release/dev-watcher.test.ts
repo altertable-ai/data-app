@@ -3,9 +3,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import {
-  cp,
   mkdir,
-  mkdtemp,
   readFile,
   realpath,
   readdir,
@@ -14,38 +12,12 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import { expect, test } from 'vitest';
 
 import { packages } from '@/scripts/packages';
-
-async function checkout() {
-  const root = resolve('.');
-  const temporary = await mkdtemp(join(tmpdir(), 'data-app-watcher-'));
-  for (const name of [
-    'package.json',
-    'tsconfig.json',
-    'CHANGELOG.md',
-    'scripts',
-  ])
-    await cp(join(root, name), join(temporary, name), { recursive: true });
-  await symlink(join(root, 'node_modules'), join(temporary, 'node_modules'));
-  for (const { directory } of packages) {
-    for (const name of ['src', 'package.json', 'tsconfig.build.json'])
-      await cp(join(root, directory, name), join(temporary, directory, name), {
-        recursive: true,
-      });
-    await symlink(
-      join(root, directory, 'node_modules'),
-      join(temporary, directory, 'node_modules')
-    );
-  }
-  const guides = 'packages/data-app-upgrade/migrations';
-  await cp(join(root, guides), join(temporary, guides), { recursive: true });
-  return temporary;
-}
+import { checkout } from '@/tests/release/checkout';
 
 // Real builds in an isolated checkout: failures and saves never edit user source.
 test('package watcher publishes current linked output, retains chunks, recovers, and stops', async ({

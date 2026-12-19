@@ -45,7 +45,7 @@ function readSource<Data, Input, Value, Source extends ViewSource<Data, Input>>(
   source: Source,
   select: (data: Data, input: Input) => Value
 ): SourceReading<Source, Value> {
-  // The generic return preserves a ready snapshot's value for story authors.
+  // The generic return preserves a ready snapshot's value.
   return (
     source.loading
       ? { loading: true }
@@ -134,13 +134,11 @@ export type DatasetDeclaration<Data, Input, Row> = DatasetDefinition<
   EvidenceDeclaration
 >;
 
-/** Real view ownership, plus the registered references of metrics and datasets. */
+/** View ownership for metrics and datasets. */
 export class RegisteredBinding {
   #owner?: object;
-  #evidence?: WidgetEvidence;
-  constructor(owner?: object, evidence?: WidgetEvidence) {
+  constructor(owner?: object) {
     this.#owner = owner;
-    this.#evidence = evidence;
   }
   /** @internal */
   static owner(binding: RegisteredBinding): object | undefined {
@@ -148,15 +146,6 @@ export class RegisteredBinding {
   }
   protected assertSource(source: object) {
     if (this.#owner) assertSourceOwner(this.#owner, source);
-  }
-  static evidence(binding: RegisteredBinding, owner: object): WidgetEvidence {
-    assertAuthoring(
-      binding instanceof RegisteredBinding &&
-        binding.#owner === owner &&
-        binding.#evidence,
-      'Finding evidence must be a metric or dataset from the same view.'
-    );
-    return binding.#evidence;
   }
 }
 
@@ -169,10 +158,9 @@ export class ExportDataset<Data, Input> extends RegisteredBinding {
   constructor(
     readonly name: string,
     csv: (snapshot: DisplayedSnapshot<Data, Input>) => CsvTable,
-    owner?: object,
-    evidence?: WidgetEvidence
+    owner?: object
   ) {
-    super(owner, evidence);
+    super(owner);
     this.#csv = csv;
   }
   static csv<Data, Input>(
@@ -277,8 +265,7 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
           fields.map(column => column.value(row))
         ),
       }),
-      owner,
-      definition.evidence
+      owner
     );
     this.evidence = definition.evidence;
     this.#select = select;
@@ -341,7 +328,7 @@ export class Metric<Data, Input> extends RegisteredBinding {
     date?: (input: Input) => DateTimeRangeInput | undefined,
     owner?: object
   ) {
-    super(owner, definition.evidence);
+    super(owner);
     this.#select = select;
     this.#date = date;
   }

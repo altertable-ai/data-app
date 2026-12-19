@@ -220,15 +220,6 @@ const dataApp = defineDataApp({
   dateFormatting: { locale: 'en-GB', timeZone: 'Europe/Paris' },
   queries: {},
 });
-const eventsFinding = view.finding({
-  id: 'events',
-  evidence: events,
-  present: source => ({
-    headline: 'Dated events',
-    context: 'The displayed reporting period.',
-    visual: <TableWidget dataset={events} source={source} pagination={false} />,
-  }),
-});
 
 function App() {
   if (new URLSearchParams(location.search).has('appDefaults')) {
@@ -258,7 +249,7 @@ function App() {
     );
   }
   return (
-    <DataApp view={view} datasets={[events]} story={[eventsFinding]}>
+    <DataApp view={view} datasets={[events]}>
       <DataSection content={content} />
       <DataSection content={tokyoContent} />
     </DataApp>

@@ -504,20 +504,6 @@ function CustomerTable({ source }: CustomerTableProps) {
     />
   );
 }
-const matchingFinding = view.finding({
-  id: 'matching-customers',
-  evidence: customers,
-  present: snapshot => ({
-    headline: `${snapshot.data.rows.length} customer accounts match this selection`,
-    context:
-      'Sample records, using the currently displayed search and filters.',
-    visual: (
-      <TextContent>
-        <p>{snapshot.data.rows.length} matching accounts</p>
-      </TextContent>
-    ),
-  }),
-});
 const content = view.content(source =>
   overview ? (
     <Stack gap="lg">
@@ -551,7 +537,6 @@ function App() {
       }
       showSearch={!new URLSearchParams(location.search).has('hideSearch')}
       datasets={[customers]}
-      story={[matchingFinding]}
       details={[customerDetail]}
     >
       <DataSection content={content} />

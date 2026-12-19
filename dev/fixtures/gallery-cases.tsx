@@ -35,7 +35,6 @@ import {
   GradientScroll,
   HelpPopover,
   LiveControl,
-  PresentStory,
   SearchField,
   SearchMatch,
   Sheet,
@@ -1007,36 +1006,6 @@ export function GalleryCases({ category }: GalleryCasesProps) {
             ]}
           />
         </Case>
-        <Case title="Evidence-backed story">
-          <PresentStory
-            title="Fixture findings"
-            dataContext={context}
-            findings={[
-              {
-                id: 'zero',
-                headline: 'A measured zero is still evidence',
-                context: 'Use arrows to navigate; Escape exits.',
-                visual: <DataWidget title="Measured count">0</DataWidget>,
-                evidence,
-              },
-              {
-                id: 'mix',
-                headline: 'One category dominates the observed total',
-                visual: (
-                  <Breakdown
-                    ariaLabel="Category mix"
-                    total={100}
-                    rows={[{ id: 'a', label: 'Leading', value: 90 }]}
-                    id="id"
-                    label="label"
-                    value="value"
-                  />
-                ),
-                evidence: { ...evidence, id: 'story-mix' },
-              },
-            ]}
-          />
-        </Case>
       </Section>
       <Section id="chrome" title="Page chrome and typed controls">
         <Case title="Long page identity and scope">
@@ -1193,7 +1162,6 @@ export function GalleryCases({ category }: GalleryCasesProps) {
                   'explore',
                   'info',
                   'openDetails',
-                  'present',
                   'error',
                   'close',
                   'previous',

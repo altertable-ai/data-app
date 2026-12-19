@@ -339,18 +339,6 @@ for (const [binding, message] of [
     'export',
     'A toolbar dataset must belong to the app view or one of its summary views.',
   ],
-  [
-    'story-view',
-    'A story finding must belong to the app view or one of its summary views.',
-  ],
-  [
-    'story-dataset',
-    'Finding evidence must be a metric or dataset from the same view.',
-  ],
-  [
-    'story-metric',
-    'Finding evidence must be a metric or dataset from the same view.',
-  ],
 ] as const) {
   test(`a report rejects another same-shaped view's ${binding} binding`, async ({
     page,
@@ -359,11 +347,6 @@ for (const [binding, message] of [
     await expect
       .poll(() => page.getByRole('alert').textContent())
       .toContain(message);
-    expect(
-      await page
-        .getByRole('button', { name: 'Present story', exact: true })
-        .count()
-    ).toBe(binding === 'dataset' || binding === 'metric' ? 1 : 0);
     expect(
       await page
         .getByRole('button', { name: 'Export CSV', exact: true })
@@ -381,75 +364,7 @@ test('unchecked metric comparisons require a date binding at runtime', async ({
     .toContain('Metric comparisons require a view date binding.');
 });
 
-test('a story skips hidden findings', async ({ page }) => {
-  await page.goto('/ownership?findings=3&hidden=second');
-  await page
-    .getByRole('button', { name: 'Present story', exact: true })
-    .click();
-  const story = page.getByRole('dialog');
-  await expect
-    .poll(() => story.getByLabel('Finding 1 of 2', { exact: true }).isVisible())
-    .toBe(true);
-  await story.getByRole('button', { name: 'Next step', exact: true }).click();
-  await expect
-    .poll(() =>
-      story.getByRole('heading', { name: 'Measured count 3' }).isVisible()
-    )
-    .toBe(true);
-});
-
-for (const [name, search] of [
-  ['no findings', 'findings=0'],
-  ['only hidden findings', 'findings=2&hidden=all'],
-]) {
-  test(`a story with ${name} disables its action`, async ({ page }) => {
-    await page.goto(`/ownership?${search}`);
-    await expect
-      .poll(() => page.getByRole('row', { name: '7', exact: true }).isVisible())
-      .toBe(true);
-    expect(
-      await page
-        .getByRole('button', { name: 'Present story', exact: true })
-        .isDisabled()
-    ).toBe(true);
-  });
-}
-
-test('a long story keeps its navigation on a narrow screen', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto('/ownership?findings=12');
-  await page
-    .getByRole('button', { name: 'Present story', exact: true })
-    .click();
-  const story = page.getByRole('dialog');
-  const nav = story.getByRole('navigation', { name: 'Story findings' });
-  const last = nav.getByRole('button', {
-    name: 'Finding 12: Measured count 12',
-  });
-  await last.click();
-  await expect
-    .poll(() =>
-      story.getByLabel('Finding 12 of 12', { exact: true }).isVisible()
-    )
-    .toBe(true);
-  expect((await last.boundingBox())?.width).toBeGreaterThanOrEqual(24);
-  expect(
-    await nav.evaluate(element => element.scrollWidth <= element.clientWidth)
-  ).toBe(true);
-});
-
-test('a story rejects duplicate IDs, even on hidden findings', async ({
-  page,
-}) => {
-  await page.goto('/ownership?findings=2&hidden=second&binding=story-id');
-  await expect
-    .poll(() => page.getByRole('alert').textContent())
-    .toContain('Story finding IDs must be nonempty and unique: count.');
-});
-
-test('a report can display, export and present bindings from its own view', async ({
+test('a report can display and export bindings from its own view', async ({
   page,
 }) => {
   await page.goto('/ownership');
@@ -464,17 +379,6 @@ test('a report can display, export and present bindings from its own view', asyn
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export CSV', exact: true }).click();
   expect((await download).suggestedFilename()).toMatch(/\.csv$/);
-  await page
-    .getByRole('button', { name: 'Present story', exact: true })
-    .click();
-  await expect
-    .poll(() =>
-      page
-        .getByRole('dialog')
-        .getByRole('heading', { name: 'Measured count 1', exact: true })
-        .isVisible()
-    )
-    .toBe(true);
   expect(await page.getByRole('alert').count()).toBe(0);
 });
 

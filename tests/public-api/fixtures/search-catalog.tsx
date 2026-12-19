@@ -232,25 +232,6 @@ const app = defineDataApp({
   scope: { organization: 'Demo', environment: 'Preview' },
   queries: {},
 });
-const workspaceFinding = view.finding({
-  id: 'workspace-summary',
-  evidence: statuses,
-  present: snapshot => ({
-    headline: `${snapshot.data.people.length} people and ${snapshot.data.projects.length} projects match this search`,
-    context: 'Team and status distributions use the same matching records.',
-    visual: (
-      <VisualizationWidget dataset={statuses} source={snapshot}>
-        {rows => (
-          <BarChart
-            items={rows}
-            ariaLabel="Projects by status"
-            unit="projects"
-          />
-        )}
-      </VisualizationWidget>
-    ),
-  }),
-});
 
 function App() {
   return (
@@ -263,7 +244,6 @@ function App() {
           : people,
         projects,
       ]}
-      story={[workspaceFinding]}
     >
       <DataSection content={content} />
     </DataApp>

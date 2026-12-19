@@ -57,11 +57,11 @@ export const galleryCategories = [
   },
   {
     id: 'evidence',
-    label: 'Stories & evidence',
+    label: 'Evidence',
     title: 'Turn a result into a trusted finding',
     description:
-      'Connect a claim to its definition and query, add helpful context, and present the strongest findings as a story.',
-    uses: ['Source inspection', 'Metric definitions', 'Stakeholder readout'],
+      'Connect a claim to its definition and query, add helpful context, and inspect supporting data.',
+    uses: ['Source inspection', 'Metric definitions', 'Contextual help'],
   },
   {
     id: 'layout',
@@ -146,7 +146,7 @@ export const gallerySections: Record<
   overlays: {
     category: 'evidence',
     description:
-      'Help readers trust and share a finding. Inspect definitions and SQL, open detailed views, and turn supported findings into a presentation.',
+      'Inspect definitions and SQL and open detailed views of the supporting data.',
     frame: 'content',
   },
   chrome: {

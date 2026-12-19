@@ -361,16 +361,11 @@ only the keys present:
 | ------------------------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `refresh: { refreshing, cancellable, updatedAt?, updatedAtIsReference? }` | `refresh`, `cancelRefresh`        | Cancel only while `refreshing` and `cancellable`. Show `updatedAt`, the ISO time of the shown data, beside it: as an age, such as “Updated 5 minutes ago”, or with `updatedAtIsReference` as a time, such as “As of 10:00”. |
 | `exportCsv: { enabled, tables }`                                          | `exportCsv` with optional `table` | Omit `table` to export every dataset, as a ZIP when there are several.                                                                                                                                                      |
-| `presentStory: { enabled, presenting }`                                   | `presentStory`, `closeStory`      | Shows the iframe fullscreen while presenting.                                                                                                                                                                               |
 | `aboutData: { enabled }`                                                  | `aboutData`                       | Opens the data inspector in the frame.                                                                                                                                                                                      |
 
-Call `runAction()` from the user's click: the bridge needs that gesture to show
-a story fullscreen. It exits fullscreen when the story closes, and leaving
-fullscreen closes the story. `presentStory` and `aboutData` move focus into the
-frame; when that story closes, focus returns to the control that ran it unless
-the reader has moved elsewhere. The app ignores actions it does not currently
-offer. While the app reconnects, actions reset to `{}` and `runAction()` does
-nothing.
+Running `aboutData` moves focus into the frame. The app ignores actions it
+does not currently offer. While the app reconnects, actions reset to `{}`
+and `runAction()` does nothing.
 
 ### Content sizing
 

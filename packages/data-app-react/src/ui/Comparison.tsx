@@ -11,7 +11,6 @@ import { TrendChange } from './TrendChange.tsx';
 
 type UnboundComparisonProps = MetricComparison & {
   label: string;
-  emphasis?: 'standard' | 'story';
 };
 
 export type ComparisonProps =
@@ -19,7 +18,6 @@ export type ComparisonProps =
   | {
       metric: MetricDefinition;
       reading: MetricReading;
-      emphasis?: 'standard' | 'story';
     };
 
 export function Comparison(props: ComparisonProps) {
@@ -33,13 +31,7 @@ export function Comparison(props: ComparisonProps) {
     );
     if (!comparison) return null;
 
-    return (
-      <ComparisonContent
-        {...comparison}
-        label={props.metric.label}
-        emphasis={props.emphasis}
-      />
-    );
+    return <ComparisonContent {...comparison} label={props.metric.label} />;
   }
 
   return <ComparisonContent {...props} />;
@@ -50,7 +42,6 @@ function ComparisonContent({
   current,
   previous,
   favorableDirection,
-  emphasis = 'standard',
 }: UnboundComparisonProps) {
   const max =
     Math.max(Math.abs(current.value), Math.abs(previous?.value ?? 0)) || 1;
@@ -60,7 +51,6 @@ function ComparisonContent({
   return (
     <figure
       className="altertable-comparison-visual"
-      data-emphasis={emphasis}
       aria-label={`${label} comparison`}
     >
       <figcaption>{label}</figcaption>

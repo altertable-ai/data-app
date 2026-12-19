@@ -70,6 +70,11 @@ export function upgradeDataApp({
     migrationGuides.push(version);
 
     for (const step of migrationsByVersion[version] ?? []) {
+      if (
+        step.supersededIn &&
+        compareVersions(to, parseVersion(step.supersededIn)) >= 0
+      )
+        continue;
       const { id } = step;
       if ('rewrite' in step) {
         const nextSource = step.rewrite(upgradedSource);

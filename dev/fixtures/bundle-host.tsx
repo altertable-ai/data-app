@@ -43,7 +43,6 @@ import {
   RefreshCw,
   Square,
   Download,
-  Presentation,
   Info,
 } from 'lucide-react';
 import {
@@ -128,7 +127,7 @@ type HostPageActionsProps = {
 
 /** Page actions the embedded app offers, rendered by the host instead of an in-app toolbar. */
 function HostPageActions({ actions, run, portalRoot }: HostPageActionsProps) {
-  const { refresh, exportCsv, presentStory, aboutData } = actions;
+  const { refresh, exportCsv, aboutData } = actions;
   const items = [
     refresh && {
       label: refresh.refreshing
@@ -148,12 +147,6 @@ function HostPageActions({ actions, run, portalRoot }: HostPageActionsProps) {
       icon: Download,
       disabled: !exportCsv.enabled,
       run: () => run({ type: 'exportCsv' }),
-    },
-    presentStory && {
-      label: 'Present story',
-      icon: Presentation,
-      disabled: !presentStory.enabled,
-      run: () => run({ type: 'presentStory' }),
     },
     aboutData && {
       label: 'Explore data',
@@ -623,8 +616,8 @@ function Host() {
           >
             <h1>An app inside a page</h1>
             <p>
-              Scroll the report, open its data inspector or story from the page
-              actions above, and resize the compact panel.
+              Scroll the report, open its data inspector from the page actions
+              above, and resize the compact panel.
             </p>
             <output aria-label="Scroll owner">
               {sizesToContent

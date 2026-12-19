@@ -1,6 +1,7 @@
 import { moveFilterImports } from './move-filter-imports.ts';
+import { removeStories } from './remove-stories.ts';
 
-type MigrationStep = { id: string } & (
+type MigrationStep = { id: string; supersededIn?: string } & (
   | { rewrite: (source: string) => string }
   | { pattern: RegExp; message: string }
 );
@@ -71,6 +72,7 @@ export const migrationsByVersion: Readonly<
   '0.82.0': [
     {
       id: 'declared-story-findings',
+      supersededIn: '0.85.0',
       pattern: /\bBoundStory\b|\bstory\s*[=:]|\.finding\(/,
       message:
         'Declare story findings with `view.finding()` and list them in `story`. Replace `dataContext.finding()` and `BoundStory`.',
@@ -88,6 +90,22 @@ export const migrationsByVersion: Readonly<
       pattern: /\bsuggestions\s*:\s*\{|\bDatasetSuggestionOptions\b/,
       message:
         'Remove `suggestions` from datasets: search now suggests filter values. Open records from a row detail action.',
+    },
+  ],
+  '0.85.0': [
+    { id: 'remove-stories', rewrite: removeStories },
+    {
+      id: 'remaining-story-usage',
+      pattern:
+        /\b(?:BoundStory|FindingDefinition|StoryFinding|PresentStory|PresentStoryProps)\b|\bFinding\b(?=[^}]*\}\s*from\s*['"]@altertable\/data-app-react['"])|\bstory\s*[=:]|\.finding\s*\(|\bemphasis\s*[=:]\s*\{?\s*['"](?:standard|story)['"]|\b(?:icon|name)\s*[=:]\s*\{?\s*['"]present['"]/,
+      message:
+        'Remove remaining story declarations, props, imports and controls. Keep dashboard widgets and datasets used for export.',
+    },
+    {
+      id: 'story-host-actions',
+      pattern: /\b(?:presentStory|closeStory|_present|_step)\b/,
+      message:
+        'Remove presentStory and closeStory controls and stop generating _present and _step links. Keep other URL parameters.',
     },
   ],
 };
