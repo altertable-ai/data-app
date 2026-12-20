@@ -85,9 +85,15 @@ export function upgradeDataApp({
         });
         upgradedSource = nextSource;
       } else {
+        const message =
+          'review' in step
+            ? step.review(upgradedSource)
+            : step.pattern.test(upgradedSource)
+              ? step.message
+              : undefined;
         steps.push(
-          step.pattern.test(upgradedSource)
-            ? { id, version, status: 'review_required', message: step.message }
+          message
+            ? { id, version, status: 'review_required', message }
             : { id, version, status: 'unchanged' }
         );
       }

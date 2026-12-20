@@ -1,9 +1,11 @@
 import { moveFilterImports } from './move-filter-imports.ts';
 import { removeStories } from './remove-stories.ts';
+import { reviewCharts } from './review-charts.ts';
 
 type MigrationStep = { id: string; supersededIn?: string } & (
   | { rewrite: (source: string) => string }
   | { pattern: RegExp; message: string }
+  | { review: (source: string) => string | undefined }
 );
 
 export const migrationsByVersion: Readonly<
@@ -99,7 +101,7 @@ export const migrationsByVersion: Readonly<
       pattern:
         /\b(?:BoundStory|FindingDefinition|StoryFinding|PresentStory|PresentStoryProps)\b|\bFinding\b(?=[^}]*\}\s*from\s*['"]@altertable\/data-app-react['"])|\bstory\s*[=:]|\.finding\s*\(|\bemphasis\s*[=:]\s*\{?\s*['"](?:standard|story)['"]|\b(?:icon|name)\s*[=:]\s*\{?\s*['"]present['"]/,
       message:
-        'Remove remaining story declarations, props, imports and controls. Keep dashboard widgets and datasets used for export.',
+        'Preserve side effects of custom .finding() calls when removing story declarations, props, imports and controls. Keep dashboard widgets and datasets used for export.',
     },
     {
       id: 'story-host-actions',
@@ -107,5 +109,6 @@ export const migrationsByVersion: Readonly<
       message:
         'Remove presentStory and closeStory controls and stop generating _present and _step links. Keep other URL parameters.',
     },
+    { id: 'chart-engine', review: reviewCharts },
   ],
 };
