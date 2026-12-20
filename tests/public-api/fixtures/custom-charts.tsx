@@ -44,8 +44,9 @@ const hires = [
   { name: 'Chloé', team: 'Engineering', joined: new Date('2024-01-09') },
   { name: 'Dev', team: 'Product', joined: new Date('2024-03-04') },
   { name: 'Elif', team: 'Engineering', joined: new Date('2024-06-17') },
-  // Rows from SQL may hold null where the type promises a date.
+  // Rows from SQL may hold null, or a number, where the type promises a date.
   { name: 'Unknown', team: 'Product', joined: null as unknown as Date },
+  { name: 'Epoch', team: 'Product', joined: 1_700_000_000 as unknown as Date },
 ];
 
 // More requests than a short chart fits, even as small dots: dots keep their

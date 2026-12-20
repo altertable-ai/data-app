@@ -177,9 +177,9 @@ BeeswarmChartProps (type, @altertable/data-app-react/ui): <Row> = props listed a
 BeeswarmReading (type, @altertable/data-app-react/ui): <Row> — A dot as its tooltip reads it: one row, or several when the chart groups rows to fit its height.
 BeeswarmReading.kind: 'row' [variant 1 of 2]
 BeeswarmReading.row: Row [variant 1 of 2]
-BeeswarmReading.label: string — The row's label, or how many rows the dot stands for, such as "4 people".
+BeeswarmReading.label: string — The row's label.
 BeeswarmReading.xLabel: string
-BeeswarmReading.xText: string — The row's x, or the range of the rows' x, formatted, such as "Mar 4, 2024" or "180 ms – 196 ms".
+BeeswarmReading.xText: string — The row's x, formatted, such as "Mon, Mar 4, 2024" or "180 ms".
 BeeswarmReading.group: string | undefined
 BeeswarmReading.kind: 'rows' [variant 2 of 2]
 BeeswarmReading.rows: readonly Row[] [variant 2 of 2]

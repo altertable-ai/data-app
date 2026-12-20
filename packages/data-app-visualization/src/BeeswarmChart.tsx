@@ -1,8 +1,12 @@
-import { dateTimeFormat, numberFormat } from '@altertable/data-app/format';
+import { numberFormat } from '@altertable/data-app/format';
 import { useMemo, useRef, type ComponentRef, type ReactNode } from 'react';
 
 import type { MenuSections } from './action-menu.tsx';
-import { formatterFor, type ChartValueFormat } from './chart-model.ts';
+import {
+  exactTimeLabel,
+  formatterFor,
+  type ChartValueFormat,
+} from './chart-model.ts';
 import { scaleLinear, scaleTime } from './chart-scales.ts';
 import { withUnit, type ChartUnit } from './chart-unit.ts';
 import { chartItemColor } from './chartColor.ts';
@@ -11,15 +15,10 @@ import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
 import { useShownItems } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
-import { plotHeight, useFrameSize } from './frame-size.ts';
+import { frameHeight, useFrameSize } from './frame-size.ts';
 import type { DataStateProps } from './Placeholder.tsx';
 import { fieldReader, type RowField } from './row-field.ts';
-import {
-  swarmLayout,
-  swarmRadius,
-  type SwarmDot,
-  type SwarmLayout,
-} from './swarm-layout.ts';
+import { swarmLayout, swarmRadius, type SwarmDot } from './swarm-layout.ts';
 
 export type BeeswarmChartProps<Row> = DataStateProps & {
   ariaLabel: string;
@@ -62,24 +61,20 @@ export type BeeswarmReading<Row> =
   | {
       kind: 'row';
       row: Row;
-      /** The row's label, or how many rows the dot stands for, such as
-       * "4 people". */
+      /** The row's label. */
       label: string;
       xLabel: string;
-      /** The row's x, or the range of the rows' x, formatted, such as
-       * "Mar 4, 2024" or "180 ms – 196 ms". */
+      /** The row's x, formatted, such as "Mon, Mar 4, 2024" or "180 ms". */
       xText: string;
       group: string | undefined;
     }
   | {
       kind: 'rows';
       rows: readonly Row[];
-      /** The row's label, or how many rows the dot stands for, such as
-       * "4 people". */
+      /** How many rows the dot stands for, such as "4 people". */
       label: string;
       xLabel: string;
-      /** The row's x, or the range of the rows' x, formatted, such as
-       * "Mar 4, 2024" or "180 ms – 196 ms". */
+      /** The range of the rows' x, formatted, such as "180 ms – 196 ms". */
       xText: string;
       group: string | undefined;
       /** The first rows' labels, then how many more, such as
@@ -92,11 +87,16 @@ type Point<Row> = {
   row: Row;
   label: string;
   x: number;
-  time: boolean;
   group: string | undefined;
 };
 
-type Dot<Row> = SwarmDot<Point<Row>>;
+/** A placed dot with what every reader of it needs, built once per layout. */
+type Mark<Row> = SwarmDot<Point<Row>> & {
+  reading: BeeswarmReading<Row>;
+  /** The reading's lines under its label, joined. */
+  text: string;
+  color: string;
+};
 
 /** Room under the plot for the axis labels, and above it for the top dots. */
 const axisHeight = 24;
@@ -104,6 +104,7 @@ const plotTop = 4;
 /** Dots draw a little inside the space they own, so neighbors stay apart. */
 const dotInset = 0.85;
 const day = 86_400_000;
+const ungroupedColor = 'var(--atbl-chart-1)';
 
 /** One dot per row along a time or number axis, packed outward from a center
  * line so dense stretches swell, such as people by the day they joined or
@@ -128,51 +129,52 @@ export function BeeswarmChart<Row>({
   empty,
   className,
 }: BeeswarmChartProps<Row>) {
-  const read = useMemo(() => {
+  // The first usable x decides the axis; a row whose x is of the other kind,
+  // or none, is left out and reported.
+  const { read, time } = useMemo(() => {
     const label = fieldReader(labelField);
     const x = fieldReader(xField);
     const group =
       groupField === undefined ? undefined : fieldReader(groupField);
-    return rows.map((row): Point<Row> => {
-      const value = x(row);
-      return {
-        row,
-        label: label(row),
-        x: value instanceof Date ? value.getTime() : value,
-        time: value instanceof Date,
-        group: group?.(row),
-      };
-    });
+    const values = rows.map(row => x(row));
+    const time =
+      values.find(
+        value => value instanceof Date || Number.isFinite(value)
+      ) instanceof Date;
+    const read = rows.map((row, index): Point<Row> => ({
+      row,
+      label: label(row),
+      x: axisValue(values[index], time),
+      // Rows straight from SQL may hold null where the type says a string.
+      group: group?.(row) ?? undefined,
+    }));
+    return { read, time };
   }, [rows, labelField, xField, groupField]);
   const points = useShownItems(ariaLabel, 'rows', read, point =>
-    // Rows straight from SQL may hold null where the type says a number.
-    typeof point.x === 'number' && Number.isFinite(point.x)
+    Number.isFinite(point.x)
       ? undefined
-      : 'without a finite x value'
+      : time
+        ? 'without a valid date for x'
+        : 'without a finite x value'
   );
-  const time = points[0]?.time ?? false;
-  const groups = useMemo(
-    () => [
-      ...new Set(
-        points.flatMap(point => (point.group === undefined ? [] : point.group))
-      ),
-    ],
-    [points]
-  );
-  function colorOf(group: string | undefined) {
-    if (group === undefined) return 'var(--atbl-chart-1)';
-    return chartItemColor(group, groups.indexOf(group));
-  }
+  // Groups in the order they first appear, each with its color.
+  const colors = useMemo(() => {
+    const groups = new Set<string>();
+    for (const point of points)
+      if (point.group !== undefined) groups.add(point.group);
+    return new Map(
+      [...groups].map((group, index) => [group, chartItemColor(group, index)])
+    );
+  }, [points]);
 
   // The layout needs the width before the frame draws, so the chart measures
   // the frame's box itself: which dots exist depends on the room they have.
+  // This is the one chart that needs it; a second would call for a public way
+  // to derive ChartFrame's rows from its size.
   const boxRef = useRef<ComponentRef<'div'>>(null);
   const size = useFrameSize(boxRef);
   const width = size?.width ?? 0;
-  const height =
-    typeof suppliedHeight === 'function'
-      ? suppliedHeight(width)
-      : (suppliedHeight ?? plotHeight(size?.width));
+  const height = frameHeight(suppliedHeight, size?.width);
   const plotBottom = height - axisHeight;
   const drawn = useMemo(() => {
     if (width === 0 || points.length === 0) return null;
@@ -193,7 +195,7 @@ export function BeeswarmChart<Row>({
           domain: low === high ? [low - 1, high + 1] : [low, high],
           range,
         });
-    const layout: SwarmLayout<Point<Row>> = swarmLayout(
+    const layout = swarmLayout(
       points.map(point => ({
         item: point,
         position: scale(point.x),
@@ -204,55 +206,53 @@ export function BeeswarmChart<Row>({
     return { scale, layout };
   }, [points, time, width, plotBottom]);
 
-  const formatNumber = formatterFor(xFormat);
-  function formatX(value: number) {
-    if (time) return formatTime(value);
-    const text = formatNumber(value);
-    return xUnit === undefined ? text : withUnit(text, value, xUnit);
-  }
-  function reading(dot: Dot<Row>): BeeswarmReading<Row> {
-    const [first] = dot.items;
-    if (dot.items.length === 1 && first)
-      return {
-        kind: 'row',
-        row: first.row,
-        label: first.label,
-        xLabel,
-        xText: formatX(first.x),
-        group: dot.group,
-      };
-    let low = Infinity;
-    let high = -Infinity;
-    for (const item of dot.items) {
-      low = Math.min(low, item.x);
-      high = Math.max(high, item.x);
+  const marks = useMemo(() => {
+    if (!drawn) return [];
+    const formatNumber = formatterFor(xFormat);
+    function formatX(value: number) {
+      if (time) return exactTimeLabel(value, value % day === 0);
+      const text = formatNumber(value);
+      return xUnit === undefined ? text : withUnit(text, value, xUnit);
     }
-    return {
-      kind: 'rows',
-      rows: dot.items.map(item => item.row),
-      label: countOf(dot.items.length, unit),
-      xLabel,
-      xText: low === high ? formatX(low) : `${formatX(low)} – ${formatX(high)}`,
-      group: dot.group,
-      names: namesOf(dot),
-    };
-  }
-  function readingText(dot: Dot<Row>) {
-    const dotReading = reading(dot);
-    return [
-      `${xLabel}: ${dotReading.xText}`,
-      dotReading.group,
-      dotReading.kind === 'rows' ? dotReading.names : undefined,
-    ]
-      .filter(line => line !== undefined)
-      .join('\n');
-  }
-  function only(dot: Dot<Row>) {
-    return dot.items.length === 1 ? dot.items[0]?.row : undefined;
-  }
+    return drawn.layout.dots.map((dot): Mark<Row> => {
+      const [first] = dot.items;
+      const last = dot.items.at(-1) ?? first;
+      const reading: BeeswarmReading<Row> =
+        dot.items.length === 1
+          ? {
+              kind: 'row',
+              row: first.row,
+              label: first.label,
+              xLabel,
+              xText: formatX(first.x),
+              group: dot.group,
+            }
+          : {
+              kind: 'rows',
+              rows: dot.items.map(item => item.row),
+              label: countOf(dot.items.length, unit),
+              xLabel,
+              // A dot's rows are in axis order, so the first and last bound it.
+              xText:
+                first.x === last.x
+                  ? formatX(first.x)
+                  : `${formatX(first.x)} – ${formatX(last.x)}`,
+              group: dot.group,
+              names: namesOf(dot.items),
+            };
+      return {
+        ...dot,
+        reading,
+        text: readingLines(reading).join('\n'),
+        color:
+          (dot.group === undefined ? undefined : colors.get(dot.group)) ??
+          ungroupedColor,
+      };
+    });
+  }, [drawn, time, xFormat, xUnit, xLabel, unit, colors]);
 
   const layout = drawn?.layout;
-  const legend = (groups.length > 0 || layout?.kind === 'grouped') && (
+  const legend = (colors.size > 0 || layout?.kind === 'grouped') && (
     <ChartLegend aria-label={`${ariaLabel} key`}>
       {layout?.kind === 'grouped' && (
         <ChartLegend.Item key="">
@@ -262,9 +262,9 @@ export function BeeswarmChart<Row>({
           </ChartLegend.Label>
         </ChartLegend.Item>
       )}
-      {groups.map(group => (
+      {[...colors].map(([group, color]) => (
         <ChartLegend.Item key={group} group={group}>
-          <ChartLegend.Marker kind="point" color={colorOf(group)} />
+          <ChartLegend.Marker kind="point" color={color} />
           <ChartLegend.Label>{group}</ChartLegend.Label>
         </ChartLegend.Item>
       ))}
@@ -275,30 +275,27 @@ export function BeeswarmChart<Row>({
     <div ref={boxRef} className={classNames('altertable-beeswarm', className)}>
       <ChartFrame
         ariaLabel={ariaLabel}
-        rows={layout?.dots ?? []}
+        rows={marks}
         // Until the box is measured there are no dots yet, only room for them.
         loading={loading || (points.length > 0 && !drawn)}
         empty={empty}
         shape={<BeeswarmShape />}
         height={height}
         legend={legend}
-        group={groupField === undefined ? undefined : dot => dot.group ?? ''}
-        label={dot => reading(dot).label}
-        reading={readingText}
-        tooltip={dot => tooltip(reading(dot))}
+        // A row without a group belongs to no legend entry.
+        group={groupField === undefined ? undefined : mark => mark.group ?? ''}
+        label={mark => mark.reading.label}
+        reading={mark => mark.text}
+        tooltip={mark => tooltip(mark.reading)}
+        // Actions and menus belong to a row, so a dot of several has none.
         itemActions={
           itemActions &&
-          (dot => {
-            const row = only(dot);
-            return row === undefined ? [] : itemActions(row);
-          })
+          (mark =>
+            mark.reading.kind === 'row' ? itemActions(mark.reading.row) : [])
         }
         menu={
           menu &&
-          (dot => {
-            const row = only(dot);
-            return row === undefined ? [] : menu(row);
-          })
+          (mark => (mark.reading.kind === 'row' ? menu(mark.reading.row) : []))
         }
       >
         {({ mark }) => {
@@ -313,7 +310,7 @@ export function BeeswarmChart<Row>({
                 at={plotBottom}
                 grid={plotBottom}
               />
-              {drawn.layout.dots.map((dot, index) => (
+              {marks.map((dot, index) => (
                 <g key={index} {...mark(dot)}>
                   {/* The whole space a dot owns takes the pointer, so small
                       dots stay easy to point at. */}
@@ -327,7 +324,7 @@ export function BeeswarmChart<Row>({
                     cx={dot.position}
                     cy={center + dot.offset}
                     r={radius * dotInset}
-                    style={{ fill: colorOf(dot.group) }}
+                    style={{ fill: dot.color }}
                   />
                 </g>
               ))}
@@ -339,32 +336,33 @@ export function BeeswarmChart<Row>({
   );
 }
 
+/** An x as a number on the chart's axis, or NaN when the row has none of
+ * that kind, such as a number on a time axis or a null from SQL. */
+function axisValue(value: Date | number | undefined, time: boolean) {
+  if (time) return value instanceof Date ? value.getTime() : NaN;
+  return typeof value === 'number' ? value : NaN;
+}
+
+/** A reading's lines under its label, as its tooltip and accessible name
+ * read them. */
+function readingLines(reading: BeeswarmReading<unknown>) {
+  return [
+    `${reading.xLabel}: ${reading.xText}`,
+    ...(reading.group === undefined ? [] : [reading.group]),
+    ...(reading.kind === 'rows' ? [reading.names] : []),
+  ];
+}
+
 /** A count with its unit, such as "4 people". */
 function countOf(count: number, unit: ChartUnit) {
   return withUnit(numberFormat('en-US').format(count), count, unit);
 }
 
 /** The first rows' labels, then how many more, for a dot of several rows. */
-function namesOf<Row>(dot: Dot<Row>) {
-  const shown = dot.items.slice(0, 3).map(item => item.label);
-  const more = dot.items.length - shown.length;
+function namesOf<Row>(items: readonly Point<Row>[]) {
+  const shown = items.slice(0, 3).map(item => item.label);
+  const more = items.length - shown.length;
   return more > 0 ? `${shown.join(', ')} and ${more} more` : shown.join(', ');
-}
-
-/** A date, with its time when it has one, in UTC as every chart reads dates. */
-function formatTime(time: number) {
-  const options: Intl.DateTimeFormatOptions =
-    time % day === 0
-      ? { month: 'short', day: 'numeric', year: 'numeric' }
-      : {
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          hourCycle: 'h23',
-        };
-  return dateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(time);
 }
 
 // A swarm swelling toward the right, as x and y percentages.
@@ -423,11 +421,9 @@ export function BeeswarmTooltipContent({
   return (
     <>
       <strong>{reading.label}</strong>
-      <span>
-        {reading.xLabel}: {reading.xText}
-      </span>
-      {reading.group !== undefined && <span>{reading.group}</span>}
-      {reading.kind === 'rows' && <span>{reading.names}</span>}
+      {readingLines(reading).map((line, index) => (
+        <span key={index}>{line}</span>
+      ))}
     </>
   );
 }

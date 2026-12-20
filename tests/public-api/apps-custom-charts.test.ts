@@ -238,11 +238,11 @@ test('a beeswarm draws a dot per row in x order, names each group, and runs row 
   await expect
     .poll(() => dots.evaluateAll(all => all.map(dot => dot.ariaLabel)))
     .toEqual([
-      'Ada: Joined: Jan 8, 2024, Product',
-      'Ben: Joined: Jan 8, 2024, Engineering',
-      'Chloé: Joined: Jan 9, 2024, Engineering',
-      'Dev: Joined: Mar 4, 2024, Product',
-      'Elif: Joined: Jun 17, 2024, Engineering',
+      'Ada: Joined: Mon, Jan 8, 2024, Product',
+      'Ben: Joined: Mon, Jan 8, 2024, Engineering',
+      'Chloé: Joined: Tue, Jan 9, 2024, Engineering',
+      'Dev: Joined: Mon, Mar 4, 2024, Product',
+      'Elif: Joined: Mon, Jun 17, 2024, Engineering',
     ]);
   // Colors are keyed above the plot; the reading names the group as well.
   await expect
@@ -258,14 +258,14 @@ test('a beeswarm draws a dot per row in x order, names each group, and runs row 
   await page.keyboard.press('ArrowRight');
   await expect
     .poll(() => page.getByRole('tooltip').textContent())
-    .toBe('BenJoined: Jan 8, 2024Engineering');
+    .toBe('BenJoined: Mon, Jan 8, 2024Engineering');
   await page.keyboard.press('Enter');
   await expect
     .poll(() => page.getByRole('status', { name: 'Opened' }).textContent())
     .toBe('Ben');
   await expect
     .poll(() => page.getByRole('status', { name: 'Warnings' }).textContent())
-    .toContain('1 without a finite x value');
+    .toContain('2 without a valid date for x');
 });
 
 test('a crowded beeswarm stands each dot for several rows, inside its height, and says how many', async ({

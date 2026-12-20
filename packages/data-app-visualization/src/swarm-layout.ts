@@ -5,10 +5,11 @@ export type SwarmPoint<Item> = {
   group: string | undefined;
 };
 
-/** A placed dot: the items it stands for, where it sits along the axis, and
- * how far it sits above (negative) or below (positive) the center line. */
+/** A placed dot: the items it stands for, in axis order, where it sits along
+ * the axis, and how far it sits above (negative) or below (positive) the
+ * center line. */
 export type SwarmDot<Item> = {
-  items: readonly Item[];
+  items: readonly [Item, ...Item[]];
   position: number;
   offset: number;
   group: string | undefined;
@@ -32,6 +33,10 @@ export const swarmRadius = { largest: 6, smallest: 2, grouped: 2.5 };
 /** How many items one dot stands for, tried in turn until the swarm fits. */
 const groupSizes = [2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 25, 32, 40, 50];
 
+type Unplaced<Item> = Omit<SwarmDot<Item>, 'offset'>;
+
+type Interval = { low: number; high: number };
+
 /** Packs dots along an axis without overlap: each keeps its exact position
  * and moves across to the free spot nearest the center line. Dots shrink
  * until the busiest stretch fits `height`, then group items of the same group. */
@@ -40,43 +45,39 @@ export function swarmLayout<Item>(
   height: number
 ): SwarmLayout<Item> {
   const sorted = [...points].sort((a, b) => a.position - b.position);
-  const half = height / 2;
-  const each = sorted.map(point => ({
+  const each = sorted.map((point): Unplaced<Item> => ({
     items: [point.item],
     position: point.position,
     group: point.group,
   }));
-  const largest = pack(each, swarmRadius.largest, height);
-  if (largest && largest.half <= half)
-    return { kind: 'each', radius: swarmRadius.largest, dots: largest.dots };
-  const smallest = pack(each, swarmRadius.smallest, height);
-  if (smallest && smallest.half <= half) {
-    // The largest radius that still fits, to a tenth of a pixel or so.
-    let fits = { radius: swarmRadius.smallest, dots: smallest.dots };
-    let low = swarmRadius.smallest;
-    let high = swarmRadius.largest;
-    for (let step = 0; step < 6; step++) {
-      const radius = (low + high) / 2;
-      const packed = pack(each, radius, height);
-      if (packed && packed.half <= half) {
-        fits = { radius, dots: packed.dots };
-        low = radius;
-      } else high = radius;
+  const largest = fit(each, swarmRadius.largest, height);
+  if (largest)
+    return { kind: 'each', radius: swarmRadius.largest, dots: largest };
+  const smallest = fit(each, swarmRadius.smallest, height);
+  if (smallest) {
+    // The largest radius that still fits, to a quarter of a pixel.
+    let best = { radius: swarmRadius.smallest, dots: smallest };
+    let tooLarge = swarmRadius.largest;
+    for (let step = 0; step < 4; step++) {
+      const radius = (best.radius + tooLarge) / 2;
+      const dots = fit(each, radius, height);
+      if (dots) best = { radius, dots };
+      else tooLarge = radius;
     }
-    return { kind: 'each', ...fits };
+    return { kind: 'each', ...best };
   }
-  const sizes = groupSizesUpTo(sorted.length);
-  for (const size of sizes) {
-    const grouped = chunk(sorted, size);
-    const packed = pack(grouped, swarmRadius.grouped, height);
-    if (packed && packed.half <= half) return grouping(size, packed.dots);
+  for (const size of groupSizesUpTo(sorted.length)) {
+    const dots = fit(chunk(sorted, size), swarmRadius.grouped, height);
+    if (dots) return grouped(size, dots);
   }
   // Too crowded even with one dot per group: draw that, past the height.
+  // Without a limit, placing never gives up.
   const size = sorted.length;
-  return grouping(size, place(chunk(sorted, size), swarmRadius.grouped).dots);
+  const dots = place(chunk(sorted, size), swarmRadius.grouped, Infinity);
+  return grouped(size, dots ?? []);
 }
 
-function grouping<Item>(
+function grouped<Item>(
   itemsPerDot: number,
   dots: readonly SwarmDot<Item>[]
 ): SwarmLayout<Item> {
@@ -91,8 +92,6 @@ function groupSizesUpTo(count: number) {
   return sizes;
 }
 
-type Unplaced<Item> = Omit<SwarmDot<Item>, 'offset'>;
-
 /** Runs of up to `size` items of one group, in axis order, each at the
  * mean position of its items. */
 function chunk<Item>(sorted: readonly SwarmPoint<Item>[], size: number) {
@@ -105,26 +104,30 @@ function chunk<Item>(sorted: readonly SwarmPoint<Item>[], size: number) {
   const dots: Unplaced<Item>[] = [];
   for (const [group, list] of byGroup)
     for (let start = 0; start < list.length; start += size) {
-      const run = list.slice(start, start + size);
-      let sum = 0;
-      for (const point of run) sum += point.position;
+      const [head, ...tail] = list.slice(start, start + size);
+      if (!head) continue;
+      let sum = head.position;
+      for (const point of tail) sum += point.position;
       dots.push({
-        items: run.map(point => point.item),
-        position: sum / run.length,
+        items: [head.item, ...tail.map(point => point.item)],
+        position: sum / (tail.length + 1),
         group,
       });
     }
   return dots.sort((a, b) => a.position - b.position);
 }
 
-/** Places dots at `radius`, unless a quick density check shows they cannot
- * fit `height`, which skips most layouts that would fail. */
-function pack<Item>(
+/** The dots placed at `radius`, if they fit `height`. A quick density check
+ * skips most radii that cannot fit before placing any dot, and placing stops
+ * at the first dot that overflows. */
+function fit<Item>(
   dots: readonly Unplaced<Item>[],
   radius: number,
   height: number
 ) {
-  return crowded(dots, radius, height) ? undefined : place(dots, radius);
+  return crowded(dots, radius, height)
+    ? undefined
+    : place(dots, radius, height / 2 - radius);
 }
 
 /** Whether some stretch holds more dots than `height` fits even at the
@@ -137,9 +140,9 @@ function crowded<Item>(
   const span = 8 * radius;
   const area = (Math.PI * radius * radius) / 0.9069;
   let start = 0;
-  for (let index = 0; index < dots.length; index++) {
-    const position = dots[index]?.position ?? 0;
-    while (position - (dots[start]?.position ?? position) > span) start++;
+  for (const [index, dot] of dots.entries()) {
+    while (dot.position - (dots[start]?.position ?? dot.position) > span)
+      start++;
     if (((index - start + 1) * area) / (span + 2 * radius) > height)
       return true;
   }
@@ -147,61 +150,46 @@ function crowded<Item>(
 }
 
 /** Each dot, in axis order, takes the free offset nearest the center among
- * the dots already placed within a diameter of it. */
-function place<Item>(dots: readonly Unplaced<Item>[], radius: number) {
+ * the dots already placed within a diameter of it; none, as soon as a dot
+ * would sit further than `limit` from the center. */
+function place<Item>(
+  dots: readonly Unplaced<Item>[],
+  radius: number,
+  limit: number
+) {
   const diameter = 2 * radius;
-  const offsets = new Float64Array(dots.length);
-  const lows: number[] = [];
-  const highs: number[] = [];
-  const order: number[] = [];
+  const placed: SwarmDot<Item>[] = [];
   let start = 0;
-  let half = 0;
-  for (let index = 0; index < dots.length; index++) {
-    const position = dots[index]?.position ?? 0;
-    while (position - (dots[start]?.position ?? position) >= diameter) start++;
-    lows.length = 0;
-    highs.length = 0;
-    order.length = 0;
+  for (const [index, dot] of dots.entries()) {
+    while (dot.position - (placed[start]?.position ?? dot.position) >= diameter)
+      start++;
     // Each placed neighbor blocks the offsets where the two would overlap.
-    for (let other = start; other < index; other++) {
-      const across = position - (dots[other]?.position ?? 0);
+    const blocked = placed.slice(start).map((other): Interval => {
+      const across = dot.position - other.position;
       const reach = Math.sqrt(diameter * diameter - across * across);
-      const at = offsets[other] ?? 0;
-      lows.push(at - reach);
-      highs.push(at + reach);
-      order.push(order.length);
-    }
-    order.sort((a, b) => (lows[a] ?? 0) - (lows[b] ?? 0));
-    // Merged runs of blocked offsets: the free offset nearest 0 is 0 itself,
-    // or an end of the run that covers it.
-    let offset = 0;
-    let low = Infinity;
-    let high = -Infinity;
-    for (let at = 0; at <= order.length; at++) {
-      const next = order[at];
-      if (next !== undefined && (lows[next] ?? 0) < high) {
-        high = Math.max(high, highs[next] ?? 0);
-        continue;
-      }
-      if (low < 0 && high > 0) {
-        offset = -low < high ? low : high;
-        // Alternate sides on a tie, so a column grows evenly.
-        if (-low === high) offset = index % 2 ? low : high;
-        break;
-      }
-      if (next !== undefined) {
-        low = lows[next] ?? 0;
-        high = highs[next] ?? 0;
-      }
-    }
-    offsets[index] = offset;
-    half = Math.max(half, Math.abs(offset) + radius);
+      return { low: other.offset - reach, high: other.offset + reach };
+    });
+    // Alternate sides on a tie, so a column grows evenly.
+    const offset = nearestFree(blocked, index % 2 === 1);
+    if (Math.abs(offset) > limit) return undefined;
+    placed.push({ ...dot, offset });
   }
-  return {
-    half,
-    dots: dots.map((dot, index): SwarmDot<Item> => ({
-      ...dot,
-      offset: offsets[index] ?? 0,
-    })),
-  };
+  return placed;
+}
+
+/** The offset nearest 0 outside every blocked interval: 0 itself when it is
+ * free, else the nearer end of the merged run that covers it, the one above
+ * the line (negative) on a tie when `aboveOnTie`. */
+function nearestFree(blocked: Interval[], aboveOnTie: boolean) {
+  const runs: Interval[] = [];
+  for (const interval of blocked.sort((a, b) => a.low - b.low)) {
+    const last = runs.at(-1);
+    if (last && interval.low < last.high)
+      last.high = Math.max(last.high, interval.high);
+    else runs.push({ ...interval });
+  }
+  const run = runs.find(({ low, high }) => low < 0 && high > 0);
+  if (!run) return 0;
+  if (-run.low === run.high) return aboveOnTie ? run.low : run.high;
+  return -run.low < run.high ? run.low : run.high;
 }
