@@ -1,3 +1,4 @@
+import type { Locator } from 'playwright';
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
@@ -197,4 +198,107 @@ test('a plot label near the edge moves in, so the plot never cuts it off', async
       .evaluate(element => element.getBoundingClientRect().right),
   ]);
   expect(text).toBeLessThanOrEqual(plot);
+});
+
+/** Each dot's center, radius, and the plot's size, from the space a dot owns. */
+function dotsOf(chart: Locator) {
+  return chart.evaluate(figure => {
+    const svg = figure.querySelector('svg.altertable-chart-frame-custom-svg')!;
+    return {
+      height: Number(svg.getAttribute('height')),
+      width: Number(svg.getAttribute('width')),
+      dots: [...svg.querySelectorAll('.altertable-beeswarm-target')].map(
+        circle => ({
+          x: Number(circle.getAttribute('cx')),
+          y: Number(circle.getAttribute('cy')),
+          r: Number(circle.getAttribute('r')),
+        })
+      ),
+    };
+  });
+}
+
+function overlaps(dots: { x: number; y: number; r: number }[]) {
+  return dots.some((dot, index) =>
+    dots
+      .slice(index + 1)
+      .some(
+        other =>
+          Math.hypot(dot.x - other.x, dot.y - other.y) < dot.r + other.r - 0.01
+      )
+  );
+}
+
+test('a beeswarm draws a dot per row in x order, names each group, and runs row actions', async ({
+  page,
+}) => {
+  await page.goto('/custom-charts');
+  const chart = page.getByRole('figure', { name: 'Join dates' });
+  const dots = chart.getByRole('button');
+  await expect
+    .poll(() => dots.evaluateAll(all => all.map(dot => dot.ariaLabel)))
+    .toEqual([
+      'Ada: Joined: Jan 8, 2024, Product',
+      'Ben: Joined: Jan 8, 2024, Engineering',
+      'Chloé: Joined: Jan 9, 2024, Engineering',
+      'Dev: Joined: Mar 4, 2024, Product',
+      'Elif: Joined: Jun 17, 2024, Engineering',
+    ]);
+  // Colors are keyed above the plot; the reading names the group as well.
+  await expect
+    .poll(() => chart.getByRole('list').getByRole('listitem').allTextContents())
+    .toEqual(['Product', 'Engineering']);
+  const { dots: placed, width } = await dotsOf(chart);
+  expect(overlaps(placed)).toBe(false);
+  for (const dot of placed) {
+    expect(dot.x - dot.r).toBeGreaterThanOrEqual(0);
+    expect(dot.x + dot.r).toBeLessThanOrEqual(width);
+  }
+  await dots.first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect
+    .poll(() => page.getByRole('tooltip').textContent())
+    .toBe('BenJoined: Jan 8, 2024Engineering');
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(() => page.getByRole('status', { name: 'Opened' }).textContent())
+    .toBe('Ben');
+  await expect
+    .poll(() => page.getByRole('status', { name: 'Warnings' }).textContent())
+    .toContain('1 without a finite x value');
+});
+
+test('a crowded beeswarm stands each dot for several rows, inside its height, and says how many', async ({
+  page,
+}) => {
+  await page.goto('/custom-charts');
+  const chart = page.getByRole('figure', { name: 'Request latency' });
+  const key = chart.getByRole('list').getByRole('listitem');
+  await expect
+    .poll(() => key.first().textContent())
+    .toMatch(/^1 dot = \d+ requests$/);
+  const dots = chart.getByRole('button');
+  const labels = await dots.evaluateAll(all => all.map(dot => dot.ariaLabel));
+  // Every row is in some dot, and each dot names its rows' range and group.
+  let total = 0;
+  for (const label of labels) {
+    const match =
+      /^(\d+) requests?: Duration: \d+ ms( – \d+ ms)?, (ok|error)/.exec(
+        label ?? ''
+      );
+    expect(match, label ?? '').not.toBeNull();
+    total += Number(match?.[1] ?? 1);
+  }
+  expect(total).toBe(600);
+  const { dots: placed, height } = await dotsOf(chart);
+  expect(overlaps(placed)).toBe(false);
+  for (const dot of placed) {
+    expect(dot.y - dot.r).toBeGreaterThanOrEqual(0);
+    // The axis takes the bottom 24 pixels.
+    expect(dot.y + dot.r).toBeLessThanOrEqual(height - 24);
+  }
+  await dots.first().focus();
+  await expect
+    .poll(() => page.getByRole('tooltip').textContent())
+    .toContain('Grouped to fit');
 });

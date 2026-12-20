@@ -258,6 +258,10 @@ Each takes `rows`, one per item below, and field names for what it reads.
   and `midpoint` colors either side of a value. A cell without a row is
   hatched, never zero. Set `cellLabels={false}` when cells are too small for
   their values, such as 7 × 24.
+- **`<BeeswarmChart>`**, a record at a date or a number, such as a person on
+  the day they joined. `group` colors and names its dots. Dots shrink to fit
+  the height, then each stands for several rows, so the tooltip reading is one
+  `row` or several `rows`.
 - **`<RankedList>`**, an item such as a page, source, or country. `previous`
   shows the change, `favorableDirection` colors it as good or bad news,
   `selected` marks the active filter, and `limit` shows more on request.
@@ -348,6 +352,7 @@ hover, and accessibility. Wrap the exported default to extend it, or return
 | --------- | ------------------------ | ----------------------------- | --------------------------------------------------------------------- |
 | `tooltip` | Chart, Funnel, Retention | the reading, values formatted | `ChartTooltipContent`                                                 |
 | `tooltip` | Pie, Scatter, Heatmap    | the reading, values formatted | `PieTooltipContent`, `ScatterTooltipContent`, `HeatmapTooltipContent` |
+| `tooltip` | Beeswarm                 | the reading, values formatted | `BeeswarmTooltipContent`                                              |
 | `tooltip` | ChartFrame               | the row                       | its label over its reading                                            |
 | `center`  | Pie                      | `{ totalText, unit, active }` | `PieCenter`                                                           |
 | `toolbar` | Chart                    | `{ zoom, resetZoom }`         | `ChartToolbarContent`                                                 |

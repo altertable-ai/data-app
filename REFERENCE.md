@@ -156,6 +156,37 @@ BarChartItem.label: string
 BarChartItem.value: number
 BarChartItem.time?: number — Milliseconds since the Unix epoch. Enables adaptive time ticks when no item actions are supplied; whole days also label the axis.
 BarChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as BarChart.*
+BeeswarmChart (component, @altertable/data-app-react/ui): <Row>(props: BeeswarmChartProps<Row>) — One dot per row along a time or number axis, packed outward from a center line so dense stretches swell, such as people by the day they joined or requests by duration.
+BeeswarmChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
+BeeswarmChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
+BeeswarmChart.ariaLabel: string
+BeeswarmChart.rows: readonly Row[] — What the chart draws: a dot per row.
+BeeswarmChart.label: RowField<Row, string> — A row's name, as its tooltip and menu read it.
+BeeswarmChart.x: RowField<Row, number | Date> — Where a row's dot sits: dates draw a time axis, numbers a linear one. Rows without a finite value are left out and reported.
+BeeswarmChart.xLabel: string — Names `x` in readings, such as "Joined" or "Duration".
+BeeswarmChart.xUnit?: ChartUnit — Names number values of `x`, such as `ms`, in readings. Dates need none.
+BeeswarmChart.xFormat?: ChartValueFormat — Formats a number value of `x` without its unit, which `xUnit` adds.
+BeeswarmChart.unit: ChartUnit — What one row is, such as `{ one: 'person', other: 'people' }`. A dot that stands for several rows reads as a count of it, such as "4 people".
+BeeswarmChart.group?: RowField<Row, string> — Colors dots by this key, keys the colors above the plot, and names it in each dot's reading, so color never carries it alone.
+BeeswarmChart.height?: number | ((width: number) => number) — The drawing's height in pixels, or a function of its width. Dots shrink to fit it, then each stands for several rows of one group.
+BeeswarmChart.itemActions?: ItemActions<Row> — Actions for a dot of one row. A sole action, or the one marked `primary`, runs on press; every dot has a menu that copies it.
+BeeswarmChart.menu?: ((row: Row) => MenuSections) — More entries for the menu of a dot of one row.
+BeeswarmChart.tooltip?: ((reading: BeeswarmReading<Row>) => ReactNode) — Draws the tooltip for a dot; the chart places it. Render `<BeeswarmTooltipContent reading={reading} />` inside to extend it.
+BeeswarmChart.className?: string
+BeeswarmChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as BeeswarmChart.*
+BeeswarmReading (type, @altertable/data-app-react/ui): <Row> — A dot as its tooltip reads it: one row, or several when the chart groups rows to fit its height.
+BeeswarmReading.kind: 'row' [variant 1 of 2]
+BeeswarmReading.row: Row [variant 1 of 2]
+BeeswarmReading.label: string — The row's label, or how many rows the dot stands for, such as "4 people".
+BeeswarmReading.xLabel: string
+BeeswarmReading.xText: string — The row's x, or the range of the rows' x, formatted, such as "Mar 4, 2024" or "180 ms – 196 ms".
+BeeswarmReading.group: string | undefined
+BeeswarmReading.kind: 'rows' [variant 2 of 2]
+BeeswarmReading.rows: readonly Row[] [variant 2 of 2]
+BeeswarmReading.names: string [variant 2 of 2] — The first rows' labels, then how many more, such as "Ada, Ben, Chloé and 1 more".
+BeeswarmTooltipContent (component, @altertable/data-app-react/ui): (props: BeeswarmTooltipContentProps) — The beeswarm's own tooltip content, for custom tooltips that add to it.
+BeeswarmTooltipContent.reading: BeeswarmReading<unknown>
+BeeswarmTooltipContentProps (type, @altertable/data-app-react/ui): = props listed as BeeswarmTooltipContent.*
 booleanFilter (function, @altertable/data-app/contract): (options: FilterOptions<BooleanSelection>): BooleanFilter — Boolean predicate with a distinct unrestricted state.
 booleanFilter.options.key: string
 booleanFilter.options.label: string

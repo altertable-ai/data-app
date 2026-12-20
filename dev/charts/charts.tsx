@@ -1,6 +1,7 @@
 import {
   AreaChart,
   BarChart,
+  BeeswarmChart,
   Breakdown,
   Chart,
   ComposedChart,
@@ -194,6 +195,42 @@ const responseTimes = Array.from({ length: 24 }, (_, index) => ({
     9000 * Math.exp(-((index - 4) ** 2) / 10) + 300 + histogramNoise() * 200
   ),
 }));
+
+const hireNoise = random(29);
+const hireTeams = ['Engineering', 'Product', 'Sales', 'Support'];
+const hireNames = [
+  'Ada',
+  'Ben',
+  'Chloé',
+  'Dev',
+  'Elif',
+  'Farah',
+  'Hana',
+  'Ivo',
+];
+// Hiring speeds up each year, with a surge in the latest quarter.
+const hires = Array.from({ length: 320 }, (_, index) => {
+  const progress = Math.sqrt(hireNoise());
+  const surge = index % 5 === 0 ? 0.92 + hireNoise() * 0.08 : progress;
+  return {
+    name: `${hireNames[index % hireNames.length]} ${String.fromCharCode(65 + ((index * 7) % 26))}.`,
+    team: hireTeams[Math.floor(hireNoise() * hireTeams.length)]!,
+    joined: new Date(today - Math.round((1 - surge) * 4 * 365) * day),
+  };
+});
+
+const queryNoise = random(31);
+// Too many queries to draw one dot each, so dots stand for several.
+const queries = Array.from({ length: 4000 }, (_, index) => {
+  const ms = Math.round(
+    Math.exp(4.6 + queryNoise() * 1.6 + queryNoise() * 0.8)
+  );
+  return {
+    query: `Query ${index + 1}`,
+    ms,
+    status: ms > 900 ? 'Slow' : 'Fast',
+  };
+});
 
 const pages = [
   { path: '/', visitors: 18_420, previous: 16_900, bounce: '41%' },
@@ -961,6 +998,46 @@ function Charts() {
             label="label"
             x="x"
             y="y"
+          />
+        </Example>
+      </ExampleSection>
+      <ExampleSection
+        title="Every record"
+        description="One dot per record along a time or a number, packed where they bunch up."
+      >
+        <Example
+          title="BeeswarmChart"
+          component="BeeswarmChart"
+          description="Each person on the day they joined, by team."
+          span={2}
+        >
+          <BeeswarmChart
+            loading={useLoading()}
+            ariaLabel="Join dates"
+            rows={useRows(hires)}
+            label="name"
+            x="joined"
+            xLabel="Joined"
+            unit={{ one: 'person', other: 'people' }}
+            group="team"
+          />
+        </Example>
+        <Example
+          title="Grouped to fit"
+          component="BeeswarmChart"
+          description="4,000 query durations: past what fits, each dot stands for several queries."
+          span={2}
+        >
+          <BeeswarmChart
+            loading={useLoading()}
+            ariaLabel="Query durations"
+            rows={useRows(queries)}
+            label="query"
+            x="ms"
+            xLabel="Duration"
+            xUnit="ms"
+            unit={{ one: 'query', other: 'queries' }}
+            group="status"
           />
         </Example>
       </ExampleSection>
