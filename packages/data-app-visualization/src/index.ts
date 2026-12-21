@@ -87,7 +87,7 @@ export type {
 export type { RowField } from './row-field.ts';
 export type { ChartMark } from './chart-model.ts';
 export { useChartLink, useChartLinkPosition } from './chart-link.ts';
-export type { ChartLink } from './chart-link.ts';
+export type { ChartLink, ChartLinkOptions } from './chart-link.ts';
 export { LineChart } from './LineChart.tsx';
 export type { LineChartProps, LineChartItem } from './LineChart.tsx';
 export { AreaChart } from './AreaChart.tsx';

@@ -31,7 +31,7 @@ export type ChartLinkStore = {
   subscribe: (listener: () => void) => () => void;
   update: (change: Partial<ChartLinkState>) => void;
   /** Where the link points while no reader does. */
-  rest: (position: ChartLinkPosition | null) => void;
+  rest: (key: number | string | null) => void;
 };
 
 const idleLink: ChartLinkState = { position: null, series: null, zoom: null };
@@ -71,13 +71,19 @@ function createChartLink(): ChartLink {
       if (change.position !== undefined) pointed = change.position;
       set({ ...state, ...change, position: pointed ?? resting });
     },
-    rest(position) {
-      resting = position;
+    rest(key) {
+      resting = key === null ? null : { source: 'app', key };
       set({ ...state, position: pointed ?? resting });
     },
   });
   return link;
 }
+
+export type ChartLinkOptions = {
+  /** Where the link points while no reader does, such as at each frame of a
+   * replay. */
+  resting?: ChartXValue | null;
+};
 
 /**
  * A link for charts that move together. Pass it to each chart's `link` prop:
@@ -89,38 +95,25 @@ function createChartLink(): ChartLink {
  * <Chart link={link} rows={traffic} x={row => row.hour} series={[requests]} ariaLabel="Requests" />
  * <Chart link={link} rows={latency} x={row => row.hour} series={[p95]} ariaLabel="Latency" />
  */
-export function useChartLink(): ChartLink {
+export function useChartLink({
+  resting = null,
+}: ChartLinkOptions = {}): ChartLink {
   const [link] = useState(createChartLink);
+  const key = resting instanceof Date ? resting.getTime() : resting;
+  useLayoutEffect(() => chartLinkStore(link)?.rest(key), [link, key]);
   return link;
 }
 
 /**
  * Where a link points: a category, a number, or a time in epoch milliseconds,
  * or `null`. Use it to show the moment under the pointer elsewhere on the page.
- * Pass `resting` to point the link yourself while no reader does, such as at
- * each frame of a replay.
  * @example
  * const time = useChartLink();
- * const pointed = useChartLinkPosition(time, playing ? hours[frame].start : null);
+ * const pointed = useChartLinkPosition(time);
  * const hour = hours.find(({ start }) => start.getTime() === pointed);
  */
-export function useChartLinkPosition(
-  link: ChartLink,
-  resting: ChartXValue | null = null
-): number | string | null {
-  const store = chartLinkStore(link);
-  const source = useId();
-  const key = resting instanceof Date ? resting.getTime() : resting;
-  const rests = key !== null;
-  useLayoutEffect(() => {
-    if (key !== null) store?.rest({ source, key });
-  }, [store, source, key]);
-  // Only ends its own rest, as another component may have none to give.
-  useLayoutEffect(
-    () => (rests ? () => store?.rest(null) : undefined),
-    [store, rests]
-  );
-  return useLinkState(store).position?.key ?? null;
+export function useChartLinkPosition(link: ChartLink): number | string | null {
+  return useLinkState(chartLinkStore(link)).position?.key ?? null;
 }
 
 /** What a link's charts share now; nothing without a link. */

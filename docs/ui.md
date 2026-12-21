@@ -242,8 +242,8 @@ fill missing periods with zero only where zero is true.
   together, to a `<Table>` whose rows share the chart's categories or days, and
   to a `<WorldMap>` and `<RankedList>` of the same countries. For other content
   that follows the pointer, read `useChartLinkPosition(link)`: the category or
-  the time in epoch milliseconds, or `null`. Its second argument points the link
-  while no reader does, such as at each step of a replay.
+  the time in epoch milliseconds, or `null`. To point the link while no reader
+  does, such as at each step of a replay, pass `useChartLink({ resting })`.
 - **`timeZone`** sets whose hours and days a time axis and its readings follow,
   UTC by default. Pass it when `x` holds instants. Leave it out for buckets from
   an SDK date range, which already carry the reporting zone's clock.

@@ -96,21 +96,18 @@ const countryNames = new Intl.DisplayNames('en-US', { type: 'region' });
  * the map with its night; pointing at a country in the list lights it there. */
 export function TrafficExample() {
   const loading = useLoading();
-  const time = useChartLink();
   const country = useChartLink();
   const [timeZone, setTimeZone] = useState('Europe/Paris');
   const [projection, setProjection] = useState<WorldMapProjection>('globe');
   const [selected, setSelected] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const replay = useReplay(hours.length);
+  const time = useChartLink({
+    resting: replay.frame === null ? null : hours[replay.frame]?.start,
+  });
 
   // The chart follows the pointer, and the map catches up.
-  const position = useDeferredValue(
-    useChartLinkPosition(
-      time,
-      replay.frame === null ? null : (hours[replay.frame]?.start ?? null)
-    )
-  );
+  const position = useDeferredValue(useChartLinkPosition(time));
   const hour = hours.find(({ start }) => start.getTime() === position);
   const countries = useRows(
     (hour?.countries ?? day).toSorted((a, b) => b.visitors - a.visitors)

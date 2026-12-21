@@ -113,6 +113,7 @@ export {
 } from '@altertable/data-app-visualization';
 export type {
   ChartLink,
+  ChartLinkOptions,
   DataStateProps,
 } from '@altertable/data-app-visualization';
 export { LineChart } from '@altertable/data-app-visualization';

@@ -106,13 +106,10 @@ const hours = [
 
 /** A chart of hours over a map and a list of the countries of one of them. */
 function Traffic() {
-  const time = useChartLink();
-  const place = useChartLink();
   const [replaying, setReplaying] = useState(false);
-  const position = useChartLinkPosition(
-    time,
-    replaying ? (hours[1]?.start ?? null) : null
-  );
+  const time = useChartLink({ resting: replaying ? hours[1]?.start : null });
+  const place = useChartLink();
+  const position = useChartLinkPosition(time);
   const hour = hours.find(({ start }) => start.getTime() === position);
   const rows = (hour ? [hour] : hours).map(({ country }) => ({
     country,
