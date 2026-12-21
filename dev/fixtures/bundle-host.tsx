@@ -280,10 +280,6 @@ function Host() {
   // Extra attributes can still arrive from JavaScript callers or spread objects.
   const iframeProps = {
     hidden: status !== 'ready',
-    allow: hostOptions.has('no-fullscreen')
-      ? "fullscreen 'none'"
-      : 'fullscreen *',
-    allowFullScreen: true,
     className: 'app-frame',
     ...((appPreview || hostOptions.has('annotations')) && !isPlayground
       ? {
