@@ -36,35 +36,37 @@ warnings reported as app diagnostics. Other hosts can receive warnings with
 
 ## Static capture
 
-Load the stylesheet and mount the report with its data in a container with
-a positive width. The default mode is `interactive`. Set `mode="static"` to
-expand journeys, legends and ranked lists, remove internal scrolling and
-edge fades, and disable motion. This includes drawing still funnel canvases
-below the viewport. The mode works independently of `onReady`.
+Load the stylesheet and render the visualizations with their final data in a
+container with a positive width. The default mode is `interactive`.
+
+Set `mode="static"` to expand journeys, legends and ranked lists, remove
+internal scrolling and edge fades, and disable motion. This also draws
+still funnel canvases below the viewport. The mode works independently
+of `onReady`.
 
 ```tsx
 import { VisualizationProvider } from '@altertable/data-app-visualization';
 import type { ReactNode } from 'react';
 import type { Root } from 'react-dom/client';
 
-function renderForCapture(root: Root, report: ReactNode) {
+function renderForCapture(root: Root, children: ReactNode) {
   return new Promise<void>(resolve => {
     root.render(
       <VisualizationProvider mode="static" onReady={resolve}>
-        {report}
+        {children}
       </VisualizationProvider>
     );
   });
 }
 ```
 
-Await `renderForCapture(root, report)` before taking the screenshot. The
+Await `renderForCapture(root, children)` before taking the screenshot. The
 callback runs after document fonts settle, measured charts commit their
 current layout and still canvases draw. It can run again after updates.
-If `target.scrollWidth` exceeds `target.clientWidth`, widen the page by
-the difference and await the function again on the same root before
-capturing the full page. The host owns data loading, external
-assets, render errors and the timeout for a report that never becomes measurable.
+If the content overflows the root container, widen the page by
+`container.scrollWidth - container.clientWidth` and await the function again
+on the same root. The host handles data loading, external assets, render
+errors and timeouts for containers that never become measurable.
 
 ## License
 

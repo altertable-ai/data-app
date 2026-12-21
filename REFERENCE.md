@@ -2165,7 +2165,7 @@ ViewSource.loading?: false [variant 2 of 2]
 ViewSource.data: Data [variant 2 of 2]
 ViewSource.input: Input [variant 2 of 2]
 VisualizationProvider (component, @altertable/data-app-react/ui): (props: VisualizationProviderProps) — Sets rendering mode, menus and warning reporting for nested visualizations. Settings left out come from the nearest provider above.
-VisualizationProvider.mode?: 'interactive' | 'static' — Static mode expands all content, removes inner scrolling and disables motion. Defaults to interactive.
+VisualizationProvider.mode?: 'interactive' | 'static' — Static mode expands all content, removes inner scrolling and disables motion. Default: 'interactive'.
 VisualizationProvider.renderMenu?: MenuRenderer — Draws every menu that visualizations open. Defaults to `ActionMenu`.
 VisualizationProvider.reportWarning?: WarningReporter — Receives data the visualizations could not draw and props that broke their contract.
 VisualizationProvider.onReady?: (() => void) — Called after fonts settle, measured plots commit at their current size and still canvases draw, including after updates. Mount with final data and measurable containers.

@@ -111,7 +111,8 @@ const VisualizationContext = createContext<VisualizationSettings>({
 
 export type VisualizationProviderProps = {
   /** Static mode expands all content, removes inner scrolling and disables motion.
-   * Defaults to interactive. */
+   * @default 'interactive'
+   */
   mode?: 'interactive' | 'static';
   /** Draws every menu that visualizations open. Defaults to `ActionMenu`. */
   renderMenu?: MenuRenderer;
