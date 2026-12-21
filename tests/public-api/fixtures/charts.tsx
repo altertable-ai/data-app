@@ -448,6 +448,7 @@ function Example() {
 const examples = new Map([
   ['?provider', ProviderExample],
   ['?capture', CaptureExample],
+  ['?nested', NestedExample],
   ['?static', StaticExample],
 ]);
 const Charts = examples.get(location.search) ?? Example;
@@ -515,6 +516,32 @@ function CaptureExample() {
   );
 }
 
+function NestedExample() {
+  const [width, setWidth] = useState(720);
+  return (
+    <main style={{ width }} hidden>
+      <button onClick={() => setWidth(900)}>Widen container</button>
+      <VisualizationProvider
+        mode="static"
+        onReady={() => window.dispatchEvent(new Event('outer'))}
+      >
+        <VisualizationProvider
+          onReady={() => window.dispatchEvent(new Event('inner'))}
+        >
+          <Chart
+            ariaLabel="Visits"
+            rows={route}
+            x="page"
+            series={[
+              { id: 'visits', label: 'Visits', value: 'visits', mark: 'line' },
+            ]}
+          />
+        </VisualizationProvider>
+      </VisualizationProvider>
+    </main>
+  );
+}
+
 function StaticExample() {
   const rows = Array.from({ length: 12 }, (_, index) => ({
     name: 'Channel ' + index,
@@ -523,7 +550,7 @@ function StaticExample() {
   }));
   const counts = { rows, id: 'name', label: 'name', value: 'count' } as const;
   return (
-    <main style={{ padding: 32 }}>
+    <main style={{ padding: 32 }} hidden>
       <VisualizationProvider mode="static">
         <JourneyChart
           ariaLabel="Paths"

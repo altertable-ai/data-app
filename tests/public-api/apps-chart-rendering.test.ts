@@ -513,11 +513,39 @@ test('the first capture signal includes the current plot and offscreen still flo
   expect(next.ink / next.canvas).toBeGreaterThan(first.ink / first.canvas);
 });
 
+test('nested capture waits for a hidden plot to appear and resize', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    for (const name of ['inner', 'outer']) {
+      window.addEventListener(name, () => {
+        const plot = document.querySelector('svg[width]');
+        const output = document.createElement('output');
+        output.textContent = name + ' ' + plot?.getAttribute('width');
+        document.body.append(output);
+      });
+    }
+  });
+  await page.goto('/charts?nested');
+  await page.locator('main').evaluate(node => node.removeAttribute('hidden'));
+  const signals = page.locator('output');
+  await signals.nth(1).waitFor();
+  expect(await signals.allTextContents()).toEqual(['inner 720', 'outer 720']);
+  await page.getByRole('button', { name: 'Widen container' }).click();
+  await signals.nth(3).waitFor();
+  expect((await signals.allTextContents()).slice(2)).toEqual([
+    'inner 900',
+    'outer 900',
+  ]);
+});
+
 test('static visualizations expose the full layout even without a readiness listener', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 960, height: 1 });
   await page.goto('/charts?static');
+  await page.locator('canvas').waitFor({ state: 'attached' });
+  await page.locator('main').evaluate(node => node.removeAttribute('hidden'));
   for (const name of ['Channels', 'Ranking']) {
     const list = page.getByRole('list', { name });
     await expect.poll(() => list.getByRole('listitem').count()).toBe(12);

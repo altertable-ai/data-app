@@ -307,6 +307,7 @@ function FlowCanvas({ counts, still: alwaysStill }: FlowCanvasProps) {
       renderer.redraw();
     });
     return () => {
+      update.current = null;
       unregister?.();
       stopObserving();
       renderer.destroy();

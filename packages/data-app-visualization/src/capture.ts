@@ -84,6 +84,11 @@ function createCapture() {
   let ready = false;
   let frame: number | undefined;
 
+  function checksPass() {
+    for (const check of checks) if (!check()) return false;
+    return true;
+  }
+
   function schedule() {
     if (!notify || frame !== undefined) return;
     ready = false;
@@ -96,7 +101,7 @@ function createCapture() {
         void document.fonts.ready.then(schedule);
         return;
       }
-      for (const check of checks) if (!check()) return;
+      if (!checksPass()) return;
       ready = true;
       notify?.();
     });
@@ -122,7 +127,8 @@ function createCapture() {
         schedule();
       };
     },
-    isReady: () => ready,
+    // An ancestor can resize before ResizeObserver delivers the new dimensions.
+    isReady: () => ready && checksPass(),
     schedule,
   };
 }
