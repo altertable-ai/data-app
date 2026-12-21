@@ -90,7 +90,7 @@ const content = view.content(result => (
 ));
 function App() {
   return (
-    <DataApp view={view} datasets={[dataset]} story={[]}>
+    <DataApp view={view} datasets={[dataset]}>
       <Stack aria-label="Report sections">
         <SectionHeading>Activity overview</SectionHeading>
         <TextContent>

@@ -4,7 +4,7 @@ Use the local scaffold supplied by your authoring workflow. Its README covers
 setup and its AGENTS.md identifies app-owned files.
 Replace the sample queries and views with the content specified by
 the app brief, using the [shared SDK patterns](app-authoring.md). Local execution
-does not require a particular content structure or presentation story.
+does not require a particular content structure.
 
 | Task                         | Documentation                             |
 | ---------------------------- | ----------------------------------------- |

@@ -41,8 +41,6 @@ export type {
   DatasetColumn,
   DatasetDefinition,
   Dataset,
-  Finding,
-  FindingDefinition,
   MetricRecords,
   ViewSource,
   ActionBuilder,

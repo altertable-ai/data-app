@@ -82,7 +82,7 @@ type HostActionBarProps = {
 
 /** Host-owned page actions, as a parent shell renders them from the app's offer. */
 function HostActionBar({ actions, run }: HostActionBarProps) {
-  const { refresh, exportCsv, presentStory, aboutData } = actions;
+  const { refresh, exportCsv, aboutData } = actions;
   return (
     <fieldset aria-label="Host page actions">
       {refresh && (
@@ -129,14 +129,6 @@ function HostActionBar({ actions, run }: HostActionBarProps) {
             Export CSV
           </button>
         ))}
-      {presentStory && (
-        <button
-          disabled={!presentStory.enabled}
-          onClick={() => run({ type: 'presentStory' })}
-        >
-          Present story
-        </button>
-      )}
       {aboutData && (
         <button
           disabled={!aboutData.enabled}
@@ -383,8 +375,6 @@ function Host() {
           title="Sandbox app"
           iframeProps={{
             hidden: status !== 'ready',
-            allow: 'fullscreen *',
-            allowFullScreen: true,
             style: { width: '100%', height: '80vh', border: 0 },
           }}
           presentation={{

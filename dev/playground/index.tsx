@@ -21,7 +21,6 @@ import { Sheet } from '@altertable/data-app-react/ui';
 import { createDataClient } from '@altertable/data-app/client';
 import {
   formatCount,
-  formatDateRange,
   formatMetric,
   formatPercent,
   type MetricFormat,
@@ -30,7 +29,6 @@ import { KEY_SEPARATOR } from '@altertable/data-app/internal';
 import { useMemo, useState } from 'react';
 
 import { dataApp } from '@/dev/playground/app';
-import { period } from '@/dev/playground/commerce';
 import {
   CountryRanking,
   DailyLineChart,
@@ -40,7 +38,6 @@ import {
   operations,
   queryNames,
   summarizeOrders,
-  describeWeeklyOrderTrend,
   type OrderOverview,
   type OrderInput,
   type Order,
@@ -469,72 +466,6 @@ function OrderResults({ result }: OrderResultsProps) {
 const orderContent = orderView.content(result => (
   <OrderResults key={JSON.stringify(result.input)} result={result} />
 ));
-const comparisonFinding = orderView.finding({
-  id: 'period-comparison',
-  evidence: periodDataset,
-  present(snapshot) {
-    const { data, input } = snapshot;
-    const { comparison } = input.period;
-    if (!data.previous || !comparison) return null;
-    const { revenue } = summarizeOrders(data);
-    const change =
-      data.previous.revenue > 0
-        ? (revenue - data.previous.revenue) / data.previous.revenue
-        : null;
-    return {
-      headline:
-        change === null
-          ? `Paid revenue reached ${formatMetric(revenue, currency)}`
-          : `Paid revenue ${change >= 0 ? 'rose' : 'fell'} ${formatPercent(Math.abs(change))} against the previous period`,
-      context: `${orderView.scope(snapshot)}. Compared with ${formatDateRange({ start: comparison.from.toISOString().slice(0, 10), end: new Date(comparison.to.getTime() - 1).toISOString().slice(0, 10) })} ${period.policy.timeZone}.`,
-      visual: (
-        <Grid columns={2}>
-          <MetricWidget metric={revenueMetric} source={snapshot} />
-          <MetricWidget metric={refundsMetric} source={snapshot} />
-        </Grid>
-      ),
-    };
-  },
-});
-const revenueFinding = orderView.finding({
-  id: 'revenue',
-  evidence: countryDataset,
-  present(snapshot) {
-    const { leadingCountry } = summarizeOrders(snapshot.data);
-    if (!leadingCountry || leadingCountry.revenue <= 0) return null;
-    return {
-      headline: `${leadingCountry.country} earned paid revenue of ${formatMetric(leadingCountry.revenue, currency)}`,
-      context: orderView.scope(snapshot),
-      visual: <CountryRanking countries={snapshot.data.countries} />,
-    };
-  },
-});
-const ordersPerDayFinding = orderView.finding({
-  id: 'orders-per-day',
-  evidence: dayDataset,
-  present(snapshot) {
-    const { days } = snapshot.data;
-    const { orderCount } = summarizeOrders(snapshot.data);
-    return {
-      headline: `${formatMetric(orderCount, orderCountMetric.definition.format)} orders over the selected UTC dates`,
-      context: `${orderView.scope(snapshot)}. ${describeWeeklyOrderTrend(days)}`,
-      visual: <DailyLineChart days={days} />,
-    };
-  },
-});
-const orderValuesFinding = orderView.finding({
-  id: 'order-values',
-  evidence: valueDataset,
-  present(snapshot) {
-    const { largestValueBand, orderCount } = summarizeOrders(snapshot.data);
-    if (!largestValueBand) return null;
-    return {
-      headline: `${largestValueBand.band} is the most common order value`,
-      context: `${orderView.scope(snapshot)}. ${formatPercent(largestValueBand.orderCount / orderCount)} of orders.`,
-      visual: <OrderValuePieChart bands={snapshot.data.bands} />,
-    };
-  },
-});
 function App() {
   return (
     <DataApp
@@ -546,12 +477,6 @@ function App() {
         ordersDataset,
         itemsDataset,
         periodDataset,
-      ]}
-      story={[
-        comparisonFinding,
-        revenueFinding,
-        ordersPerDayFinding,
-        orderValuesFinding,
       ]}
     >
       <DataSection content={orderContent} />

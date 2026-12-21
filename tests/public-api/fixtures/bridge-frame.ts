@@ -5,13 +5,22 @@ import {
 } from '@altertable/data-app/client';
 
 import { bridgeRoutes } from '@/tests/public-api/fixtures/bridge-routes';
+const params = new URLSearchParams(window.location.search);
 const bridge = createIframeTransport({
-  timeoutMs: new URLSearchParams(window.location.search).has('timeout')
-    ? 1000
-    : 10000,
+  timeoutMs: params.has('timeout') ? 1000 : 10000,
   parentOrigin:
     document.documentElement.dataset.parentOrigin ?? window.location.origin,
 });
+if (params.has('legacy-actions')) {
+  // A pre-0.85 frame may still be deployed when its host upgrades.
+  const legacyActions = {
+    presentStory: { enabled: true, presenting: false },
+    refresh: { refreshing: false, cancellable: false },
+    exportCsv: { enabled: true, tables: ['Sales'] },
+    aboutData: { enabled: true },
+  };
+  bridge.setActions(legacyActions);
+}
 const navigation = createDataAppNavigation({ bridge });
 const messages = createMessageClient(bridgeRoutes, bridge.request);
 const result = document.getElementById('result')!;

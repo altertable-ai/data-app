@@ -7,7 +7,6 @@ import { type CsvExportSource } from './csv-export.ts';
 import { ExportControl } from './ExportControl.tsx';
 import { IconButton } from './IconButton.tsx';
 import { LiveControl, type LiveControlProps } from './LiveControl.tsx';
-import { PresentStory } from './PresentStory.tsx';
 import { RefreshControl } from './RefreshControl.tsx';
 import { shortcuts, useShortcut } from './shortcuts.ts';
 import { useDelayedLoading } from './useDelayedLoading.ts';
@@ -26,8 +25,6 @@ export type AppToolbarProps = {
   };
   live?: LiveControlProps;
   aboutData?: ReactNode;
-  /** Null reserves a disabled story action while its findings are unavailable. */
-  story?: ComponentProps<typeof PresentStory> | null;
   /** Null reserves a disabled export action while its data is unavailable. */
   csvExport?: CsvExportSource | null;
 } & Omit<ComponentProps<'div'>, 'children'>;
@@ -44,7 +41,6 @@ export function AppToolbar({
   refresh,
   live,
   aboutData,
-  story,
   csvExport,
   end,
   className,
@@ -129,17 +125,6 @@ export function AppToolbar({
         {csvExport !== undefined && (
           <ExportControl csv={csvExport ?? undefined} />
         )}
-        {story !== undefined &&
-          (story ? (
-            <PresentStory {...story} />
-          ) : (
-            <IconButton
-              icon="present"
-              variant="elevated"
-              label="Present story"
-              disabled
-            />
-          ))}
         {end}
       </div>
     </div>

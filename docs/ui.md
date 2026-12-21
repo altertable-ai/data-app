@@ -16,10 +16,9 @@ and `<HelpPopover>` for navigation and overlays; `useViewTab()` keeps a page's
 tab in the URL. `searchItems()` finds items in a complete local list, and
 `matchSearchText()` highlights a query in text, for `<SearchMatch>`.
 
-Standalone `<AboutData>`, glossary components, and `<PresentStory>` support
-custom inspection and presentation. Supply registered context and evidence, and
-derive findings from the displayed data. Standard widgets and `<DataApp>`
-already own these experiences.
+Use standalone `<AboutData>` and glossary components for custom inspection.
+Supply registered context and evidence. Standard widgets and `<DataApp>` already
+provide inspection.
 
 For framework mounting, `<DataAppProvider app={dataApp}>` supplies app identity,
 shared requests and one inspection sheet. Wrap custom shells in it; app

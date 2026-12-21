@@ -138,7 +138,7 @@ const breakdownCounts = breakdownView.dataset({
   evidence: { id: 'breakdown', queryNames: ['breakdown'] },
 });
 
-/** `?summary` lets the story and export read the far-away breakdown section. */
+/** `?summary` lets the export read the far-away breakdown section. */
 const summarizesBreakdown = search.has('summary');
 
 /** Shows authoring invariants as text so tests can read them. */
@@ -159,15 +159,6 @@ class AuthoringBoundary extends Component<
   }
 }
 
-const breakdownFinding = breakdownView.finding({
-  id: 'breakdown',
-  evidence: breakdownCounts,
-  present: ({ input }) => ({
-    headline: `Breakdown for ${input.region || 'all regions'}`,
-    visual: <RegionResult title="Breakdown" {...input} />,
-  }),
-});
-
 function App() {
   const sections = (
     <Stack>
@@ -184,7 +175,6 @@ function App() {
           view={summaryView}
           summaryViews={[breakdownView]}
           datasets={[breakdownCounts]}
-          story={[breakdownFinding]}
         >
           {sections}
         </DataApp>

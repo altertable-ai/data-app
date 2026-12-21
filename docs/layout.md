@@ -67,7 +67,7 @@ wrapper is needed. Keep headings and widgets in the body and controls in
 
 Embedded hosts supply the page chrome, so `<DataApp>` omits its header, footer,
 `toolbarActions`, and `footerActions` there; the host runs refresh, export,
-story, and inspection. Keep controls readers need in the body.
+and inspection. Keep controls readers need in the body.
 
 ## Adapt to the available container
 

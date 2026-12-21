@@ -12,9 +12,8 @@ import {
   mountDataApp,
 } from '@altertable/data-app-react';
 import { parseCount, searchFilter } from '@altertable/data-app/contract';
-import { formatMetric } from '@altertable/data-app/format';
 
-/** Focused host fixture for snapshot-backed CSV export and presentation. */
+/** Focused host fixture for snapshot-backed CSV export. */
 export const dataApp = defineDataApp({
   title: 'Sample counts',
   description: 'A host-action fixture.',
@@ -135,37 +134,10 @@ const countsContent = countsView.content(source => (
 const totalContent = totalView.content(source => (
   <MetricWidget metric={total} source={source} />
 ));
-const totalFinding = totalView.finding({
-  id: 'total-samples',
-  evidence: total,
-  present(snapshot) {
-    const { value } = total.read(snapshot);
-    return {
-      headline: `Total samples: ${formatMetric(value.current, total.definition.format)}`,
-      context: `Demonstration values for ${totalView.scope(snapshot)}.`,
-      visual: <MetricWidget metric={total} source={snapshot} />,
-      visualKind: 'metric',
-    };
-  },
-});
-const countsFinding = countsView.finding({
-  id: 'counts-by-group',
-  evidence: counts,
-  present: snapshot => ({
-    headline: 'Counts by group',
-    context: `Demonstration values for ${countsView.scope(snapshot)}.`,
-    visual: <TableWidget dataset={counts} source={snapshot} />,
-  }),
-});
 
 function App() {
   return (
-    <DataApp
-      view={countsView}
-      summaryViews={[totalView]}
-      datasets={[counts]}
-      story={[totalFinding, countsFinding]}
-    >
+    <DataApp view={countsView} summaryViews={[totalView]} datasets={[counts]}>
       <DataSection content={totalContent} label="Sample total" />
       <DataSection content={countsContent} label="Group counts" />
     </DataApp>

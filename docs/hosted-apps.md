@@ -16,7 +16,7 @@ computed keys, references, and callbacks. Static apps use `queries: {}`.
 
 Replace sample queries, operations, and datasets with inspected source data. Supply `scope`
 in `defineDataApp()`. When using bound `<DataApp>`, follow its current
-[story and dataset requirements](stories-and-export.md).
+[CSV export requirements](export.md).
 
 Keep the starter's client, style injection, and mounting code. The current
 single-file starter collects the operations with `dataApp.defineOperations()`
@@ -26,8 +26,8 @@ the iframe and sends its registered query IDs and parameter values through
 
 ## Convert a local data app
 
-1. Combine the app's filters, operations, data context, views, any presentation
-   and export features, app declaration, and browser entry into one `index.tsx`, following the
+1. Combine the app's filters, operations, data context, views, export
+   datasets, app declaration, and browser entry into one `index.tsx`, following the
    [single-file starter](app-authoring.md#use-release-matched-starters).
 2. Keep `operations.createDataClient()`; the hosted bootstrap supplies its
    query bridge. See [registered operations](client.md#registered-operations).

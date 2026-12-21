@@ -14,7 +14,7 @@ import {
   type DataOperation,
   type FilterInput,
 } from '@altertable/data-app/contract';
-import { Component, useState, type ReactNode } from 'react';
+import { Component, type ReactNode } from 'react';
 
 import { createTransportFixtureClient } from '@/tests/public-api/fixtures/transport-client';
 const dataApp = defineDataApp({
@@ -83,9 +83,6 @@ const own = declareView();
 const other = declareView();
 const search = new URLSearchParams(location.search);
 const binding = search.get('binding');
-const findingCount = Number(search.get('findings') ?? 1);
-/** Hides every finding, or only the second. */
-const hidden = search.get('hidden');
 const content = own.view.content(source => (
   <>
     <MetricWidget
@@ -115,37 +112,11 @@ class AuthoringBoundary extends Component<
     );
   }
 }
-function declareFinding(index: number) {
-  const { view, metric } = binding === 'story-view' ? other : own;
-  return view.finding({
-    id: binding === 'story-id' ? 'count' : `count-${index + 1}`,
-    evidence:
-      binding === 'story-metric'
-        ? other.metric
-        : binding === 'story-dataset'
-          ? other.dataset
-          : metric,
-    present(snapshot) {
-      if (hidden === 'all' || (hidden === 'second' && index === 1)) return null;
-      return {
-        headline: `Measured count ${index + 1}`,
-        context: 'Count from the displayed view',
-        visual: <MetricWidget metric={metric} source={snapshot} />,
-        visualKind: 'metric',
-      };
-    },
-  });
-}
 function Report() {
-  // Declared while rendering so the boundary can show declaration errors.
-  const [story] = useState(() =>
-    Array.from({ length: findingCount }, (_, index) => declareFinding(index))
-  );
   return (
     <DataApp
       view={own.view}
       datasets={[binding === 'export' ? other.dataset : own.dataset]}
-      story={story}
     >
       <DataSection content={content} />
     </DataApp>
