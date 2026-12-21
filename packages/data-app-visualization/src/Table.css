@@ -271,8 +271,7 @@
   max-width: none;
   min-width: 0;
 }
-.altertable-table-header-button:hover,
-.altertable-table-header-button[aria-expanded='true'] {
+.altertable-table-header-button:hover {
   background: var(--atbl-subtle);
   color: var(--atbl-text);
 }

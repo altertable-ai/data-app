@@ -377,10 +377,8 @@ function TableWidgetContent<Row>({
   const found: readonly Row[] = useMemo(() => {
     if (!localQuery) return rows;
     if (find) return find(rows, localQuery);
-    const [first, ...rest] = attributes;
-    if (!first) return rows;
     return searchRows(localQuery, {
-      attributes: [first, ...rest],
+      attributes,
       mode: searchMode,
       fuzzyThreshold,
     }).map(hit => hit.item);
@@ -395,15 +393,12 @@ function TableWidgetContent<Row>({
   ]);
   // Filters look rows up by identity, so a copy could never match one.
   const searched = useMemo(
-    () =>
-      found.every(row => rowIndex.has(row))
-        ? found
-        : found.filter(row => rowIndex.has(row)),
+    () => found.filter(row => rowIndex.has(row)),
     [found, rowIndex]
   );
   useAuthoringWarning(
     name,
-    searched === found
+    searched.length === found.length
       ? undefined
       : 'TableWidget search.find returned rows that were not supplied; leaving them out. Return the rows it receives, not copies.'
   );

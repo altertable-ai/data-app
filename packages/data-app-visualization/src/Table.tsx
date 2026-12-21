@@ -1,10 +1,4 @@
-import {
-  formatCount,
-  formatDate,
-  formatDateTime,
-  pluralize,
-  type DateFormat,
-} from '@altertable/data-app/format';
+import { formatCount, pluralize } from '@altertable/data-app/format';
 import {
   memo,
   useCallback,
@@ -17,14 +11,13 @@ import {
   useSyncExternalStore,
   type ClipboardEvent,
   type ComponentRef,
-  type CSSProperties,
   type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
   type Ref,
-  type RefObject,
+  type SyntheticEvent,
 } from 'react';
 
 import {
@@ -40,15 +33,11 @@ import {
   type MenuSections,
 } from './action-menu.tsx';
 import { Button } from './Button.tsx';
-import { changeOf, type Change } from './change.ts';
 import {
   chartLinkStore,
   type ChartLink,
   type ChartLinkStore,
 } from './chart-link.ts';
-import { formatterFor, type ChartValueFormat } from './chart-model.ts';
-import { withUnit, type ChartUnit } from './chart-unit.ts';
-import { chartColor } from './chartColor.ts';
 import { classNames } from './classNames.ts';
 import { useAuthoringWarning, useShownItems } from './data-warnings.ts';
 import {
@@ -59,16 +48,29 @@ import {
 } from './ExplorationActionControl.tsx';
 import { AppIcon } from './icons.ts';
 import { copyEntries, useCopy } from './item-menu.tsx';
-import { nodeText } from './node-text.ts';
 import { type DataStateProps } from './Placeholder.tsx';
 import { fieldReader, type RowField } from './row-field.ts';
 import { useScrollGuard } from './scroll-guard.ts';
 import { Skeleton } from './Skeleton.tsx';
 import {
+  Missing,
+  prepareColumns,
+  type PreparedColumn,
+  type TableColumn,
+} from './table-columns.tsx';
+import {
+  ACTIONS_COLUMN,
+  ESTIMATED_ROW_HEIGHT,
+  revealPastStickyColumn,
+  useColumnWidths,
+  useHeaderInset,
+  useHorizontalEdges,
+  useNarrow,
+  useRowWindow,
+} from './table-layout.ts';
+import {
   compareRows,
   normalizeColumn,
-  textKey,
-  type TableCellValue,
   type TableColumnKind,
   type TableSort,
   type TableSortDirection,
@@ -76,83 +78,17 @@ import {
 import { Tooltip } from './Tooltip.tsx';
 
 export type {
+  TableCellState,
+  TableColumn,
+  TableDateTimeColumn,
+  TableNumberColumn,
+  TableTextColumn,
+} from './table-columns.tsx';
+export type {
   TableCellValue,
   TableSort,
   TableSortDirection,
 } from './table-values.ts';
-
-type TableColumnBase<Row> = {
-  /** Stable and unique within the table. A number column whose ID matches a linked
-   * chart's series highlights with it. */
-  id: string;
-  /** Names the column in its header, menus, readings, and copied data. */
-  label: string;
-  /** Header content when it needs more than the label, such as an icon. */
-  header?: ReactNode;
-  /** What the column means, such as a metric's definition: its header shows it
-   * on hover and focus. */
-  description?: ReactNode;
-  /** A `low` column hides first when the table is too narrow for every
-   * column; its header menu shows it again. */
-  priority?: 'low';
-  /** Draws a cell's content; defaults to the formatted value. Bars and changes
-   * still frame it, and copies still read the value. */
-  cell?: (row: Row, cell: TableCellState) => ReactNode;
-};
-
-/** What a custom cell receives beside its row. */
-export type TableCellState = {
-  /** The value as the table writes it: formatted, without a unit; '' when missing. */
-  text: string;
-  /** Returns text the cell draws with the table's `highlight` marks, such as a
-   * search's terms, so custom cells mark matches the way default ones do. */
-  mark: (text: string) => ReactNode;
-};
-
-/** Text, the default: sorts in the reader's language, with embedded numbers in order. */
-export type TableTextColumn<Row> = TableColumnBase<Row> & {
-  type?: 'text';
-  /** The value to show, sort, and copy. Without it, the column shows `cell` and
-   * cannot be sorted. */
-  value?: RowField<Row, TableCellValue>;
-  /** Marks each value with a swatch in the color `chartColor` gives it, so a
-   * category reads the same in the table as in the charts beside it. */
-  category?: boolean;
-};
-
-export type TableNumberColumn<Row> = TableColumnBase<Row> & {
-  type: 'number';
-  /** Missing values read as missing, never as zero, and sort last. */
-  value: RowField<Row, number | null | undefined>;
-  valueFormat?: ChartValueFormat;
-  /** Names what the values count in readings and copies, as in charts. */
-  unit?: ChartUnit;
-  /** Draws each value as a bar behind it, against the column's largest value. */
-  bar?: boolean;
-  /** The value in the comparison period, to show the change beside each value. */
-  previous?: RowField<Row, number | null | undefined>;
-  /** Which way the change is good news: `up` colors rises green and falls red,
-   * `down` the reverse. Without it, changes stay neutral. */
-  favorableDirection?: 'up' | 'down';
-  /** Adds the column's sum or average over every row to a footer row. The
-   * first column names the footer row, so it cannot show a total. */
-  total?: 'sum' | 'average';
-};
-
-/** Instants, or calendar dates as `YYYY-MM-DD`, shown in `timeZone`. */
-export type TableDateTimeColumn<Row> = TableColumnBase<Row> & {
-  type: 'datetime';
-  value: RowField<Row, string | number | Date | null | undefined>;
-  /** `{ kind: 'date' }` for calendar days, or `{ kind: 'dateTime' }` with its
-   * `precision`, `timeZone`, and `locale`. Without it, `YYYY-MM-DD` strings
-   * read as days and other values as instants in the table's `timeZone`. */
-  valueFormat?: DateFormat;
-};
-
-export type TableColumn<Row> =
-  | TableTextColumn<Row>
-  | TableNumberColumn<Row>
-  | TableDateTimeColumn<Row>;
 
 /** Shown (`true`) or hidden (`false`) columns by ID; others keep their default.
  * The first column always shows: it names each row. */
@@ -214,13 +150,7 @@ export type TableProps<Row> = {
 
 /** Unpaginated tables taller than this scroll inside their frame under a sticky header. */
 const SCROLL_AFTER_ROWS = 25;
-/** Longer tables draw only the rows near the visible scroll window. */
-const VIRTUALIZE_AFTER_ROWS = 200;
-const ESTIMATED_ROW_HEIGHT = 37;
-/** Leaves room for content beside an outer cell's gutter. */
-const MIN_COLUMN_WIDTH = 64;
 const RESIZE_STEP = 16;
-const ACTIONS_COLUMN = '$actions';
 /** Rows that PageUp and PageDown move by. */
 const PAGE_ROWS = 10;
 
@@ -503,10 +433,7 @@ export function Table<Row>({
     col: Math.min(active.col, cellCount - 1),
   };
   function activate(position: CellPosition) {
-    const row =
-      position.row >= 0 && position.row < shown.length
-        ? rowAt(position.row)
-        : undefined;
+    const row = rowAt(position.row);
     setActive({
       ...position,
       key: row === undefined ? undefined : String(readId(row)),
@@ -561,12 +488,11 @@ export function Table<Row>({
   const { copy, status: copyStatus } = useCopy();
 
   function tableText() {
-    const shownColumns = prepared;
     return [
-      shownColumns.map(column => column.label).join('\t'),
+      prepared.map(column => column.label).join('\t'),
       ...order.map(index => {
         const row = rows[index] as Row;
-        return shownColumns.map(column => column.text(row)).join('\t');
+        return prepared.map(column => column.text(row)).join('\t');
       }),
     ].join('\n');
   }
@@ -740,9 +666,33 @@ export function Table<Row>({
     return !!column.read || !!columnMenu || everyColumn.length > 1;
   }
 
+  /** A body row; none for the header, the footer, and an empty table. */
   function rowAt(position: number): Row | undefined {
     const index = shown[position];
     return index === undefined ? undefined : rows[index];
+  }
+  /** The cell an event came from, with what it shows. */
+  function cellOf(event: SyntheticEvent) {
+    const cell = (event.target as Element).closest<HTMLElement>('[data-col]');
+    const position = cell && positionOf(cell);
+    if (!position) return null;
+    return {
+      position,
+      target: focusTarget(cell) ?? cell,
+      row: rowAt(position.row),
+      column: prepared[position.col],
+    };
+  }
+  /** Opens the menu of a row's cell or of a column header; no other cell has one. */
+  function openMenu(
+    { position, target, row, column }: NonNullable<ReturnType<typeof cellOf>>,
+    anchor: MenuAnchor = target
+  ) {
+    if (row !== undefined) openCellMenu(row, column, target, anchor);
+    else if (position.row === -1 && column && hasColumnMenu(column))
+      openColumnMenu(column, target, anchor);
+    else return false;
+    return true;
   }
 
   function onKeyDown(event: KeyboardEvent<ComponentRef<'table'>>) {
@@ -759,72 +709,46 @@ export function Table<Row>({
       moveTo(next);
       return;
     }
-    const cell = (event.target as Element).closest<HTMLElement>('[data-col]');
+    const cell = cellOf(event);
     if (!cell) return;
-    const position = positionOf(cell);
-    if (!position) return;
-    const target = cellTarget(table, position);
+    const { position, target, row, column } = cell;
     // Focus inside a cell's own controls leaves keys to them, except Escape.
     if (target !== event.target) {
-      if (event.key === 'Escape' && target) {
+      if (event.key === 'Escape') {
         event.preventDefault();
         target.focus();
       }
       return;
     }
-    const row = position.row >= 0 ? rowAt(position.row) : undefined;
-    const column = prepared[position.col];
+    if (isContextMenuKey(event) && openMenu(cell)) {
+      event.preventDefault();
+      return;
+    }
     if (position.row === -1 && event.shiftKey && column) {
       const grow = rtl ? 'ArrowLeft' : 'ArrowRight';
       const shrink = rtl ? 'ArrowRight' : 'ArrowLeft';
-      const delta =
-        event.key === grow
-          ? RESIZE_STEP
-          : event.key === shrink
-            ? -RESIZE_STEP
-            : 0;
-      if (delta) {
+      if (event.key === grow || event.key === shrink) {
         event.preventDefault();
-        resize.adjust(column.id, delta);
+        resize.adjust(
+          column.id,
+          event.key === grow ? RESIZE_STEP : -RESIZE_STEP
+        );
         return;
       }
     }
-    if (
-      position.row === -1 &&
-      column &&
-      hasColumnMenu(column) &&
-      isContextMenuKey(event)
-    ) {
+    if (row !== undefined && (event.key === 'Enter' || event.key === 'F2')) {
+      const primary =
+        event.key === 'Enter'
+          ? primaryAction(actionSections(itemActions?.(row) ?? []))
+          : undefined;
+      const inner = target.querySelector<HTMLElement>(focusableSelector);
+      if (primary) runAction(primary, target);
+      else if (inner) inner.focus();
+      // The actions cell follows the last column.
+      else if (!column) openMenu(cell);
+      else return;
       event.preventDefault();
-      openColumnMenu(column, target);
       return;
-    }
-    if (row !== undefined && position.row < shown.length) {
-      if (isContextMenuKey(event)) {
-        event.preventDefault();
-        openCellMenu(row, column, target, target);
-        return;
-      }
-      if (event.key === 'Enter' || event.key === 'F2') {
-        const primary =
-          event.key === 'Enter'
-            ? primaryAction(actionSections(itemActions?.(row) ?? []))
-            : undefined;
-        if (primary) {
-          event.preventDefault();
-          runAction(primary, target);
-          return;
-        }
-        const inner = cell.querySelector<HTMLElement>(focusableSelector);
-        if (inner) {
-          event.preventDefault();
-          inner.focus();
-        } else if (hasActions && column === undefined) {
-          event.preventDefault();
-          openCellMenu(row, column, target, target);
-        }
-        return;
-      }
     }
     const next = nextCell(event, position, limits, rtl);
     if (!next) return;
@@ -856,20 +780,16 @@ export function Table<Row>({
       cellTarget(table, activeCell)?.focus();
       return;
     }
-    const cell = (event.target as Element).closest<HTMLElement>('[data-col]');
-    const position = cell && positionOf(cell);
-    if (position && cellTarget(table, position) === event.target)
-      activate(position);
+    const cell = cellOf(event);
+    if (cell?.target === event.target) activate(cell.position);
   }
 
   function onCopy(event: ClipboardEvent<ComponentRef<'table'>>) {
     // A selection copies as usual; a focused cell copies its value.
     if (!window.getSelection()?.isCollapsed) return;
-    const cell = (event.target as Element).closest<HTMLElement>('[data-col]');
-    const position = cell && positionOf(cell);
-    const row = position && position.row >= 0 ? rowAt(position.row) : undefined;
-    const column = position ? prepared[position.col] : undefined;
-    if (!position || !column) return;
+    const cell = cellOf(event);
+    if (!cell?.column) return;
+    const { position, row, column } = cell;
     const text =
       position.row === -1
         ? column.label
@@ -882,28 +802,16 @@ export function Table<Row>({
   }
 
   function onContextMenu(event: MouseEvent<ComponentRef<'table'>>) {
-    const cell = (event.target as Element).closest<HTMLElement>('[data-col]');
-    const position = cell && positionOf(cell);
-    if (!cell || !position) return;
-    const row = position.row >= 0 ? rowAt(position.row) : undefined;
-    const column = prepared[position.col];
-    const table = tableRef.current;
-    const origin = (table && cellTarget(table, position)) ?? cell;
-    const point = { x: event.clientX, y: event.clientY };
-    if (row !== undefined) openCellMenu(row, column, origin, point);
-    else if (position.row === -1 && column && hasColumnMenu(column))
-      openColumnMenu(column, origin, point);
-    else return;
+    const cell = cellOf(event);
+    if (!cell || !openMenu(cell, { x: event.clientX, y: event.clientY }))
+      return;
     event.preventDefault();
-    activate(position);
+    activate(cell.position);
   }
 
   function onPointerOver(event: PointerEvent<ComponentRef<'table'>>) {
     if (!store) return;
-    const cell = (event.target as Element).closest<HTMLElement>('[data-col]');
-    const position = cell && positionOf(cell);
-    const row = position && position.row >= 0 ? rowAt(position.row) : undefined;
-    const column = position ? prepared[position.col] : undefined;
+    const { row, column } = cellOf(event) ?? {};
     const key = row === undefined ? undefined : prepared[0]?.linkKey(row);
     store.update({
       position: key === undefined ? null : { source, key },
@@ -1012,13 +920,9 @@ export function Table<Row>({
                 <th
                   scope="col"
                   data-col={prepared.length}
-                  data-cell-target=""
-                  tabIndex={
+                  {...targetProps(
                     activeCell.row === -1 && activeCell.col === prepared.length
-                      ? 0
-                      : -1
-                  }
-                  data-atbl-focus="inset"
+                  )}
                   className="altertable-table-actions"
                 >
                   <span className="altertable-sr-only">Actions</span>
@@ -1092,79 +996,13 @@ export function Table<Row>({
           </tbody>
           {footerRow !== null && (
             <tfoot>
-              <tr
-                aria-rowindex={rowCount + 2}
-                data-position={footerRow}
-                className="altertable-table-totals"
-              >
-                {prepared.map((column, col) => {
-                  const tabIndex =
-                    activeCell.row === footerRow && activeCell.col === col
-                      ? 0
-                      : -1;
-                  if (col === 0)
-                    return (
-                      <th
-                        key={column.id}
-                        scope="row"
-                        data-col={col}
-                        data-cell-target=""
-                        data-atbl-focus="inset"
-                        tabIndex={tabIndex}
-                      >
-                        {prepared.some(item => item.total === 'sum')
-                          ? 'Total'
-                          : 'Average'}
-                      </th>
-                    );
-                  return (
-                    <td
-                      key={column.id}
-                      data-col={col}
-                      data-cell-target=""
-                      data-type={column.dataType}
-                      data-atbl-focus="inset"
-                      tabIndex={tabIndex}
-                    >
-                      {/* Read aloud alone, a total names what it adds up. */}
-                      {column.total && (
-                        <span className="altertable-sr-only">
-                          {column.total === 'sum' ? 'Total' : 'Average'}{' '}
-                          {column.label}:{' '}
-                        </span>
-                      )}
-                      {column.total === 'average' &&
-                        prepared.some(item => item.total === 'sum') && (
-                          <span
-                            className="altertable-table-total-kind"
-                            aria-hidden="true"
-                          >
-                            avg{' '}
-                          </span>
-                        )}
-                      {column.total && !column.totalText ? (
-                        <Missing />
-                      ) : (
-                        column.totalText
-                      )}
-                    </td>
-                  );
-                })}
-                {hasActions && (
-                  // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- Rows have no total action; the empty cell keeps the grid rectangular.
-                  <td
-                    data-col={prepared.length}
-                    data-cell-target=""
-                    data-atbl-focus="inset"
-                    tabIndex={
-                      activeCell.row === footerRow &&
-                      activeCell.col === prepared.length
-                        ? 0
-                        : -1
-                    }
-                  />
-                )}
-              </tr>
+              <TableTotalsRow
+                position={footerRow}
+                rowIndex={rowCount + 2}
+                columns={prepared}
+                activeCol={activeCell.row === footerRow ? activeCell.col : -1}
+                hasActions={hasActions}
+              />
             </tfoot>
           )}
         </table>
@@ -1224,17 +1062,26 @@ function positionOf(cell: Element): CellPosition | null {
 }
 
 /** The element that takes focus for a cell: its header button, or the cell. */
-function cellTarget(
-  table: ComponentRef<'table'>,
-  { row, col }: CellPosition
-): HTMLElement | null {
-  const cell = table.querySelector<HTMLElement>(
-    `[data-position="${row}"] > [data-col="${col}"]`
-  );
-  if (!cell) return null;
+function focusTarget(cell: HTMLElement) {
   return cell.hasAttribute('data-cell-target')
     ? cell
     : cell.querySelector<HTMLElement>('[data-cell-target]');
+}
+
+function cellTarget(table: ComponentRef<'table'>, { row, col }: CellPosition) {
+  const cell = table.querySelector<HTMLElement>(
+    `[data-position="${row}"] > [data-col="${col}"]`
+  );
+  return cell && focusTarget(cell);
+}
+
+/** What makes a cell a stop for the grid's roving focus. */
+function targetProps(active: boolean) {
+  return {
+    'data-cell-target': '',
+    'data-atbl-focus': 'inset',
+    tabIndex: active ? 0 : -1,
+  };
 }
 
 /** Where a navigation key moves, as in a spreadsheet; null for other keys. */
@@ -1272,316 +1119,6 @@ function nextCell(
     default:
       return null;
   }
-}
-
-type PreparedColumn<Row> = {
-  id: string;
-  label: string;
-  header: ReactNode;
-  description: ReactNode;
-  priority: 'low' | undefined;
-  kind: TableColumnKind;
-  dataType: 'number' | 'datetime' | undefined;
-  read: ((row: Row) => TableCellValue) | undefined;
-  /** The value as copied: formatted, without a unit. */
-  text: (row: Row) => string;
-  /** The value as read aloud and in summaries: with its unit. */
-  reading: (row: Row) => string;
-  content: (row: Row) => ReactNode;
-  /** The key linked charts know the row by. */
-  linkKey: (row: Row) => string | number | undefined;
-  total: 'sum' | 'average' | undefined;
-  totalText: string;
-};
-
-/** Rows read to line up a number column. The slots are minimums, so a wider
- * value in a later row still fits. */
-const SLOT_SAMPLE_ROWS = 200;
-
-const calendarDay = /^\d{4}-\d{2}-\d{2}$/;
-
-/** Readers, formatters, bar scales, and totals for each column, once per rows. */
-function prepareColumns<Row>(
-  columns: readonly TableColumn<Row>[],
-  rows: readonly Row[],
-  {
-    timeZone,
-    locale,
-    highlight,
-  }: {
-    timeZone: string;
-    locale: string;
-    highlight: ((text: string, column: string) => ReactNode) | undefined;
-  }
-): PreparedColumn<Row>[] {
-  return columns.map(column => {
-    const header = column.header ?? column.label;
-    const shared = {
-      id: column.id,
-      label: column.label,
-      header,
-      description: column.description,
-      priority: column.priority,
-    };
-    function mark(text: string): ReactNode {
-      return text && highlight ? highlight(text, column.id) : text;
-    }
-    if (column.type === 'number') {
-      const read = fieldReader(column.value);
-      const previous = column.previous && fieldReader(column.previous);
-      const format = formatterFor(column.valueFormat);
-      const { favorableDirection } = column;
-      function valueOf(row: Row) {
-        const value = read(row);
-        return typeof value === 'number' && Number.isFinite(value)
-          ? value
-          : null;
-      }
-      let max = 0;
-      let sum = 0;
-      let counted = 0;
-      for (const row of rows) {
-        const value = valueOf(row);
-        if (value === null) continue;
-        max = Math.max(max, Math.abs(value));
-        sum += value;
-        counted++;
-      }
-      // Rows without a value add nothing, and a column without any has no total.
-      const total =
-        counted === 0
-          ? null
-          : column.total === 'sum'
-            ? sum
-            : column.total === 'average'
-              ? sum / counted
-              : null;
-      function text(row: Row) {
-        const value = valueOf(row);
-        return value === null ? '' : format(value);
-      }
-      function changeIn(row: Row) {
-        const value = valueOf(row);
-        return previous && value !== null
-          ? changeOf(value, previous(row), favorableDirection)
-          : undefined;
-      }
-      // Bars and changes sit before the value, so they line up across rows only
-      // when what follows them is equally wide.
-      let valueSlot = 0;
-      let changeSlot = 0;
-      if (column.bar || previous)
-        for (const row of rows.slice(0, SLOT_SAMPLE_ROWS)) {
-          if (!column.cell) valueSlot = Math.max(valueSlot, text(row).length);
-          changeSlot = Math.max(changeSlot, changeIn(row)?.text.length ?? 0);
-        }
-      return {
-        ...shared,
-        kind: 'number',
-        dataType: 'number',
-        read,
-        text,
-        reading(row) {
-          const value = valueOf(row);
-          if (value === null) return 'No value';
-          return column.unit
-            ? withUnit(format(value), value, column.unit)
-            : format(value);
-        },
-        content(row) {
-          const value = valueOf(row);
-          return (
-            <NumberCell
-              text={
-                column.cell
-                  ? column.cell(row, { text: text(row), mark })
-                  : mark(text(row))
-              }
-              missing={value === null && !column.cell}
-              zero={value === 0}
-              bar={
-                column.bar && value !== null && max > 0
-                  ? { fill: (Math.abs(value) / max) * 100, negative: value < 0 }
-                  : undefined
-              }
-              change={changeIn(row)}
-              valueSlot={valueSlot}
-              changeSlot={changeSlot}
-            />
-          );
-        },
-        linkKey: row => valueOf(row) ?? undefined,
-        total: column.total,
-        totalText: total === null ? '' : format(total),
-      } satisfies PreparedColumn<Row>;
-    }
-    if (column.type === 'datetime') {
-      const read = fieldReader(column.value);
-      const { valueFormat } = column;
-      function text(row: Row) {
-        const value = read(row);
-        if (value === null || value === undefined) return '';
-        const day =
-          valueFormat?.kind === 'date' ||
-          (!valueFormat &&
-            typeof value === 'string' &&
-            calendarDay.test(value));
-        return day
-          ? formatDate(typeof value === 'string' ? value : null, {
-              locale,
-              ...valueFormat,
-              missing: '',
-            })
-          : formatDateTime(value, {
-              timeZone,
-              locale,
-              ...valueFormat,
-              missing: '',
-            });
-      }
-      return {
-        ...shared,
-        kind: 'datetime',
-        dataType: 'datetime',
-        read,
-        text,
-        reading: row => text(row) || 'No value',
-        content(row) {
-          if (column.cell) return column.cell(row, { text: text(row), mark });
-          const value = text(row);
-          return value ? (
-            <time dateTime={isoOf(read(row))}>{mark(value)}</time>
-          ) : (
-            (valueFormat?.missing ?? <Missing />)
-          );
-        },
-        linkKey(row) {
-          const value = read(row);
-          if (value === null || value === undefined) return undefined;
-          const time =
-            typeof value === 'string' && calendarDay.test(value)
-              ? Date.parse(`${value}T00:00:00Z`)
-              : new Date(value).getTime();
-          return Number.isFinite(time) ? time : undefined;
-        },
-        total: undefined,
-        totalText: '',
-      } satisfies PreparedColumn<Row>;
-    }
-    const read =
-      column.value === undefined ? undefined : fieldReader(column.value);
-    function text(row: Row) {
-      if (!read)
-        return column.cell
-          ? nodeText(column.cell(row, { text: '', mark }))
-          : '';
-      return textKey(read(row));
-    }
-    return {
-      ...shared,
-      kind: 'text',
-      dataType: undefined,
-      read,
-      text,
-      reading: row => text(row) || 'No value',
-      content(row) {
-        if (column.cell) return column.cell(row, { text: text(row), mark });
-        const value = text(row);
-        if (!value) return <Missing />;
-        return column.category ? (
-          <span
-            className="altertable-table-category"
-            style={
-              {
-                '--atbl-internal-table-category': chartColor(value),
-              } as CSSProperties
-            }
-          >
-            {mark(value)}
-          </span>
-        ) : (
-          mark(value)
-        );
-      },
-      linkKey: row => text(row) || undefined,
-      total: undefined,
-      totalText: '',
-    } satisfies PreparedColumn<Row>;
-  });
-}
-
-function isoOf(value: TableCellValue): string | undefined {
-  if (typeof value === 'string') return value;
-  if (value instanceof Date || typeof value === 'number') {
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
-  }
-  return undefined;
-}
-
-/** A missing value reads as missing, never as blank or zero. */
-function Missing() {
-  return (
-    <span className="altertable-table-missing">
-      <span aria-hidden="true">—</span>
-      <span className="altertable-sr-only">No value</span>
-    </span>
-  );
-}
-
-type NumberCellProps = {
-  text: ReactNode;
-  missing: boolean;
-  zero: boolean;
-  bar: { fill: number; negative: boolean } | undefined;
-  change: Change | undefined;
-  /** Characters to reserve for the value and the change; 0 reserves none. */
-  valueSlot: number;
-  changeSlot: number;
-};
-
-function NumberCell({
-  text,
-  missing,
-  zero,
-  bar,
-  change,
-  valueSlot,
-  changeSlot,
-}: NumberCellProps) {
-  return (
-    <span className="altertable-table-number" data-zero={zero || undefined}>
-      {bar && (
-        <span aria-hidden="true" className="altertable-table-bar">
-          <span
-            data-negative={bar.negative || undefined}
-            style={{ width: `${bar.fill}%` }}
-          />
-        </span>
-      )}
-      {(change || changeSlot > 0) && (
-        <span
-          className="altertable-table-change"
-          data-tone={change?.tone}
-          // A percent sign is wider than a digit.
-          style={{ minWidth: `${changeSlot + 1}ch` }}
-        >
-          {change && (
-            <>
-              <span className="altertable-sr-only">change </span>
-              {change.text}
-            </>
-          )}
-        </span>
-      )}
-      <span
-        className="altertable-table-value"
-        style={valueSlot ? { minWidth: `${valueSlot}ch` } : undefined}
-      >
-        {missing ? <Missing /> : text}
-      </span>
-    </span>
-  );
 }
 
 function showColumnsLabel(columns: readonly { label: string }[]) {
@@ -1657,22 +1194,6 @@ function TableHeaderCell<Row>({
       </Tooltip>
     </span>
   );
-  if (!menuable)
-    return (
-      <th
-        scope="col"
-        data-col={col}
-        data-type={column.dataType}
-        data-linked={linked || undefined}
-        data-cell-target=""
-        data-atbl-focus="inset"
-        tabIndex={active ? 0 : -1}
-        aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight"
-      >
-        {column.header}
-        {resizeHandle}
-      </th>
-    );
   const button = (
     <button
       type="button"
@@ -1709,8 +1230,11 @@ function TableHeaderCell<Row>({
       data-linked={linked || undefined}
       aria-sort={direction}
       className="altertable-table-column-header"
+      {...(menuable ? undefined : targetProps(active))}
     >
-      {column.description ? (
+      {!menuable ? (
+        column.header
+      ) : column.description ? (
         <Tooltip content={column.description} placement="top">
           {button}
         </Tooltip>
@@ -1757,9 +1281,7 @@ const TableBodyRow = memo(function TableBodyRow<Row>({
         const props = {
           'data-col': col,
           'data-type': column.dataType,
-          'data-cell-target': '',
-          'data-atbl-focus': 'inset',
-          tabIndex: activeCol === col ? 0 : -1,
+          ...targetProps(activeCol === col),
         };
         return col === 0 ? (
           <th key={column.id} scope="row" {...props}>
@@ -1774,9 +1296,7 @@ const TableBodyRow = memo(function TableBodyRow<Row>({
       {actions && (
         <td
           data-col={columns.length}
-          data-cell-target=""
-          data-atbl-focus="inset"
-          tabIndex={activeCol === columns.length ? 0 : -1}
+          {...targetProps(activeCol === columns.length)}
           className="altertable-table-actions"
         >
           <ExplorationActionControl
@@ -1790,17 +1310,76 @@ const TableBodyRow = memo(function TableBodyRow<Row>({
   );
 }) as <Row>(props: TableBodyRowProps<Row>) => ReactNode;
 
-/** Focus scrolls a cell into the scrollport, where the sticky first column can
- * still cover it; this scrolls it out from under that column. */
-function revealPastStickyColumn(target: HTMLElement) {
-  const sticky = target.closest('tr')?.firstElementChild;
-  const scrollport = target.closest('table')?.parentElement;
-  if (!sticky || !scrollport || sticky.contains(target)) return;
-  const covering = sticky.getBoundingClientRect();
-  const cell = target.getBoundingClientRect();
-  const rtl = getComputedStyle(scrollport).direction === 'rtl';
-  const overlap = rtl ? cell.right - covering.left : covering.right - cell.left;
-  if (overlap > 0) scrollport.scrollLeft += rtl ? overlap : -overlap;
+type TableTotalsRowProps<Row> = {
+  position: number;
+  rowIndex: number;
+  columns: readonly PreparedColumn<Row>[];
+  activeCol: number;
+  hasActions: boolean;
+};
+
+/** Each column's sum or average, under a heading that names most of them. */
+function TableTotalsRow<Row>({
+  position,
+  rowIndex,
+  columns,
+  activeCol,
+  hasActions,
+}: TableTotalsRowProps<Row>) {
+  const sums = columns.some(column => column.total === 'sum');
+  return (
+    <tr
+      aria-rowindex={rowIndex}
+      data-position={position}
+      className="altertable-table-totals"
+    >
+      {columns.map((column, col) =>
+        col === 0 ? (
+          <th
+            key={column.id}
+            scope="row"
+            data-col={col}
+            {...targetProps(activeCol === col)}
+          >
+            {sums ? 'Total' : 'Average'}
+          </th>
+        ) : (
+          <td
+            key={column.id}
+            data-col={col}
+            data-type={column.dataType}
+            {...targetProps(activeCol === col)}
+          >
+            {column.total && (
+              <>
+                {/* Read aloud alone, a total names what it adds up. */}
+                <span className="altertable-sr-only">
+                  {column.total === 'sum' ? 'Total' : 'Average'} {column.label}
+                  :{' '}
+                </span>
+                {sums && column.total === 'average' && (
+                  <span
+                    className="altertable-table-total-kind"
+                    aria-hidden="true"
+                  >
+                    avg{' '}
+                  </span>
+                )}
+                {column.totalText || <Missing />}
+              </>
+            )}
+          </td>
+        )
+      )}
+      {hasActions && (
+        // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- Rows have no total action; the empty cell keeps the grid rectangular.
+        <td
+          data-col={columns.length}
+          {...targetProps(activeCol === columns.length)}
+        />
+      )}
+    </tr>
+  );
 }
 
 /** Keeps the scroll height of rows outside the drawn window. */
@@ -1825,231 +1404,4 @@ function useLinkState(store: ChartLinkStore | undefined) {
 const idleLink = { position: null, series: null, zoom: null } as const;
 function noSubscribe() {
   return () => {};
-}
-
-/** Below this width, low-priority columns hide so the rest stay readable. */
-const NARROW_TABLE_WIDTH = 600;
-
-/** Whether the table's frame is narrower than `NARROW_TABLE_WIDTH`. The frame's
- * width comes from the page, not the columns, so hiding one cannot flip it back. */
-function useNarrow(root: RefObject<ComponentRef<'div'> | null>) {
-  const [narrow, setNarrow] = useState(false);
-  useEffect(() => {
-    const element = root.current;
-    if (!element) return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setNarrow(entry.contentRect.width < NARROW_TABLE_WIDTH);
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [root]);
-  return narrow;
-}
-
-type RowWindow = { start: number; end: number; rowHeight: number };
-
-/** The rows within one viewport of the visible scroll window, measured before paint. */
-function useRowWindow(
-  table: RefObject<ComponentRef<'table'> | null>,
-  count: number
-): RowWindow | null {
-  const enabled = count > VIRTUALIZE_AFTER_ROWS;
-  const [range, setRange] = useState<RowWindow>({
-    start: 0,
-    end: 50,
-    rowHeight: ESTIMATED_ROW_HEIGHT,
-  });
-  useLayoutEffect(() => {
-    const element = table.current;
-    const scrollport = element?.parentElement;
-    if (!enabled || !element || !scrollport) return;
-    const tableElement = element;
-    const scrollElement = scrollport;
-    let frame = 0;
-    function measure() {
-      frame = 0;
-      // Rows can differ by fractions of a pixel, so spacers use their average height.
-      const rows =
-        tableElement.querySelectorAll<HTMLElement>('tbody tr[data-row]');
-      const first = rows[0];
-      const last = rows[rows.length - 1];
-      if (!first || !last) return;
-      const rowHeight =
-        Math.round(
-          ((last.getBoundingClientRect().bottom -
-            first.getBoundingClientRect().top) /
-            rows.length) *
-            100
-        ) / 100;
-      if (!rowHeight) return;
-      const header = tableElement.tHead?.getBoundingClientRect().height ?? 0;
-      const viewport = scrollElement.clientHeight;
-      const top = Math.max(0, scrollElement.scrollTop - header);
-      const overscan = Math.ceil(viewport / rowHeight);
-      const next = {
-        start: Math.max(0, Math.floor(top / rowHeight) - overscan),
-        end: Math.min(
-          count,
-          Math.ceil((top + viewport) / rowHeight) + overscan
-        ),
-        rowHeight,
-      };
-      setRange(current =>
-        current.start === next.start &&
-        current.end === next.end &&
-        current.rowHeight === next.rowHeight
-          ? current
-          : next
-      );
-    }
-    function schedule() {
-      frame ||= requestAnimationFrame(measure);
-    }
-    measure();
-    scrollport.addEventListener('scroll', schedule, { passive: true });
-    const observer = new ResizeObserver(schedule);
-    observer.observe(scrollport);
-    return () => {
-      cancelAnimationFrame(frame);
-      scrollport.removeEventListener('scroll', schedule);
-      observer.disconnect();
-    };
-  }, [table, count, enabled]);
-  if (!enabled) return null;
-  const end = Math.min(range.end, count);
-  return { ...range, start: Math.min(range.start, end), end };
-}
-
-/** Starts the vertical scrollbar, and focus scrolling, below the sticky header. */
-function useHeaderInset(
-  table: RefObject<ComponentRef<'table'> | null>,
-  enabled: boolean
-) {
-  useLayoutEffect(() => {
-    const header = table.current?.tHead;
-    const scrollport = table.current?.parentElement;
-    if (!enabled || !header || !scrollport) return;
-    const observer = new ResizeObserver(() =>
-      scrollport.style.setProperty(
-        '--atbl-table-header-height',
-        `${header.getBoundingClientRect().height}px`
-      )
-    );
-    observer.observe(header);
-    return () => {
-      observer.disconnect();
-      scrollport.style.removeProperty('--atbl-table-header-height');
-    };
-  }, [table, enabled]);
-}
-
-/** Which sides of a wide table have columns scrolled out of view. */
-type Side = 'left' | 'right';
-
-/** The physical side where columns hide past each inline edge, so styles need
- * no direction-dependent selectors. */
-function useHorizontalEdges(table: RefObject<ComponentRef<'table'> | null>) {
-  const [edges, setEdges] = useState<{ start?: Side; end?: Side }>({});
-  useEffect(() => {
-    const scrollport = table.current?.parentElement;
-    const element = table.current;
-    if (!scrollport || !element) return;
-    const scrollElement = scrollport;
-    function measure() {
-      const rtl = getComputedStyle(scrollElement).direction === 'rtl';
-      // Right-to-left scrolling counts down from 0.
-      const position = Math.abs(scrollElement.scrollLeft);
-      const start: Side | undefined =
-        position > 0 ? (rtl ? 'right' : 'left') : undefined;
-      const end: Side | undefined =
-        position + scrollElement.clientWidth < scrollElement.scrollWidth - 1
-          ? rtl
-            ? 'left'
-            : 'right'
-          : undefined;
-      setEdges(current =>
-        current.start === start && current.end === end
-          ? current
-          : { start, end }
-      );
-    }
-    measure();
-    scrollport.addEventListener('scroll', measure, { passive: true });
-    const observer = new ResizeObserver(measure);
-    observer.observe(scrollport);
-    observer.observe(element);
-    return () => {
-      scrollport.removeEventListener('scroll', measure);
-      observer.disconnect();
-    };
-  }, [table]);
-  return edges;
-}
-
-/** Column widths that readers set. The first change freezes every column at its
- * drawn width, so one column grows or shrinks without the others moving. */
-function useColumnWidths<Row>(
-  table: RefObject<ComponentRef<'table'> | null>,
-  columns: readonly PreparedColumn<Row>[],
-  hasActions: boolean
-) {
-  const [widths, setWidths] = useState<Readonly<Record<string, number>> | null>(
-    null
-  );
-  const ids = columns.map(column => column.id);
-  if (hasActions) ids.push(ACTIONS_COLUMN);
-  // Columns that come or go reset the widths, which no longer fit them.
-  const signature = ids.join('\n');
-  const [widthsFor, setWidthsFor] = useState(signature);
-  if (widthsFor !== signature) {
-    setWidthsFor(signature);
-    setWidths(null);
-  }
-
-  function measured(): Record<string, number> {
-    if (widths) return { ...widths };
-    const cells = table.current?.tHead?.rows[0]?.cells;
-    const next: Record<string, number> = {};
-    ids.forEach((id, index) => {
-      next[id] = Math.round(cells?.[index]?.getBoundingClientRect().width ?? 0);
-    });
-    return next;
-  }
-  function setWidth(base: Record<string, number>, id: string, width: number) {
-    setWidths({ ...base, [id]: Math.max(MIN_COLUMN_WIDTH, Math.round(width)) });
-  }
-
-  return {
-    widths,
-    totalWidth: widths
-      ? ids.reduce((sum, id) => sum + (widths[id] ?? 0), 0)
-      : undefined,
-    reset: () => setWidths(null),
-    adjust(id: string, delta: number) {
-      const base = measured();
-      setWidth(base, id, (base[id] ?? 0) + delta);
-    },
-    start(id: string, event: PointerEvent<HTMLElement>) {
-      if (event.button !== 0) return;
-      event.preventDefault();
-      const base = measured();
-      const startWidth = base[id] ?? 0;
-      const startX = event.clientX;
-      const direction =
-        getComputedStyle(event.currentTarget).direction === 'rtl' ? -1 : 1;
-      const handle = event.currentTarget;
-      handle.setPointerCapture(event.pointerId);
-      function onMove(move: globalThis.PointerEvent) {
-        setWidth(base, id, startWidth + (move.clientX - startX) * direction);
-      }
-      function onEnd() {
-        handle.removeEventListener('pointermove', onMove);
-        handle.removeEventListener('pointerup', onEnd);
-        handle.removeEventListener('pointercancel', onEnd);
-      }
-      handle.addEventListener('pointermove', onMove);
-      handle.addEventListener('pointerup', onEnd);
-      handle.addEventListener('pointercancel', onEnd);
-    },
-  };
 }
