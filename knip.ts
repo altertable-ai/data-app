@@ -42,7 +42,7 @@ export default {
         'scripts/dev-watch.ts',
         // Spawned by the dev:<site> commands.
         'dev/*/server.ts',
-        // Built through Bun.build() by the playground server.
+        // Built through Bun.build() by the Playground server.
         'dev/playground/index.tsx',
         'dev/view-result.types.ts',
         'tests/**/*.types.{ts,tsx}',

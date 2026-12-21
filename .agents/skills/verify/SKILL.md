@@ -31,7 +31,7 @@ Packages are consumed through their built `dist`, so tests and starters see your
 
 | Change               | Proof                                                                                                                        |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Behavior             | Exercise the flow with its [preview command](../../../CONTRIBUTING.md#preview-a-change), after the focused test              |
+| Behavior             | Exercise the flow with its [dev command](../../../CONTRIBUTING.md#preview-a-change), after the focused test                  |
 | Visible              | Look at it in both themes, at 320px and wide widths, on a touch viewport, with long labels and crowded data, and by keyboard |
 | Packaging or exports | `bun run check:package` and `bun run check:starter`, which test the packed tarballs                                          |
 | Bug fix              | The reproduction's steps no longer reproduce it                                                                              |

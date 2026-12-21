@@ -18,12 +18,13 @@ stale packages, and prints, but does not run, fixes that change anything outside
 the checkout.
 
 Docker must be running for the SQL-backed business-evidence browser tests. They
-start an isolated Altertable mock using the same pinned image as the playground.
+start an isolated Altertable mock using the same pinned image as the Playground.
 
 ## Preview a change
 
-Run the command for what you are changing. It prints its URLs and reloads after
-package and fixture edits.
+Run the dev command for what you are changing. The first three each open a dev
+site: Components, Charts, or Playground. A dev site prints its URLs and reloads
+after package and fixture edits.
 
 | Changing                       | Command                         | Port    | Docker |
 | ------------------------------ | ------------------------------- | ------- | ------ |
@@ -37,10 +38,11 @@ package and fixture edits.
 - Set `PORT` when the port is in use, such as by another worktree.
 - Stop these commands before `bun run build` or package checks.
 - `dev:app` takes a single-file app or a directory with `src/server.ts`, which
-  sets its own port. It does not rebuild packages: run `bun run build` first.
-  Without `--mock`, it queries your lakehouse and needs its credentials.
-- Fixtures live in the site's own `dev/` folder. Restart after changing its
-  `server.ts`. Add `?delay=2000` to a playground URL to inspect loading states.
+  sets its own port. It reloads after package edits only while `bun run dev` or a
+  dev site runs in the same checkout. Without `--mock`, it queries your lakehouse
+  and needs its credentials.
+- Each dev site keeps its fixtures in its own `dev/` folder. Restart after
+  changing its `server.ts`. Add `?delay=2000` to a Playground URL to inspect loading states.
 
 ## Workflow
 
