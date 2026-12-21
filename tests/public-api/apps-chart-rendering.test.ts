@@ -689,7 +689,7 @@ test('static JSON visualizations draw together below the viewport before capture
         result.textContent = JSON.stringify({
           dots: Array.from(
             document.querySelectorAll<SVGCircleElement>(
-              'figure[aria-label="beeswarm"] g[aria-label] circle'
+              'figure[aria-label="beeswarm"] circle[aria-label]'
             )
           )
             .filter(dot => dot.getBBox().width > 0)
