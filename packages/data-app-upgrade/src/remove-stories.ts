@@ -196,3 +196,52 @@ function sdkBindings(file: ts.SourceFile) {
   }
   return { apps, views, declarations };
 }
+
+const storyUsage =
+  /\b(?:BoundStory|FindingDefinition|StoryFinding|PresentStory|PresentStoryProps)\b|\bFinding\b(?=[^}]*\}\s*from\s*['"]@altertable\/data-app-react['"])|\bstory\s*[=:]|\.finding\s*\(|\bemphasis\s*[=:]\s*\{?\s*['"](?:standard|story)['"]|\b(?:icon|name)\s*[=:]\s*\{?\s*['"]present['"]/;
+
+export function reviewStories(source: string): string | undefined {
+  const messages = [];
+  if (storyUsage.test(source))
+    messages.push(
+      'Preserve side effects of custom .finding() calls when removing story declarations, props, imports and controls. Keep dashboard widgets and datasets used for export.'
+    );
+  if (source.includes('DataAppProps') && hasStoryArgument(source))
+    messages.push(
+      'Remove the fifth type argument of DataAppProps. It listed story findings.'
+    );
+  return messages.length ? messages.join(' ') : undefined;
+}
+
+function hasStoryArgument(source: string) {
+  const file = ts.createSourceFile('app.tsx', source, ts.ScriptTarget.Latest);
+  const names = new Set(['DataAppProps']);
+  for (const statement of file.statements) {
+    if (
+      !ts.isImportDeclaration(statement) ||
+      !ts.isStringLiteral(statement.moduleSpecifier)
+    )
+      continue;
+    const sdk = statement.moduleSpecifier.text === '@altertable/data-app-react';
+    const bindings = statement.importClause?.namedBindings;
+    if (!bindings) continue;
+    if (ts.isNamespaceImport(bindings)) {
+      if (sdk) names.add(`${bindings.name.text}.DataAppProps`);
+    } else
+      for (const item of bindings.elements) {
+        if (sdk && (item.propertyName ?? item.name).text === 'DataAppProps')
+          names.add(item.name.text);
+        else names.delete(item.name.text);
+      }
+  }
+  function visit(node: ts.Node): true | undefined {
+    if (
+      ts.isTypeReferenceNode(node) &&
+      node.typeArguments?.length === 5 &&
+      names.has(node.typeName.getText(file))
+    )
+      return true;
+    return ts.forEachChild(node, visit);
+  }
+  return names.size > 0 && visit(file);
+}

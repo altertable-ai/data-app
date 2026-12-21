@@ -24,7 +24,6 @@ const undrawnParts = new Set([
 const seriesProps = ['label', 'shape', 'dot', 'activeDot', 'activeBar'];
 const ignoredProps = new Map<string, string[]>([
   ['ComposedChart', ['layout']],
-  ['ReferenceLine', ['x']],
   ['YAxis', ['domain', 'ticks', 'width', 'type', 'dataKey']],
   ['Line', seriesProps],
   ['Area', seriesProps],
@@ -37,6 +36,7 @@ export function reviewCharts(source: string): string | undefined {
   if (!/Chart|Breakdown|recharts/.test(source)) return;
   const file = ts.createSourceFile('app.tsx', source, ts.ScriptTarget.Latest);
   const messages = new Set<string>();
+  const otherImports = new Set<string>();
   const aliases = new Map<string, string>();
   const namespaces = new Map<string, string>();
   const moved =
@@ -53,8 +53,16 @@ export function reviewCharts(source: string): string | undefined {
         'The SDK no longer installs Recharts. Replace Recharts children with SDK charts or drawing primitives.'
       );
     const root = moduleName === '@altertable/data-app-react';
-    if (!root && moduleName !== '@altertable/data-app-react/ui') continue;
     const bindings = statement.importClause?.namedBindings;
+    if (!root && moduleName !== '@altertable/data-app-react/ui') {
+      if (statement.importClause?.name)
+        otherImports.add(statement.importClause.name.text);
+      if (bindings && ts.isNamespaceImport(bindings))
+        otherImports.add(bindings.name.text);
+      else if (bindings)
+        for (const item of bindings.elements) otherImports.add(item.name.text);
+      continue;
+    }
     if (!bindings) continue;
     if (ts.isNamespaceImport(bindings)) {
       namespaces.set(bindings.name.text, moduleName);
@@ -72,9 +80,10 @@ export function reviewCharts(source: string): string | undefined {
     }
   }
 
-  function visit(node: ts.Node) {
+  function visit(node: ts.Node): void {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const [local = '', member, part] = node.tagName.getText(file).split('.');
+      if (otherImports.has(local)) return ts.forEachChild(node, visit);
       const namespace = namespaces.get(local);
       const name = namespace ? member : (aliases.get(local) ?? local);
       if (!name) return;
@@ -109,6 +118,13 @@ export function reviewCharts(source: string): string | undefined {
         );
       if (name === 'ComposedChart') {
         const component = (namespace ? part : member) ?? name;
+        if (
+          component === 'ReferenceLine' &&
+          (!props.has('y') || props.has('x'))
+        )
+          messages.add(
+            'ComposedChart.ReferenceLine draws only horizontal lines with a numeric y. Review other reference marks.'
+          );
         if (
           undrawnParts.has(component) ||
           ((component === 'Tooltip' || component === 'Legend') &&

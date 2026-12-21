@@ -1,5 +1,5 @@
 import { moveFilterImports } from './move-filter-imports.ts';
-import { removeStories } from './remove-stories.ts';
+import { removeStories, reviewStories } from './remove-stories.ts';
 import { reviewCharts } from './review-charts.ts';
 
 type MigrationStep = { id: string; supersededIn?: string } & (
@@ -98,10 +98,7 @@ export const migrationsByVersion: Readonly<
     { id: 'remove-stories', rewrite: removeStories },
     {
       id: 'remaining-story-usage',
-      pattern:
-        /\b(?:BoundStory|FindingDefinition|StoryFinding|PresentStory|PresentStoryProps)\b|\bFinding\b(?=[^}]*\}\s*from\s*['"]@altertable\/data-app-react['"])|\bstory\s*[=:]|\.finding\s*\(|\bemphasis\s*[=:]\s*\{?\s*['"](?:standard|story)['"]|\b(?:icon|name)\s*[=:]\s*\{?\s*['"]present['"]/,
-      message:
-        'Preserve side effects of custom .finding() calls when removing story declarations, props, imports and controls. Keep dashboard widgets and datasets used for export.',
+      review: reviewStories,
     },
     {
       id: 'story-host-actions',
