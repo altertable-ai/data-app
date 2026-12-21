@@ -31,7 +31,14 @@ export function useNarrow(root: RefObject<ComponentRef<'div'> | null>) {
 const VIRTUALIZE_AFTER_ROWS = 200;
 export const ESTIMATED_ROW_HEIGHT = 37;
 
+/** The window moves by this many rows at a time, so most scroll frames draw none. */
+const WINDOW_STEP = 10;
+
 type RowWindow = { start: number; end: number; rowHeight: number };
+
+function toStep(round: (value: number) => number, row: number) {
+  return round(row / WINDOW_STEP) * WINDOW_STEP;
+}
 
 /** The rows within one viewport of the visible scroll window, measured before paint. */
 export function useRowWindow(
@@ -72,10 +79,10 @@ export function useRowWindow(
       const top = Math.max(0, scrollElement.scrollTop - header);
       const overscan = Math.ceil(viewport / rowHeight);
       const next = {
-        start: Math.max(0, Math.floor(top / rowHeight) - overscan),
+        start: Math.max(0, toStep(Math.floor, top / rowHeight) - overscan),
         end: Math.min(
           count,
-          Math.ceil((top + viewport) / rowHeight) + overscan
+          toStep(Math.ceil, (top + viewport) / rowHeight) + overscan
         ),
         rowHeight,
       };

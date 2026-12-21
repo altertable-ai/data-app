@@ -217,6 +217,7 @@ export function SearchTypeahead({
                   data-atbl-control="action"
                   data-atbl-internal-surface="option"
                   data-selected={active?.id === item.id || undefined}
+                  data-described={item.description ? '' : undefined}
                   onPointerMove={() => setActiveId(item.id)}
                   onPointerDown={event => event.preventDefault()}
                   onClick={() => select(item)}

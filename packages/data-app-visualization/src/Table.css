@@ -101,10 +101,7 @@
   border-bottom: 0;
 }
 /* A hairline closes the rows above pagination, as one does above totals. */
-.altertable-table-scroll:has(+ .altertable-table-pagination)
-  tbody
-  tr:last-child
-  > * {
+.altertable-table[data-paged] .altertable-table-grid tbody tr:last-child > * {
   border-bottom: 1px solid var(--atbl-border);
 }
 

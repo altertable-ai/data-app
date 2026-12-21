@@ -840,12 +840,14 @@ export function Table<Row>({
     activeCell.row === footerRow ||
     (activeCell.row >= rowWindow.start && activeCell.row < rowWindow.end);
   const rowIndexOffset = start + 2;
+  const paged = !!pageSize && pageCount > 1 && !loading;
 
   return (
     <div
       ref={rootRef}
       className={classNames('altertable-table', className)}
       data-resized={resize.widths ? '' : undefined}
+      data-paged={paged ? '' : undefined}
     >
       <div
         ref={scrollGuard}
@@ -1007,7 +1009,7 @@ export function Table<Row>({
           )}
         </table>
       </div>
-      {pageSize && pageCount > 1 && !loading && (
+      {paged && (
         <nav className="altertable-table-pagination" aria-label="Table pages">
           <span className="altertable-table-pagination-range">
             {formatCount(start + 1)}–{formatCount(start + shown.length)} of{' '}
