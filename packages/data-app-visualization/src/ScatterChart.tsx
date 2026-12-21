@@ -10,34 +10,24 @@ import {
 
 import type { MenuSections } from './action-menu.tsx';
 import { useScatterChartItems } from './chart-data.ts';
-import type { HorizontalGridProps } from './chart-data.ts';
-import {
-  formatterFor,
-  valueTicks,
-  type ChartValueFormat,
-} from './chart-model.ts';
+import { formatterFor, valueTicks } from './chart-model.ts';
 import {
   sampleAt,
   sampleElement,
   sampleProps,
 } from './chart-sample-window.tsx';
-import { unitFor, withUnit, type ChartUnit } from './chart-unit.ts';
+import { unitFor, withUnit } from './chart-unit.ts';
 import { ChartTooltip } from './ChartTooltip.tsx';
 import { classNames } from './classNames.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import { useItemMenu } from './item-menu.tsx';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
-import { fieldReader, type RowField } from './row-field.ts';
+import { fieldReader } from './row-field.ts';
+import type { SharedProps, SpecProps } from './visualization-props.ts';
 
-export type ScatterChartProps<Row> = HorizontalGridProps &
-  DataStateProps & {
+export type ScatterChartProps<Row> = DataStateProps &
+  SharedProps<Row, SpecProps<'scatter'>> & {
     ariaLabel: string;
-    rows: readonly Row[];
-    /** A stable key per point. */
-    id: RowField<Row, string>;
-    label: RowField<Row, string>;
-    x: RowField<Row, number>;
-    y: RowField<Row, number>;
     /** Actions for a point. A sole action, or the one marked `primary`, runs on
      * press; every point also has a menu that copies it and every point. */
     itemActions?: ItemActions<Row>;
@@ -46,15 +36,6 @@ export type ScatterChartProps<Row> = HorizontalGridProps &
     /** Draws the tooltip for a point; the chart places it. Render
      * `<ScatterTooltipContent reading={reading} />` inside to extend it. */
     tooltip?: (reading: ScatterReading<Row>) => ReactNode;
-    xLabel: string;
-    yLabel: string;
-    xUnit: ChartUnit;
-    yUnit: ChartUnit;
-    /** Formats an x value without its unit, which `xUnit` adds. */
-    xFormat?: ChartValueFormat;
-    /** Formats a y value without its unit, which `yUnit` adds. */
-    yFormat?: ChartValueFormat;
-    className?: string;
   };
 
 /** A row as the chart places it. */

@@ -672,3 +672,63 @@ async function expectStaticLayout(container: Locator) {
   );
   expect(issues).toEqual([]);
 }
+
+test('static JSON visualizations draw together below the viewport before capture', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 960, height: 1 });
+  await page.addInitScript(() => {
+    window.addEventListener(
+      'capture',
+      () => {
+        const canvas = document.querySelector('canvas');
+        const pixels = canvas
+          ?.getContext('2d')
+          ?.getImageData(0, 0, canvas.width, canvas.height).data;
+        const result = document.createElement('output');
+        result.textContent = JSON.stringify({
+          curves: Array.from(
+            document.querySelectorAll<SVGPathElement>(
+              'figure[aria-label="retention"] svg path[d]'
+            )
+          ).filter(
+            path => path.getBBox().width > 100 && path.getBBox().height > 10
+          ).length,
+          canvas: pixels?.some(byte => byte !== 0),
+          labels: Array.from(
+            document.querySelectorAll('figure[aria-label]'),
+            figure => figure.getAttribute('aria-label')
+          ),
+          text: document.body.innerText,
+        });
+        document.body.append(result);
+      },
+      { once: true }
+    );
+  });
+  await page.goto('/charts?specs');
+  const snapshot = JSON.parse(await page.locator('output').innerText());
+  expect(snapshot.canvas).toBe(true);
+  expect(snapshot.curves).toBeGreaterThanOrEqual(2);
+  expect(snapshot.labels).toEqual(
+    expect.arrayContaining([
+      'pie',
+      'scatter',
+      'breakdown',
+      'heatmap',
+      'funnel',
+      'retention',
+      'journey',
+    ])
+  );
+  for (const label of [
+    'Pricing',
+    'Sales',
+    'Other pages',
+    'Tue',
+    'Checkout',
+    'Pro',
+    'Buy',
+  ])
+    expect(snapshot.text).toContain(label);
+});

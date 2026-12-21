@@ -1,6 +1,8 @@
 import { parseVisualization } from '@altertable/data-app-visualization/spec';
 import { expect, test } from 'vitest';
 
+import { specs } from '@/tests/public-api/fixtures/visualization-specs';
+
 const rows = [
   { page: '/docs', visits: 42, previous: null, partial: false },
   { page: '/home', visits: 24, previous: 36, partial: true },
@@ -106,4 +108,48 @@ test('chart series reject incompatible marks, fields and format options', () => 
     })
   ).toThrow(/measure column named "missing"/);
   expect(() => parseVisualization({ type: 'pie', props: chart })).toThrow();
+});
+
+test('each visualization checks its own columns and options', () => {
+  const invalid = {
+    pie: { label: 'visits' },
+    scatter: { x: 'page' },
+    breakdown: { total: -1 },
+    heatmap: { y: 'visits' },
+    'funnel-flow': { columns: 1.5 },
+    funnel: { group: 'visits' },
+    retention: { rate: 'active' },
+    journey: { path: 'end' },
+  } satisfies Record<keyof typeof specs, object>;
+  for (const [type, change] of Object.entries(invalid)) {
+    const props = specs[type as keyof typeof specs];
+    expect(parseVisualization({ type, props })).toEqual({ type, props });
+    expect(() =>
+      parseVisualization({ type, props: { ...props, ...change } })
+    ).toThrow();
+  }
+});
+
+test('journey paths require event names and retention accepts missing periods only as nulls', () => {
+  const journey = specs.journey;
+  for (const events of [[], ['Visit', 2], ['Visit', '']])
+    expect(() =>
+      parseVisualization({
+        type: 'journey',
+        props: { ...journey, rows: [{ events, users: 20, end: null }] },
+      })
+    ).toThrow();
+  const retention = specs.retention;
+  for (const change of [
+    { week: 1.2 },
+    { rate: 1.1 },
+    { active: -1 },
+    { active: undefined },
+  ])
+    expect(() =>
+      parseVisualization({
+        type: 'retention',
+        props: { ...retention, rows: [{ ...retention.rows[0], ...change }] },
+      })
+    ).toThrow();
 });

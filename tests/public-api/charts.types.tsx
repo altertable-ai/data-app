@@ -15,6 +15,11 @@ import {
 import {
   Chart,
   RankedList,
+  JourneyChart,
+  RetentionChart,
+  ScatterChart,
+  FunnelFlow,
+  Heatmap,
   Visualization,
   type ChartSeries,
 } from '@altertable/data-app-visualization';
@@ -269,3 +274,62 @@ const comparison: ItemSeries = {
 // @ts-expect-error Lines cannot be stacked.
 const stackedLine: ItemSeries = { ...base, stack: 'total' };
 compileOnly(comparison, stackedLine);
+
+const paths = [{ events: ['Visit', 'Buy'], users: 10, end: null }] as const;
+compileOnly(
+  <JourneyChart
+    ariaLabel="Paths"
+    rows={paths}
+    path="events"
+    count="users"
+    outcome="end"
+    unit="users"
+  />,
+  <JourneyChart
+    ariaLabel="Paths"
+    rows={paths}
+    // @ts-expect-error Paths need a sequence of event names.
+    path="users"
+    count="users"
+    unit="users"
+  />,
+  <RetentionChart
+    ariaLabel="Active"
+    rows={rows}
+    group="month"
+    cohortSize="revenue"
+    offset="timestamp"
+    rate="target"
+    retained="target"
+    unit="users"
+  />,
+  <ScatterChart
+    ariaLabel="Sales"
+    rows={items}
+    id="id"
+    label="label"
+    x="value"
+    y={row => row.value}
+    xLabel="X"
+    yLabel="Y"
+    xUnit="users"
+    yUnit="users"
+    xFormat={n => n.toFixed(1)}
+  />,
+  <FunnelFlow
+    ariaLabel="Sales"
+    rows={items}
+    id="id"
+    label={row => <b>{row.label}</b>}
+    value="value"
+  />,
+  <Heatmap
+    ariaLabel="Sales"
+    rows={items}
+    x="id"
+    y="label"
+    value="value"
+    valueLabel="Sales"
+    xFormat={key => key.toUpperCase()}
+  />
+);

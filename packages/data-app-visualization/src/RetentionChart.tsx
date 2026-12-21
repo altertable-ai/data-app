@@ -2,10 +2,6 @@ import { useCallback, useMemo, type ReactNode } from 'react';
 
 import type { MenuSections } from './action-menu.tsx';
 import {
-  type CountChartProps,
-  type HorizontalGridProps,
-} from './chart-data.ts';
-import {
   formatterFor,
   type ChartSeries,
   type ChartXValue,
@@ -23,7 +19,9 @@ import {
   useDataWarning,
 } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
-import { fieldReader, type RowField } from './row-field.ts';
+import type { DataStateProps } from './Placeholder.tsx';
+import { fieldReader } from './row-field.ts';
+import type { SharedProps, SpecProps } from './visualization-props.ts';
 
 export type RetentionChartPoint = {
   /** Nonnegative integer, unique per series; uneven offsets retain their distance. */
@@ -49,36 +47,23 @@ export type RetentionChartSeries = {
   points: readonly RetentionChartPoint[];
 };
 /** Rows of a retention query, one per group and period. */
-type RetentionChartRowsInput<Row> = {
-  rows: readonly Row[];
-  /** The cohort or segment a row belongs to; each group draws one line. */
-  group: RowField<Row, string>;
-  /** Names a group in the legend and readings. Defaults to `group`. */
-  groupLabel?: RowField<Row, string>;
-  /** How many the group started with; the same on each of its rows. */
-  cohortSize: RowField<Row, number>;
-  /** Periods since the start, as a nonnegative integer, such as weeks. */
-  offset: RowField<Row, number>;
-  /** Names a period, such as "Week 2". Defaults to the offset. */
-  offsetLabel?: RowField<Row, string>;
-  /** The share retained, from 0 to 1, or null for a period not observed. */
-  rate: RowField<Row, number | null>;
-  /** How many were retained, or null exactly when `rate` is. */
-  retained: RowField<Row, number | null>;
-  /** Whether the period is still accumulating; drawn as a dotted tail. */
-  partial?: RowField<Row, boolean>;
+type RetentionChartRowsInput<Row> = SharedProps<Row, SpecProps<'retention'>> & {
   series?: never;
 };
 
-type RetentionChartSeriesInput = {
+type RetentionChartSeriesInput = Pick<
+  SharedProps<unknown, SpecProps<'retention'>>,
+  'unit' | 'className' | 'valueFormat' | 'horizontalGrid'
+> & {
   /** @deprecated Pass `rows` with field names, as every chart takes them. */
   series: readonly RetentionChartSeries[];
   rows?: never;
 };
 
-export type RetentionChartProps<Row = unknown> = CountChartProps &
-  HorizontalGridProps &
+export type RetentionChartProps<Row = unknown> = DataStateProps &
   (RetentionChartRowsInput<Row> | RetentionChartSeriesInput) & {
+    /** Accessible measure and scope description. */
+    ariaLabel: string;
     /** Actions for a period. A sole action, or the one marked `primary`, runs on press. */
     itemActions?: ItemActions<RetentionChartPeriod>;
     /** More entries for a period's menu, after its actions and before copying. */

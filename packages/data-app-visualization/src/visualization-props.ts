@@ -31,7 +31,9 @@ type Cell<Key extends keyof CheckedRow> =
     ? ReactNode
     : Key extends SpecProps<'chart'>['x']
       ? ChartXValue
-      : CheckedRow[Key];
+      : CheckedRow[Key] extends readonly string[]
+        ? readonly string[]
+        : CheckedRow[Key];
 
 // Column names become row keys or accessors. Other values keep their JSON
 // type, with readonly arrays so callers can also pass literal tuples.
@@ -44,7 +46,7 @@ type Prop<Row, Value> = Value extends keyof CheckedRow
 export type SharedProps<Row, Props> = {
   [Key in keyof Props]: Key extends 'rows'
     ? readonly Row[]
-    : Key extends 'valueFormat'
+    : Key extends 'valueFormat' | 'xFormat' | 'yFormat'
       ? ChartValueFormat
       : Key extends 'series'
         ? SeriesTuple<Row, Props[Key]>

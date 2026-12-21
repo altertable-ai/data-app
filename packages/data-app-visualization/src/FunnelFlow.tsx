@@ -14,8 +14,8 @@ import {
 import { itemTriggerProps, type MenuSections } from './action-menu.tsx';
 import { observeAppearance } from './appearance-change.ts';
 import { CaptureContext } from './capture.ts';
-import { formatterFor, type ChartValueFormat } from './chart-model.ts';
-import { unitFor, withUnit, type ChartUnit } from './chart-unit.ts';
+import { formatterFor } from './chart-model.ts';
+import { unitFor, withUnit } from './chart-unit.ts';
 import { classNames } from './classNames.ts';
 import { type ItemActions } from './ExplorationActionControl.tsx';
 import { createFunnelFlowRenderer } from './funnel-flow-renderer.ts';
@@ -23,22 +23,16 @@ import { AppIcon } from './icons.ts';
 import { useItemMenu } from './item-menu.tsx';
 import { nodeText } from './node-text.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
-import { fieldReader, type RowField } from './row-field.ts';
+import { fieldReader } from './row-field.ts';
+import type { SharedProps, SpecProps } from './visualization-props.ts';
 import { useStaticMode } from './VisualizationProvider.tsx';
 
 /** Words for what the funnel counts, such as visits or users. */
-export type FunnelFlowProps<Step> = {
+export type FunnelFlowProps<Step> = SharedProps<
+  Step,
+  SpecProps<'funnel-flow'>
+> & {
   ariaLabel: string;
-  /** The steps in order; the last one is the goal. */
-  rows: readonly Step[];
-  /** A stable key per step. */
-  id: RowField<Step, string>;
-  /** What the step is, such as a page. */
-  label: RowField<Step, ReactNode>;
-  /** How many reached the step. Counts should not grow from step to step. */
-  value: RowField<Step, number>;
-  unit?: ChartUnit;
-  valueFormat?: ChartValueFormat;
   /** What those who leave do instead, below the flow, such as a `RankedList`.
    * The goal's are what happens after it. */
   exits?: (step: Step, index: number) => ReactNode;
@@ -47,14 +41,6 @@ export type FunnelFlowProps<Step> = {
   itemActions?: ItemActions<Step>;
   /** More entries for a step's menu, after its actions. */
   menu?: (step: Step) => MenuSections;
-  /** Columns to lay out, at least one per step. The goal's count flows on through
-   * the rest, so funnels of different lengths line up. */
-  columns?: number;
-  /** Draws the flow's shape alone, with nothing on the move. */
-  still?: boolean;
-  /** The flow color, as a CSS color. */
-  color?: string;
-  className?: string;
 } & DataStateProps;
 
 /** People moving through ordered steps, with how many reached each one and where

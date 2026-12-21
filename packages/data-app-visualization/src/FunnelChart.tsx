@@ -3,10 +3,6 @@ import { useMemo, type ReactNode } from 'react';
 
 import type { MenuSections } from './action-menu.tsx';
 import {
-  type CountChartProps,
-  type HorizontalGridProps,
-} from './chart-data.ts';
-import {
   formatterFor,
   type ChartSeries,
   type ChartXValue,
@@ -19,7 +15,9 @@ import { classNames } from './classNames.ts';
 import { useAuthoringWarning, useShownItems } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import { assertAuthoring } from './invariant.ts';
-import { fieldReader, type RowField } from './row-field.ts';
+import type { DataStateProps } from './Placeholder.tsx';
+import { fieldReader } from './row-field.ts';
+import type { SharedProps, SpecProps } from './visualization-props.ts';
 
 /** Ordered step with a unique, nonblank ID. */
 export type FunnelChartStep = { id: string; label: string };
@@ -32,24 +30,15 @@ export type FunnelChartSeries = {
   values: readonly number[];
 };
 /** Rows of a funnel query, one per step, or per step and group. */
-type FunnelChartRowsInput<Row> = {
-  rows: readonly Row[];
-  /** A step's ID; steps follow the order rows first name them. */
-  id: RowField<Row, string>;
-  /** Names a step. Defaults to `id`. */
-  label?: RowField<Row, string>;
-  /** How many reached the step. */
-  value: RowField<Row, number>;
-  /** The population a row counts, such as a plan; each group draws its own
-   * columns. Without it, the rows make one funnel. */
-  group?: RowField<Row, string>;
-  /** Names a group in the legend and readings. Defaults to `group`. */
-  groupLabel?: RowField<Row, string>;
+type FunnelChartRowsInput<Row> = SharedProps<Row, SpecProps<'funnel'>> & {
   steps?: never;
   series?: never;
 };
 
-type FunnelChartSeriesInput = {
+type FunnelChartSeriesInput = Pick<
+  SharedProps<unknown, SpecProps<'funnel'>>,
+  'unit' | 'className' | 'valueFormat' | 'horizontalGrid'
+> & {
   /** @deprecated Pass `rows` with field names, as every chart takes them. */
   steps: readonly FunnelChartStep[];
   /** @deprecated Pass `rows` with field names, as every chart takes them. */
@@ -57,9 +46,10 @@ type FunnelChartSeriesInput = {
   rows?: never;
 };
 
-export type FunnelChartProps<Row = unknown> = CountChartProps &
-  HorizontalGridProps &
+export type FunnelChartProps<Row = unknown> = DataStateProps &
   (FunnelChartRowsInput<Row> | FunnelChartSeriesInput) & {
+    /** Accessible measure and scope description. */
+    ariaLabel: string;
     /** Actions for a step. A sole action, or the one marked `primary`, runs on press. */
     itemActions?: ItemActions<FunnelChartStep>;
     /** More entries for a step's menu, after its actions and before copying. */

@@ -5,7 +5,7 @@ import type { ChartUnit } from './chart-unit.ts';
 
 type Fields = ReturnType<typeof fields>;
 
-/** A checked chart or ranked list, ready to pass to Visualization. */
+/** A checked visualization, ready to pass to Visualization. */
 export type VisualizationSpec = {
   [K in keyof Fields]: { type: K; props: Output<Fields[K]> };
 }[keyof Fields];
@@ -22,16 +22,25 @@ export function parseVisualization(input: unknown): VisualizationSpec {
   );
   // Check columns against the same rows the renderer receives.
   const entries = fields(parsed.props.rows);
+  function variant<K extends keyof Fields>(type: K) {
+    return v.strictObject({
+      type: v.literal(type),
+      props: object(entries[type]),
+    });
+  }
+
   return v.parse(
     v.variant('type', [
-      v.strictObject({
-        type: v.literal('chart'),
-        props: object(entries.chart),
-      }),
-      v.strictObject({
-        type: v.literal('ranked-list'),
-        props: object(entries['ranked-list']),
-      }),
+      variant('chart'),
+      variant('ranked-list'),
+      variant('pie'),
+      variant('scatter'),
+      variant('breakdown'),
+      variant('heatmap'),
+      variant('funnel-flow'),
+      variant('funnel'),
+      variant('retention'),
+      variant('journey'),
     ]),
     parsed
   );
@@ -48,6 +57,12 @@ function cell<T>(schema: v.GenericSchema<T, T>) {
 const cells = {
   text: cell(name),
   number: cell(number),
+  amount: cell(v.pipe(number, v.minValue(0))),
+  path: cell(v.pipe(v.array(name), v.nonEmpty())),
+  outcome: cell(v.nullable(v.string())),
+  offset: cell(v.pipe(number, v.integer(), v.minValue(0))),
+  rate: cell(v.nullable(v.pipe(number, v.minValue(0), v.maxValue(1)))),
+  retained: cell(v.nullable(v.pipe(number, v.minValue(0)))),
   measure: cell(v.nullish(number)),
   label: cell(label),
   x: cell(label),
@@ -81,16 +96,30 @@ const headingsSchema: Schema<RankedListHeadings> = object(headings);
 function fields(rows: Record<string, unknown>[]) {
   const field = columns(rows);
   const item = seriesSchema(rows);
-  const base = {
+  const common = {
     /** Rows to draw, in display order except on time axes. */
     rows: prop(v.custom<Row[]>(input => input === rows)),
-    /** Formats values in the visualization. */
-    valueFormat,
     className: optional(name),
   };
+  const base = combine(common, {
+    /** Formats values in the visualization. */
+    valueFormat,
+  });
+  const counts = combine(common, {
+    /** Formats counts. Rates use percentage formatting. */
+    valueFormat,
+    /** Population unit, such as users or sessions. */
+    unit: prop(unit),
+  });
+  const grid = {
+    /** Draw horizontal grid lines behind the plotted values. */
+    horizontalGrid: optional(v.boolean()),
+  };
+
+  const grouped = combine(counts, grid);
 
   return {
-    chart: combine(base, {
+    chart: combine(combine(base, grid), {
       /** Each row's place on the horizontal axis: a `Date` or ISO date string draws
        * a time axis, any other string a category. Repeated or blank values are skipped. */
       x: prop(field('x')),
@@ -111,8 +140,130 @@ function fields(rows: Record<string, unknown>[]) {
       /** Plot height in pixels, without the legend. By default it follows the
        * chart's width, from 220px in a narrow card to 420px in a wide one. */
       height: optional(v.pipe(number, v.gtValue(0))),
-      /** Draw horizontal grid lines behind the plotted values. */
-      horizontalGrid: optional(v.boolean()),
+    }),
+    pie: combine(base, {
+      /** A stable key per part. */
+      id: prop(field('text')),
+      label: prop(field('text')),
+      /** A nonnegative amount; shares use the sum of every part. */
+      value: prop(field('amount')),
+      /** What the values count, such as "visits". */
+      unit: prop(unit),
+      /** Hides the legend from sight, for a separate key; it stays for keyboards
+       * and screen readers, which reach the parts through it. */
+      showLegend: optional(v.boolean()),
+    }),
+    scatter: combine(combine(common, grid), {
+      /** A stable key per point. */
+      id: prop(field('text')),
+      label: prop(field('text')),
+      x: prop(field('number')),
+      y: prop(field('number')),
+      xLabel: prop(name),
+      yLabel: prop(name),
+      xUnit: prop(unit),
+      yUnit: prop(unit),
+      /** Formats an x value without its unit, which `xUnit` adds. */
+      xFormat: optional(format),
+      /** Formats a y value without its unit, which `yUnit` adds. */
+      yFormat: optional(format),
+    }),
+    breakdown: combine(base, {
+      /** The observed whole, which the parts may not fill. */
+      total: prop(v.pipe(number, v.minValue(0))),
+      /** A stable key per part. */
+      id: prop(field('text')),
+      label: prop(field('label')),
+      /** A nonnegative amount of `total`. */
+      value: prop(field('amount')),
+      /** Names what the values count, such as `visitors` or
+       * `{ one: 'page', other: 'pages' }`, in readings and menus. */
+      unit: optional(unit),
+      /** Names the part of `total` no item accounts for, drawn hatched after the
+       * items when there is one. Defaults to "Rest". */
+      remainderLabel: optional(name),
+    }),
+    heatmap: combine(base, {
+      /** The column a row fills, as shown under the plot. */
+      x: prop(field('text')),
+      /** The row a row fills, as shown beside the plot. */
+      y: prop(field('text')),
+      /** A cell's value. A cell without a row, or with a null value, reads as
+       * missing, not as zero. */
+      value: prop(field('measure')),
+      /** Names what the values measure, in readings and above the color scale. */
+      valueLabel: prop(name),
+      /** Names what the values count, such as `visitors` or
+       * `{ one: 'page', other: 'pages' }`, in readings and menus. */
+      unit: optional(unit),
+      /** The columns in order, such as hours. Defaults to the order rows give. */
+      xOrder: optional(v.array(name)),
+      /** The rows in order, such as weekdays. Defaults to the order rows give. */
+      yOrder: optional(v.array(name)),
+      /** Colors two ways from this value, such as 0 for a change. */
+      midpoint: optional(number),
+      /** Writes each value in its cell when it fits. Defaults to true. */
+      cellLabels: optional(v.boolean()),
+    }),
+    'funnel-flow': combine(base, {
+      /** A stable key per step. */
+      id: prop(field('text')),
+      /** What the step is, such as a page. */
+      label: prop(field('label')),
+      /** How many reached the step. Counts should not grow from step to step. */
+      value: prop(field('amount')),
+      unit: optional(unit),
+      /** Columns to lay out, at least one per step. The goal's count flows on through
+       * the rest, so funnels of different lengths line up. */
+      columns: optional(v.pipe(number, v.integer(), v.minValue(1))),
+      /** Draws the flow's shape alone, with nothing on the move. */
+      still: optional(v.boolean()),
+      /** The flow color, as a CSS color. */
+      color: optional(name),
+    }),
+    funnel: combine(grouped, {
+      /** A step's ID; steps follow the order rows first name them. */
+      id: prop(field('text')),
+      /** Names a step. Defaults to `id`. */
+      label: optional(field('text')),
+      /** How many reached the step. */
+      value: prop(field('amount')),
+      /** The population a row counts, such as a plan; each group draws its own
+       * columns. Without it, the rows make one funnel. */
+      group: optional(field('text')),
+      /** Names a group in the legend and readings. Defaults to `group`. */
+      groupLabel: optional(field('text')),
+    }),
+    retention: combine(grouped, {
+      /** The cohort or segment a row belongs to; each group draws one line. */
+      group: prop(field('text')),
+      /** Names a group in the legend and readings. Defaults to `group`. */
+      groupLabel: optional(field('text')),
+      /** How many the group started with; the same on each of its rows. */
+      cohortSize: prop(field('amount')),
+      /** Periods since the start, as a nonnegative integer, such as weeks. */
+      offset: prop(field('offset')),
+      /** Names a period, such as "Week 2". Defaults to the offset. */
+      offsetLabel: optional(field('text')),
+      /** The share retained, from 0 to 1, or null for a period not observed. */
+      rate: prop(field('rate')),
+      /** How many were retained, or null exactly when `rate` is. */
+      retained: prop(field('retained')),
+      /** Whether the period is still accumulating; drawn as a dotted tail. */
+      partial: optional(field('flag')),
+    }),
+    journey: combine(counts, {
+      /** The events the path went through, in order. To split an event by a
+       * property, name it with both, such as "Viewed page · /pricing". */
+      path: prop(field('path')),
+      /** How many followed the path. */
+      count: prop(field('amount')),
+      /** How the path ended: `converted`, `dropped`, or `truncated` when it
+       * stops at the last event loaded; anything else, or null, leaves it
+       * unclassified. */
+      outcome: optional(field('outcome')),
+      /** The flow color, as a CSS color. */
+      color: optional(name),
     }),
     'ranked-list': combine(base, {
       /** A stable key per row. */
@@ -273,7 +424,9 @@ function prop<T>(schema: Schema<T>): Property<T> {
   return schema;
 }
 
-type Entries<E> = Record<keyof E, Property<unknown>>;
+type Entries<E> =
+  | Record<keyof E, Property<unknown>>
+  | Record<string, Property<unknown>>;
 type Value<P> = P extends Property<infer T> ? T : never;
 
 type Output<E> = E extends unknown

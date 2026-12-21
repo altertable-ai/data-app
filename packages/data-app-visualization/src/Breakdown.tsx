@@ -1,9 +1,9 @@
 import { formatPercent } from '@altertable/data-app/format';
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 
 import type { MenuSections } from './action-menu.tsx';
-import { formatterFor, type ChartValueFormat } from './chart-model.ts';
-import { withUnit, type ChartUnit } from './chart-unit.ts';
+import { formatterFor } from './chart-model.ts';
+import { withUnit } from './chart-unit.ts';
 import { chartColor } from './chartColor.ts';
 import { classNames } from './classNames.ts';
 import { hasLabel, useDataWarning, useShownItems } from './data-warnings.ts';
@@ -11,32 +11,16 @@ import { type ItemActions } from './ExplorationActionControl.tsx';
 import { useItemMenu } from './item-menu.tsx';
 import { nodeText } from './node-text.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
-import { fieldReader, type RowField } from './row-field.ts';
+import { fieldReader } from './row-field.ts';
+import type { SharedProps, SpecProps } from './visualization-props.ts';
 
-export type BreakdownProps<Row> = {
+export type BreakdownProps<Row> = SharedProps<Row, SpecProps<'breakdown'>> & {
   ariaLabel: string;
-  /** The observed whole, which the parts may not fill. */
-  total: number;
-  /** The parts, in the order they fill the bar. */
-  rows: readonly Row[];
-  /** A stable key per part. */
-  id: RowField<Row, string>;
-  label: RowField<Row, ReactNode>;
-  /** A nonnegative amount of `total`. */
-  value: RowField<Row, number>;
-  /** Names what the values count, such as `visitors` or
-   * `{ one: 'page', other: 'pages' }`, in readings and menus. */
-  unit?: ChartUnit;
-  valueFormat?: ChartValueFormat;
-  /** Names the part of `total` no item accounts for, drawn hatched after the
-   * items when there is one. Defaults to "Rest". */
-  remainderLabel?: string;
   /** Actions for an item. A sole action, or the one marked `primary`, runs
    * when its row is pressed. */
   itemActions?: ItemActions<Row>;
   /** More entries for an item's menu, after its actions and before copying. */
   menu?: (row: Row) => MenuSections;
-  className?: string;
 } & DataStateProps;
 
 /** Mutually exclusive parts of one observed whole. Every share uses the supplied total,

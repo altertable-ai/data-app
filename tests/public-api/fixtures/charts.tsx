@@ -23,6 +23,7 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { StaticCharts } from '@/tests/public-api/fixtures/static-charts';
+import { specs } from '@/tests/public-api/fixtures/visualization-specs';
 
 injectDataAppStyles();
 const day = 86_400_000;
@@ -456,6 +457,7 @@ const examples = new Map([
   ['?static', StaticExample],
   ['?all', StaticCharts],
   ['?wide', StaticCharts],
+  ['?specs', SpecExample],
 ]);
 const Charts = examples.get(location.search) ?? Example;
 createRoot(document.getElementById('root')!).render(<Charts />);
@@ -676,3 +678,20 @@ function Returns() {
 }
 // The bundler may rename the function; the warning reads this name.
 Returns.displayName = 'Returns';
+
+function SpecExample() {
+  return (
+    <VisualizationProvider
+      mode="static"
+      onReady={() => window.dispatchEvent(new Event('capture'))}
+    >
+      {Object.entries(specs).map(([type, props]) => (
+        <Visualization
+          key={type}
+          ariaLabel={type}
+          spec={parseVisualization({ type, props })}
+        />
+      ))}
+    </VisualizationProvider>
+  );
+}

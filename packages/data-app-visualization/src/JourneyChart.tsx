@@ -13,7 +13,6 @@ import {
 
 import type { MenuSections } from './action-menu.tsx';
 import { Button } from './Button.tsx';
-import type { CountChartProps } from './chart-data.ts';
 import { formatterFor } from './chart-model.ts';
 import { unitFor, withUnit } from './chart-unit.ts';
 import { classNames } from './classNames.ts';
@@ -35,37 +34,31 @@ import {
 } from './journey-flow.ts';
 import { scrollBehavior } from './motion.ts';
 import { NARROW_WIDTH } from './narrow.ts';
-import { Placeholder } from './Placeholder.tsx';
-import { fieldReader, type RowField } from './row-field.ts';
+import { Placeholder, type DataStateProps } from './Placeholder.tsx';
+import { fieldReader } from './row-field.ts';
 import { useScrollGuard } from './scroll-guard.ts';
+import type { SharedProps, SpecProps } from './visualization-props.ts';
 import { useStaticMode } from './VisualizationProvider.tsx';
 
 export type { JourneyChartPath } from './journey-flow.ts';
 /** Rows of a paths query, one per path people followed. */
-type JourneyChartRowsInput<Row> = {
-  rows: readonly Row[];
-  /** The events the path went through, in order. To split an event by a
-   * property, name it with both, such as "Viewed page · /pricing". */
-  path: RowField<Row, readonly string[]>;
-  /** How many followed the path. */
-  count: RowField<Row, number>;
-  /** How the path ended: `converted`, `dropped`, or `truncated` when it
-   * stops at the last event loaded; anything else, or null, leaves it
-   * unclassified. */
-  outcome?: RowField<Row, string | null>;
+type JourneyChartRowsInput<Row> = SharedProps<Row, SpecProps<'journey'>> & {
   paths?: never;
 };
 
-type JourneyChartPathsInput = {
+type JourneyChartPathsInput = Pick<
+  SharedProps<unknown, SpecProps<'journey'>>,
+  'unit' | 'className' | 'valueFormat' | 'color'
+> & {
   /** @deprecated Pass `rows` with field names, as every chart takes them. */
   paths: readonly JourneyChartPath[];
   rows?: never;
 };
 
-export type JourneyChartProps<Row = unknown> = CountChartProps &
+export type JourneyChartProps<Row = unknown> = DataStateProps &
   (JourneyChartRowsInput<Row> | JourneyChartPathsInput) & {
-    /** The flow color, as a CSS color. */
-    color?: string;
+    /** Accessible measure and scope description. */
+    ariaLabel: string;
     /** Actions for a step's event. A sole action, or the one marked `primary`,
      * runs on press; every event also has a menu that copies it and every event. */
     itemActions?: ItemActions<JourneyChartStep>;

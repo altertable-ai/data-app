@@ -62,11 +62,29 @@ const spec = parseVisualization({
 <Visualization spec={spec} ariaLabel="Daily visits against goal" />;
 ```
 
-The two supported types are `chart` and `ranked-list`. A ranked list takes
-`props` such as `{ rows, id: 'day', label: 'day', value: 'visits' }`.
-Use column names and metric format descriptors in JSON. The parser checks
-each referenced column against the nonempty rows. A measure may have gaps
-but must occur in at least one row. Unknown props fail validation.
+All ten types accept nonempty `rows`. The table lists the other required
+props. Use column names for fields, such as `value: 'visits'`, and metric
+format descriptors for formatting.
+
+| Type          | Required props besides `rows`                                 |
+| ------------- | ------------------------------------------------------------- |
+| `chart`       | `x`, `series` (lines, bars, areas or a combination)           |
+| `ranked-list` | `id`, `label`, `value`                                        |
+| `pie`         | `id`, `label`, `value`, `unit`                                |
+| `scatter`     | `id`, `label`, `x`, `y`, `xLabel`, `yLabel`, `xUnit`, `yUnit` |
+| `breakdown`   | `id`, `label`, `value`, `total`                               |
+| `heatmap`     | `x`, `y`, `value`, `valueLabel`                               |
+| `funnel-flow` | `id`, `label`, `value`                                        |
+| `funnel`      | `id`, `value`, `unit`                                         |
+| `retention`   | `group`, `cohortSize`, `offset`, `rate`, `retained`, `unit`   |
+| `journey`     | `path`, `count`, `unit`                                       |
+
+The parser rejects unknown props and checks referenced columns against
+the rows. Chart and heatmap measures may have gaps but must occur in at
+least one row. Journey paths are nonempty arrays of event names. Use null
+for both retention measurements in an unobserved period. The components
+still report data warnings, such as counts increasing between funnel steps.
+Deprecated React inputs such as `paths` are unavailable in JSON.
 
 Parse once at the host boundary. The host supplies the accessible name,
 title and resource limits. Use the components directly for callbacks,
