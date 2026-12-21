@@ -5,7 +5,6 @@ import {
   queryDateTimeRangeParams,
   type QueryRow,
 } from '@altertable/data-app/contract';
-import { formatCount, formatPercent } from '@altertable/data-app/format';
 
 import { dataApp } from '@/dev/app';
 import { countries, period as periodFilter } from '@/dev/commerce';
@@ -104,27 +103,11 @@ export type OrderItem = OrderOverview['items'][number];
 function sum<Row>(rows: readonly Row[], value: (row: Row) => number) {
   return rows.reduce((total, row) => total + value(row), 0);
 }
-export function describeWeeklyOrderTrend(days: readonly OrderDay[]) {
-  if (days.length < 14)
-    return `${formatCount(sum(days, day => day.orderCount))} orders in the selected range.`;
-  const recent = sum(days.slice(-7), day => day.orderCount);
-  const previous = sum(days.slice(-14, -7), day => day.orderCount);
-  const orders = `${formatCount(recent)} orders in the final 7 days`;
-  if (!previous) return `${orders}; the preceding 7 days had no orders.`;
-  const change = (recent - previous) / previous;
-  return `${orders}, ${change >= 0 ? 'up' : 'down'} ${formatPercent(Math.abs(change))} on the 7 days before.`;
-}
-export function summarizeOrders({ countries, days, bands }: OrderOverview) {
+export function summarizeOrders({ countries, days }: OrderOverview) {
   return {
     orderCount: sum(days, day => day.orderCount),
     revenue: sum(countries, country => country.revenue),
     orderValue: sum(countries, country => country.orderValue),
     refunds: sum(countries, country => country.refunds),
-    leadingCountry: countries[0],
-    largestValueBand: bands.reduce<OrderBand | undefined>(
-      (largest, band) =>
-        !largest || band.orderCount > largest.orderCount ? band : largest,
-      undefined
-    ),
   };
 }

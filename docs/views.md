@@ -23,18 +23,14 @@ const sampleCountsView = defineView({
   operation: 'sampleCountsByGroup',
   emptyFallback: { title: 'No matching groups' },
 });
-// ... sampleCounts dataset and countsFinding
+// ... sampleCounts dataset
 const sampleContent = sampleCountsView.content(result => (
   <TableWidget dataset={sampleCounts} source={result} />
 ));
 
 function App() {
   return (
-    <DataApp
-      view={sampleCountsView}
-      story={[countsFinding]}
-      datasets={[sampleCounts]}
-    >
+    <DataApp view={sampleCountsView} datasets={[sampleCounts]}>
       <DataSection content={sampleContent} />
     </DataApp>
   );
@@ -83,15 +79,14 @@ Define every view rendered inside one `<DataApp>` from the same
 
 Share one [data context](data-context.md) across the app's views. Group widgets
 in one view when they show the same result, such as a chart and the table
-of its rows, or related metrics derived from one summary. A story or export that
-reads other views lists them in [`summaryViews`](stories-and-export.md).
+of its rows, or related metrics derived from one summary. For [CSV export](export.md),
+include any additional views that own exported datasets in `summaryViews`.
 
 ## Preserve displayed results
 
 - **One source**: pass the source from `view.content()` to every widget, and
-  derive narrative, story, export, and scope from it and its displayed input,
-  including during refresh or failure. Use `result.scope` in content and
-  `view.scope(snapshot)` in stories.
+  derive narrative, export, and scope from it and its displayed input,
+  including during refresh or failure. Use `result.scope` in content.
 - **Loading**: views and bound widgets own request state and loading feedback.
   Keep static introductions outside loading boundaries.
 - **Refresh**: a page refresh runs `view`, `summaryViews`, sections near the
@@ -109,7 +104,7 @@ The destination owns its input parser, operation, datasets, context, and content
 Pass its content to `<DataApp details={[groupDetail]}>`:
 
 ```tsx
-// ... operations, sampleDataContext, main view, datasets, and countsFinding
+// ... operations, sampleDataContext, main view, and datasets
 // ... defineDetailView from the main view's createDataHooks() result
 const groupView = defineDetailView({
   id: 'group',
@@ -138,7 +133,6 @@ function App() {
     <DataApp
       view={sampleCountsView}
       datasets={[sampleCounts]}
-      story={[countsFinding]}
       details={[groupDetail]}
     >
       <DataSection content={sampleContent} />

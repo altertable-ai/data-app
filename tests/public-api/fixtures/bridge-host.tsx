@@ -1,6 +1,7 @@
 import {
   createNavigationHandler,
   type DataAppDiagnostic,
+  type DataAppActions,
   type DataAppLogger,
 } from '@altertable/data-app-embed';
 import { DataAppBridge } from '@altertable/data-app-embed/react';
@@ -17,6 +18,7 @@ import { createRoot } from 'react-dom/client';
 import { bridgeRoutes } from '@/tests/public-api/fixtures/bridge-routes';
 
 function Host() {
+  const [actions, setActions] = useState<DataAppActions>({});
   const [echoRequests, setEchoRequests] = useState(0);
   const [pendingRequests, setPendingRequests] = useState(0);
   const [cancelledRequests, setCancelledRequests] = useState(0);
@@ -69,6 +71,7 @@ function Host() {
 
   return (
     <>
+      <output aria-label="Page actions">{JSON.stringify(actions)}</output>
       <output aria-label="Echo requests">{echoRequests}</output>
       <output aria-label="Pending requests">{pendingRequests}</output>
       <output aria-label="Cancelled requests">{cancelledRequests}</output>
@@ -93,6 +96,7 @@ function Host() {
         iframe={iframe}
         connection={{ type: 'origin', origin: window.location.origin }}
         onMessage={router.dispatch}
+        onActionsChange={setActions}
         logger={logging ? logger : undefined}
         onDiagnostic={event => {
           if (event.type !== 'runtime:log')
@@ -103,11 +107,7 @@ function Host() {
         key={generation}
         ref={setIframe}
         title="Embedded test app"
-        src={
-          new URLSearchParams(location.search).has('timeout')
-            ? '/bridge-frame?timeout=1'
-            : '/bridge-frame'
-        }
+        src={`/bridge-frame${location.search}`}
       />
     </>
   );

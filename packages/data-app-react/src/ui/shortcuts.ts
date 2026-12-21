@@ -16,7 +16,6 @@ export const shortcuts = {
   sendAnnotations: { modifier: 'mod', code: 'Enter', key: 'Enter' },
   refresh: { modifier: 'alt', code: 'KeyR', key: 'R' },
   aboutData: { modifier: 'alt', code: 'KeyI', key: 'I' },
-  playStory: { modifier: 'mod', shift: true, code: 'Enter', key: 'Enter' },
 } as const satisfies Record<string, Shortcut>;
 
 function isApple(): boolean {
@@ -49,7 +48,7 @@ export function ariaKeyShortcuts({ modifier, shift, key }: Shortcut): string {
     .join(' ');
 }
 
-export function isEditingTarget(target: EventTarget | null): boolean {
+function isEditingTarget(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLElement &&
     !!target.closest(

@@ -15,8 +15,6 @@ export type DataAppActions = {
   };
   /** Run `exportCsv`. `tables` names the datasets an action's `table` may select. */
   exportCsv?: { enabled: boolean; tables: readonly string[] };
-  /** Run `presentStory`; while `presenting`, run `closeStory`. */
-  presentStory?: { enabled: boolean; presenting: boolean };
   /** Run `aboutData` to open the data inspector. */
   aboutData?: { enabled: boolean };
 };
@@ -27,8 +25,6 @@ export type DataAppAction =
   | { type: 'cancelRefresh' }
   /** Omit `table` to export every dataset, as a ZIP when there are several. */
   | { type: 'exportCsv'; table?: string }
-  | { type: 'presentStory' }
-  | { type: 'closeStory' }
   | { type: 'aboutData' };
 
 const MAX_TABLES = 64;
@@ -77,19 +73,6 @@ export function parseDataAppActions(value: unknown): DataAppActions {
       tables: [...(exportCsv.tables as string[])],
     };
   }
-  const { presentStory } = value;
-  if (presentStory !== undefined) {
-    if (
-      !isRecord(presentStory) ||
-      typeof presentStory.enabled !== 'boolean' ||
-      typeof presentStory.presenting !== 'boolean'
-    )
-      throw new Error('Invalid story action.');
-    actions.presentStory = {
-      enabled: presentStory.enabled,
-      presenting: presentStory.presenting,
-    };
-  }
   const { aboutData } = value;
   if (aboutData !== undefined) {
     if (!isRecord(aboutData) || typeof aboutData.enabled !== 'boolean')
@@ -104,8 +87,6 @@ export function parseDataAppAction(value: unknown): DataAppAction {
   switch (value.type) {
     case 'refresh':
     case 'cancelRefresh':
-    case 'presentStory':
-    case 'closeStory':
     case 'aboutData':
       return { type: value.type };
     case 'exportCsv':

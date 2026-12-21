@@ -75,9 +75,6 @@ export type {
   AboutSubject,
   AboutTab,
 } from './AboutData.tsx';
-export { PresentStory } from './PresentStory.tsx';
-export type { PresentStoryProps } from './PresentStory.tsx';
-export type { StoryFinding } from './story.ts';
 export { Checkbox } from './Checkbox.tsx';
 export type { CheckboxProps } from './Checkbox.tsx';
 export { AppIcon } from '@altertable/data-app-visualization/internal';

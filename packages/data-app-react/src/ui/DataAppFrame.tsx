@@ -22,7 +22,6 @@ import { HostActions } from './HostActions.tsx';
 import { InspectionContext } from './InspectionContext.tsx';
 import { InspectionProvider } from './InspectionProvider.tsx';
 import { Stack } from './Stack.tsx';
-import { type StoryFinding } from './story.ts';
 import { TextContent } from './TextContent.tsx';
 import { ThemeToggle } from './ThemeToggle.tsx';
 import { DataAsOf, UpdatedAt } from './UpdatedAt.tsx';
@@ -81,9 +80,6 @@ type DataAppFrameProps<Data, Input> = DataAppBaseProps &
     | { request: DataAppRequest<Data, Input>; queries?: never }
     | { request?: never; queries?: DisclosedQuery[] }
   ) & {
-    /** Omit to leave presentation out; findings come from the displayed results.
-     * No findings keep the action disabled. */
-    story?: DataReading<readonly StoryFinding[]>;
     /** Omit to leave CSV export out of the toolbar. */
     csvExport?: DataReading<CsvExportSource>;
   };
@@ -121,7 +117,6 @@ export function DataAppFrame<Data, Input>(
   });
 
   const snapshot = request && displayedSnapshot(request.view);
-  const findings = props.story?.loading === false ? props.story.value : [];
   const scope = (
     <AppScope
       organization={app.scope.organization}
@@ -141,17 +136,6 @@ export function DataAppFrame<Data, Input>(
         updatedAtIsReference: request.updatedAtIsReference,
       }
     : undefined;
-  const storyProps =
-    props.story &&
-    (findings.length
-      ? {
-          findings,
-          title: app.title,
-          scope,
-          dataContext,
-          theme: themeController,
-        }
-      : null);
   const annotations = presentation?.annotations?.enabled ? (
     <AnnotationControls
       rootRef={bodyRef}
@@ -175,7 +159,6 @@ export function DataAppFrame<Data, Input>(
       csvExport={csvExport}
       requestState={request?.view.kind}
       refresh={refresh}
-      story={storyProps}
       aboutData={
         <AboutData
           id="data"
@@ -233,7 +216,6 @@ export function DataAppFrame<Data, Input>(
                 transport={transport}
                 refresh={refresh}
                 csvExport={csvExport}
-                story={storyProps}
                 dataContext={dataContext}
                 queries={request?.queries ?? queries}
               />

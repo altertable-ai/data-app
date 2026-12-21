@@ -70,6 +70,11 @@ export function upgradeDataApp({
     migrationGuides.push(version);
 
     for (const step of migrationsByVersion[version] ?? []) {
+      if (
+        step.supersededIn &&
+        compareVersions(to, parseVersion(step.supersededIn)) >= 0
+      )
+        continue;
       const { id } = step;
       if ('rewrite' in step) {
         const nextSource = step.rewrite(upgradedSource);
@@ -80,9 +85,15 @@ export function upgradeDataApp({
         });
         upgradedSource = nextSource;
       } else {
+        const message =
+          'review' in step
+            ? step.review(upgradedSource)
+            : step.pattern.test(upgradedSource)
+              ? step.message
+              : undefined;
         steps.push(
-          step.pattern.test(upgradedSource)
-            ? { id, version, status: 'review_required', message: step.message }
+          message
+            ? { id, version, status: 'review_required', message }
             : { id, version, status: 'unchanged' }
         );
       }

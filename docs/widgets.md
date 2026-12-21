@@ -125,7 +125,7 @@ column, such as `{ value: row => row.revenue / row.orders }`, and `select` when
 the operation returns an object rather than its rows, such as
 `select: summary => summary.rows`. Keep row keys stable and unique. Custom cells
 use `format: row => ...`; CSV exports the raw value. Metric comparisons require
-that reporting period. Reuse bindings in stories with the snapshot of the view that owns them.
+that reporting period.
 
 Tables search and paginate only supplied rows. Use query-backed pagination with
 a stable sort and total `count` for larger datasets. Provide useful

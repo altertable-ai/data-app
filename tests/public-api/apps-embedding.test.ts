@@ -3,6 +3,23 @@ import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
 
+test('the host keeps supported actions from a frame that still offers stories', async ({
+  page,
+}) => {
+  await page.goto('/bridge-host?legacy-actions');
+  const actions = page.getByRole('status', {
+    name: 'Page actions',
+    exact: true,
+  });
+  await expect
+    .poll(async () => JSON.parse(await actions.innerText()))
+    .toEqual({
+      refresh: { refreshing: false, cancellable: false },
+      exportCsv: { enabled: true, tables: ['Sales'] },
+      aboutData: { enabled: true },
+    });
+});
+
 test('a host cancels timed-out queries and aborts old work when the iframe reloads', async ({
   page,
 }) => {

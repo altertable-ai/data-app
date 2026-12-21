@@ -17,7 +17,6 @@ import {
 import {
   DataAppProvider,
   useAppFilters,
-  PresentStory,
   AboutData,
   ShimmerText as DirectShimmerText,
 } from '@altertable/data-app-react/ui';
@@ -64,15 +63,9 @@ const dataset = view.dataset({
   columns: { value: { value: row => row } },
   evidence: { id: 'values', queryNames: ['count'] },
 });
-const finding = view.finding({
-  id: 'values',
-  evidence: dataset,
-  present: () => null,
-});
 const app: DataAppProps<number, Record<string, never>> = {
   ...base,
   view,
-  story: [finding],
   datasets: [dataset],
   showSearchSuggestions: false,
 };
@@ -87,14 +80,13 @@ const section: DataSectionProps<number, Record<string, never>> = {
 </DataApp>;
 // Without a view, the same component renders a static screen.
 <DataApp dataContext={base.dataContext}>Setup</DataApp>;
-// @ts-expect-error A static screen has no displayed result to present or export.
-<DataApp dataContext={base.dataContext} story={[finding]}>
+// @ts-expect-error A static screen has no displayed result to export.
+<DataApp dataContext={base.dataContext} datasets={[dataset]}>
   Setup
 </DataApp>;
 // @ts-expect-error Data apps require a declared primary view.
 const withoutView: DataAppProps<number, Record<string, never>> = {
   ...base,
-  story: [finding],
   datasets: [dataset],
 };
 // @ts-expect-error Raw request hooks are outside the authoring API.
@@ -112,7 +104,7 @@ const rawTable: TableWidgetProps<number> = {
   emptyFallback: { title: 'Empty' },
 };
 <TableWidget {...rawTable} />;
-compileOnly(withoutView, useAppFilters, PresentStory, AboutData);
+compileOnly(withoutView, useAppFilters, AboutData);
 
 // @ts-expect-error Request subscriptions belong to app and section components.
 compileOnly(view.useResult);
@@ -255,99 +247,10 @@ view.dataset<number>({
   evidence: { id: 'bad', queryNames: ['missing'] },
 });
 
-const countFinding = view.finding({
-  id: 'count',
-  evidence: boundMetric,
-  present: snapshot =>
-    snapshot.data > 0
-      ? {
-          headline: snapshot.data.toFixed(0),
-          visual: <DataValue metric={boundMetric} source={snapshot} />,
-        }
-      : null,
-});
-view.finding({
-  id: 'raw',
-  // @ts-expect-error Finding evidence must be a registered binding, not raw metadata.
-  evidence: boundMetric.definition,
-  present: () => null,
-});
-view.finding({
-  id: 'nested',
-  // @ts-expect-error A finding is not evidence for another finding.
-  evidence: countFinding,
-  present: () => null,
-});
-view.finding({
-  id: 'untitled',
-  evidence: boundMetric,
-  // @ts-expect-error A presented finding needs a headline.
-  present: () => ({ visual: null }),
-});
-
-const labelHooks = createDataHooks(
-  createDataClient({
-    operations: {
-      label: dataApp.defineOperation({
-        policy: { maxQueryRows: 1, maxDurationMs: 1000 },
-        async run() {
-          return { label: 'Count' };
-        },
-      }),
-    },
-  })
-);
-const labelView = labelHooks.defineView({
-  dataContext: context,
-  operation: 'label',
-});
-const labels = labelView.dataset({
-  name: 'Labels',
-  select: data => [data],
-  rowKey: row => row.label,
-  columns: { label: {} },
-  evidence: { id: 'labels', queryNames: ['count'] },
-});
-const labelFinding = labelView.finding({
-  id: 'label',
-  evidence: labels,
-  present: ({ data }) => ({ headline: data.label, visual: null }),
-});
-labelView.finding({
-  id: 'mismatched',
-  // @ts-expect-error Evidence must match the finding's own view.
-  evidence: boundMetric,
-  present: () => null,
-});
-
-// Findings may come from the app view and its summary views.
-<DataApp {...app} story={[countFinding]} />;
-<DataApp
-  view={view}
-  summaryViews={[labelView]}
-  story={[countFinding, labelFinding]}
->
-  Labels
-</DataApp>;
-// The error stays on the finding whose view the app does not run.
-<DataApp
-  view={view}
-  story={[
-    countFinding,
-    // @ts-expect-error Add the finding's view to `summaryViews` to present it.
-    labelFinding,
-  ]}
->
-  Labels
-</DataApp>;
-const storyFindings = [countFinding, countFinding];
-<DataApp {...app} story={storyFindings} />;
+// @ts-expect-error Stories are no longer a page action.
 <DataApp {...app} story={[]} />;
-
-// @ts-expect-error Findings hide themselves by presenting null.
-<DataApp {...app} story={[countFinding, undefined]} />;
-// @ts-expect-error A story lists declared findings instead of building them.
-<DataApp {...app} story={() => [countFinding]} />;
+// @ts-expect-error Views no longer declare story findings.
+compileOnly(view.finding);
 
 // @ts-expect-error App identity comes from the root provider, not component props.
 <DataApp {...app} config={dataApp} />;
