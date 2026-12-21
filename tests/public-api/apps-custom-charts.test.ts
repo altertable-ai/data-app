@@ -50,10 +50,23 @@ test('a chart drawn with ChartFrame gets tooltips and asks for PlotLabel over ra
   const north = chart.getByRole('button', {
     name: 'North: Won: 80, Target: 100',
   });
+  const south = chart.getByRole('button', { name: /^South/ });
+  function opacity(target: Locator) {
+    return target.evaluate(mark => getComputedStyle(mark).opacity);
+  }
+  await expect.poll(() => opacity(north)).toBe('0.7');
+  await expect.poll(() => opacity(south)).toBe('0.8');
   await north.hover();
+  await expect.poll(() => opacity(south)).toBe('0.45');
   await expect
     .poll(() => page.getByRole('tooltip').textContent())
     .toBe('NorthWon: 80Target: 100');
+  expect(await north.getAttribute('aria-describedby')).toBe(
+    await page.getByRole('tooltip').getAttribute('id')
+  );
+  await page.mouse.move(0, 0);
+  await expect.poll(() => opacity(south)).toBe('0.8');
+  expect(await north.getAttribute('aria-describedby')).toBeNull();
   await expect
     .poll(() => page.getByRole('status', { name: 'Warnings' }).textContent())
     .toContain(

@@ -46,8 +46,8 @@ export type ChartTooltipSamples = {
    */
   at(event: { target: EventTarget | null }): number | undefined;
   /**
-   * The element that wraps a sample's control. While the sample is inspected
-   * it is marked `data-open` and its first child is described by the tooltip.
+   * The sample gets `data-open` while inspected. Its control is the sample
+   * itself when focusable, or its first child when wrapped.
    */
   element(sample: number): Element | null;
 };
@@ -164,7 +164,9 @@ export function ChartTooltip({
   const unmarkFromEffect = useEffectEvent(unmark);
   useLayoutEffect(() => {
     const element = (visible && samples?.element(sample)) || null;
-    const control = element?.firstElementChild ?? element;
+    const control = element?.hasAttribute('tabindex')
+      ? element
+      : (element?.firstElementChild ?? null);
     if (
       marked.current?.element === element &&
       marked.current.control === control
