@@ -9,9 +9,14 @@
   overflow-wrap: anywhere;
 }
 .altertable-scatter-axes {
-  padding: 0 12px 24px calc(var(--atbl-internal-scatter-gutter, 40px) + 8px);
+  /* Let the widest tick set the gutter, up to a third of the chart. */
+  display: grid;
+  grid-template-columns: fit-content(33.333cqi) minmax(0, 1fr);
+  column-gap: 8px;
+  padding: 0 12px 24px 0;
 }
 .altertable-scatter-plot {
+  grid-area: 1 / 2;
   position: relative;
   height: var(--atbl-internal-plot-height);
   border-left: 1px solid var(--atbl-border);
@@ -23,12 +28,12 @@
   border-top: 1px solid var(--atbl-border);
   pointer-events: none;
 }
-.altertable-scatter-gridline > span {
-  position: absolute;
-  right: calc(100% + 8px);
-  top: 0;
-  transform: translateY(-50%);
-  width: var(--atbl-internal-scatter-gutter, 40px);
+.altertable-scatter-y-tick {
+  grid-area: 1 / 1;
+  align-self: end;
+  position: relative;
+  transform: translateY(50%);
+  min-width: min(40px, 33.333cqi);
   text-align: right;
   overflow: hidden;
   text-overflow: ellipsis;

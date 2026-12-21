@@ -58,7 +58,7 @@ test('scatter tick labels fit their gutter in full', async ({ page }) => {
   await page.goto('/charts');
   const ticks = page
     .getByRole('figure', { name: 'Workspaces by cost', exact: true })
-    .locator('.altertable-scatter-gridline > span');
+    .getByText(/^[\d,]+$/);
   await expect.poll(() => ticks.count()).toBeGreaterThan(1);
   await expect
     .poll(() =>
