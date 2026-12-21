@@ -187,6 +187,8 @@ const swarms = (
       x="revenue"
       xLabel="Revenue"
       xUnit="dollars"
+      height={width => width / 2}
+      xFormat={amount => amount.toFixed(2)}
       unit={{ one: 'month', other: 'months' }}
     />
     <BeeswarmChart

@@ -31,9 +31,11 @@ type Cell<Key extends keyof CheckedRow> =
     ? ReactNode
     : Key extends SpecProps<'chart'>['x']
       ? ChartXValue
-      : CheckedRow[Key] extends readonly string[]
-        ? readonly string[]
-        : CheckedRow[Key];
+      : Key extends SpecProps<'beeswarm'>['x']
+        ? Date | number
+        : CheckedRow[Key] extends readonly string[]
+          ? readonly string[]
+          : CheckedRow[Key];
 
 // Column names become row keys or accessors. Other values keep their JSON
 // type, with readonly arrays so callers can also pass literal tuples.

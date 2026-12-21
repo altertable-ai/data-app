@@ -25,7 +25,7 @@ import { Chart } from '@altertable/data-app-visualization';
 />;
 ```
 
-Every chart and data list lives here: `Chart`, `PieChart`, `ScatterChart`,
+Every chart and data list lives here: `BeeswarmChart`, `Chart`, `PieChart`, `ScatterChart`,
 `Breakdown`, `Heatmap`, `RankedList`, `FunnelFlow`, `FunnelChart`,
 `RetentionChart`, `JourneyChart`, and `ChartFrame` for drawings no component
 covers. `@altertable/data-app-react` draws none of its own.
@@ -62,7 +62,7 @@ const spec = parseVisualization({
 <Visualization spec={spec} ariaLabel="Daily visits against goal" />;
 ```
 
-All ten types accept nonempty `rows`. The table lists the other required
+All eleven types accept nonempty `rows`. The table lists the other required
 props. Use column names for fields, such as `value: 'visits'`, and metric
 format descriptors for formatting.
 
@@ -71,6 +71,7 @@ format descriptors for formatting.
 | `chart`       | `x`, `series` (lines, bars, areas or a combination)           |
 | `ranked-list` | `id`, `label`, `value`                                        |
 | `pie`         | `id`, `label`, `value`, `unit`                                |
+| `beeswarm`    | `label`, `x`, `xLabel`, `unit`                                |
 | `scatter`     | `id`, `label`, `x`, `y`, `xLabel`, `yLabel`, `xUnit`, `yUnit` |
 | `breakdown`   | `id`, `label`, `value`, `total`                               |
 | `heatmap`     | `x`, `y`, `value`, `valueLabel`                               |
@@ -78,6 +79,11 @@ format descriptors for formatting.
 | `funnel`      | `id`, `value`, `unit`                                         |
 | `retention`   | `group`, `cohortSize`, `offset`, `rate`, `retained`, `unit`   |
 | `journey`     | `path`, `count`, `unit`                                       |
+
+For `beeswarm`, use one row per observation. The `x` column must contain
+either finite numbers or ISO dates throughout. Calendar dates use UTC
+midnight and timestamps require a time zone. JSON keeps dates as strings.
+The React adapter converts them to `Date` values.
 
 The parser rejects unknown props and checks referenced columns against
 the rows. Chart and heatmap measures may have gaps but must occur in at

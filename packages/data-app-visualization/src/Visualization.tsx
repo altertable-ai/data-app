@@ -1,3 +1,4 @@
+import { BeeswarmChart } from './BeeswarmChart.tsx';
 import { Breakdown } from './Breakdown.tsx';
 import { Chart } from './Chart.tsx';
 import { FunnelChart } from './FunnelChart.tsx';
@@ -22,6 +23,17 @@ export function Visualization({ spec, ariaLabel }: VisualizationProps) {
       return <Chart {...spec.props} ariaLabel={ariaLabel} />;
     case 'pie':
       return <PieChart {...spec.props} ariaLabel={ariaLabel} />;
+    case 'beeswarm':
+      return (
+        <BeeswarmChart
+          {...spec.props}
+          ariaLabel={ariaLabel}
+          x={row => {
+            const value = row[spec.props.x] ?? NaN;
+            return typeof value === 'number' ? value : new Date(value);
+          }}
+        />
+      );
     case 'scatter':
       return <ScatterChart {...spec.props} ariaLabel={ariaLabel} />;
     case 'breakdown':

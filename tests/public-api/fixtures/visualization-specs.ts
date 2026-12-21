@@ -14,6 +14,18 @@ const steps = {
 
 export const specs = {
   pie: { ...steps, showLegend: true },
+  beeswarm: {
+    rows: [
+      { name: 'Ada', joined: '2026-01-01', plan: 'Basic' },
+      { name: 'Sam', joined: '2026-02-01T10:00:00Z', plan: 'Plus' },
+    ],
+    label: 'name',
+    x: 'joined',
+    xLabel: 'Joined',
+    group: 'plan',
+    unit: 'people',
+    height: 180,
+  },
   scatter: {
     rows,
     id: 'page',

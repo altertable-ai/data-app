@@ -159,8 +159,8 @@ BarChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as Bar
 BeeswarmChart (component, @altertable/data-app-react/ui): <Row>(props: BeeswarmChartProps<Row>) — Shows the distribution of individual observations on a date or numeric axis, combining nearby rows within each group when dots cannot fit.
 BeeswarmChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 BeeswarmChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
-BeeswarmChart.ariaLabel: string
-BeeswarmChart.rows: readonly Row[] — One row per observation, before grouping or counting.
+BeeswarmChart.rows: readonly Row[] — Rows to draw, in display order except on time axes.
+BeeswarmChart.className?: string
 BeeswarmChart.label: RowField<Row, string> — The row name for tooltips and menus. Blank names are skipped and reported.
 BeeswarmChart.x: RowField<Row, number | Date> — The first usable Date or finite number sets a UTC time or numeric axis. Invalid values and values of the other type are skipped and reported.
 BeeswarmChart.xLabel: string — Names `x` in readings, such as "Joined" or "Duration".
@@ -168,11 +168,11 @@ BeeswarmChart.xUnit?: ChartUnit — Names number values of `x`, such as `ms`, in
 BeeswarmChart.xFormat?: ChartValueFormat — Formats numeric ticks and readings. `xUnit` adds the unit to readings.
 BeeswarmChart.unit: ChartUnit — What one row is, such as `{ one: 'person', other: 'people' }`. A dot that stands for several rows reads as a count of it, such as "4 people".
 BeeswarmChart.group?: RowField<Row, string> — Colors dots by category and names it in the legend and readings. Rows with blank categories remain ungrouped.
+BeeswarmChart.ariaLabel: string
 BeeswarmChart.height?: number | ((width: number) => number) — The drawing's height in pixels, or a function of its width. Dots shrink to fit, then combine rows within each group. The plot grows if even one dot per group cannot fit.
 BeeswarmChart.itemActions?: ItemActions<Row> — Actions for a dot of one row. A sole action, or the one marked `primary`, runs on press; every dot has a menu that copies it.
 BeeswarmChart.menu?: ((row: Row) => MenuSections) — More entries for the menu of a dot of one row.
 BeeswarmChart.tooltip?: ((reading: BeeswarmReading<Row>) => ReactNode) — Draws the tooltip for a dot; the chart places it. Render `<BeeswarmTooltipContent reading={reading} />` inside to extend it.
-BeeswarmChart.className?: string
 BeeswarmChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as BeeswarmChart.*
 BeeswarmReading (type, @altertable/data-app-react/ui): <Row> — A dot as its tooltip reads it: one row, or several when the chart groups rows to fit its height.
 BeeswarmReading.label: string — The row's label or the number of records in the dot, such as "4 people".

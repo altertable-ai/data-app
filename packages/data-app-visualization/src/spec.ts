@@ -1,4 +1,4 @@
-import type { MetricFormat } from '@altertable/data-app/format';
+import { parseDateTime, type MetricFormat } from '@altertable/data-app/format';
 import * as v from 'valibot';
 
 import type { ChartUnit } from './chart-unit.ts';
@@ -35,6 +35,7 @@ export function parseVisualization(input: unknown): VisualizationSpec {
       variant('ranked-list'),
       variant('pie'),
       variant('scatter'),
+      variant('beeswarm'),
       variant('breakdown'),
       variant('heatmap'),
       variant('funnel-flow'),
@@ -56,6 +57,18 @@ function cell<T>(schema: v.GenericSchema<T, T>) {
 
 const cells = {
   text: cell(name),
+  position: cell(number),
+  category: cell(v.string()),
+  date: cell(
+    v.pipe(
+      v.string(),
+      v.check(
+        value =>
+          parseDateTime(value.length === 10 ? value + 'T00:00:00Z' : value) !==
+          null
+      )
+    )
+  ),
   number: cell(number),
   amount: cell(v.pipe(number, v.minValue(0))),
   path: cell(v.pipe(v.array(name), v.nonEmpty())),
@@ -152,6 +165,26 @@ function fields(rows: Record<string, unknown>[]) {
       /** Hides the legend from sight, for a separate key; it stays for keyboards
        * and screen readers, which reach the parts through it. */
       showLegend: optional(v.boolean()),
+    }),
+    beeswarm: combine(common, {
+      /** The row name for tooltips and menus. Blank names are skipped and reported. */
+      label: prop(field('text')),
+      /** The first usable Date or finite number sets a UTC time or numeric axis.
+       * Invalid values and values of the other type are skipped and reported. */
+      x: prop(v.union([field('position'), field('date')])),
+      /** Names `x` in readings, such as "Joined" or "Duration". */
+      xLabel: prop(name),
+      /** Names number values of `x`, such as `ms`, in readings. Dates need none. */
+      xUnit: optional(unit),
+      /** Formats numeric ticks and readings. `xUnit` adds the unit to readings. */
+      xFormat: optional(format),
+      /** What one row is, such as `{ one: 'person', other: 'people' }`. A dot
+       * that stands for several rows reads as a count of it, such as "4 people". */
+      unit: prop(unit),
+      /** Colors dots by category and names it in the legend and readings.
+       * Rows with blank categories remain ungrouped. */
+      group: optional(field('category')),
+      height: optional(v.pipe(number, v.gtValue(0))),
     }),
     scatter: combine(combine(common, grid), {
       /** A stable key per point. */

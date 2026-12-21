@@ -687,6 +687,13 @@ test('static JSON visualizations draw together below the viewport before capture
           ?.getImageData(0, 0, canvas.width, canvas.height).data;
         const result = document.createElement('output');
         result.textContent = JSON.stringify({
+          dots: Array.from(
+            document.querySelectorAll<SVGCircleElement>(
+              'figure[aria-label="beeswarm"] g[aria-label] circle'
+            )
+          )
+            .filter(dot => dot.getBBox().width > 0)
+            .map(dot => dot.cx.baseVal.value),
           curves: Array.from(
             document.querySelectorAll<SVGPathElement>(
               'figure[aria-label="retention"] svg path[d]'
@@ -709,10 +716,12 @@ test('static JSON visualizations draw together below the viewport before capture
   await page.goto('/charts?specs');
   const snapshot = JSON.parse(await page.locator('output').innerText());
   expect(snapshot.canvas).toBe(true);
+  expect(new Set(snapshot.dots).size).toBe(2);
   expect(snapshot.curves).toBeGreaterThanOrEqual(2);
   expect(snapshot.labels).toEqual(
     expect.arrayContaining([
       'pie',
+      'beeswarm',
       'scatter',
       'breakdown',
       'heatmap',

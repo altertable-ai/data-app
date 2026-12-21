@@ -113,6 +113,7 @@ test('chart series reject incompatible marks, fields and format options', () => 
 test('each visualization checks its own columns and options', () => {
   const invalid = {
     pie: { label: 'visits' },
+    beeswarm: { x: 'name' },
     scatter: { x: 'page' },
     breakdown: { total: -1 },
     heatmap: { y: 'visits' },
@@ -152,4 +153,33 @@ test('journey paths require event names and retention accepts missing periods on
         props: { ...retention, rows: [{ ...retention.rows[0], ...change }] },
       })
     ).toThrow();
+});
+
+test('a beeswarm accepts a numeric or ISO date column and keeps JSON values intact', () => {
+  const numeric = {
+    ...specs.beeswarm,
+    rows: [{ name: 'Ada', ms: 42, plan: '' }],
+    x: 'ms',
+    xLabel: 'Latency',
+    xUnit: 'ms',
+    xFormat: { kind: 'count' },
+  };
+  expect(
+    parseVisualization({ type: 'beeswarm', props: numeric }).props
+  ).toEqual(numeric);
+  for (const ms of [Infinity, null, '2026-02-30', '2026-01-01']) {
+    const rows = [...numeric.rows, { name: 'Sam', ms, plan: 'Pro' }];
+    expect(() =>
+      parseVisualization({ type: 'beeswarm', props: { ...numeric, rows } })
+    ).toThrow();
+  }
+  expect(() =>
+    parseVisualization({
+      type: 'beeswarm',
+      props: {
+        ...specs.beeswarm,
+        rows: [{ name: 'Ada', joined: '2026-02-30', plan: '' }],
+      },
+    })
+  ).toThrow();
 });
