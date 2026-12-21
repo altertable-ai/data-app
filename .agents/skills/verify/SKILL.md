@@ -15,7 +15,7 @@ Run `bun run setup` first in a fresh clone or worktree, and again when a command
 
 Packages are consumed through their built `dist`, so tests and starters see your change only after a build.
 
-1. Run `bun run build` after changing package source, before tests, starters, or package checks. Stop `bun run dev` consumers first.
+1. Run `bun run build` after changing package source, before tests, starters, or package checks. Stop every `bun run dev` and `dev:*` command first.
 2. Run the focused test for the change: `bun run test <file>` or `bun run test -t "<workflow name>"`. [`testing`](../testing/SKILL.md) names the project for each kind of test.
 3. Run the final check for the kind of change:
 
@@ -31,7 +31,7 @@ Packages are consumed through their built `dist`, so tests and starters see your
 
 | Change               | Proof                                                                                                                        |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Behavior             | Exercise the flow in a starter, a dev site, or a fixture app, after the focused test                                         |
+| Behavior             | Exercise the flow with its [preview command](../../../CONTRIBUTING.md#preview-a-change), after the focused test              |
 | Visible              | Look at it in both themes, at 320px and wide widths, on a touch viewport, with long labels and crowded data, and by keyboard |
 | Packaging or exports | `bun run check:package` and `bun run check:starter`, which test the packed tarballs                                          |
 | Bug fix              | The reproduction's steps no longer reproduce it                                                                              |

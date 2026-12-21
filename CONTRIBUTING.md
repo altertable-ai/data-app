@@ -9,10 +9,6 @@ bun run build          # Build every package and regenerate REFERENCE.md
 bun run test <file>    # Focused tests; build first, because tests consume built packages
 bun run check          # Final verification for package changes
 bun run lint:skills    # Check skill links, line budgets, and (lint: ...) tags
-bun run dev:components # Preview components, controls, and states
-bun run dev:charts     # Preview charts
-bun run dev:playground # Preview an app in its host; needs Docker
-bun run dev:app <path> # Preview one app; --mock queries sample data in Docker
 bun run perf           # Measure the heavy-charts workload; --output and --baseline compare builds
 bash scripts/install-test-browser.sh  # Once, for browser tests
 ```
@@ -23,6 +19,28 @@ the checkout.
 
 Docker must be running for the SQL-backed business-evidence browser tests. They
 start an isolated Altertable mock using the same pinned image as the playground.
+
+## Preview a change
+
+Run the command for what you are changing. It prints its URLs and reloads after
+package and fixture edits.
+
+| Changing                       | Command                         | Port    | Docker |
+| ------------------------------ | ------------------------------- | ------- | ------ |
+| A component, control, or state | `bun run dev:components`        | `27418` | No     |
+| A chart                        | `bun run dev:charts`            | `27428` | No     |
+| Host or embedding behavior     | `bun run dev:playground`        | `27438` | Yes    |
+| A starter or another app       | `bun run dev:app <path> --mock` | `25937` | Yes    |
+
+- `bun run dev` opens nothing. It only watches packages for
+  [linked projects](https://github.com/altertable-ai/data-app/blob/main/.github/LINKED_PACKAGES.md).
+- Set `PORT` when the port is in use, such as by another worktree.
+- Stop these commands before `bun run build` or package checks.
+- `dev:app` takes a single-file app or a directory with `src/server.ts`, which
+  sets its own port. It does not rebuild packages: run `bun run build` first.
+  Without `--mock`, it queries your lakehouse and needs its credentials.
+- Fixtures live in the site's own `dev/` folder. Restart after changing its
+  `server.ts`. Add `?delay=2000` to a playground URL to inspect loading states.
 
 ## Workflow
 
@@ -56,64 +74,6 @@ for the files you touch.
 | Starter templates               | `packages/data-app-examples/templates`                |
 | App authoring guides            | `docs`                                                |
 | Build and release tooling       | `scripts`                                             |
-
-## Develop linked packages
-
-From this checkout:
-
-```sh
-bun install --frozen-lockfile
-bun run dev
-```
-
-`dev` builds and watches every package, including declarations and embedded CSS.
-Failed builds retain the last successful output. Consumers share one watcher per
-checkout; Ctrl-C detaches a consumer and the last consumer stops the watcher.
-Dev sites are consumers too. Stop all consumers before production builds or
-package checks.
-
-Prefer the consuming project's local SDK launcher when available. For manual Bun
-linking, run this from the consumer, replacing the checkout path:
-
-```sh
-data_app_checkout=/absolute/path/to/data-app
-bun link --cwd "$data_app_checkout/packages/data-app"
-bun link --cwd "$data_app_checkout/packages/data-app-react"
-bun link --no-save @altertable/data-app @altertable/data-app-react
-```
-
-Link any transitive workspace packages too. Keep one React instance supplied by
-the consumer, and configure its bundler to refresh linked output after builds.
-
-Launchers parse stdout lines prefixed with `DATA_APP_DEV` and a space. The JSON
-payload looks like `{"event":"ready","generation":1}`. Events are `building`, `ready`, `error`, and
-`stopped`; generation increases only after successful publication. Start or refresh
-consumers after `ready`. New subscribers receive the current event and must wait
-for the next `ready` if a build is in progress or failed. Existing subscribers may
-resume their last successful build after `error`. Unexpected watcher exits return
-a nonzero status; rerun the command to reconnect.
-
-## Preview UI changes
-
-Each command opens one site and prints its pages. Each site keeps its fixtures in
-its own `dev/` folder and imports none from another site or from `tests/`.
-
-| Command                  | Shows                                     | Port    | Data                |
-| ------------------------ | ----------------------------------------- | ------- | ------------------- |
-| `bun run dev:components` | Components, layout, loading, style stress | `27418` | Fixtures            |
-| `bun run dev:charts`     | Charts, legends, the `perf` workload      | `27428` | Fixtures            |
-| `bun run dev:playground` | An app in its host, content sizing        | `27438` | Sample data, Docker |
-| `bun run dev:app <path>` | One app, by file or directory             | `25937` | Your lakehouse      |
-
-Set `PORT` to use another port. Package and fixture edits reload; restart after
-changing a site's `server.ts`. Add `?delay=2000` to a playground page to inspect
-loading states.
-
-`dev:app` takes a single-file app or a local app directory with `src/server.ts`,
-which chooses its own port. With `--mock`, it queries sample data in Docker.
-Otherwise configure server-only `ALTERTABLE_LAKEHOUSE_USERNAME` and
-`ALTERTABLE_LAKEHOUSE_PASSWORD`, or the CLI proxy's `ALTERTABLE_DATA_PROXY_URL`
-and `ALTERTABLE_DATA_PROXY_TOKEN`. Use `ALTERTABLE_API_BASE` for another endpoint.
 
 ## Packaging and releases
 

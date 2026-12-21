@@ -17,16 +17,12 @@ Use the comparison only when the same steps run on both sides and the difference
 
 ## Fixture data only
 
-Anyone with an attachment URL can view the file, even on a private repository, and an upload cannot be undone. Capture only pages that render fixture data: the dev sites, and starters run with `bun run dev:app <path> --mock`. Never capture a customer app or a workspace with real data. When a page with fixture data cannot show the state, add the state to a gallery case or fixture first.
+Anyone with an attachment URL can view the file, even on a private repository, and an upload cannot be undone. Capture only pages that render fixture data: those the preview commands below serve, with `--mock` for `dev:app`. Never capture a customer app or a workspace with real data. When a page with fixture data cannot show the state, add the state to a gallery case or fixture first.
 
 ## Workflow
 
 1. **Plan.** From the diff, list the components, states, and interactions a reviewer needs, and pick each one's media from the table above. Cover both themes and a narrow width when the change differs there ([`ui-change`](../data-app-mode/playbooks/ui-change.md)).
-2. **Serve.** Reuse a dev site running from this checkout, or start the one that shows the change. Each rebuilds the packages when their source changes and prints its pages:
-   - `bun run dev:components`, where `/?_view=widgets` is the component catalog;
-   - `bun run dev:charts`;
-   - `bun run dev:playground` for host behavior, which needs Docker;
-   - `bun run dev:app <path> --mock` for a starter, which needs Docker and does not rebuild packages.
+2. **Serve.** Run the [preview command](../../../CONTRIBUTING.md#preview-a-change) for what changed, or reuse one already running from this checkout. The component catalog is `/?_view=widgets` on `dev:components`.
 3. **Capture.** Run once per page or state from the repository root, naming each file after what it shows:
 
    ```sh

@@ -19,21 +19,30 @@ const packages = Bun.spawn([process.execPath, 'scripts/dev.ts'], {
 });
 let server: Bun.Subprocess | undefined;
 let stopping = false;
+let failed = false;
 
 async function stopServer() {
-  server?.kill();
-  await server?.exited;
+  const running = server;
+  server = undefined;
+  running?.kill();
+  await running?.exited;
 }
 
 /** Restart after each package build: Bun caches the previous build's modules. */
 async function restartServer() {
   await stopServer();
   if (stopping) return;
-  server = Bun.spawn([process.execPath, `dev/${site}/server.ts`], {
+  const started = Bun.spawn([process.execPath, `dev/${site}/server.ts`], {
     cwd: root,
     env: { ...process.env, ...sqlMock?.environment },
     stdout: 'inherit',
     stderr: 'inherit',
+  });
+  server = started;
+  void started.exited.then(() => {
+    if (server !== started) return;
+    failed = true;
+    packages.kill();
   });
 }
 
@@ -58,4 +67,4 @@ for await (const chunk of packages.stdout) {
 const exitCode = await packages.exited;
 await stopServer();
 await sqlMock?.stop();
-process.exit(stopping ? 0 : exitCode);
+process.exit(stopping ? 0 : failed ? 1 : exitCode);
