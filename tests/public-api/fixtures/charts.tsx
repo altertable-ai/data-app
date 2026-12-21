@@ -20,6 +20,8 @@ import {
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { StaticCharts } from '@/tests/public-api/fixtures/static-charts';
+
 injectDataAppStyles();
 const day = 86_400_000;
 const days = [2.4, 2.8, 3.34, 3.1, 0.87].map((seconds, index) => ({
@@ -450,6 +452,8 @@ const examples = new Map([
   ['?capture', CaptureExample],
   ['?nested', NestedExample],
   ['?static', StaticExample],
+  ['?all', StaticCharts],
+  ['?wide', StaticCharts],
 ]);
 const Charts = examples.get(location.search) ?? Example;
 createRoot(document.getElementById('root')!).render(<Charts />);

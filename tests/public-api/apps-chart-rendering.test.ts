@@ -1,3 +1,4 @@
+import type { Locator } from 'playwright';
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
@@ -571,18 +572,12 @@ test('static visualizations expose the full layout even without a readiness list
   );
   const width = await container.evaluate(node => node.scrollWidth);
   expect(width).toBeGreaterThan(960);
+  await expectStaticLayout(container);
   expect(
-    await container.evaluate(node =>
-      [node, ...node.querySelectorAll('*')].some(element => {
-        const style = getComputedStyle(element);
-        return (
-          style.maskImage !== 'none' ||
-          style.transitionDuration !== '0s' ||
-          style.animationName !== 'none' ||
-          (style.overflowX === 'auto' &&
-            element.scrollWidth > element.clientWidth)
-        );
-      })
+    await journey.evaluate(node =>
+      [...node.querySelectorAll('*')].some(
+        element => getComputedStyle(element).maskImage !== 'none'
+      )
     )
   ).toBe(false);
   const canvas = page.locator('canvas');
@@ -621,3 +616,47 @@ test('recording readiness in the parent only counts distinct renders', async ({
   await page.getByRole('button', { name: 'Widen container' }).click();
   await expect.poll(() => signals.innerText()).toBe('4');
 });
+
+test('static charts fit the final width whether mounted or resized', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 960, height: 480 });
+  await page.goto('/charts?all');
+  await page.locator('body[data-ready="320"]').waitFor({ state: 'attached' });
+  const main = page.getByRole('main');
+  await expectStaticLayout(main);
+  await page.getByRole('button', { name: 'Widen' }).click();
+  await page.locator('body[data-ready="896"]').waitFor({ state: 'attached' });
+  await expectStaticLayout(main);
+  const empty = await main
+    .getByRole('region')
+    .evaluateAll(sections =>
+      sections
+        .filter(section => !section.clientHeight)
+        .map(section => section.getAttribute('aria-label'))
+    );
+  expect(empty).toEqual([]);
+  const resized = await main.screenshot();
+  await page.goto('/charts?wide');
+  await page.locator('body[data-ready="896"]').waitFor({ state: 'attached' });
+  expect(resized.equals(await main.screenshot())).toBe(true);
+});
+
+async function expectStaticLayout(container: Locator) {
+  const issues = await container.evaluate(node =>
+    [...node.querySelectorAll('*')]
+      .filter(element => {
+        const style = getComputedStyle(element);
+        return (
+          style.transitionDuration !== '0s' ||
+          style.animationName !== 'none' ||
+          (/auto|scroll/.test(style.overflowX) &&
+            element.scrollWidth > element.clientWidth) ||
+          (/auto|scroll/.test(style.overflowY) &&
+            element.scrollHeight > element.clientHeight)
+        );
+      })
+      .map(element => element.outerHTML.slice(0, 120))
+  );
+  expect(issues).toEqual([]);
+}
