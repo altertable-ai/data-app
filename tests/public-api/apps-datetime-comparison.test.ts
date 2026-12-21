@@ -266,7 +266,9 @@ test('dragging the same hours filters the same period in any time zone', async (
     await page.mouse.down();
     await page.mouse.move(box.x + box.width * 0.75, y, { steps: 4 });
     await page.mouse.up();
-    const period = () => new URL(page.url()).searchParams.get('period');
+    function period() {
+      return new URL(page.url()).searchParams.get('period');
+    }
     await expect.poll(period).toContain('2026-07-08');
     const applied = period();
     await page.goBack();
