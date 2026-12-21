@@ -167,6 +167,21 @@
     {
       "files": ["packages/data-app-visualization/src/**"],
       "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "ResizeObserver",
+            "message": "Use CSS, ChartFrame or useChartMeasurement so capture waits for the current layout."
+          },
+          {
+            "name": "IntersectionObserver",
+            "message": "Static charts must draw outside the viewport. Keep visibility checks in the renderer."
+          },
+          {
+            "name": "requestAnimationFrame",
+            "message": "Use CSS motion or a renderer with a still path for static charts."
+          }
+        ],
         "no-restricted-imports": [
           "error",
           {
@@ -187,6 +202,15 @@
             ]
           }
         ]
+      }
+    },
+    {
+      "files": [
+        "packages/data-app-visualization/src/{capture,frame-size,funnel-flow-renderer}.ts",
+        "packages/data-app-visualization/src/GradientScroll.tsx"
+      ],
+      "rules": {
+        "no-restricted-globals": "off"
       }
     },
     {

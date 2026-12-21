@@ -25,7 +25,7 @@
     transition: none;
   }
 
-  .altertable-journey-scroll,
+  .altertable-gradient-scroll,
   .altertable-funnel-flow {
     max-height: none;
     overflow: visible;

@@ -12,7 +12,6 @@ import {
 
 import type { MenuSections } from './action-menu.tsx';
 import { Button } from './Button.tsx';
-import { useCaptureCheck } from './capture.ts';
 import type { CountChartProps } from './chart-data.ts';
 import { formatterFor } from './chart-model.ts';
 import { unitFor, withUnit } from './chart-unit.ts';
@@ -23,6 +22,7 @@ import {
   useShownItems,
 } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
+import { useChartMeasurement } from './frame-size.ts';
 import { GradientScroll } from './GradientScroll.tsx';
 import { AppIcon } from './icons.ts';
 import { useItemMenu } from './item-menu.tsx';
@@ -274,21 +274,8 @@ function JourneyFlow({
   function percent(count: number) {
     return formatPercent(startingCount > 0 ? count / startingCount : null);
   }
-  const [containerWidth, setContainerWidth] = useState(0);
-  useCaptureCheck(
-    containerWidth,
-    width => width > 0 && Math.round(width) === scrollRef.current?.clientWidth
-  );
+  const containerWidth = useChartMeasurement(scrollRef) ?? 0;
   const [focusKey, setFocusKey] = useState<string | null>(null);
-  useLayoutEffect(() => {
-    const container = scrollRef.current;
-    if (!container) return;
-    const observer = new ResizeObserver(([entry]) =>
-      setContainerWidth(entry?.contentRect.width ?? 0)
-    );
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, []);
   // Columns spread to fill the card, within a readable range, and scroll past it.
   const columnSpacing =
     depthCount > 1

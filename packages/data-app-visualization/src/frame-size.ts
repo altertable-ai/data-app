@@ -122,3 +122,37 @@ export function useFrameSize(
   }, [frame]);
   return size;
 }
+
+/** Observe a layout measurement and verify it again at capture time.
+ * Return null while the element is too small to draw. */
+export function useChartMeasurement(
+  ref: RefObject<HTMLElement | null>,
+  measure: (element: HTMLElement) => number | null = measureWidth,
+  layout?: string
+) {
+  const [value, setValue] = useState<number | null>(null);
+  useCaptureCheck(
+    value,
+    committed =>
+      committed !== null && !!ref.current && committed === measure(ref.current)
+  );
+
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const target = element;
+    function update() {
+      setValue(measure(target));
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    update();
+    return () => observer.disconnect();
+  }, [ref, measure, layout]);
+
+  return value;
+}
+
+function measureWidth(element: HTMLElement) {
+  return element.clientWidth || null;
+}

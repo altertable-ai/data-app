@@ -2,16 +2,15 @@ import {
   type ComponentRef,
   Children,
   useId,
-  useEffect,
   useRef,
   useState,
   type ReactNode,
   type ComponentProps,
 } from 'react';
 
-import { useCaptureCheck } from './capture.ts';
 import { chartBarFill } from './chartColor.ts';
 import { classNames } from './classNames.ts';
+import { useChartMeasurement } from './frame-size.ts';
 import { useStaticMode } from './VisualizationProvider.tsx';
 
 export type ChartLegendProps = {
@@ -37,22 +36,8 @@ function ChartLegendRoot({
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
   const containerRef = useRef<ComponentRef<'div'>>(null);
-  const [columns, setColumns] = useState(2);
-  useCaptureCheck(
-    columns,
-    value => value === measureColumns(containerRef.current)
-  );
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-    function measure() {
-      setColumns(measureColumns(containerRef.current));
-    }
-    const observer = new ResizeObserver(measure);
-    observer.observe(container);
-    measure();
-    return () => observer.disconnect();
-  }, [layout]);
+  const columns =
+    useChartMeasurement(containerRef, measureColumns, layout) ?? 2;
   const items = Children.toArray(children);
   const rowCapacity =
     layout === 'vertical' ? 6 : columns * (layout === 'single-row' ? 1 : 2);
@@ -240,8 +225,8 @@ export const ChartLegend = Object.assign(ChartLegendRoot, {
   Label: ChartLegendLabel,
 });
 
-function measureColumns(container: HTMLElement | null) {
-  const list = container?.querySelector('.altertable-chart-legend');
+function measureColumns(container: HTMLElement) {
+  const list = container.querySelector('.altertable-chart-legend');
   return list
     ? getComputedStyle(list).gridTemplateColumns.split(' ').length
     : 0;
