@@ -215,6 +215,8 @@ export function createWorldMapRenderer({
   const heats = new Map<string, number>();
   let sun = getSunDirection(new Date());
   let daylight = 0;
+  /** What the pointer is on, apart from what the scene lights for others. */
+  let pointed = NO_COUNTRIES;
   /** What the pointer reaches: the clusters on screen, largest first. */
   let shownClusters: ShownCluster[] = [];
   const countryStates = new Uint8Array(COUNTRY_STATE_SIZE * 4);
@@ -512,6 +514,11 @@ export function createWorldMapRenderer({
       frame = requestAnimationFrame(render);
   }
 
+  function point(countries: readonly string[]) {
+    pointed = countries;
+    onHighlight(countries);
+  }
+
   function getPosition(event: { clientX: number; clientY: number }): Point {
     const bounds = canvas.getBoundingClientRect();
     // The canvas can be shown at another scale than its layout size.
@@ -538,7 +545,7 @@ export function createWorldMapRenderer({
       // Pressing catches a world that still glides.
       camera.catch();
       // Fingers can't hover, so a press names the country and readies its menu.
-      if (isTouch) onHighlight(findCountriesAt(at));
+      if (isTouch) point(findCountriesAt(at));
     },
     onHover(at) {
       const countries = findCountriesAt(at);
@@ -549,10 +556,9 @@ export function createWorldMapRenderer({
           : camera.canDrag()
             ? 'grab'
             : 'default';
-      if (!isSameCountries(countries, scene?.highlightedIds ?? NO_COUNTRIES))
-        onHighlight(countries);
+      if (!isSameCountries(countries, pointed)) point(countries);
     },
-    onDragStart: () => onHighlight(NO_COUNTRIES),
+    onDragStart: () => point(NO_COUNTRIES),
     onDrag(from, to, elapsed) {
       if (!camera.canDrag()) return;
       canvas.style.cursor = 'grabbing';
@@ -568,7 +574,7 @@ export function createWorldMapRenderer({
       const cluster = findClusterAt(at);
       if (cluster && cluster.others.length > 0) {
         // What is under the pointer changes as the cluster opens.
-        onHighlight(NO_COUNTRIES);
+        point(NO_COUNTRIES);
         const members = getClusterCountries(cluster).flatMap(
           code => gathering.getBubble(code) ?? []
         );
@@ -585,7 +591,7 @@ export function createWorldMapRenderer({
       if (country) onSelect(country, { x: clientX, y: clientY });
     },
     onLeave() {
-      onHighlight(NO_COUNTRIES);
+      point(NO_COUNTRIES);
       requestRender();
     },
   });

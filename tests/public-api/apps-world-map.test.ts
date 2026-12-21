@@ -267,6 +267,35 @@ test('a row that leaves the list under the pointer lets go of its country', asyn
   await expect.poll(() => page.getByRole('tooltip').count()).toBe(0);
 });
 
+test('a reader keeps the country the app was already resting on', async ({
+  page,
+}) => {
+  await page.goto('/world-map');
+  const map = page.getByRole('figure', { name: 'Traffic by country' });
+  const list = page.getByRole('list', { name: 'Traffic ranking' });
+  const rest = page.getByRole('button', { name: 'Rest on Japan' });
+  await map.scrollIntoViewIfNeeded();
+  await rest.dispatchEvent('click');
+  const globe = (await map.boundingBox())!;
+  const middle = globe.x + globe.width / 2;
+  // The globe turns until Japan faces the reader.
+  await expect
+    .poll(async () => {
+      const tooltip = await page.getByRole('tooltip').boundingBox();
+      return tooltip
+        ? Math.abs(tooltip.x + tooltip.width / 2 - middle) < 5
+        : false;
+    })
+    .toBe(true);
+  await page.mouse.move(middle, globe.y + globe.height / 2);
+  await rest.dispatchEvent('click');
+  await expect
+    .poll(() => list.locator('[data-linked]').textContent())
+    .toContain('JP');
+  await page.mouse.move(1, 1);
+  await expect.poll(() => list.locator('[data-linked]').count()).toBe(0);
+});
+
 test("an app's own controls zoom the map until it is as close as it gets", async ({
   page,
 }) => {
