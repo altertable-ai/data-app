@@ -1,5 +1,3 @@
-import type { ChartValueFormat } from './chart-model.ts';
-import type { ChartUnit } from './chart-unit.ts';
 import { hasLabel, useShownItems } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import type { DataStateProps } from './Placeholder.tsx';
@@ -45,16 +43,6 @@ type ValueChartProps<Row extends ChartItem = ChartItem> = DataStateProps & {
   unit: string;
   ariaLabel: string;
   formatValue?: (value: number) => string;
-};
-
-export type CountChartProps = DataStateProps & {
-  /** Accessible measure and scope description. */
-  ariaLabel: string;
-  /** Population unit, such as users or sessions. */
-  unit: ChartUnit;
-  /** Formats counts; rates use percentage formatting. */
-  valueFormat?: ChartValueFormat;
-  className?: string;
 };
 
 /** Independent observation on two finite numeric axes. */

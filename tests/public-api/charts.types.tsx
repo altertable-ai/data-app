@@ -14,6 +14,22 @@ import {
   type MenuAction,
   type VisualizationProviderProps,
 } from '@altertable/data-app-react/ui';
+import {
+  Chart,
+  RankedList,
+  JourneyChart,
+  RetentionChart,
+  ScatterChart,
+  FunnelFlow,
+  Heatmap,
+  Visualization,
+  type ChartSeries,
+} from '@altertable/data-app-visualization';
+import {
+  parseVisualization,
+  parseVisualizationSpec,
+  type VisualizationSpec,
+} from '@altertable/data-app-visualization/spec';
 
 import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
 
@@ -177,6 +193,8 @@ const swarms = (
       x="revenue"
       xLabel="Revenue"
       xUnit="dollars"
+      height={width => width / 2}
+      xFormat={amount => amount.toFixed(2)}
       unit={{ one: 'month', other: 'months' }}
     />
     <BeeswarmChart
@@ -222,3 +240,172 @@ const maps = (
   </>
 );
 compileOnly(maps);
+const spec = {
+  type: 'chart',
+  x: 'label',
+  series: [{ id: 'sales', label: 'Sales', value: 'value' }],
+} as const satisfies VisualizationSpec<(typeof items)[number]>;
+const ranking = {
+  type: 'ranked-list',
+  id: 'month',
+  label: 'month',
+  value: 'revenue',
+  previous: 'target',
+} satisfies VisualizationSpec<Row>;
+const journey = {
+  type: 'journey',
+  path: 'events',
+  count: 'users',
+  unit: 'users',
+} satisfies VisualizationSpec<{ events: readonly string[]; users: number }>;
+const description: VisualizationSpec = parseVisualizationSpec(spec);
+const checked = parseVisualization({ spec: description, rows: items });
+const wrong = {
+  ...spec,
+  // @ts-expect-error A measure cannot use a text column.
+  series: [{ id: 'sales', label: 'Sales', value: 'label' }],
+} satisfies VisualizationSpec<(typeof items)[number]>;
+compileOnly(
+  wrong,
+  journey,
+  <Visualization spec={ranking} rows={rows} ariaLabel="Revenue" />,
+  <Visualization {...checked} ariaLabel="Sales" />,
+  <Visualization
+    // @ts-expect-error The selected measure is missing.
+    spec={spec}
+    rows={[{ label: 'Jan', price: 2 }]}
+    ariaLabel="Sales"
+  />,
+  // @ts-expect-error The rows come from the query.
+  <Visualization spec={spec} ariaLabel="Sales" />
+);
+const base = { id: 'sales', label: 'Sales', value: 'value' } as const;
+type ItemSeries = ChartSeries<(typeof items)[number]>;
+const composedSeries = [
+  { ...base, previous: row => row.value, valueFormat: n => n.toFixed(1) },
+  { ...base, mark: 'area', stack: 'total', hatched: true },
+] as const satisfies readonly [ItemSeries, ItemSeries];
+compileOnly(
+  <Visualization spec={spec} rows={items} ariaLabel="Sales" />,
+  // @ts-expect-error The host supplies the accessible name.
+  <Visualization spec={spec} rows={items} />,
+  <RankedList
+    ariaLabel="Sales"
+    rows={items}
+    id="id"
+    label={row => <b>{row.label}</b>}
+    detail={row => row.value}
+    value="value"
+    menu={row => [[{ id: row.id, label: row.label, href: '/' }]]}
+  />,
+  <Chart
+    ariaLabel="Sales"
+    rows={items}
+    x={row => new Date(row.value)}
+    series={composedSeries}
+    tooltip={reading => <b>{reading.row.label}</b>}
+  />,
+  <Chart
+    ariaLabel="Sales"
+    rows={[[1, 2]] as const}
+    x={row => row[0]}
+    series={[{ ...base, value: row => row[1] }]}
+  />,
+  // @ts-expect-error The existing chart still requires an accessible name.
+  <Chart rows={items} x="label" series={composedSeries} />,
+  // @ts-expect-error The existing list still requires an accessible name.
+  <RankedList rows={items} id="id" label="label" value="value" />,
+  <RankedList
+    ariaLabel="Sales"
+    rows={items}
+    id="id"
+    label="label"
+    // @ts-expect-error The label column is not numeric.
+    value="label"
+  />,
+  // @ts-expect-error A chart needs at least one series.
+  <Chart ariaLabel="Sales" rows={items} x="label" series={[]} />,
+  <Chart
+    ariaLabel="Sales"
+    rows={items}
+    x="label"
+    // @ts-expect-error A series cannot read a string column as a measure.
+    series={[{ ...base, value: 'label' }]}
+  />,
+  <Chart
+    ariaLabel="Sales"
+    rows={[[1, 2]] as const}
+    // @ts-expect-error A tuple is read by callback, not by property name.
+    x="0"
+    series={[{ ...base, value: row => row[1] }]}
+  />
+);
+const comparison: ItemSeries = {
+  ...base,
+  mark: 'bar',
+  stack: 'total',
+  // @ts-expect-error A stacked series cannot compare periods.
+  previous: 'value',
+};
+// @ts-expect-error Lines cannot be stacked.
+const stackedLine: ItemSeries = { ...base, stack: 'total' };
+compileOnly(comparison, stackedLine);
+
+const paths = [{ events: ['Visit', 'Buy'], users: 10, end: null }] as const;
+compileOnly(
+  <JourneyChart
+    ariaLabel="Paths"
+    rows={paths}
+    path="events"
+    count="users"
+    outcome="end"
+    unit="users"
+  />,
+  <JourneyChart
+    ariaLabel="Paths"
+    rows={paths}
+    // @ts-expect-error Paths need a sequence of event names.
+    path="users"
+    count="users"
+    unit="users"
+  />,
+  <RetentionChart
+    ariaLabel="Active"
+    rows={rows}
+    group="month"
+    cohortSize="revenue"
+    offset="timestamp"
+    rate="target"
+    retained="target"
+    unit="users"
+  />,
+  <ScatterChart
+    ariaLabel="Sales"
+    rows={items}
+    id="id"
+    label="label"
+    x="value"
+    y={row => row.value}
+    xLabel="X"
+    yLabel="Y"
+    xUnit="users"
+    yUnit="users"
+    xFormat={n => n.toFixed(1)}
+  />,
+  <FunnelFlow
+    ariaLabel="Sales"
+    rows={items}
+    id="id"
+    label={row => <b>{row.label}</b>}
+    value="value"
+  />,
+  <Heatmap
+    ariaLabel="Sales"
+    rows={items}
+    x="id"
+    y="label"
+    value="value"
+    valueLabel="Sales"
+    xFormat={key => key.toUpperCase()}
+  />
+);

@@ -2,62 +2,39 @@ import { numberFormat } from '@altertable/data-app/format';
 import { useMemo, useRef, type ComponentRef, type ReactNode } from 'react';
 
 import type { MenuSections } from './action-menu.tsx';
-import {
-  exactTimeLabel,
-  formatterFor,
-  type ChartValueFormat,
-} from './chart-model.ts';
+import { exactTimeLabel, formatterFor } from './chart-model.ts';
 import { scaleLinear, scaleTime } from './chart-scales.ts';
 import { withUnit, type ChartUnit } from './chart-unit.ts';
 import { chartItemColor } from './chartColor.ts';
 import { ChartAxis, ChartFrame } from './ChartFrame.tsx';
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
-import { hasLabel, useShownItems } from './data-warnings.ts';
+import { hasLabel, useShownItems, useTimeZone } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import { frameHeight, useFrameSize } from './frame-size.ts';
 import type { DataStateProps } from './Placeholder.tsx';
-import { fieldReader, type RowField } from './row-field.ts';
+import { fieldReader } from './row-field.ts';
 import { swarmLayout, swarmRadius, type SwarmDot } from './swarm-layout.ts';
-import { useTimeZone } from './time-zone.ts';
+import type { SharedProps, SpecProps } from './visualization-props.ts';
 
-export type BeeswarmChartProps<Row> = DataStateProps & {
-  ariaLabel: string;
-  /** One row per observation, before grouping or counting. */
-  rows: readonly Row[];
-  /** The row name for tooltips and menus. Blank names are skipped and reported. */
-  label: RowField<Row, string>;
-  /** The first usable Date or finite number sets a time or numeric axis.
-   * Invalid values and values of the other type are skipped and reported. */
-  x: RowField<Row, Date | number>;
-  /** Names `x` in readings, such as "Joined" or "Duration". */
-  xLabel: string;
-  /** The zone whose hours and days a time axis follows. Defaults to UTC. */
-  timeZone?: string;
-  /** Names number values of `x`, such as `ms`, in readings. Dates need none. */
-  xUnit?: ChartUnit;
-  /** Formats numeric ticks and readings. `xUnit` adds the unit to readings. */
-  xFormat?: ChartValueFormat;
-  /** What one row is, such as `{ one: 'person', other: 'people' }`. A dot
-   * that stands for several rows reads as a count of it, such as "4 people". */
-  unit: ChartUnit;
-  /** Colors dots by category and names it in the legend and readings.
-   * Rows with blank categories remain ungrouped. */
-  group?: RowField<Row, string>;
-  /** The drawing's height in pixels, or a function of its width. Dots shrink
-   * to fit, then combine rows within each group. The plot grows if even one
-   * dot per group cannot fit. */
-  height?: number | ((width: number) => number);
-  /** Actions for a dot of one row. A sole action, or the one marked
-   * `primary`, runs on press; every dot has a menu that copies it. */
-  itemActions?: ItemActions<Row>;
-  /** More entries for the menu of a dot of one row. */
-  menu?: (row: Row) => MenuSections;
-  /** Draws the tooltip for a dot; the chart places it. Render
-   * `<BeeswarmTooltipContent reading={reading} />` inside to extend it. */
-  tooltip?: (reading: BeeswarmReading<Row>) => ReactNode;
-  className?: string;
-};
+type BeeswarmSpec = SpecProps<'beeswarm'>;
+
+export type BeeswarmChartProps<Row> = DataStateProps &
+  SharedProps<Row, Omit<BeeswarmSpec, 'height'>> & {
+    ariaLabel: string;
+    /** The drawing's height in pixels, or a function of its width. Dots shrink
+     * to fit, then combine rows within each group. The plot grows if even one
+     * dot per group cannot fit. */
+    height?: BeeswarmSpec['height'] | ((width: number) => number);
+    /** Actions for a dot of one row. A sole action, or the one marked
+     * `primary`, runs on press; every dot has a menu that copies it. */
+    itemActions?: ItemActions<Row>;
+    /** More entries for the menu of a dot of one row. */
+    menu?: (row: Row) => MenuSections;
+    /** Draws the tooltip for a dot; the chart places it. Render
+     * `<BeeswarmTooltipContent reading={reading} />` inside to extend it. */
+    tooltip?: (reading: BeeswarmReading<Row>) => ReactNode;
+  };
 
 /** A dot as its tooltip reads it: one row, or several when the chart groups
  * rows to fit its height. */
@@ -328,22 +305,18 @@ export function BeeswarmChart<Row>({
                 grid={plotBottom}
               />
               {marks.map((dot, index) => (
-                <g key={index} {...mark(dot)}>
-                  {/* The whole space a dot owns takes the pointer, so small
-                      dots stay easy to point at. */}
-                  <circle
-                    className="altertable-beeswarm-target"
-                    cx={dot.position}
-                    cy={center + dot.offset}
-                    r={radius}
-                  />
-                  <circle
-                    cx={dot.position}
-                    cy={center + dot.offset}
-                    r={radius * dotInset}
-                    style={{ fill: dot.color }}
-                  />
-                </g>
+                <circle
+                  key={index}
+                  {...mark(dot)}
+                  cx={dot.position}
+                  cy={center + dot.offset}
+                  r={radius * dotInset}
+                  style={{ fill: dot.color }}
+                  // Half the transparent stroke extends beyond the fill,
+                  // keeping the full hit radius without a second circle.
+                  stroke="transparent"
+                  strokeWidth={2 * radius * (1 - dotInset)}
+                />
               ))}
             </>
           );

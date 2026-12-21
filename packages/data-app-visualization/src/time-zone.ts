@@ -1,21 +1,12 @@
 import { dateTimeFormat } from '@altertable/data-app/format';
 import { fromAbsolute } from '@internationalized/date';
 
-import { useAuthoringWarning } from './data-warnings.ts';
-
-/** The zone a chart asked for, or UTC with a warning when no zone has its name. */
-export function useTimeZone(name: string, timeZone = 'UTC'): string {
-  const known = isTimeZone(timeZone);
-  useAuthoringWarning(
-    name,
-    known
-      ? undefined
-      : `timeZone "${timeZone}" is not an IANA time zone, such as "Europe/Paris"; using UTC.`
-  );
-  return known ? timeZone : 'UTC';
+/** The zone itself, or UTC when no zone has its name. */
+export function knownTimeZone(timeZone = 'UTC'): string {
+  return isTimeZone(timeZone) ? timeZone : 'UTC';
 }
 
-function isTimeZone(timeZone: string): boolean {
+export function isTimeZone(timeZone: string): boolean {
   try {
     dateTimeFormat('en-US', { timeZone });
     return true;

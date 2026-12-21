@@ -154,6 +154,16 @@ try {
       unpacked,
       '--strip-components=1',
     ]);
+    if (manifest.name === '@altertable/data-app-visualization') {
+      for (const path of paths) {
+        if (!path.endsWith('.d.ts')) continue;
+        assert.doesNotMatch(
+          await readFile(join(unpacked, path), 'utf8'),
+          /['"]valibot(?:\/|['"])/,
+          `${path}: keep the spec validator out of public types`
+        );
+      }
+    }
     const published = JSON.parse(
       await readFile(join(unpacked, 'package.json'), 'utf8')
     );
@@ -568,7 +578,8 @@ export { createDataClient } from '@altertable/data-app/client';
   ]);
   await typecheck(
     visualizationOnly,
-    `export { Chart, VisualizationProvider, ActionMenu } from '@altertable/data-app-visualization';`
+    `export { Chart, Visualization, VisualizationProvider, ActionMenu } from '@altertable/data-app-visualization';
+     export { parseVisualizationSpec, parseVisualization, type VisualizationSpec } from '@altertable/data-app-visualization/spec';`
   );
   const authoring = join(temporary, 'react-authoring');
   const authoringNames = await install(authoring, [

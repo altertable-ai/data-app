@@ -541,6 +541,15 @@ test('nested capture waits for a hidden plot to appear and resize', async ({
   await page.locator('main').evaluate(node => node.removeAttribute('hidden'));
   const signals = page.locator('output');
   await signals.nth(1).waitFor();
+  expect(
+    await page
+      .getByRole('list', { name: 'Pages' })
+      .getByRole('listitem')
+      .count()
+  ).toBe(3);
+  expect(
+    await page.getByRole('figure', { name: 'Visits' }).innerText()
+  ).toContain('Total');
   expect(await signals.allTextContents()).toEqual(['inner 720', 'outer 720']);
   await page.getByRole('button', { name: 'Widen container' }).click();
   await signals.nth(3).waitFor();
@@ -663,3 +672,72 @@ async function expectStaticLayout(container: Locator) {
   );
   expect(issues).toEqual([]);
 }
+
+test('static JSON visualizations draw together below the viewport before capture', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 960, height: 1 });
+  await page.addInitScript(() => {
+    window.addEventListener(
+      'capture',
+      () => {
+        const canvas = document.querySelector('canvas');
+        const pixels = canvas
+          ?.getContext('2d')
+          ?.getImageData(0, 0, canvas.width, canvas.height).data;
+        const result = document.createElement('output');
+        result.textContent = JSON.stringify({
+          dots: Array.from(
+            document.querySelectorAll<SVGCircleElement>(
+              'figure[aria-label="beeswarm"] circle[aria-label]'
+            )
+          )
+            .filter(dot => dot.getBBox().width > 0)
+            .map(dot => dot.cx.baseVal.value),
+          curves: Array.from(
+            document.querySelectorAll<SVGPathElement>(
+              'figure[aria-label="retention"] svg path[d]'
+            )
+          ).filter(
+            path => path.getBBox().width > 100 && path.getBBox().height > 10
+          ).length,
+          canvas: pixels?.some(byte => byte !== 0),
+          labels: Array.from(
+            document.querySelectorAll('figure[aria-label]'),
+            figure => figure.getAttribute('aria-label')
+          ),
+          text: document.body.innerText,
+        });
+        document.body.append(result);
+      },
+      { once: true }
+    );
+  });
+  await page.goto('/charts?specs');
+  const snapshot = JSON.parse(await page.locator('output').innerText());
+  expect(snapshot.canvas).toBe(true);
+  expect(new Set(snapshot.dots).size).toBe(2);
+  expect(snapshot.curves).toBeGreaterThanOrEqual(2);
+  expect(snapshot.labels).toEqual(
+    expect.arrayContaining([
+      'pie',
+      'beeswarm',
+      'scatter',
+      'breakdown',
+      'heatmap',
+      'funnel',
+      'retention',
+      'journey',
+    ])
+  );
+  for (const label of [
+    'Pricing',
+    'Sales',
+    'Other pages',
+    'Tue',
+    'Checkout',
+    'Pro',
+    'Buy',
+  ])
+    expect(snapshot.text).toContain(label);
+});

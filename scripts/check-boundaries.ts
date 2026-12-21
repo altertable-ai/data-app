@@ -164,7 +164,9 @@ const appEntries = packages
     Object.keys(manifest.exports)
       .filter(subpath => subpath !== './internal' && !subpath.endsWith('.css'))
       .map(subpath => manifest.name + subpath.slice(1))
-  );
+  )
+  // The host parses specs outside the shared React runtime.
+  .filter(name => name !== '@altertable/data-app-visualization/spec');
 assert.deepEqual(
   RUNTIME_MODULES.filter(name => name.startsWith('@altertable/')).sort(),
   appEntries.sort(),

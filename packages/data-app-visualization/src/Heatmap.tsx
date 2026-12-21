@@ -1,54 +1,33 @@
 import { useMemo, type ReactNode } from 'react';
 
 import type { MenuSections } from './action-menu.tsx';
-import { formatterFor, type ChartValueFormat } from './chart-model.ts';
+import { formatterFor } from './chart-model.ts';
 import { colorScale, scaleBand } from './chart-scales.ts';
-import { withUnit, type ChartUnit } from './chart-unit.ts';
+import { withUnit } from './chart-unit.ts';
 import { ChartAxis, ChartFrame, ColorLegend } from './ChartFrame.tsx';
 import { classNames } from './classNames.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import type { DataStateProps } from './Placeholder.tsx';
 import { PlotLabel } from './PlotLabel.tsx';
-import { fieldReader, type RowField } from './row-field.ts';
+import { fieldReader } from './row-field.ts';
+import type { SharedProps, SpecProps } from './visualization-props.ts';
 
-export type HeatmapProps<Row> = DataStateProps & {
-  ariaLabel: string;
-  rows: readonly Row[];
-  /** The column a row fills, as shown under the plot. */
-  x: RowField<Row, string>;
-  /** The row a row fills, as shown beside the plot. */
-  y: RowField<Row, string>;
-  /** A cell's value. A cell without a row, or with a null value, reads as
-   * missing, not as zero. */
-  value: RowField<Row, number | null | undefined>;
-  /** Names what the values measure, in readings and above the color scale. */
-  valueLabel: string;
-  /** Names what the values count, such as `visitors` or
-   * `{ one: 'page', other: 'pages' }`, in readings and menus. */
-  unit?: ChartUnit;
-  valueFormat?: ChartValueFormat;
-  /** The columns in order, such as hours. Defaults to the order rows give. */
-  xOrder?: readonly string[];
-  /** The rows in order, such as weekdays. Defaults to the order rows give. */
-  yOrder?: readonly string[];
-  /** Writes a column's key in its axis label and cell names, such as "03" as
-   * "3 AM". Defaults to the key. */
-  xFormat?: (key: string) => string;
-  /** Writes a row's key in its axis label and cell names. Defaults to the key. */
-  yFormat?: (key: string) => string;
-  /** Colors two ways from this value, such as 0 for a change. */
-  midpoint?: number;
-  /** Writes each value in its cell when it fits. Defaults to true. */
-  cellLabels?: boolean;
-  /** Actions for a cell with data. */
-  itemActions?: ItemActions<Row>;
-  /** More entries for a cell's menu, after its actions and before copying. */
-  menu?: (row: Row) => MenuSections;
-  className?: string;
-  /** Draws the tooltip for a cell; the chart places it. Render
-   * `<HeatmapTooltipContent reading={reading} />` inside to extend it. */
-  tooltip?: (reading: HeatmapReading<Row>) => ReactNode;
-};
+export type HeatmapProps<Row> = DataStateProps &
+  SharedProps<Row, SpecProps<'heatmap'>> & {
+    ariaLabel: string;
+    /** Writes a column's key in its axis label and cell names, such as "03" as
+     * "3 AM". Defaults to the key. */
+    xFormat?: (key: string) => string;
+    /** Writes a row's key in its axis label and cell names. Defaults to the key. */
+    yFormat?: (key: string) => string;
+    /** Actions for a cell with data. */
+    itemActions?: ItemActions<Row>;
+    /** More entries for a cell's menu, after its actions and before copying. */
+    menu?: (row: Row) => MenuSections;
+    /** Draws the tooltip for a cell; the chart places it. Render
+     * `<HeatmapTooltipContent reading={reading} />` inside to extend it. */
+    tooltip?: (reading: HeatmapReading<Row>) => ReactNode;
+  };
 
 /** One cell: its row and column, and its row of data when it has one. */
 type HeatmapCell<Row> = {

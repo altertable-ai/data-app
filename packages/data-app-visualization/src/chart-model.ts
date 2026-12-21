@@ -1,93 +1,42 @@
 import {
+  dateTimeFormat,
   formatMetric,
   formatNumber,
   parseDateTime,
-  type MetricFormat,
 } from '@altertable/data-app/format';
-import { dateTimeFormat } from '@altertable/data-app/format';
 
-import { withUnit, type ChartUnit } from './chart-unit.ts';
+import { withUnit } from './chart-unit.ts';
 import { axisValueFormatter, compactValue } from './chart-value-format.ts';
 import { chartPaletteColor } from './chartColor.ts';
-import { fieldReader, type RowField } from './row-field.ts';
+import { fieldReader } from './row-field.ts';
 import { tickStep } from './tick-step.ts';
 import { fromZoneClock, toZoneClock, toZoneDayClock } from './time-zone.ts';
+import type {
+  ChartMark,
+  ChartCallout,
+  ChartSeries,
+  ChartValueFormat,
+  ChartXValue,
+  SpecProps,
+  SharedProps,
+} from './visualization-props.ts';
 
-/** How a chart formats values: a metric format, or a function for other units. */
-export type ChartValueFormat = MetricFormat | ((value: number) => string);
-
-/** A value label drawn on the plot: the lowest, highest, or latest value. */
-export type ChartCallout = 'min' | 'max' | 'last';
-
-type ChartSeriesBase<Row> = {
-  /** Stable across renders and charts: links highlight series with the same ID. */
-  id: string;
-  label: string;
-  /** Names the quantity in readings, such as `requests` in "Monday: 12 requests",
-   * or `{ one: 'request', other: 'requests' }`. Axes omit it. */
-  unit?: ChartUnit;
-  /** A numeric field, or a function. Missing values are null and break the line
-   * instead of reading as zero. */
-  value: RowField<Row, number | null | undefined>;
-  /** Defaults to the palette slot of the series' position. */
-  color?: string;
-  /** Draws the series against a second value axis at the end of the plot. */
-  axis?: 'start' | 'end';
-  /** Formats this series' values when they differ from the chart's, such as on the end axis. */
-  valueFormat?: ChartValueFormat;
-  /** Labels these values on the plot. */
-  callouts?: readonly ChartCallout[];
-  /** A second line under the value in readings, such as "120 of 400 users". */
-  detail?: RowField<Row, string | null | undefined>;
-  /** Samples still accumulating, such as the current week: lines turn dashed and bars hatched. */
-  partial?: RowField<Row, boolean>;
-  /** The ID of the series this one belongs to: it has no legend entry of its own,
-   * and hides and highlights with its owner, like a funnel's drop-off portion. */
-  partOf?: string;
+export type {
+  ChartCallout,
+  ChartMark,
+  ChartSeries,
+  ChartValueFormat,
+  ChartXValue,
 };
 
-type ComparableSeries<Row> = {
-  /** The same measure in the comparison period, aligned to this row. Drawn dashed, with the change in the tooltip. */
-  previous?: RowField<Row, number | null | undefined>;
-  stack?: undefined;
-};
-
-type StackedSeries = {
-  /** Series with the same stack ID add up. */
-  stack: string;
-  /** Compare unstacked series only: a dashed outline cannot follow a stacked segment. */
-  previous?: never;
-};
-
-/** One measure, read from each row and drawn as a line, filled area, or bars. */
-export type ChartSeries<Row> = ChartSeriesBase<Row> &
-  (
-    | ({ mark?: 'line' } & ComparableSeries<Row>)
-    | ({
-        mark: 'area' | 'bar';
-        /** Fills with diagonal stripes, for a remainder or lost portion. */
-        hatched?: boolean;
-      } & (ComparableSeries<Row> | StackedSeries))
-  );
-
-export type ChartMark = 'line' | 'area' | 'bar';
-
-/** What every chart row maps to on the horizontal axis: a time, a number such as
- * a period offset, or a category name. ISO date strings read as times. */
-export type ChartXValue = Date | number | string;
-
-export type ChartInput<Row> = {
-  rows: readonly Row[];
-  x: RowField<Row, ChartXValue>;
+export type ChartInput<Row> = Pick<
+  SharedProps<Row, SpecProps<'chart'>>,
+  'rows' | 'x' | 'categorical' | 'timeZone' | 'valueFormat'
+> & {
   /** Labels x values on the axis, and categories and numbers in readings.
    * Times receive a `Date`; their readings keep the full date and time. */
   xFormat?: (value: ChartXValue) => string;
-  /** Keeps every x value a category, in row order, even dates and numbers. */
-  categorical?: boolean;
-  /** The zone whose hours and days a time axis follows. Defaults to UTC. */
-  timeZone?: string;
   series: readonly ChartSeries<Row>[];
-  valueFormat?: ChartValueFormat;
 };
 
 export type SeriesData = {
@@ -148,7 +97,7 @@ const day = 86_400_000;
 const calendarDate = /^\d{4}-\d{2}-\d{2}$/;
 
 /** A calendar date starts at midnight in the chart's zone. */
-function toTime(value: ChartXValue, timeZone: string): number | null {
+export function toTime(value: ChartXValue, timeZone: string): number | null {
   if (typeof value === 'number') return null;
   if (value instanceof Date) {
     const time = value.getTime();

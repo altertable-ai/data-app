@@ -8,8 +8,8 @@ import {
 
 import type { MenuSections } from './action-menu.tsx';
 import { useValueChartItems } from './chart-data.ts';
-import { formatterFor, type ChartValueFormat } from './chart-model.ts';
-import { unitFor, withUnit, type ChartUnit } from './chart-unit.ts';
+import { formatterFor } from './chart-model.ts';
+import { unitFor, withUnit } from './chart-unit.ts';
 import { shareText } from './chart-value-format.ts';
 import { chartItemColor } from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
@@ -17,36 +17,24 @@ import { classNames } from './classNames.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import { useItemMenu } from './item-menu.tsx';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
-import { fieldReader, type RowField } from './row-field.ts';
+import { fieldReader } from './row-field.ts';
 import { Tooltip } from './Tooltip.tsx';
+import type { SharedProps, SpecProps } from './visualization-props.ts';
 
-export type PieChartProps<Row> = DataStateProps & {
-  ariaLabel: string;
-  /** The parts, in the order they go around the ring. */
-  rows: readonly Row[];
-  /** A stable key per part. */
-  id: RowField<Row, string>;
-  label: RowField<Row, string>;
-  /** A nonnegative amount; shares use the sum of every part. */
-  value: RowField<Row, number>;
-  /** What the values count, such as "visits". */
-  unit: ChartUnit;
-  valueFormat?: ChartValueFormat;
-  /** Hides the legend from sight, for a separate key; it stays for keyboards
-   * and screen readers, which reach the parts through it. */
-  showLegend?: boolean;
-  /** Actions for a part. A sole action, or the one marked `primary`, runs on press. */
-  itemActions?: ItemActions<Row>;
-  /** More entries for a part's menu, after its actions and before copying. */
-  menu?: (row: Row) => MenuSections;
-  /** Draws the tooltip for a part; the chart places it. Render
-   * `<PieTooltipContent reading={reading} />` inside to extend the default. */
-  tooltip?: (reading: PieReading<Row>) => ReactNode;
-  /** Draws the ring's center: the total, or the part the reader points at.
-   * Render `<PieCenter {...state} />` inside to extend it; `null` leaves it empty. */
-  center?: (state: PieCenterState<Row>) => ReactNode;
-  className?: string;
-};
+export type PieChartProps<Row> = DataStateProps &
+  SharedProps<Row, SpecProps<'pie'>> & {
+    ariaLabel: string;
+    /** Actions for a part. A sole action, or the one marked `primary`, runs on press. */
+    itemActions?: ItemActions<Row>;
+    /** More entries for a part's menu, after its actions and before copying. */
+    menu?: (row: Row) => MenuSections;
+    /** Draws the tooltip for a part; the chart places it. Render
+     * `<PieTooltipContent reading={reading} />` inside to extend the default. */
+    tooltip?: (reading: PieReading<Row>) => ReactNode;
+    /** Draws the ring's center: the total, or the part the reader points at.
+     * Render `<PieCenter {...state} />` inside to extend it; `null` leaves it empty. */
+    center?: (state: PieCenterState<Row>) => ReactNode;
+  };
 
 /** One part of the whole, with its values formatted. */
 export type PieReading<Row> = {

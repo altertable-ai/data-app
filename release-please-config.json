@@ -16,6 +16,11 @@
         },
         {
           "type": "json",
+          "path": "package.json",
+          "jsonpath": "$.devDependencies['@altertable/data-app-visualization']"
+        },
+        {
+          "type": "json",
           "path": "packages/data-app-upgrade/package.json",
           "jsonpath": "$.version"
         },

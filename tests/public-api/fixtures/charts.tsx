@@ -17,10 +17,13 @@ import {
   type ChartRange,
   VisualizationProvider,
 } from '@altertable/data-app-react/ui';
+import { Visualization } from '@altertable/data-app-visualization';
+import { parseVisualization } from '@altertable/data-app-visualization/spec';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { StaticCharts } from '@/tests/public-api/fixtures/static-charts';
+import { specs } from '@/tests/public-api/fixtures/visualization-specs';
 
 injectDataAppStyles();
 const day = 86_400_000;
@@ -454,6 +457,7 @@ const examples = new Map([
   ['?static', StaticExample],
   ['?all', StaticCharts],
   ['?wide', StaticCharts],
+  ['?specs', SpecExample],
 ]);
 const Charts = examples.get(location.search) ?? Example;
 createRoot(document.getElementById('root')!).render(<Charts />);
@@ -532,13 +536,37 @@ function NestedExample() {
         <VisualizationProvider
           onReady={() => window.dispatchEvent(new Event('inner'))}
         >
-          <Chart
+          <Visualization
             ariaLabel="Visits"
-            rows={route}
-            x="page"
-            series={[
-              { id: 'visits', label: 'Visits', value: 'visits', mark: 'line' },
-            ]}
+            {...parseVisualization({
+              rows: route,
+              spec: {
+                type: 'chart',
+                x: 'page',
+                series: [
+                  {
+                    id: 'visits',
+                    label: 'Visits',
+                    value: 'visits',
+                    mark: 'line',
+                  },
+                  { id: 'total', label: 'Total', value: 'visits', mark: 'bar' },
+                ],
+              },
+            })}
+          />
+          <Visualization
+            ariaLabel="Pages"
+            {...parseVisualization({
+              rows: pages,
+              spec: {
+                type: 'ranked-list',
+                id: 'path',
+                label: 'path',
+                value: 'visitors',
+                limit: 1,
+              },
+            })}
           />
         </VisualizationProvider>
       </VisualizationProvider>
@@ -650,3 +678,20 @@ function Returns() {
 }
 // The bundler may rename the function; the warning reads this name.
 Returns.displayName = 'Returns';
+
+function SpecExample() {
+  return (
+    <VisualizationProvider
+      mode="static"
+      onReady={() => window.dispatchEvent(new Event('capture'))}
+    >
+      {Object.entries(specs).map(([type, { rows, ...fields }]) => (
+        <Visualization
+          key={type}
+          ariaLabel={type}
+          {...parseVisualization({ spec: { type, ...fields }, rows })}
+        />
+      ))}
+    </VisualizationProvider>
+  );
+}

@@ -6,6 +6,8 @@ import {
   useChartLink,
   VisualizationProvider,
 } from '@altertable/data-app-react/ui';
+import { Visualization } from '@altertable/data-app-visualization';
+import { parseVisualization } from '@altertable/data-app-visualization/spec';
 import { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -117,6 +119,23 @@ createRoot(document.getElementById('root')!).render(
       xLabel="Placed"
       unit="orders"
       timeZone="America/New_York"
+    />
+    <Visualization
+      ariaLabel="Signups"
+      {...parseVisualization({
+        rows: [
+          { name: 'Ada', joined: '2026-03-07' },
+          { name: 'Sam', joined: '2026-03-09' },
+        ],
+        spec: {
+          type: 'beeswarm',
+          label: 'name',
+          x: 'joined',
+          xLabel: 'Joined',
+          unit: 'people',
+          timeZone: 'America/New_York',
+        },
+      })}
     />
   </main>
 );

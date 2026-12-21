@@ -20,51 +20,22 @@ import {
   usePointLink,
   type ChartLink,
 } from './chart-link.ts';
-import { formatterFor, type ChartValueFormat } from './chart-model.ts';
-import { withUnit, type ChartUnit } from './chart-unit.ts';
+import { formatterFor } from './chart-model.ts';
+import { withUnit } from './chart-unit.ts';
 import { classNames } from './classNames.ts';
 import { type ItemActions } from './ExplorationActionControl.tsx';
 import { AppIcon } from './icons.ts';
 import { useItemMenu } from './item-menu.tsx';
 import { nodeText } from './node-text.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
-import { fieldReader, type RowField } from './row-field.ts';
+import { fieldReader } from './row-field.ts';
+import type { SharedProps, SpecProps } from './visualization-props.ts';
 import { useStaticMode } from './VisualizationProvider.tsx';
 
-export type RankedListHeadings = {
-  /** What each row is, such as "Page". */
-  label: string;
-  /** Names the `detail` column. */
-  detail?: string;
-  value: string;
-};
-
-export type RankedListProps<Row> = {
+type RankedSpec = SpecProps<'ranked-list'>;
+export type RankedListHeadings = NonNullable<RankedSpec['headings']>;
+export type RankedListProps<Row> = SharedProps<Row, RankedSpec> & {
   ariaLabel: string;
-  /** In rank order; the largest value fills its row. */
-  rows: readonly Row[];
-  /** A stable key per row. */
-  id: RowField<Row, string>;
-  /** What the row is, with an icon or other content before the text. */
-  label: RowField<Row, ReactNode>;
-  value: RowField<Row, number>;
-  /** The value in the comparison period, to show what changed. */
-  previous?: RowField<Row, number | null | undefined>;
-  /** Another number worth knowing, under `headings.detail`. */
-  detail?: RowField<Row, ReactNode>;
-  /** Names what the values count, such as `visitors` or
-   * `{ one: 'page', other: 'pages' }`, in readings and menus. */
-  unit?: ChartUnit;
-  valueFormat?: ChartValueFormat;
-  /** Which way the change is good news: `up` colors rises green and falls red,
-   * `down` the reverse. Without it, changes stay neutral. */
-  favorableDirection?: 'up' | 'down';
-  /** Column headings; without them, numbers take only the room they need. */
-  headings?: RankedListHeadings;
-  /** Rows that read as chosen, such as the active filter. */
-  selected?: RowField<Row, boolean>;
-  /** Opens the row's own page instead of running its actions. */
-  href?: RowField<Row, string | undefined>;
   /** Actions for a row. A sole action, or the one marked `primary`, runs on press. */
   itemActions?: ItemActions<Row>;
   /** More entries for a row's menu, after its actions. */
@@ -72,11 +43,6 @@ export type RankedListProps<Row> = {
   /** Pointing at a row lights its `id` in linked charts, such as its country on
    * a `WorldMap`, and pointing there marks its row. */
   link?: ChartLink;
-  /** Rows to show at first, and how many each "Show more" adds. */
-  limit?: number;
-  /** The fill color, as a CSS color. */
-  color?: string;
-  className?: string;
 } & DataStateProps;
 
 /** Ranks things by their share of the largest one, such as top pages or sources.

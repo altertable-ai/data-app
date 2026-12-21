@@ -52,12 +52,16 @@
 .altertable-chart-group {
   transition: opacity var(--atbl-duration-fast) var(--atbl-ease-standard);
 }
-/* The mark under the pointer, or with its menu open, stays; the rest recede.
-   Nothing is drawn around it, so any shape or group of shapes reads the same. */
-.altertable-chart-frame-custom-plot
-  svg:has(.altertable-chart-mark:is(:hover, [data-open]))
-  .altertable-chart-mark:not(:hover, [data-open]) {
-  opacity: 0.45;
+/* Keep dimming on the plot so moving between marks doesn't match every
+   sibling against :has() again. */
+.altertable-chart-frame-custom-svg:has(
+  .altertable-chart-mark:is(:hover, [data-open])
+) {
+  --atbl-internal-mark-rest: 0.45;
+}
+.altertable-chart-mark:where(:not(:hover, [data-open])) {
+  /* Preserve SVG opacity attributes on custom marks at rest. */
+  opacity: var(--atbl-internal-mark-rest, revert-layer);
 }
 /* A legend in the slot wraps as Chart's own key does, instead of in columns. */
 .altertable-chart-frame-custom-legend
@@ -120,9 +124,9 @@
   display: grid;
   min-width: 0;
 }
-/* The space a dot owns takes the pointer; the dot inside it is what shows. */
-.altertable-beeswarm-target {
-  fill: transparent;
+/* Crossing a gap would start thousands of opacity transitions at once. */
+.altertable-beeswarm .altertable-chart-mark {
+  transition: none;
 }
 .altertable-beeswarm-placeholder {
   position: relative;

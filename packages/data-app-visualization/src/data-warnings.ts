@@ -8,6 +8,8 @@ import {
   useState,
 } from 'react';
 
+import { knownTimeZone } from './time-zone.ts';
+
 /** Where visualizations report data they could not draw and props that broke their
  * contract. Data apps connect it to their diagnostics; other hosts may log or ignore. */
 export type WarningReporter = {
@@ -157,6 +159,18 @@ export function useDataWarning(
  * names the prop, the contract, and the default used. */
 export function useAuthoringWarning(name: string, warning: string | undefined) {
   useAppWarning('authoring', name, warning);
+}
+
+/** The zone a chart asked for, or UTC with a warning when no zone has its name. */
+export function useTimeZone(name: string, timeZone = 'UTC'): string {
+  const known = knownTimeZone(timeZone);
+  useAuthoringWarning(
+    name,
+    known === timeZone
+      ? undefined
+      : `timeZone "${timeZone}" is not an IANA time zone, such as "Europe/Paris"; using UTC.`
+  );
+  return known;
 }
 
 /** Keep the items a component can draw and report the rest, so viewers see how many were

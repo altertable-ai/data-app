@@ -34,7 +34,11 @@ import {
 import { Button } from './Button.tsx';
 import { chartLinkStore, useLinkState, type ChartLink } from './chart-link.ts';
 import { classNames } from './classNames.ts';
-import { useAuthoringWarning, useShownItems } from './data-warnings.ts';
+import {
+  useAuthoringWarning,
+  useShownItems,
+  useTimeZone,
+} from './data-warnings.ts';
 import {
   actionSections,
   ExplorationActionControl,
@@ -70,7 +74,6 @@ import {
   type TableSort,
   type TableSortDirection,
 } from './table-values.ts';
-import { useTimeZone } from './time-zone.ts';
 import { Tooltip } from './Tooltip.tsx';
 
 export type {

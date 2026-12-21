@@ -100,3 +100,14 @@ test('a day whose midnight the clock skips still reads as that day', async ({
     .poll(() => page.getByRole('tooltip').textContent())
     .toContain('Sun, Mar 8, 2026');
 });
+
+test('calendar dates of a JSON spec start in its time zone', async ({
+  page,
+}) => {
+  await page.goto('/time-zones');
+  const chart = page.getByRole('figure', { name: 'Signups' });
+  const dot = chart.getByLabel(/Ada/).first();
+  await expect
+    .poll(() => dot.getAttribute('aria-label'))
+    .toContain('Mar 7, 2026');
+});

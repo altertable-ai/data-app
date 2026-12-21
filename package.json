@@ -49,6 +49,7 @@
     "@altertable/data-app-react": "0.84.0",
     "@altertable/data-app-runtime": "0.84.0",
     "@altertable/data-app-upgrade": "0.84.0",
+    "@altertable/data-app-visualization": "0.84.0",
     "@altertable/data-app-worker": "0.84.0",
     "@types/bun": "1.4.5",
     "@types/react": "19.3.4",
