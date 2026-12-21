@@ -265,11 +265,21 @@ function FlowCanvas({ counts, still: alwaysStill }: FlowCanvasProps) {
   const update = useRef<((counts: readonly number[]) => void) | null>(null);
   const prefersStill = useMediaQuery('(prefers-reduced-motion: reduce)');
   const staticMode = useStaticMode();
-  const still = staticMode || alwaysStill || prefersStill;
+  const still = alwaysStill || prefersStill;
   const capture = use(CaptureContext);
-  const staticCapture = still ? capture : null;
+  const playback =
+    staticMode || (still && capture)
+      ? 'immediate'
+      : still
+        ? 'still'
+        : 'animated';
   const key = counts.join(' ');
-  const sync = useEffectEvent(() => update.current?.(counts));
+
+  const sync = useEffectEvent(() => {
+    update.current?.(counts);
+    if (playback === 'immediate') capture?.schedule();
+  });
+
   useLayoutEffect(() => {
     const element = canvas.current;
     if (!element) return;
@@ -285,24 +295,26 @@ function FlowCanvas({ counts, still: alwaysStill }: FlowCanvasProps) {
     const renderer = createFunnelFlowRenderer({
       canvas: element,
       colors: () => colors,
-      still,
-      capture: staticCapture,
-      staticMode,
+      playback,
     });
+    const unregister =
+      playback === 'immediate'
+        ? capture?.register(renderer.isDrawn)
+        : undefined;
     update.current = renderer.update;
-    renderer.update(counts);
     const stopObserving = observeAppearance(() => {
       colors = resolveColors();
       renderer.redraw();
     });
     return () => {
+      unregister?.();
       stopObserving();
       renderer.destroy();
     };
-    // Counts change through `sync` below, without starting over.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [still, staticCapture, staticMode]);
-  useLayoutEffect(() => sync(), [key]);
+  }, [playback, capture]);
+
+  // Feed a new renderer once, then only when the counts change.
+  useLayoutEffect(() => sync(), [playback, capture, key]);
   return (
     <canvas
       ref={canvas}

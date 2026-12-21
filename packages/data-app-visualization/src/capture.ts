@@ -10,7 +10,7 @@ import {
 
 type Check = () => boolean;
 
-export type Capture = ReturnType<typeof createCapture>;
+type Capture = ReturnType<typeof createCapture>;
 export const CaptureContext = createContext<Capture | null>(null);
 
 export function useCapture(
