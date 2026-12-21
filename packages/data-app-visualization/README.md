@@ -97,6 +97,10 @@ outside the spec. The table lists required fields in addition to `type`.
 | `retention`   | `group`, `cohortSize`, `offset`, `rate`, `retained`, `unit`   |
 | `journey`     | `path`, `count`, `unit`                                       |
 
+For `chart`, give each series a unique ID. A series with `partOf` shares
+the legend entry of another series, which must have no `partOf` of its own.
+The order of the series does not affect these references.
+
 For `beeswarm`, use one row per observation. The `x` column must contain
 either finite numbers or ISO dates throughout. Calendar dates use UTC
 midnight and timestamps require a time zone. JSON keeps dates as strings.

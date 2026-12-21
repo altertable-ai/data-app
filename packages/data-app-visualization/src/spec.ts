@@ -462,7 +462,43 @@ function seriesSchema(rows?: Rows): Schema<[Series, ...Series[]]> {
     object(filled),
     object(stacked),
   ]);
-  return v.tupleWithRest([item], item);
+  return v.pipe(
+    v.tupleWithRest([item], item),
+    v.rawCheck(({ dataset, addIssue }) => {
+      if (!dataset.typed) return;
+      const series = dataset.value;
+      const owners = new Set<string>();
+      for (const { id, partOf } of series)
+        if (partOf === undefined) owners.add(id);
+
+      const ids = new Set<string>();
+      for (const [index, entry] of series.entries()) {
+        const { id, partOf } = entry;
+        if (ids.has(id)) report('id', `Duplicate series ID "${id}"`);
+        ids.add(id);
+        if (partOf !== undefined && !owners.has(partOf))
+          report('partOf', `Expected "${partOf}" to name a legend series`);
+
+        function report(key: 'id' | 'partOf', message: string) {
+          const value = entry[key];
+          addIssue({
+            message,
+            input: value,
+            path: [
+              {
+                type: 'array',
+                origin: 'value',
+                input: series,
+                key: index,
+                value: entry,
+              },
+              { type: 'object', origin: 'value', input: entry, key, value },
+            ],
+          });
+        }
+      }
+    })
+  );
 }
 
 function seriesFields(rows?: Rows) {
