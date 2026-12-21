@@ -137,7 +137,8 @@ Other column options:
 - `priority: 'low'` hides the column on narrow tables until the person shows it.
 - `search: true` marks the page search only in the columns it reads.
 
-People can hide columns, sort, and filter from each header's menu. A dataset
+People can hide columns, sort, and filter from each header's menu, and show
+hidden columns again from any header or the marker left in their place. A dataset
 table keeps those choices in the URL unless the app controls them.
 
 Tables search and paginate only supplied rows. Use query-backed pagination with

@@ -335,8 +335,16 @@ export function Table<Row>({
     defaultColumnVisibility ?? {}
   );
   const visibility = columnVisibilityProp ?? ownVisibility;
-  function setColumnShown(id: string, shown: boolean) {
-    const next = { ...visibility, [id]: shown };
+  // An open menu can change several columns, each on top of the last.
+  const latestVisibility = useRef(visibility);
+  useLayoutEffect(() => {
+    latestVisibility.current = visibility;
+  });
+  function setColumnsShown(ids: readonly string[], shown: boolean) {
+    const next = {
+      ...latestVisibility.current,
+      ...Object.fromEntries(ids.map(id => [id, shown])),
+    };
     if (columnVisibilityProp === undefined) setOwnVisibility(next);
     onColumnVisibilityChange?.(next);
   }
@@ -589,7 +597,11 @@ export function Table<Row>({
       sections: withOrigin(sections, origin),
     });
   }
-  function openColumnMenu(column: PreparedColumn<Row>, origin: HTMLElement) {
+  function openColumnMenu(
+    column: PreparedColumn<Row>,
+    origin: HTMLElement,
+    anchor: MenuAnchor = origin
+  ) {
     const direction = sortColumn?.id === column.id ? sortDirection : undefined;
     const sortEntries: MenuAction[] = column.read
       ? [
@@ -632,7 +644,20 @@ export function Table<Row>({
             : []),
         ]
       : [];
-    const hiddenCount = everyColumn.length - prepared.length;
+    const hidden = everyColumn.filter(item => !prepared.includes(item));
+    // The menu goes with the header it hangs from, and focus moves to the
+    // header that takes its place.
+    function hideThisColumn() {
+      menuHost.close();
+      activate({ row: -1, col: prepared.indexOf(column) });
+      setColumnsShown([column.id], false);
+      // The open menu made the page inert, so focus waits until it is gone.
+      requestAnimationFrame(() =>
+        tableRef.current
+          ?.querySelector<HTMLElement>('[data-cell-target][tabindex="0"]')
+          ?.focus({ preventScroll: true })
+      );
+    }
     const visibilityEntries: MenuEntry[] = [
       ...(column.id === everyColumn[0]?.id
         ? []
@@ -641,17 +666,29 @@ export function Table<Row>({
               id: '$hide-column',
               label: 'Hide column',
               icon: <AppIcon name="hide" />,
-              onSelect: () => setColumnShown(column.id, false),
+              onSelect: hideThisColumn,
             },
           ]),
+      ...(hidden.length
+        ? [
+            {
+              id: '$show-columns',
+              label: showColumnsLabel(hidden),
+              icon: <AppIcon name="show" />,
+              onSelect: () =>
+                setColumnsShown(
+                  hidden.map(item => item.id),
+                  true
+                ),
+            },
+          ]
+        : []),
       ...(everyColumn.length > 1
         ? [
             {
               kind: 'submenu' as const,
               id: '$columns',
-              label: hiddenCount
-                ? `Columns (${formatCount(hiddenCount)} hidden)`
-                : 'Columns',
+              label: 'Columns',
               icon: <AppIcon name="columns" />,
               sections: [
                 {
@@ -662,7 +699,10 @@ export function Table<Row>({
                     checked: prepared.includes(item),
                     disabled: index === 0,
                   })),
-                  onChange: setColumnShown,
+                  onChange: (id: string, shown: boolean) =>
+                    id === column.id && !shown
+                      ? hideThisColumn()
+                      : setColumnsShown([id], shown),
                 },
               ],
             },
@@ -671,7 +711,7 @@ export function Table<Row>({
     ];
     menuHost.open({
       origin,
-      anchor: origin,
+      anchor,
       label: column.label,
       sections: withOrigin(
         filledSections([
@@ -692,6 +732,10 @@ export function Table<Row>({
         origin
       ),
     });
+  }
+
+  function hasColumnMenu(column: PreparedColumn<Row>) {
+    return !!column.read || !!columnMenu || everyColumn.length > 1;
   }
 
   function rowAt(position: number): Row | undefined {
@@ -742,6 +786,16 @@ export function Table<Row>({
         resize.adjust(column.id, delta);
         return;
       }
+    }
+    if (
+      position.row === -1 &&
+      column &&
+      hasColumnMenu(column) &&
+      isContextMenuKey(event)
+    ) {
+      event.preventDefault();
+      openColumnMenu(column, target);
+      return;
     }
     if (row !== undefined && position.row < shown.length) {
       if (isContextMenuKey(event)) {
@@ -828,16 +882,18 @@ export function Table<Row>({
   function onContextMenu(event: MouseEvent<ComponentRef<'table'>>) {
     const cell = (event.target as Element).closest<HTMLElement>('[data-col]');
     const position = cell && positionOf(cell);
-    const row = position && position.row >= 0 ? rowAt(position.row) : undefined;
-    if (!cell || !position || row === undefined) return;
-    event.preventDefault();
+    if (!cell || !position) return;
+    const row = position.row >= 0 ? rowAt(position.row) : undefined;
+    const column = prepared[position.col];
     const table = tableRef.current;
     const origin = (table && cellTarget(table, position)) ?? cell;
+    const point = { x: event.clientX, y: event.clientY };
+    if (row !== undefined) openCellMenu(row, column, origin, point);
+    else if (position.row === -1 && column && hasColumnMenu(column))
+      openColumnMenu(column, origin, point);
+    else return;
+    event.preventDefault();
     activate(position);
-    openCellMenu(row, prepared[position.col], origin, {
-      x: event.clientX,
-      y: event.clientY,
-    });
   }
 
   function onPointerOver(event: PointerEvent<ComponentRef<'table'>>) {
@@ -941,9 +997,9 @@ export function Table<Row>({
                     sortColumn?.id === column.id ? sortDirection : undefined
                   }
                   linked={linkedColumn === column.id}
-                  menuable={
-                    !!column.read || !!columnMenu || everyColumn.length > 1
-                  }
+                  hiddenAfter={hiddenAfter(everyColumn, prepared, col)}
+                  onShowColumns={ids => setColumnsShown(ids, true)}
+                  menuable={hasColumnMenu(column)}
                   onOpenMenu={origin => openColumnMenu(column, origin)}
                   onResizeStart={event => resize.start(column.id, event)}
                   onResetWidths={resize.reset}
@@ -1525,12 +1581,34 @@ function NumberCell({
   );
 }
 
+function showColumnsLabel(columns: readonly { label: string }[]) {
+  return columns.length === 1
+    ? `Show “${columns[0]?.label}”`
+    : `Show ${formatCount(columns.length)} hidden columns`;
+}
+
+/** The hidden columns between a shown one and the next. */
+function hiddenAfter<Row>(
+  columns: readonly PreparedColumn<Row>[],
+  shown: readonly PreparedColumn<Row>[],
+  col: number
+): readonly PreparedColumn<Row>[] {
+  if (columns.length === shown.length) return [];
+  const next = shown[col + 1];
+  return columns.slice(
+    columns.indexOf(shown[col] as PreparedColumn<Row>) + 1,
+    next ? columns.indexOf(next) : undefined
+  );
+}
+
 type TableHeaderCellProps<Row> = {
   column: PreparedColumn<Row>;
   col: number;
   active: boolean;
   direction: TableSortDirection | undefined;
   linked: boolean;
+  hiddenAfter: readonly PreparedColumn<Row>[];
+  onShowColumns: (ids: readonly string[]) => void;
   menuable: boolean;
   onOpenMenu: (origin: HTMLElement) => void;
   onResizeStart: (event: PointerEvent<HTMLElement>) => void;
@@ -1544,6 +1622,8 @@ function TableHeaderCell<Row>({
   active,
   direction,
   linked,
+  hiddenAfter,
+  onShowColumns,
   menuable,
   onOpenMenu,
   onResizeStart,
@@ -1557,6 +1637,20 @@ function TableHeaderCell<Row>({
       onPointerDown={onResizeStart}
       onDoubleClick={onResetWidths}
     />
+  );
+  // Marks where columns are hidden. Pointer-only, as the header menus show them too.
+  const hiddenMarker = hiddenAfter.length > 0 && (
+    <span aria-hidden="true" className="altertable-table-hidden-columns">
+      <Tooltip content={showColumnsLabel(hiddenAfter)} placement="top">
+        <button
+          type="button"
+          tabIndex={-1}
+          onClick={() => onShowColumns(hiddenAfter.map(item => item.id))}
+        >
+          <AppIcon name="hiddenColumns" size={12} />
+        </button>
+      </Tooltip>
+    </span>
   );
   if (!menuable)
     return (
@@ -1619,6 +1713,7 @@ function TableHeaderCell<Row>({
         button
       )}
       {resizeHandle}
+      {hiddenMarker}
     </th>
   );
 }

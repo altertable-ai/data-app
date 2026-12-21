@@ -64,7 +64,9 @@ export type MenuSubmenu = {
   sections: MenuSections;
 };
 
-/** Options that each turn on or off, kept together in their own section. */
+/** Options that each turn on or off, kept together in their own section. The menu
+ * stays open as they change, and `checked` is their state as it opened, so a
+ * renderer tracks changes from there. */
 export type MenuCheckboxes = {
   kind: 'checkboxes';
   items: readonly {
@@ -188,27 +190,7 @@ function MenuEntries({ label, sections, onClose }: MenuEntriesProps) {
         <Fragment key={index}>
           {index > 0 && <MenuSeparator />}
           {'kind' in section ? (
-            <MenuSection
-              selectionMode="multiple"
-              selectedKeys={section.items
-                .filter(item => item.checked)
-                .map(item => item.id)}
-              onSelectionChange={keys => {
-                const selected =
-                  keys === 'all'
-                    ? new Set(section.items.map(item => item.id))
-                    : keys;
-                for (const item of section.items)
-                  if (selected.has(item.id) !== item.checked)
-                    section.onChange(item.id, !item.checked);
-              }}
-            >
-              {section.items.map(item => (
-                <MenuItem key={item.id} id={item.id} isDisabled={item.disabled}>
-                  {item.label}
-                </MenuItem>
-              ))}
-            </MenuSection>
+            <MenuCheckboxSection {...section} />
           ) : (
             <MenuSection>
               {section.map(entry => (
@@ -219,6 +201,34 @@ function MenuEntries({ label, sections, onClose }: MenuEntriesProps) {
         </Fragment>
       ))}
     </Menu>
+  );
+}
+
+function MenuCheckboxSection({ items, onChange }: MenuCheckboxes) {
+  const [checked, setChecked] = useState<ReadonlySet<string>>(
+    () => new Set(items.filter(item => item.checked).map(item => item.id))
+  );
+  return (
+    <MenuSection
+      selectionMode="multiple"
+      selectedKeys={checked}
+      onSelectionChange={keys => {
+        const next = new Set(
+          items
+            .filter(item => keys === 'all' || keys.has(item.id))
+            .map(item => item.id)
+        );
+        setChecked(next);
+        for (const { id } of items)
+          if (next.has(id) !== checked.has(id)) onChange(id, next.has(id));
+      }}
+    >
+      {items.map(item => (
+        <MenuItem key={item.id} id={item.id} isDisabled={item.disabled}>
+          {item.label}
+        </MenuItem>
+      ))}
+    </MenuSection>
   );
 }
 
@@ -289,6 +299,7 @@ export function useMenu({
   const [visible, setVisible] = useState(false);
   // Read during the blur that opening causes, before the state update renders.
   const opening = useRef(false);
+  const closeRef = useRef<() => void>(null);
   const open = useCallback(
     ({
       origin,
@@ -300,16 +311,14 @@ export function useMenu({
       if (sections.length === 0) return;
       opening.current = true;
       if (trackVisible) setVisible(true);
-      showRef.current?.({
-        ...menu,
-        sections,
-        onClose() {
-          opening.current = false;
-          if (trackVisible) setVisible(false);
-          showRef.current?.(null);
-          origin?.focus({ preventScroll: true });
-        },
-      });
+      function onClose() {
+        opening.current = false;
+        if (trackVisible) setVisible(false);
+        showRef.current?.(null);
+        origin?.focus({ preventScroll: true });
+      }
+      closeRef.current = onClose;
+      showRef.current?.({ ...menu, sections, onClose });
     },
     [trackVisible]
   );
@@ -319,8 +328,11 @@ export function useMenu({
     () => <MenuSlot showRef={showRef} renderMenu={renderMenu} />,
     [renderMenu]
   );
+  const close = useCallback(() => closeRef.current?.(), []);
   return {
     open,
+    /** Closes the menu before its anchor goes, which would leave it adrift. */
+    close,
     /** Whether focus leaving now goes to the menu being opened. */
     isOpen,
     /** Whether a menu is open; tracked only with `trackVisible`. */

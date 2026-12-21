@@ -398,8 +398,8 @@ test('sort, filters, and hidden columns survive a reload through the URL', async
 
   // The Columns submenu lists every column and brings a hidden one back.
   await columnMenu(page, 'Seats').click();
-  await page.getByRole('menuitem', { name: 'Columns (1 hidden)' }).click();
-  const columns = page.getByRole('menu', { name: 'Columns (1 hidden)' });
+  await page.getByRole('menuitem', { name: 'Columns' }).click();
+  const columns = page.getByRole('menu', { name: 'Columns' });
   expect(
     await columns
       .getByRole('menuitemcheckbox')
@@ -590,4 +590,85 @@ test('a table shown alone fits its page', async ({ page }) => {
     };
   });
   expect({ start, end }).toEqual({ start: 0, end: 0 });
+});
+
+test('a header opens the same menu from a click, a right-click, and the keyboard', async ({
+  page,
+}) => {
+  await page.goto('/data-table');
+  await expect.poll(() => bodyRowCount(page)).toBe(12);
+  const menu = page.getByRole('menu', { name: 'Seats' });
+  async function entries() {
+    await expect.poll(() => menu.count()).toBe(1);
+    const labels = await menu.getByRole('menuitem').allInnerTexts();
+    await page.keyboard.press('Escape');
+    await expect.poll(() => menu.count()).toBe(0);
+    await expect.poll(() => focused(page)).toBe('Seats');
+    return labels;
+  }
+  await columnMenu(page, 'Seats').click();
+  const clicked = await entries();
+  expect(clicked).toContain('Hide column');
+  await page
+    .getByRole('columnheader', { name: 'Seats' })
+    .click({ button: 'right', position: { x: 12, y: 8 } });
+  expect(await entries()).toEqual(clicked);
+  await page.keyboard.press('Shift+F10');
+  expect(await entries()).toEqual(clicked);
+});
+
+test('hidden columns come back from any header', async ({ page }) => {
+  await page.goto('/data-table');
+  await expect.poll(() => bodyRowCount(page)).toBe(12);
+  const headers = page.getByRole('columnheader');
+  const all = ['Name', 'Plan', 'Seats', 'ARR', 'Signed up'];
+  await expect.poll(() => headers.allInnerTexts()).toEqual(all);
+
+  await chooseColumnAction(page, 'Seats', 'Hide column');
+  await expect
+    .poll(() => headers.allInnerTexts())
+    .toEqual(['Name', 'Plan', 'ARR', 'Signed up']);
+  // The header that had focus is gone, so the grid keeps it on another cell.
+  await expect.poll(() => focused(page)).toBe('ARR');
+  await chooseColumnAction(page, 'Name', 'Show “Seats”');
+  await expect.poll(() => headers.allInnerTexts()).toEqual(all);
+
+  // The open submenu follows each change, and keeps the ones before it.
+  await columnMenu(page, 'Name').click();
+  await page.getByRole('menuitem', { name: 'Columns' }).click();
+  function option(name: string) {
+    return page.getByRole('menuitemcheckbox', { name, exact: true });
+  }
+  for (const name of ['Plan', 'Seats']) {
+    await option(name).click();
+    await expect
+      .poll(() => option(name).getAttribute('aria-checked'))
+      .toBe('false');
+  }
+  await expect
+    .poll(() => headers.allInnerTexts())
+    .toEqual(['Name', 'ARR', 'Signed up']);
+  await option('Plan').click();
+  await expect
+    .poll(() => option('Plan').getAttribute('aria-checked'))
+    .toBe('true');
+  await option('Plan').click();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect.poll(() => page.getByRole('menu').count()).toBe(0);
+  await chooseColumnAction(page, 'ARR', 'Show 2 hidden columns');
+  await expect.poll(() => headers.allInnerTexts()).toEqual(all);
+
+  // Unchecking the column a menu hangs from closes the menu with it, and a
+  // marker where the column was shows it again.
+  await columnMenu(page, 'Seats').click();
+  await page.getByRole('menuitem', { name: 'Columns' }).click();
+  await option('Seats').click();
+  await expect.poll(() => page.getByRole('menu').count()).toBe(0);
+  await expect.poll(() => focused(page)).toBe('ARR');
+  await headers
+    .filter({ hasText: 'Plan' })
+    .locator('.altertable-table-hidden-columns button')
+    .click();
+  await expect.poll(() => headers.allInnerTexts()).toEqual(all);
 });
