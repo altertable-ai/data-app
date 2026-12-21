@@ -19,6 +19,7 @@ import { frameHeight, useFrameSize } from './frame-size.ts';
 import type { DataStateProps } from './Placeholder.tsx';
 import { fieldReader, type RowField } from './row-field.ts';
 import { swarmLayout, swarmRadius, type SwarmDot } from './swarm-layout.ts';
+import { useTimeZone } from './time-zone.ts';
 
 export type BeeswarmChartProps<Row> = DataStateProps & {
   ariaLabel: string;
@@ -110,7 +111,7 @@ export function BeeswarmChart<Row>({
   label: labelField,
   x: xField,
   xLabel,
-  timeZone = 'UTC',
+  timeZone: suppliedTimeZone,
   xUnit,
   xFormat,
   unit,
@@ -123,6 +124,7 @@ export function BeeswarmChart<Row>({
   empty,
   className,
 }: BeeswarmChartProps<Row>) {
+  const timeZone = useTimeZone(ariaLabel, suppliedTimeZone);
   // The first usable x decides the axis; a row whose x is of the other kind,
   // or none, is left out and reported.
   const { read, time } = useMemo(() => {

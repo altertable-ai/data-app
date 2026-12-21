@@ -4,7 +4,9 @@ import {
   injectDataAppStyles,
   Table,
   useChartLink,
+  VisualizationProvider,
 } from '@altertable/data-app-react/ui';
+import { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 injectDataAppStyles();
@@ -27,6 +29,32 @@ const hours = Array.from({ length: 23 }, (_, index) => ({
   start: new Date(Date.parse('2026-03-08T05:00:00Z') + index * 3_600_000),
   orders: index,
 }));
+
+function UnknownZone() {
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const reportWarning = useMemo(
+    () => ({
+      warn: (_kind: string, _name: string, message: string) =>
+        setWarnings(current =>
+          current.includes(message) ? current : [...current, message]
+        ),
+      clear: () => {},
+    }),
+    []
+  );
+  return (
+    <VisualizationProvider reportWarning={reportWarning}>
+      <Chart
+        ariaLabel="Orders in an unknown zone"
+        rows={hours}
+        x="start"
+        timeZone="Europe/Pari"
+        series={[{ id: 'orders', label: 'Orders', value: 'orders' }]}
+      />
+      <output aria-label="Warnings">{warnings}</output>
+    </VisualizationProvider>
+  );
+}
 
 function LinkedDays() {
   const link = useChartLink();
@@ -65,6 +93,7 @@ createRoot(document.getElementById('root')!).render(
       series={[{ id: 'orders', label: 'Orders', mark: 'bar', value: 'orders' }]}
     />
     <LinkedDays />
+    <UnknownZone />
     <Chart
       ariaLabel="Orders by hour"
       rows={hours}

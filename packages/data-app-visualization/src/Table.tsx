@@ -70,6 +70,7 @@ import {
   type TableSort,
   type TableSortDirection,
 } from './table-values.ts';
+import { useTimeZone } from './time-zone.ts';
 import { Tooltip } from './Tooltip.tsx';
 
 export type {
@@ -204,7 +205,7 @@ export function Table<Row>({
   menu: cellMenu,
   columnMenu,
   link,
-  timeZone = 'UTC',
+  timeZone: suppliedTimeZone,
   locale = 'en-US',
   skeletonRows,
   loading = false,
@@ -245,6 +246,7 @@ export function Table<Row>({
       .join(' ') || undefined
   );
 
+  const timeZone = useTimeZone(ariaLabel, suppliedTimeZone);
   const collator = useMemo(
     () => new Intl.Collator(locale, { numeric: true, sensitivity: 'base' }),
     [locale]

@@ -74,3 +74,17 @@ test('a calendar date is the same day in a chart and a table linked in one zone'
     .poll(() => page.locator('tr[data-linked]').textContent())
     .toContain('Mar 7, 2026');
 });
+
+test('an unknown time zone is reported, and the chart reads in UTC', async ({
+  page,
+}) => {
+  await page.goto('/time-zones');
+  expect(await firstReading(page, 'Orders in an unknown zone')).toContain(
+    'Mar 8, 2026, 05:00'
+  );
+  await expect
+    .poll(() => page.getByLabel('Warnings').textContent())
+    .toBe(
+      'timeZone "Europe/Pari" is not an IANA time zone, such as "Europe/Paris"; using UTC.'
+    );
+});

@@ -83,7 +83,7 @@ import { PlotLabel } from './PlotLabel.tsx';
 import { PlotShape } from './PlotShape.tsx';
 import { RankedList } from './RankedList.tsx';
 import type { RowField } from './row-field.ts';
-import { toZoneClock } from './time-zone.ts';
+import { toZoneClock, useTimeZone } from './time-zone.ts';
 import { TooltipSurface } from './TooltipSurface.tsx';
 
 export type { ChartSeries, ChartValueFormat, ChartCallout, ChartXValue };
@@ -185,7 +185,7 @@ export function Chart<Row>({
   x,
   xFormat,
   categorical,
-  timeZone,
+  timeZone: suppliedTimeZone,
   series,
   valueFormat,
   comparisonLabel = 'Previous period',
@@ -217,6 +217,7 @@ export function Chart<Row>({
   );
   const [inspection, setInspection] = useState<Inspection>({ kind: 'idle' });
 
+  const timeZone = useTimeZone(ariaLabel, suppliedTimeZone);
   const built = useMemo(
     () =>
       buildChartData({

@@ -1,3 +1,4 @@
+import { invariant } from '../invariant.ts';
 import {
   type Point,
   getCountryRings,
@@ -7,6 +8,8 @@ import {
 
 /** Longer sides would cut corners once the sheet bends around the globe. */
 const MAX_SIDE_DEGREES = 3;
+/** The GPU reads a country's position from one byte, where 0 is the sea. */
+const MAX_COUNTRIES = 255;
 
 type Triangle = [Point, Point, Point];
 
@@ -151,11 +154,16 @@ function getCountryTriangles(rings: Point[][]): Triangle[] {
 }
 
 export function createCountryMesh(): CountryMesh {
+  const countryRings = getCountryRings();
+  invariant(
+    countryRings.length <= MAX_COUNTRIES,
+    `The world map draws at most ${MAX_COUNTRIES} outlined countries.`
+  );
   const points: number[] = [];
   const countries: number[] = [];
   const indices: number[] = [];
 
-  getCountryRings().forEach((rings, position) => {
+  countryRings.forEach((rings, position) => {
     const indexByPoint = new Map<string, number>();
     for (const { x, y } of getCountryTriangles(rings).flat()) {
       const key = `${x},${y}`;
