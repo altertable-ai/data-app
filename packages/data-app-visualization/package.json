@@ -42,6 +42,10 @@
       "types": "./dist/types/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./spec": {
+      "types": "./dist/types/spec.d.ts",
+      "import": "./dist/spec.js"
+    },
     "./internal": {
       "types": "./dist/types/internal.d.ts",
       "import": "./dist/internal.js"
@@ -68,7 +72,8 @@
     "@floating-ui/react": "0.27.20",
     "@internationalized/date": "3.12.4",
     "lucide-react": "1.92.0",
-    "react-aria-components": "1.23.0"
+    "react-aria-components": "1.23.0",
+    "valibot": "1.5.0"
   },
   "peerDependencies": {
     "react": ">=19.2.0",

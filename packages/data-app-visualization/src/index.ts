@@ -166,3 +166,4 @@ export type {
   MenuCheckboxes,
 } from './action-menu.tsx';
 export type { WarningReporter, WarningKind } from './data-warnings.ts';
+export { Visualization } from './Visualization.tsx';

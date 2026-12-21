@@ -223,27 +223,27 @@ Button.size: 'icon' | 'icon-compact' [variants 2, 3, 4 of 4]
 Button.…: plus props inherited from React
 ButtonProps (type, @altertable/data-app-react): = props listed as Button.*
 Chart (component, @altertable/data-app-react/ui): <Row>(props: ChartProps<Row>) — Lines, areas, and bars over time or categories, computed in one pass from rows.
-Chart.ariaLabel: string — Names the measures and scope for assistive technology.
-Chart.rows: readonly Row[] — Rows to plot. Time charts sort them by time; category charts keep their order.
+Chart.rows: readonly Row[] — Rows to draw, in display order except on time axes.
+Chart.valueFormat?: ChartValueFormat — Formats values in the visualization.
+Chart.className?: string
 Chart.x: RowField<Row, ChartXValue> — Each row's place on the horizontal axis: a `Date` or ISO date string draws a time axis, any other string a category. Repeated or blank values are skipped.
-Chart.xFormat?: ((value: ChartXValue) => string) — Labels x values on the axis, such as "Week 2" for offset 2, and categories and numbers in readings. Times receive a `Date`; their readings keep the full date and time.
 Chart.categorical?: boolean — Keeps every x value a category, in row order, even dates and numbers: for date-like labels whose spacing should not follow elapsed time.
 Chart.series: readonly [ChartSeries<Row>, ...ChartSeries<Row>[]] — Measures to draw, in legend and palette order.
-Chart.valueFormat?: ChartValueFormat — Formats values on the axis, tooltip, and callouts.
 Chart.comparisonLabel?: string — Names the period that series' `previous` values come from.
+Chart.references?: readonly { value: number; label: string; axis?: 'end' | 'start' | undefined; }[] — Horizontal lines at meaningful values, such as a target.
+Chart.hiddenSeries?: readonly string[] — IDs of the series the legend hides, to keep them in the URL or state. Without it, the chart keeps its own. Every series stays shown if all are given.
+Chart.height?: number — Plot height in pixels, without the legend. By default it follows the chart's width, from 220px in a narrow card to 420px in a wide one.
+Chart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
+Chart.ariaLabel: string — Names the measures and scope for assistive technology.
+Chart.xFormat?: ((value: ChartXValue) => string) — Labels x values on the axis, such as "Week 2" for offset 2, and categories and numbers in readings. Times receive a `Date`; their readings keep the full date and time.
 Chart.link?: ChartLink — Moves with other charts given the same link: hover, highlight, and zoom.
-Chart.references?: readonly ChartReference[] — Horizontal lines at meaningful values, such as a target.
 Chart.itemActions?: ItemActions<Row> — Actions for the row under the reader's pointer or keyboard focus. A sole action, or the one marked `primary`, runs when the reader clicks the sample.
 Chart.tooltip?: ((reading: ChartReading<Row>) => ReactNode) — Draws the tooltip's content for the inspected sample; the chart places it. Wrap `ChartTooltipContent` to add to the default.
 Chart.toolbar?: ((state: ChartToolbarState) => ReactNode) — Draws controls over the plot's top end, such as Reset zoom.
 Chart.menu?: ((row: Row) => MenuSections) — More entries for a row's menu, after its actions and before copying: icons, links, submenus, and checkboxes. An entry may be `primary` too.
 Chart.zoom?: ChartRange | null — The time window shown, to keep it in the URL or share it: `null` shows every row. Without it, the chart zooms on its own, with its `link`.
 Chart.onZoomChange?: ((range: ChartRange | null) => void) — Called when the reader zooms in or resets, with the new window.
-Chart.hiddenSeries?: readonly string[] — IDs of the series the legend hides, to keep them in the URL or state. Without it, the chart keeps its own. Every series stays shown if all are given.
 Chart.onHiddenSeriesChange?: ((ids: string[]) => void) — Called when the reader shows or hides a series, with every hidden ID.
-Chart.height?: number — Plot height in pixels, without the legend. By default it follows the chart's width, from 220px in a narrow card to 420px in a wide one.
-Chart.className?: string
-Chart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
 Chart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 Chart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 ChartAxis (component, @altertable/data-app-react/ui): <Scale extends ChartAxisScale>(props: ChartAxisProps<Scale>) — Labels a scale's ticks or bands along one side of a ChartFrame drawing.
@@ -360,12 +360,12 @@ ChartReferenceLineProps (type, @altertable/data-app-react/ui): <Scale> = props l
 ChartSeries (type, @altertable/data-app-react/ui): <Row> — One measure, read from each row and drawn as a line, filled area, or bars.
 ChartSeries.id: string — Stable across renders and charts: links highlight series with the same ID.
 ChartSeries.label: string
-ChartSeries.unit?: ChartUnit — Names the quantity in readings, such as `requests` in "Monday: 12 requests", or `{ one: 'request', other: 'requests' }`. Axes omit it.
+ChartSeries.unit?: string | { one: string; other: string; } — Names the quantity in readings, such as `requests` in "Monday: 12 requests", or `{ one: 'request', other: 'requests' }`. Axes omit it.
 ChartSeries.value: RowField<Row, number | null | undefined> — A numeric field, or a function. Missing values are null and break the line instead of reading as zero.
 ChartSeries.color?: string — Defaults to the palette slot of the series' position.
 ChartSeries.axis?: 'end' | 'start' — Draws the series against a second value axis at the end of the plot.
-ChartSeries.valueFormat?: ChartValueFormat — Formats this series' values when they differ from the chart's, such as on the end axis.
-ChartSeries.callouts?: readonly ChartCallout[] — Labels these values on the plot.
+ChartSeries.valueFormat?: ChartValueFormat — Formats this series separately from the other measures.
+ChartSeries.callouts?: readonly ('last' | 'max' | 'min')[] — Labels these values on the plot.
 ChartSeries.detail?: RowField<Row, string | null | undefined> — A second line under the value in readings, such as "120 of 400 users".
 ChartSeries.partial?: RowField<Row, boolean> — Samples still accumulating, such as the current week: lines turn dashed and bars hatched.
 ChartSeries.partOf?: string — The ID of the series this one belongs to: it has no legend entry of its own, and hides and highlights with its owner, like a funnel's drop-off portion.
@@ -1743,29 +1743,29 @@ RadioGroup.…: plus props inherited from @react-types/shared, React, react-aria
 RadioGroupProps (type, @altertable/data-app-react/ui): = props listed as RadioGroup.*
 RadioProps (type, @altertable/data-app-react/ui): = props listed as Radio.*
 RankedList (component, @altertable/data-app-react/ui): <Row>(props: RankedListProps<Row>) — Ranks things by their share of the largest one, such as top pages or sources. Bars scale by square root, so the long tail stays visible beside a leader.
-RankedList.ariaLabel: string
-RankedList.rows: readonly Row[] — In rank order; the largest value fills its row.
+RankedList.rows: readonly Row[] — Rows to draw, in display order except on time axes.
+RankedList.valueFormat?: ChartValueFormat — Formats values in the visualization.
+RankedList.className?: string
 RankedList.id: RowField<Row, string> — A stable key per row.
 RankedList.label: RowField<Row, ReactNode> — What the row is, with an icon or other content before the text.
 RankedList.value: RowField<Row, number>
 RankedList.previous?: RowField<Row, number | null | undefined> — The value in the comparison period, to show what changed.
 RankedList.detail?: RowField<Row, ReactNode> — Another number worth knowing, under `headings.detail`.
-RankedList.unit?: ChartUnit — Names what the values count, such as `visitors` or `{ one: 'page', other: 'pages' }`, in readings and menus.
-RankedList.valueFormat?: ChartValueFormat
+RankedList.unit?: string | { one: string; other: string; } — Names what the values count, such as `visitors` or `{ one: 'page', other: 'pages' }`, in readings and menus.
 RankedList.favorableDirection?: 'down' | 'up' — Which way the change is good news: `up` colors rises green and falls red, `down` the reverse. Without it, changes stay neutral.
-RankedList.headings?: RankedListHeadings — Column headings; without them, numbers take only the room they need.
+RankedList.headings?: { label: string; detail?: string | undefined; value: string; } — Column headings; without them, numbers take only the room they need.
 RankedList.selected?: RowField<Row, boolean> — Rows that read as chosen, such as the active filter.
 RankedList.href?: RowField<Row, string | undefined> — Opens the row's own page instead of running its actions.
-RankedList.itemActions?: ItemActions<Row> — Actions for a row. A sole action, or the one marked `primary`, runs on press.
-RankedList.menu?: ((row: Row) => MenuSections) — More entries for a row's menu, after its actions.
 RankedList.limit?: number — Rows to show at first, and how many each "Show more" adds.
 RankedList.color?: string — The fill color, as a CSS color.
-RankedList.className?: string
+RankedList.ariaLabel: string
+RankedList.itemActions?: ItemActions<Row> — Actions for a row. A sole action, or the one marked `primary`, runs on press.
+RankedList.menu?: ((row: Row) => MenuSections) — More entries for a row's menu, after its actions.
 RankedList.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 RankedList.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 RankedListHeadings (type, @altertable/data-app-react/ui)
 RankedListHeadings.label: string — What each row is, such as "Page".
-RankedListHeadings.detail?: string — Names the `detail` column.
+RankedListHeadings.detail?: string — Names the detail column.
 RankedListHeadings.value: string
 RankedListProps (type, @altertable/data-app-react/ui): <Row> = props listed as RankedList.*
 Ranking (component, @altertable/data-app-react): (props: RankingProps) — Deprecated: Use `<RankedList>` from `@altertable/data-app-react/ui`, which adds the change since a previous period, row actions, and "Show more". Ordered values scaled to the largest visible item, not shares of a whole. Items without a finite, nonnegative value are skipped and reported as diagnostic warnings.

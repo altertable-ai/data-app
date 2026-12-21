@@ -36,7 +36,6 @@ import {
   itemTriggerProps,
 } from './action-menu.tsx';
 import { Button, PressButton } from './Button.tsx';
-import type { HorizontalGridProps } from './chart-data.ts';
 import { ChartFrameContext } from './chart-frame-context.ts';
 import {
   chartLinkStore,
@@ -82,36 +81,21 @@ import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 import { PlotLabel } from './PlotLabel.tsx';
 import { PlotShape } from './PlotShape.tsx';
 import { RankedList } from './RankedList.tsx';
-import type { RowField } from './row-field.ts';
 import { TooltipSurface } from './TooltipSurface.tsx';
+import type { SharedProps, SpecProps } from './visualization-props.ts';
 
 export type { ChartSeries, ChartValueFormat, ChartCallout, ChartXValue };
 
-export type ChartProps<Row> = {
+type ChartSpec = SpecProps<'chart'>;
+export type ChartProps<Row> = SharedProps<Row, ChartSpec> & {
   /** Names the measures and scope for assistive technology. */
   ariaLabel: string;
-  /** Rows to plot. Time charts sort them by time; category charts keep their order. */
-  rows: readonly Row[];
-  /** Each row's place on the horizontal axis: a `Date` or ISO date string draws
-   * a time axis, any other string a category. Repeated or blank values are skipped. */
-  x: RowField<Row, ChartXValue>;
   /** Labels x values on the axis, such as "Week 2" for offset 2, and categories
    * and numbers in readings. Times receive a `Date`; their readings keep the
    * full date and time. */
   xFormat?: (value: ChartXValue) => string;
-  /** Keeps every x value a category, in row order, even dates and numbers:
-   * for date-like labels whose spacing should not follow elapsed time. */
-  categorical?: boolean;
-  /** Measures to draw, in legend and palette order. */
-  series: readonly [ChartSeries<Row>, ...ChartSeries<Row>[]];
-  /** Formats values on the axis, tooltip, and callouts. */
-  valueFormat?: ChartValueFormat;
-  /** Names the period that series' `previous` values come from. */
-  comparisonLabel?: string;
   /** Moves with other charts given the same link: hover, highlight, and zoom. */
   link?: ChartLink;
-  /** Horizontal lines at meaningful values, such as a target. */
-  references?: readonly ChartReference[];
   /** Actions for the row under the reader's pointer or keyboard focus. A sole
    * action, or the one marked `primary`, runs when the reader clicks the sample. */
   itemActions?: ItemActions<Row>;
@@ -130,27 +114,15 @@ export type ChartProps<Row> = {
   zoom?: ChartRange | null;
   /** Called when the reader zooms in or resets, with the new window. */
   onZoomChange?: (range: ChartRange | null) => void;
-  /** IDs of the series the legend hides, to keep them in the URL or state.
-   * Without it, the chart keeps its own. Every series stays shown if all are given. */
-  hiddenSeries?: readonly string[];
   /** Called when the reader shows or hides a series, with every hidden ID. */
   onHiddenSeriesChange?: (ids: string[]) => void;
-  /** Plot height in pixels, without the legend. By default it follows the
-   * chart's width, from 220px in a narrow card to 420px in a wide one. */
-  height?: number;
-  className?: string;
-} & HorizontalGridProps &
-  DataStateProps;
+} & DataStateProps;
 
 /** A window of time on a chart, from `start` to `end`. */
 export type ChartRange = { start: Date; end: Date };
 
 /** A labeled horizontal line, such as a goal or a limit. */
-export type ChartReference = {
-  value: number;
-  label: string;
-  axis?: 'start' | 'end';
-};
+export type ChartReference = NonNullable<ChartSpec['references']>[number];
 
 type Inspection =
   | { kind: 'idle' }

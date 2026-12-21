@@ -541,6 +541,15 @@ test('nested capture waits for a hidden plot to appear and resize', async ({
   await page.locator('main').evaluate(node => node.removeAttribute('hidden'));
   const signals = page.locator('output');
   await signals.nth(1).waitFor();
+  expect(
+    await page
+      .getByRole('list', { name: 'Pages' })
+      .getByRole('listitem')
+      .count()
+  ).toBe(3);
+  expect(
+    await page.getByRole('figure', { name: 'Visits' }).innerText()
+  ).toContain('Total');
   expect(await signals.allTextContents()).toEqual(['inner 720', 'outer 720']);
   await page.getByRole('button', { name: 'Widen container' }).click();
   await signals.nth(3).waitFor();

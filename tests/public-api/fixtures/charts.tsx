@@ -17,6 +17,8 @@ import {
   type ChartRange,
   VisualizationProvider,
 } from '@altertable/data-app-react/ui';
+import { Visualization } from '@altertable/data-app-visualization';
+import { parseVisualization } from '@altertable/data-app-visualization/spec';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -532,13 +534,37 @@ function NestedExample() {
         <VisualizationProvider
           onReady={() => window.dispatchEvent(new Event('inner'))}
         >
-          <Chart
+          <Visualization
             ariaLabel="Visits"
-            rows={route}
-            x="page"
-            series={[
-              { id: 'visits', label: 'Visits', value: 'visits', mark: 'line' },
-            ]}
+            spec={parseVisualization({
+              type: 'chart',
+              props: {
+                rows: route,
+                x: 'page',
+                series: [
+                  {
+                    id: 'visits',
+                    label: 'Visits',
+                    value: 'visits',
+                    mark: 'line',
+                  },
+                  { id: 'total', label: 'Total', value: 'visits', mark: 'bar' },
+                ],
+              },
+            })}
+          />
+          <Visualization
+            ariaLabel="Pages"
+            spec={parseVisualization({
+              type: 'ranked-list',
+              props: {
+                rows: pages,
+                id: 'path',
+                label: 'path',
+                value: 'visitors',
+                limit: 1,
+              },
+            })}
           />
         </VisualizationProvider>
       </VisualizationProvider>

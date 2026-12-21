@@ -1,0 +1,103 @@
+import { parseVisualization } from '@altertable/data-app-visualization/spec';
+import { expect, test } from 'vitest';
+
+const rows = [
+  { page: '/docs', visits: 42, previous: null, partial: false },
+  { page: '/home', visits: 24, previous: 36, partial: true },
+];
+const ranking = { rows, id: 'page', label: 'page', value: 'visits' };
+const visits = { id: 'visits', label: 'Visits', value: 'visits' };
+
+test('parse a ranked list or composed series without React props', () => {
+  const list = {
+    type: 'ranked-list',
+    props: {
+      ...ranking,
+      previous: 'previous',
+      selected: 'partial',
+      detail: 'visits',
+      headings: { label: 'Page', value: 'Visits' },
+      favorableDirection: 'up',
+    },
+  };
+  const chart = {
+    type: 'chart',
+    props: {
+      rows,
+      x: 'page',
+      references: [{ label: 'Goal', value: 30 }],
+      series: [
+        {
+          ...visits,
+          previous: 'previous',
+          partial: 'partial',
+          callouts: ['last'],
+        },
+        { ...visits, mark: 'area', id: 'total', stack: 'traffic' },
+        {
+          ...visits,
+          mark: 'bar',
+          id: 'ads',
+          hatched: true,
+          axis: 'end',
+          valueFormat: { kind: 'currency', currency: 'EUR', compact: true },
+        },
+      ],
+    },
+  };
+  for (const spec of [list, chart])
+    expect(parseVisualization(spec)).toEqual(spec);
+});
+
+test('column names must exist and match every row, including later rows', () => {
+  for (const change of [
+    { rows: [] },
+    { rows: [rows[0], { page: '/bad', visits: '24' }] },
+    { previous: 'missing' },
+    { selected: 'visits' },
+    { value: 'previous' },
+    { id: 'visits' },
+    { label: 'partial' },
+    { href: 'visits' },
+    { value: () => 1 },
+    { valueFormat: String },
+    { menu: [] },
+    { ariaLabel: 'Pages' },
+    { title: 'Pages' },
+  ]) {
+    expect(() =>
+      parseVisualization({
+        type: 'ranked-list',
+        props: { ...ranking, ...change },
+      })
+    ).toThrow();
+  }
+});
+
+test('chart series reject incompatible marks, fields and format options', () => {
+  const chart = { rows, x: 'page', series: [visits] };
+  for (const change of [
+    { series: [] },
+    { x: 'partial' },
+    { height: 0 },
+    { references: [{ value: Infinity, label: 'Goal' }] },
+    ...[
+      { mark: 'pie' },
+      { stack: 'total' },
+      { hatched: true },
+      { mark: 'area', stack: 'total', previous: 'previous' },
+      { value: 'page' },
+      { partial: 'page' },
+      { detail: 'visits' },
+      { axis: 'right' },
+      { valueFormat: { kind: 'ratio', maximumFractionDigits: 101 } },
+    ].map(series => ({
+      series: [visits, { ...visits, id: 'other', ...series }],
+    })),
+  ]) {
+    expect(() =>
+      parseVisualization({ type: 'chart', props: { ...chart, ...change } })
+    ).toThrow();
+  }
+  expect(() => parseVisualization({ type: 'pie', props: chart })).toThrow();
+});

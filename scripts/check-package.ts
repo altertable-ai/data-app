@@ -568,7 +568,8 @@ export { createDataClient } from '@altertable/data-app/client';
   ]);
   await typecheck(
     visualizationOnly,
-    `export { Chart, VisualizationProvider, ActionMenu } from '@altertable/data-app-visualization';`
+    `export { Chart, Visualization, VisualizationProvider, ActionMenu } from '@altertable/data-app-visualization';
+     export { parseVisualization, type VisualizationSpec } from '@altertable/data-app-visualization/spec';`
   );
   const authoring = join(temporary, 'react-authoring');
   const authoringNames = await install(authoring, [
