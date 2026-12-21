@@ -62,7 +62,10 @@ function renderForCapture(root: Root, children: ReactNode) {
 
 Await `renderForCapture(root, children)` before taking the screenshot. The
 callback runs after document fonts settle, measured charts commit their
-current layout and still canvases draw. It can run again after updates.
+current layout and still canvases draw. It runs again when the rendered
+content or measurements change. Replacing the callback alone leaves the
+current capture unchanged. Keep capture status outside the provider so
+updating it does not change the content being captured.
 If the content overflows the root container, widen the page by
 `container.scrollWidth - container.clientWidth` and await the function again
 on the same root. The host handles data loading, external assets, render

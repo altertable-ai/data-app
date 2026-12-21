@@ -11,11 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import {
-  useStaticMode,
-  itemTriggerProps,
-  type MenuSections,
-} from './action-menu.tsx';
+import { itemTriggerProps, type MenuSections } from './action-menu.tsx';
 import { observeAppearance } from './appearance-change.ts';
 import { CaptureContext } from './capture.ts';
 import { formatterFor, type ChartValueFormat } from './chart-model.ts';
@@ -28,6 +24,7 @@ import { useItemMenu } from './item-menu.tsx';
 import { nodeText } from './node-text.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 import { fieldReader, type RowField } from './row-field.ts';
+import { useStaticMode } from './VisualizationProvider.tsx';
 
 /** Words for what the funnel counts, such as visits or users. */
 export type FunnelFlowProps<Step> = {

@@ -9,10 +9,10 @@ import {
   type ComponentProps,
 } from 'react';
 
-import { useStaticMode } from './action-menu.tsx';
 import { useCaptureCheck } from './capture.ts';
 import { chartBarFill } from './chartColor.ts';
 import { classNames } from './classNames.ts';
+import { useStaticMode } from './VisualizationProvider.tsx';
 
 export type ChartLegendProps = {
   children: ReactNode;
@@ -38,7 +38,10 @@ function ChartLegendRoot({
   const listId = useId();
   const containerRef = useRef<ComponentRef<'div'>>(null);
   const [columns, setColumns] = useState(2);
-  useCaptureCheck(() => columns === measureColumns(containerRef.current));
+  useCaptureCheck(
+    columns,
+    value => value === measureColumns(containerRef.current)
+  );
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;

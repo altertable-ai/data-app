@@ -31,14 +31,14 @@ export function useFrameSize(
 ): FrameSize | null {
   const [size, setSize] = useState<FrameSize | null>(null);
   const latestMeasure = useRef<FrameSize['measure'] | null>(null);
-  useCaptureCheck(() => {
+  useCaptureCheck(size, committed => {
     const element = frame.current;
     return (
       !!element &&
-      !!size &&
-      size.width > 0 &&
-      size.measure === latestMeasure.current &&
-      size.width === Math.floor(element.getBoundingClientRect().width)
+      !!committed &&
+      committed.width > 0 &&
+      committed.measure === latestMeasure.current &&
+      committed.width === Math.floor(element.getBoundingClientRect().width)
     );
   });
   useLayoutEffect(() => {

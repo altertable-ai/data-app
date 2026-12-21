@@ -10,7 +10,7 @@ import {
   type CSSProperties,
 } from 'react';
 
-import { useStaticMode, type MenuSections } from './action-menu.tsx';
+import type { MenuSections } from './action-menu.tsx';
 import { Button } from './Button.tsx';
 import { useCaptureCheck } from './capture.ts';
 import type { CountChartProps } from './chart-data.ts';
@@ -36,6 +36,7 @@ import { scrollBehavior } from './motion.ts';
 import { NARROW_WIDTH } from './narrow.ts';
 import { Placeholder } from './Placeholder.tsx';
 import { fieldReader, type RowField } from './row-field.ts';
+import { useStaticMode } from './VisualizationProvider.tsx';
 
 export type { JourneyChartPath } from './journey-flow.ts';
 /** Rows of a paths query, one per path people followed. */
@@ -275,9 +276,8 @@ function JourneyFlow({
   }
   const [containerWidth, setContainerWidth] = useState(0);
   useCaptureCheck(
-    () =>
-      containerWidth > 0 &&
-      Math.round(containerWidth) === scrollRef.current?.clientWidth
+    containerWidth,
+    width => width > 0 && Math.round(width) === scrollRef.current?.clientWidth
   );
   const [focusKey, setFocusKey] = useState<string | null>(null);
   useLayoutEffect(() => {

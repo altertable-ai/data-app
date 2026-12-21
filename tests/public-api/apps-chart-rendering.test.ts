@@ -563,3 +563,26 @@ test('static reports expose the full layout even without a readiness listener', 
     .toBeGreaterThan(0);
   expect(await canvas.evaluate(node => node.clientWidth)).toBeGreaterThan(960);
 });
+
+test('changing visualization mode preserves child state', async ({ page }) => {
+  await page.goto('/charts?provider');
+  const caption = page.getByRole('textbox', { name: 'Caption' });
+  await caption.fill('Monthly visits');
+  await page.getByRole('button', { name: 'Use static mode' }).click();
+  expect(await caption.inputValue()).toBe('Monthly visits');
+  expect(await page.getByRole('listitem').count()).toBe(3);
+});
+
+test('recording readiness in the parent only counts distinct renders', async ({
+  page,
+}) => {
+  await page.goto('/charts?provider');
+  const signals = page.getByLabel('Signals');
+  await expect.poll(() => signals.innerText()).toBe('1');
+  await page.getByRole('button', { name: 'Remove first page' }).click();
+  await expect.poll(() => signals.innerText()).toBe('2');
+  await page.getByRole('button', { name: 'Use static mode' }).click();
+  await expect.poll(() => signals.innerText()).toBe('3');
+  await page.getByRole('button', { name: 'Widen container' }).click();
+  await expect.poll(() => signals.innerText()).toBe('4');
+});

@@ -13,9 +13,6 @@ import {
 } from 'react';
 import { SubmenuTrigger } from 'react-aria-components';
 
-import { CaptureContext, useCapture } from './capture.ts';
-import type { WarningReporter } from './data-warnings.ts';
-import { WarningReporterContext } from './data-warnings.ts';
 import {
   Menu,
   MenuItem,
@@ -99,71 +96,9 @@ export type MenuRequest = {
 /** Draws a requested menu. Hosts pass their own to match the rest of their interface. */
 export type MenuRenderer = (request: MenuRequest) => ReactNode;
 
-type VisualizationSettings = {
-  mode: 'interactive' | 'static';
-  renderMenu: MenuRenderer;
-};
-
-const VisualizationContext = createContext<VisualizationSettings>({
-  mode: 'interactive',
-  renderMenu: request => <ActionMenu {...request} />,
-});
-
-export type VisualizationProviderProps = {
-  /** Static mode expands all content, removes inner scrolling and disables motion.
-   * @default 'interactive'
-   */
-  mode?: 'interactive' | 'static';
-  /** Draws every menu that visualizations open. Defaults to `ActionMenu`. */
-  renderMenu?: MenuRenderer;
-  /** Receives data the visualizations could not draw and props that broke their contract. */
-  reportWarning?: WarningReporter;
-  /** Called after fonts settle, measured plots commit at their current size and
-   * still canvases draw, including after updates. Mount with final data and
-   * measurable containers. Use static mode for screenshots.
-   * For one capture, pass a Promise<void> resolver. If you resize the host
-   * in response, render the provider again and await the next signal. */
-  onReady?: () => void;
-  children: ReactNode;
-};
-
-/** Sets rendering mode, menus and warning reporting for nested visualizations. Settings left
- * out come from the nearest provider above. */
-export function VisualizationProvider({
-  mode,
-  renderMenu,
-  reportWarning,
-  onReady,
-  children,
-}: VisualizationProviderProps) {
-  const parent = use(VisualizationContext);
-  const parentReporter = use(WarningReporterContext);
-  const settings = useMemo(
-    () => ({
-      mode: mode ?? parent.mode,
-      renderMenu: renderMenu ?? parent.renderMenu,
-    }),
-    [mode, renderMenu, parent]
-  );
-  const capture = useCapture(onReady);
-  return (
-    <VisualizationContext value={settings}>
-      <WarningReporterContext value={reportWarning ?? parentReporter}>
-        <CaptureContext value={capture}>
-          {settings.mode === parent.mode ? (
-            children
-          ) : (
-            <div data-atbl-visualization-mode={settings.mode}>{children}</div>
-          )}
-        </CaptureContext>
-      </WarningReporterContext>
-    </VisualizationContext>
-  );
-}
-
-export function useStaticMode() {
-  return use(VisualizationContext).mode === 'static';
-}
+export const MenuRendererContext = createContext<MenuRenderer>(request => (
+  <ActionMenu {...request} />
+));
 
 /** The package's menu, for hosts that wrap or extend it. */
 export function ActionMenu({ label, sections, anchor, onClose }: MenuRequest) {
@@ -303,7 +238,7 @@ export function filledSections(sections: MenuSections): MenuSections {
 /** Opens one menu at a time through the host's renderer, and returns focus to the
  * element that opened it once the menu closes. */
 export function useMenu() {
-  const { renderMenu } = use(VisualizationContext);
+  const renderMenu = use(MenuRendererContext);
   const [request, setRequest] = useState<MenuRequest | null>(null);
   // Read during the blur that opening causes, before the state update renders.
   const opening = useRef(false);

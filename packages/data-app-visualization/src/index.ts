@@ -131,9 +131,12 @@ export {
   textColorOn,
 } from './chartColor.ts';
 export type { DivergingColorsOptions } from './chartColor.ts';
-export { VisualizationProvider, ActionMenu } from './action-menu.tsx';
+export {
+  VisualizationProvider,
+  type VisualizationProviderProps,
+} from './VisualizationProvider.tsx';
+export { ActionMenu } from './action-menu.tsx';
 export type {
-  VisualizationProviderProps,
   MenuRenderer,
   MenuRequest,
   MenuAnchor,

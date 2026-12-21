@@ -446,7 +446,9 @@ function Example() {
 }
 
 createRoot(document.getElementById('root')!).render(
-  location.search === '?capture' ? (
+  location.search === '?provider' ? (
+    <ProviderExample />
+  ) : location.search === '?capture' ? (
     <CaptureExample />
   ) : location.search === '?static' ? (
     <StaticReport />
@@ -454,6 +456,35 @@ createRoot(document.getElementById('root')!).render(
     <Example />
   )
 );
+
+function ProviderExample() {
+  const [mode, setMode] = useState<'interactive' | 'static'>('interactive');
+  const [signals, setSignals] = useState(0);
+  const [rows, setRows] = useState(pages);
+  const [width, setWidth] = useState(720);
+  return (
+    <main style={{ width }}>
+      <button onClick={() => setMode('static')}>Use static mode</button>
+      <button onClick={() => setRows(pages.slice(1))}>Remove first page</button>
+      <button onClick={() => setWidth(900)}>Widen container</button>
+      <output aria-label="Signals">{signals}</output>
+      <VisualizationProvider
+        mode={mode}
+        onReady={() => setSignals(Math.min(signals + 1, 5))}
+      >
+        <input aria-label="Caption" defaultValue="Visits" />
+        <RankedList
+          ariaLabel="Pages"
+          rows={rows}
+          id="path"
+          label="path"
+          value="visitors"
+          limit={1}
+        />
+      </VisualizationProvider>
+    </main>
+  );
+}
 
 function CaptureExample() {
   const [updated, setUpdated] = useState(false);
