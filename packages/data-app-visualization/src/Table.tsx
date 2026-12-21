@@ -291,10 +291,13 @@ export function Table<Row>({
 
   const [ownSort, setOwnSort] = useState<TableSort | null>(defaultSort ?? null);
   const sort = sortProp === undefined ? ownSort : sortProp;
-  const [ownPage, setOwnPage] = useState(0);
-  const requestedPage = pageProp ?? ownPage;
+  // A new sort returns to the first page, whoever changes it.
+  const sortKey = sort ? `${sort.column}:${sort.direction}` : '';
+  const [ownPage, setOwnPage] = useState({ page: 0, sortKey });
+  if (ownPage.sortKey !== sortKey) setOwnPage({ page: 0, sortKey });
+  const requestedPage = pageProp ?? ownPage.page;
   function setPage(next: number) {
-    if (pageProp === undefined) setOwnPage(next);
+    if (pageProp === undefined) setOwnPage({ page: next, sortKey });
     onPageChange?.(next);
   }
   function setSort(next: TableSort | null) {
@@ -428,15 +431,22 @@ export function Table<Row>({
     active.key === undefined
       ? active.row
       : (positionByKey.get(active.key) ?? 0);
+  // The tab stop follows its column too, as others hide or show around it. When
+  // its own column hides, the one that takes its place gets it.
+  const followedCol =
+    active.column === ACTIONS_COLUMN && hasActions
+      ? prepared.length
+      : prepared.findIndex(column => column.id === active.column);
   const activeCell: CellPosition = {
     row: Math.min(followed, footerRow ?? lastRow),
-    col: Math.min(active.col, cellCount - 1),
+    col: followedCol >= 0 ? followedCol : Math.min(active.col, cellCount - 1),
   };
   function activate(position: CellPosition) {
     const row = rowAt(position.row);
     setActive({
       ...position,
       key: row === undefined ? undefined : String(readId(row)),
+      column: prepared[position.col]?.id ?? ACTIONS_COLUMN,
     });
   }
   const pendingFocus = useRef(false);
@@ -1050,8 +1060,8 @@ export function Table<Row>({
 
 /** A row position: -1 is the header row; the footer follows the last body row. */
 type CellPosition = { row: number; col: number };
-/** The active cell, with its body row's key to follow that row as rows change. */
-type ActiveCell = CellPosition & { key?: string };
+/** The active cell, with its column and body row to follow them as either changes. */
+type ActiveCell = CellPosition & { column?: string; key?: string };
 
 const focusableSelector =
   'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([data-col])';

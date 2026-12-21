@@ -187,7 +187,7 @@ function TableWidgetContent<Row, Data, Input>({
     [search, dataset, searchColumns]
   );
   // Sort, filters, and shown columns stay in the URL unless the author owns them.
-  const url = useTableUrlState(dataset.name, presentation);
+  const url = useTableUrlState(dataset.name, data.columns, presentation);
   const { defaultColumnVisibility } = presentation;
   const columnVisibility = useMemo(
     () => ({ ...defaultColumnVisibility, ...url.columnVisibility }),

@@ -478,7 +478,13 @@ function TableWidgetContent<Row>({
     () => JSON.stringify(rows.map(row => String(rowKey(row)))),
     [rows, rowKey]
   );
-  const viewKey = JSON.stringify([rowKeys, localQuery, filters, pageSize]);
+  const viewKey = JSON.stringify([
+    rowKeys,
+    localQuery,
+    filters,
+    pageSize,
+    sort,
+  ]);
   const [pageState, setPageState] = useState({ page: 0, viewKey });
   if (pageState.viewKey !== viewKey) setPageState({ page: 0, viewKey });
 

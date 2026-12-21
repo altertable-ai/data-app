@@ -193,6 +193,63 @@ test('sorting applies across pages and returns to the first page', async ({
   expect((await rowHeaders(page))[0]).toBe('Account 20');
 });
 
+test('a sort that comes from a link returns to the first page', async ({
+  page,
+}) => {
+  await page.goto('/data-table?paged&rows=30');
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect.poll(() => page.getByText('Page 2 of 3').count()).toBe(1);
+  await page.evaluate(() => {
+    const url = new URL(location.href);
+    url.searchParams.set('_sort.accounts', 'seats:desc');
+    history.pushState(null, '', url);
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect.poll(async () => (await rowHeaders(page))[0]).toBe('Account 20');
+  expect(await page.getByText('Page 1 of 3').count()).toBe(1);
+});
+
+test('a link drops filters and sorts its table cannot show', async ({
+  page,
+}) => {
+  const filters = {
+    gone: { kind: 'values', values: ['x'] },
+    seats: { kind: 'values', values: ['1'] },
+    plan: { kind: 'values', values: ['Growth'] },
+  };
+  await page.goto(
+    `/data-table?_sort.accounts=gone:desc&_filter.accounts=${encodeURIComponent(JSON.stringify(filters))}`
+  );
+  await expect.poll(() => bodyRowCount(page)).toBe(4);
+  const editor = await openFilter(page, 'Plan');
+  await editor.getByText('Enterprise').click();
+  await expect
+    .poll(() =>
+      Object.keys(
+        JSON.parse(
+          new URL(page.url()).searchParams.get('_filter.accounts') ?? '{}'
+        )
+      )
+    )
+    .toEqual(['plan']);
+});
+
+test('the tab stop stays on its column as others hide', async ({ page }) => {
+  await page.goto('/data-table');
+  await expect.poll(() => bodyRowCount(page)).toBe(12);
+  await columnMenu(page, 'ARR').focus();
+  await page.evaluate(() => {
+    const url = new URL(location.href);
+    url.searchParams.set('_columns.accounts', '-plan');
+    history.pushState(null, '', url);
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect
+    .poll(() => page.getByRole('columnheader', { name: 'Plan' }).count())
+    .toBe(0);
+  expect(await columnMenu(page, 'ARR').getAttribute('tabindex')).toBe('0');
+});
+
 test('controlled sort reports changes to the app', async ({ page }) => {
   await page.goto('/data-table?controlled');
   const state = page.getByRole('status', { name: 'Sort state' });

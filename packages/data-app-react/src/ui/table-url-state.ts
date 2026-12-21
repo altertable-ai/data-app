@@ -11,11 +11,15 @@ import { useMemo, useSyncExternalStore } from 'react';
 
 import { searchParams, slug, subscribeSearch, writeSearch } from './search.ts';
 
+/** What a saved table state needs to know about a column to trust a link. */
+type UrlColumn = { id: string; type?: 'text' | 'number' | 'datetime' };
+
 /** A dataset table's sort, column filters, and shown columns, kept in the URL so
  * a shared or reloaded link shows the same table. Each value the author
  * controls stays with the author. */
 export function useTableUrlState(
   dataset: string,
+  columns: readonly UrlColumn[],
   {
     defaultSort,
     defaultFilters,
@@ -30,19 +34,22 @@ export function useTableUrlState(
   const columnsParam = useSearchParam(columnsKey);
   // Parsed once per URL value, so tables keep their rows while nothing changed.
   const sort = useMemo(
-    () => (sortParam === null ? (defaultSort ?? null) : parseSort(sortParam)),
-    [sortParam, defaultSort]
+    () =>
+      sortParam === null
+        ? (defaultSort ?? null)
+        : parseSort(sortParam, columns),
+    [sortParam, defaultSort, columns]
   );
   const filters = useMemo(
     () =>
       filtersParam === null
         ? (defaultFilters ?? {})
-        : parseFilters(filtersParam),
-    [filtersParam, defaultFilters]
+        : parseFilters(filtersParam, columns),
+    [filtersParam, defaultFilters, columns]
   );
   const columnVisibility = useMemo(
-    () => parseColumns(columnsParam),
-    [columnsParam]
+    () => parseColumns(columnsParam, columns),
+    [columnsParam, columns]
   );
   return {
     sort,
@@ -87,17 +94,33 @@ function sameSort(a: TableSort | null, b: TableSort | null) {
   return a?.column === b?.column && a?.direction === b?.direction;
 }
 
-function parseSort(value: string): TableSort | null {
-  const [column, direction] = value.split(':');
-  if (!column || value === 'none') return null;
+function parseSort(
+  value: string,
+  columns: readonly UrlColumn[]
+): TableSort | null {
+  // A column ID may contain the separator, so the direction is what follows the last.
+  const split = value.lastIndexOf(':');
+  const column = value.slice(0, Math.max(0, split));
+  const direction = value.slice(split + 1);
+  if (!columns.some(({ id }) => id === column)) return null;
   return {
     column,
     direction: direction === 'desc' ? 'descending' : 'ascending',
   };
 }
 
-/** Filters from a link are untrusted: anything unreadable is dropped. */
-function parseFilters(value: string | null): TableFilters {
+const filterKinds = {
+  text: 'values',
+  number: 'range',
+  datetime: 'days',
+} as const;
+
+/** Filters from a link are untrusted: anything unreadable is dropped, and so is
+ * a filter no column can show, which a person could neither see nor remove. */
+function parseFilters(
+  value: string | null,
+  columns: readonly UrlColumn[]
+): TableFilters {
   if (!value) return {};
   let parsed: unknown;
   try {
@@ -107,7 +130,14 @@ function parseFilters(value: string | null): TableFilters {
   }
   if (!parsed || typeof parsed !== 'object') return {};
   return Object.fromEntries(
-    Object.entries(parsed).filter(([, filter]) => isFilter(filter))
+    columns.flatMap(({ id, type = 'text' }) => {
+      const filter: unknown = Object.hasOwn(parsed, id)
+        ? (parsed as Record<string, unknown>)[id]
+        : undefined;
+      return isFilter(filter) && filter.kind === filterKinds[type]
+        ? [[id, filter]]
+        : [];
+    })
   ) as TableFilters;
 }
 
@@ -136,12 +166,16 @@ function isFilter(value: unknown): value is TableColumnFilter {
   return false;
 }
 
-function parseColumns(value: string | null): TableColumnVisibility {
+function parseColumns(
+  value: string | null,
+  columns: readonly UrlColumn[]
+): TableColumnVisibility {
   if (!value) return {};
   return Object.fromEntries(
     value
       .split(',')
       .filter(item => /^[+-]./.test(item))
-      .map(item => [item.slice(1), item.startsWith('+')])
+      .map(item => [item.slice(1), item.startsWith('+')] as const)
+      .filter(([column]) => columns.some(({ id }) => id === column))
   );
 }
