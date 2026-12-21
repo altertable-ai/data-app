@@ -1,4 +1,7 @@
+import type { MetricFormat } from '@altertable/data-app/format';
 import * as v from 'valibot';
+
+import type { ChartUnit } from './chart-unit.ts';
 
 /** A checked chart or ranked list, ready to pass to Visualization. */
 export type VisualizationSpec = v.InferOutput<ReturnType<typeof schema>>;
@@ -17,8 +20,11 @@ export function parseVisualization(input: unknown): VisualizationSpec {
   return v.parse(schema(parsed.props.rows), parsed);
 }
 
-const name = v.pipe(v.string(), v.nonEmpty());
-const number = v.pipe(v.number(), v.finite());
+// Keep validation pipelines out of the types every React consumer checks.
+type Schema<Output> = v.GenericSchema<unknown, Output>;
+
+const name: Schema<string> = v.pipe(v.string(), v.nonEmpty());
+const number: Schema<number> = v.pipe(v.number(), v.finite());
 const label = v.union([name, number]);
 const cells = {
   text: name,
@@ -41,7 +47,7 @@ type Row = {
 
 function schema(rows: Record<string, unknown>[]) {
   const field = columns(rows);
-  const item = seriesSchema(field);
+  const item: SeriesSchema = seriesSchema(field);
   const base = {
     /** Rows to draw, in display order except on time axes. */
     rows: v.custom<Row[]>(input => input === rows),
@@ -124,7 +130,9 @@ function schema(rows: Record<string, unknown>[]) {
 }
 
 function columns(rows: Record<string, unknown>[]) {
-  return function field<K extends keyof typeof cells>(kind: K) {
+  return function field<K extends keyof typeof cells>(
+    kind: K
+  ): Schema<string & v.Brand<K>> {
     return v.pipe(
       name,
       v.check(
@@ -137,6 +145,10 @@ function columns(rows: Record<string, unknown>[]) {
     );
   };
 }
+
+// A named interface keeps the tuple head and rest from each emitting the
+// complete union of line, filled and stacked series in the declaration file.
+interface SeriesSchema extends ReturnType<typeof seriesSchema> {}
 
 function seriesSchema(field: ReturnType<typeof columns>) {
   const measure = field('measure');
@@ -199,14 +211,17 @@ function combine<A extends v.ObjectEntries, B extends v.ObjectEntries>(
   return { ...a, ...b };
 }
 
-const unit = v.union([name, v.strictObject({ one: name, other: name })]);
+const unit: Schema<ChartUnit> = v.union([
+  name,
+  v.strictObject({ one: name, other: name }),
+]);
 const axis = v.optional(v.picklist(['start', 'end']));
 const compact = v.optional(v.boolean());
 const locale = v.optional(name);
 const maximumFractionDigits = v.optional(
   v.pipe(number, v.integer(), v.minValue(0), v.maxValue(100))
 );
-const format = v.variant('kind', [
+const format: Schema<MetricFormat> = v.variant('kind', [
   v.strictObject({ kind: v.literal('count'), compact, locale }),
   v.strictObject({
     kind: v.literal('ratio'),

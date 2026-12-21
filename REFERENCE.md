@@ -360,7 +360,7 @@ ChartReferenceLineProps (type, @altertable/data-app-react/ui): <Scale> = props l
 ChartSeries (type, @altertable/data-app-react/ui): <Row> — One measure, read from each row and drawn as a line, filled area, or bars.
 ChartSeries.id: string — Stable across renders and charts: links highlight series with the same ID.
 ChartSeries.label: string
-ChartSeries.unit?: string | { one: string; other: string; } — Names the quantity in readings, such as `requests` in "Monday: 12 requests", or `{ one: 'request', other: 'requests' }`. Axes omit it.
+ChartSeries.unit?: ChartUnit — Names the quantity in readings, such as `requests` in "Monday: 12 requests", or `{ one: 'request', other: 'requests' }`. Axes omit it.
 ChartSeries.value: RowField<Row, number | null | undefined> — A numeric field, or a function. Missing values are null and break the line instead of reading as zero.
 ChartSeries.color?: string — Defaults to the palette slot of the series' position.
 ChartSeries.axis?: 'end' | 'start' — Draws the series against a second value axis at the end of the plot.
@@ -1751,7 +1751,7 @@ RankedList.label: RowField<Row, ReactNode> — What the row is, with an icon or 
 RankedList.value: RowField<Row, number>
 RankedList.previous?: RowField<Row, number | null | undefined> — The value in the comparison period, to show what changed.
 RankedList.detail?: RowField<Row, ReactNode> — Another number worth knowing, under `headings.detail`.
-RankedList.unit?: string | { one: string; other: string; } — Names what the values count, such as `visitors` or `{ one: 'page', other: 'pages' }`, in readings and menus.
+RankedList.unit?: ChartUnit — Names what the values count, such as `visitors` or `{ one: 'page', other: 'pages' }`, in readings and menus.
 RankedList.favorableDirection?: 'down' | 'up' — Which way the change is good news: `up` colors rises green and falls red, `down` the reverse. Without it, changes stay neutral.
 RankedList.headings?: { label: string; detail?: string | undefined; value: string; } — Column headings; without them, numbers take only the room they need.
 RankedList.selected?: RowField<Row, boolean> — Rows that read as chosen, such as the active filter.
