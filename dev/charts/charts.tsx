@@ -1274,6 +1274,98 @@ function Charts() {
         </ExampleSlot>
       </ExampleSection>
       <ExampleSection
+        title="Edge cases"
+        description="Extreme, missing, and zero values. The Data control covers empty and short results."
+      >
+        <Example
+          title="Measured zero"
+          component="BarChart"
+          description="A zero is a reading, not missing data."
+        >
+          <BarChart
+            items={[{ id: 'zero', label: 'Measured zero', value: 0 }]}
+            unit="events"
+            ariaLabel="Measured zero"
+          />
+        </Example>
+        <Example
+          title="Extreme magnitudes"
+          component="BarChart"
+          description="One value a million times the other."
+        >
+          <BarChart
+            items={[
+              { id: 'large', label: 'Large', value: 1_000_000 },
+              { id: 'tiny', label: 'Tiny', value: 1 },
+            ]}
+            unit="events"
+            ariaLabel="Extreme magnitudes"
+          />
+        </Example>
+        <Example
+          title="Skipped values"
+          component="BarChart"
+          description="Values that are not finite numbers draw no bar."
+        >
+          <BarChart
+            items={[
+              { id: 'north', label: 'North', value: 12 },
+              { id: 'south', label: 'South', value: Number.NaN },
+              { id: 'east', label: 'East', value: 7 },
+              { id: 'west', label: 'West', value: Number.POSITIVE_INFINITY },
+            ]}
+            unit="events"
+            ariaLabel="Skipped values"
+          />
+        </Example>
+        <Example
+          title="Dominant share"
+          component="Breakdown"
+          description="One part takes most of the total, with a remainder."
+        >
+          <Breakdown
+            ariaLabel="Dominant share"
+            total={100}
+            rows={[
+              { id: 'dominant', label: 'Dominant', value: 90 },
+              { id: 'small', label: 'Small', value: 3 },
+            ]}
+            id="id"
+            label="label"
+            value="value"
+          />
+        </Example>
+        <Example
+          title="Zero total"
+          component="Breakdown"
+          description="Nothing was recorded, so there are no shares."
+        >
+          <Breakdown
+            ariaLabel="Zero total"
+            total={0}
+            rows={[{ id: 'zero', label: 'Measured zero', value: 0 }]}
+            id="id"
+            label="label"
+            value="value"
+          />
+        </Example>
+        <Example
+          title="Many categories"
+          component="BarChart"
+          description="Forty categories become a list, so every label stays readable."
+        >
+          <BarChart
+            items={Array.from({ length: 40 }, (_, index) => ({
+              id: String(index),
+              label: `Day ${index + 1}`,
+              value: index % 7,
+            }))}
+            unit="events"
+            ariaLabel="Many categories"
+          />
+        </Example>
+      </ExampleSection>
+      <ExampleSection
         title="Deprecated"
         description="Earlier components that now render with Chart. Use Chart for new work."
       >

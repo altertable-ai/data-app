@@ -43,7 +43,6 @@ import {
   workspaceRows,
   workspacesView,
 } from '@/dev/components/sample-data';
-import { Widgets } from '@/dev/components/widgets';
 import { bindDataset } from '@/packages/data-app-react/src/bindings.ts';
 import { defineDataContent } from '@/packages/data-app-react/src/content.ts';
 import { ControlBar } from '@/packages/data-app-react/src/ui/ControlBar.tsx';
@@ -505,8 +504,6 @@ function Components() {
                 </Stack>
                 {category.id === 'overview' ? (
                   <Overview />
-                ) : category.id === 'widgets' ? (
-                  <Widgets />
                 ) : (
                   <Stack>
                     {category.id === 'filters' && <QuickControls />}

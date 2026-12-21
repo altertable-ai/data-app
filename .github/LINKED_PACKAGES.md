@@ -1,6 +1,7 @@
 # Develop linked packages
 
-Use the SDK from this checkout in another project, such as the Altertable frontend.
+Use the SDK from this checkout in another project, such as the Altertable
+frontend.
 
 From this checkout:
 
@@ -29,9 +30,9 @@ Link any transitive workspace packages too. Keep one React instance supplied by
 the consumer, and configure its bundler to refresh linked output after builds.
 
 Launchers parse stdout lines prefixed with `DATA_APP_DEV` and a space. The JSON
-payload looks like `{"event":"ready","generation":1}`. Events are `building`, `ready`, `error`, and
-`stopped`; generation increases only after successful publication. Start or refresh
-consumers after `ready`. New subscribers receive the current event and must wait
+payload looks like `{"event":"ready","generation":1}`. Events are `building`,
+`ready`, `error`, and `stopped`; generation increases only after successful
+publication. Start or refresh consumers after `ready`. New subscribers receive the current event and must wait
 for the next `ready` if a build is in progress or failed. Existing subscribers may
 resume their last successful build after `error`. Unexpected watcher exits return
 a nonzero status; rerun the command to reconnect.

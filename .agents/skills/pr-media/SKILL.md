@@ -22,7 +22,7 @@ Anyone with an attachment URL can view the file, even on a private repository, a
 ## Workflow
 
 1. **Plan.** From the diff, list the components, states, and interactions a reviewer needs, and pick each one's media from the table above. Cover both themes and a narrow width when the change differs there ([`ui-change`](../data-app-mode/playbooks/ui-change.md)).
-2. **Serve.** Run the [dev command](../../../CONTRIBUTING.md#preview-a-change) for what changed, or reuse one already running from this checkout. On `dev:components`, `/?_view=widgets` shows one example of each widget.
+2. **Serve.** Run the [dev command](../../../CONTRIBUTING.md#preview-a-change) for what changed, or reuse one already running from this checkout.
 3. **Capture.** Run once per page or state from the repository root, naming each file after what it shows:
 
    ```sh

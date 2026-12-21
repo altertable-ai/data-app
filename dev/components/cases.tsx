@@ -17,7 +17,6 @@ import {
   DataSection as ViewSection,
 } from '@altertable/data-app-react';
 import { Breakdown } from '@altertable/data-app-react/ui';
-import { BarChart } from '@altertable/data-app-react/ui';
 import {
   DimensionPicker,
   AboutData,
@@ -656,52 +655,7 @@ export function Cases({ category }: CasesProps) {
           </DataTable>
         </Case>
       </Section>
-      <Section id="charts" title="Chart and collection boundaries">
-        {(
-          [
-            [],
-            [{ id: 'zero', label: 'Measured zero', value: 0 }],
-            [
-              { id: 'large', label: 'Large', value: 1000000 },
-              { id: 'tiny', label: 'Tiny', value: 1 },
-            ],
-            Array.from({ length: 40 }, (_, i) => ({
-              id: String(i),
-              label: `Day ${i + 1}`,
-              value: i % 7,
-            })),
-          ] as const
-        ).map((items, index) => (
-          <Case
-            key={index}
-            title={
-              [
-                'Empty chart',
-                'Zero chart',
-                'Extreme magnitudes',
-                'Scrollable chart',
-              ][index]!
-            }
-          >
-            <BarChart
-              items={items}
-              unit="events"
-              ariaLabel={`Chart edge ${index}`}
-            />
-          </Case>
-        ))}
-        <Case title="Skipped values" widget>
-          <BarChart
-            items={[
-              { id: 'north', label: 'North', value: 12 },
-              { id: 'south', label: 'South', value: Number.NaN },
-              { id: 'east', label: 'East', value: 7 },
-              { id: 'west', label: 'West', value: Number.POSITIVE_INFINITY },
-            ]}
-            unit="events"
-            ariaLabel="Skipped values"
-          />
-        </Case>
+      <Section id="rankings" title="Ranking boundaries">
         <Case title="Ranking ties, zero and details">
           <Ranking
             items={[
@@ -718,29 +672,6 @@ export function Cases({ category }: CasesProps) {
         </Case>
         <Case title="Ranking empty">
           <Ranking items={[]} />
-        </Case>
-        <Case title="Dominant breakdown with remainder">
-          <Breakdown
-            ariaLabel="Dominant breakdown"
-            total={100}
-            rows={[
-              { id: 'a', label: 'Dominant', value: 90 },
-              { id: 'b', label: 'Small', value: 3 },
-            ]}
-            id="id"
-            label="label"
-            value="value"
-          />
-        </Case>
-        <Case title="Zero breakdown">
-          <Breakdown
-            ariaLabel="Zero total breakdown"
-            total={0}
-            rows={[{ id: 'a', label: 'Measured zero', value: 0 }]}
-            id="id"
-            label="label"
-            value="value"
-          />
         </Case>
       </Section>
       <Section id="refresh" title="Widget refresh transitions">

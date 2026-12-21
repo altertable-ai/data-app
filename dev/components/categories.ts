@@ -12,18 +12,6 @@ export const categories = [
     ],
   },
   {
-    id: 'widgets',
-    label: 'Widgets',
-    title: 'Explore the visualization library',
-    description:
-      'One basic example of each chart and custom visualization, using the same widget frame.',
-    uses: [
-      'Choose a visualization',
-      'Compare components',
-      'Iterate on designs',
-    ],
-  },
-  {
     id: 'filters',
     label: 'Filters & actions',
     title: 'Give readers a useful way into the data',
@@ -41,11 +29,11 @@ export const categories = [
   },
   {
     id: 'collections',
-    label: 'Tables & charts',
-    title: 'Move from a pattern to the records behind it',
+    label: 'Tables & rankings',
+    title: 'Move from the leaders to the records behind them',
     description:
-      'Choose a trend, a ranking, a share of total, or a searchable table to match the question your reader is asking.',
-    uses: ['Trend exploration', 'Segment prioritization', 'Record audit'],
+      'Choose a ranking or a searchable table to match the question your reader is asking.',
+    uses: ['Segment prioritization', 'Operations queue', 'Record audit'],
   },
   {
     id: 'states',
@@ -113,10 +101,10 @@ export const sections: Record<
       'Review an operations queue or audit individual records. Search and paginate long results, preserve headers when empty, and show timestamps and shares.',
     frame: 'widget',
   },
-  charts: {
+  rankings: {
     category: 'collections',
     description:
-      'Inspect trends, prioritize top segments with a ranking, or explain a whole with a breakdown. Explore zero, ties, and empty results.',
+      'Prioritize top segments. Explore zero, ties, and empty results.',
     frame: 'visual',
   },
   refresh: {
