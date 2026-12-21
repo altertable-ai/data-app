@@ -167,7 +167,9 @@
   background: var(--atbl-control-selected-surface, var(--atbl-subtle));
   color: var(--atbl-control-selected-text, var(--atbl-text));
 }
+/* A checkbox item shows what is on by its box, so only the item in use fills. */
 :where([data-atbl-internal-surface='option'])[data-selected]:not(
+    [role='menuitemcheckbox'],
     :disabled,
     [data-disabled],
     [aria-disabled='true'],
@@ -250,10 +252,10 @@
 /* Forced colors drop fills and shadows, so selection needs an outline. */
 @media (forced-colors: active) {
   :is(
-    [data-atbl-internal-surface],
-    .react-aria-Tab,
-    .react-aria-CalendarCell
-  )[data-selected] {
+      [data-atbl-internal-surface],
+      .react-aria-Tab,
+      .react-aria-CalendarCell
+    )[data-selected]:not([role='menuitemcheckbox']) {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }

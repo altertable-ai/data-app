@@ -62,6 +62,7 @@ import { copyEntries, useCopy } from './item-menu.tsx';
 import { nodeText } from './node-text.ts';
 import { type DataStateProps } from './Placeholder.tsx';
 import { fieldReader, type RowField } from './row-field.ts';
+import { useScrollGuard } from './scroll-guard.ts';
 import { Skeleton } from './Skeleton.tsx';
 import {
   compareRows,
@@ -428,6 +429,7 @@ export function Table<Row>({
   );
   const rowWindow = useRowWindow(tableRef, loading ? 0 : shown.length);
   useHeaderInset(tableRef, scrolling);
+  const scrollGuard = useScrollGuard(scrolling);
   const edges = useHorizontalEdges(tableRef);
   const resize = useColumnWidths(tableRef, prepared, hasActions);
 
@@ -938,6 +940,7 @@ export function Table<Row>({
       data-resized={resize.widths ? '' : undefined}
     >
       <div
+        ref={scrollGuard}
         className="altertable-table-scroll"
         data-scroll={scrolling ? 'vertical' : undefined}
         data-fade-start={edges.start}
@@ -1645,6 +1648,8 @@ function TableHeaderCell<Row>({
         <button
           type="button"
           tabIndex={-1}
+          // The marker leaves once pressed, so focus stays where it was.
+          onMouseDown={event => event.preventDefault()}
           onClick={() => onShowColumns(hiddenAfter.map(item => item.id))}
         >
           <AppIcon name="hiddenColumns" size={12} />

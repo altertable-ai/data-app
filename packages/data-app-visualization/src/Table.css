@@ -430,7 +430,6 @@
 .altertable-table-scroll[data-scroll='vertical'] {
   max-height: min(70vh, 720px);
   overflow-y: auto;
-  overscroll-behavior-y: contain;
   /* Windowed rows replace spacers while scrolling; anchoring would fight them. */
   overflow-anchor: none;
   scroll-padding-block-start: var(--atbl-table-header-height, 0px);
@@ -481,8 +480,11 @@
   gap: 8px;
 }
 
-/* A 44px touch target that overflows the header text line, as the button does. */
+/* A 44px touch target, in a header tall enough to show its focus ring. */
 @media (any-pointer: coarse) {
+  .altertable-table-grid thead th {
+    height: 52px;
+  }
   .altertable-table-header-button {
     height: 44px;
     min-inline-size: 44px;

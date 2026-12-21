@@ -17,6 +17,7 @@ import { SubmenuTrigger } from 'react-aria-components';
 
 import type { WarningReporter } from './data-warnings.ts';
 import { WarningReporterContext } from './data-warnings.ts';
+import { AppIcon } from './icons.ts';
 import {
   Menu,
   MenuItem,
@@ -24,6 +25,7 @@ import {
   MenuSection,
   MenuSeparator,
 } from './Menu.tsx';
+import { NARROW_WIDTH } from './narrow.ts';
 
 /** An entry that runs `onSelect`, follows `href`, or both: never neither. */
 export type MenuAction = {
@@ -246,6 +248,13 @@ function MenuEntryItem({ entry }: MenuEntryItemProps) {
       {entry.kind !== 'submenu' && entry.detail && (
         <span className="altertable-menu-detail">{entry.detail}</span>
       )}
+      {entry.kind === 'submenu' && (
+        <AppIcon
+          name="disclosure"
+          size={14}
+          className="altertable-menu-submenu-mark"
+        />
+      )}
     </>
   );
   if (entry.kind === 'submenu')
@@ -254,7 +263,14 @@ function MenuEntryItem({ entry }: MenuEntryItemProps) {
         <MenuItem id={entry.id} textValue={entry.label}>
           {content}
         </MenuItem>
-        <MenuPopover placement="end top">
+        {/* A phone has no room beside the menu, so the submenu opens under its item. */}
+        <MenuPopover
+          placement={
+            matchMedia(`(width < ${NARROW_WIDTH}px)`).matches
+              ? 'bottom start'
+              : 'end top'
+          }
+        >
           <MenuEntries label={entry.label} sections={entry.sections} />
         </MenuPopover>
       </SubmenuTrigger>

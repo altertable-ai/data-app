@@ -672,3 +672,50 @@ test('hidden columns come back from any header', async ({ page }) => {
     .click();
   await expect.poll(() => headers.allInnerTexts()).toEqual(all);
 });
+
+test('the wheel scrolls the page over a table until the pointer rests on it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 500 });
+  await page.goto('/data-table?rows=200');
+  const scroller = table(page).locator('xpath=..');
+  await expect.poll(() => bodyRowCount(page)).toBeGreaterThan(5);
+  // Room to scroll on both sides of the table.
+  await page.addStyleTag({
+    content: 'body { padding-block: 600px !important; }',
+  });
+  function positions() {
+    return scroller.evaluate(element => ({
+      page: Math.round(document.scrollingElement?.scrollTop ?? 0),
+      table: Math.round(element.scrollTop),
+    }));
+  }
+  await scroller.evaluate(element =>
+    scrollTo(0, element.getBoundingClientRect().top + scrollY - 50)
+  );
+  const start = await positions();
+  const box = await scroller.boundingBox();
+  if (!box) throw new Error('The table is not shown.');
+
+  // Passing over it, the page keeps the wheel.
+  await page.mouse.move(5, 5);
+  await page.mouse.move(box.x + 100, box.y + 150);
+  await page.mouse.wheel(0, 40);
+  await expect
+    .poll(positions)
+    .toEqual({ page: start.page + 40, table: start.table });
+
+  // After a rest, the table takes it.
+  await page.waitForTimeout(300);
+  await page.mouse.wheel(0, 120);
+  await expect
+    .poll(positions)
+    .toEqual({ page: start.page + 40, table: start.table + 120 });
+
+  // At its end, the page takes over again.
+  await scroller.evaluate(element => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await page.mouse.wheel(0, 40);
+  await expect.poll(async () => (await positions()).page).toBe(start.page + 80);
+});
