@@ -249,3 +249,32 @@ test('dragging across a time chart narrows the date filter in one history entry'
   await page.goBack();
   await expect.poll(() => page.url()).toBe(before);
 });
+
+test('dragging the same hours filters the same period in any time zone', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-07-10T16:00:00Z'));
+  await page.goto('/datetime-comparison');
+  async function dragged(name: string) {
+    const plot = page
+      .getByRole('figure', { name, exact: true })
+      .getByRole('application');
+    await plot.scrollIntoViewIfNeeded();
+    const box = (await plot.boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width * 0.25, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.75, y, { steps: 4 });
+    await page.mouse.up();
+    const period = () => new URL(page.url()).searchParams.get('period');
+    await expect.poll(period).toContain('2026-07-08');
+    const applied = period();
+    await page.goBack();
+    await expect.poll(period).not.toBe(applied);
+    return applied;
+  }
+  // The filter holds the hours that the chart's clock shows.
+  expect(await dragged('Hourly events in New York')).toBe(
+    await dragged('Hourly events')
+  );
+});

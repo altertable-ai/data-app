@@ -124,12 +124,25 @@ const content = view.content(source => (
     <MetricWidget source={source} metric={metric} />
     <VisualizationWidget dataset={hourly} source={source}>
       {rows => (
-        <Chart
-          ariaLabel="Hourly events"
-          rows={rows}
-          x="hour"
-          series={[{ id: 'count', label: 'Events', value: 'count' }]}
-        />
+        <>
+          <Chart
+            ariaLabel="Hourly events"
+            rows={rows}
+            x="hour"
+            series={[{ id: 'count', label: 'Events', value: 'count' }]}
+          />
+          <Chart
+            ariaLabel="Hourly events in New York"
+            // The same clock hours as above, as instants four hours later.
+            rows={rows.map(row => ({
+              ...row,
+              hour: new Date(row.hour.getTime() + 4 * 3_600_000),
+            }))}
+            x="hour"
+            timeZone="America/New_York"
+            series={[{ id: 'count', label: 'Events', value: 'count' }]}
+          />
+        </>
       )}
     </VisualizationWidget>
     {!source.loading && (

@@ -83,6 +83,7 @@ import { PlotLabel } from './PlotLabel.tsx';
 import { PlotShape } from './PlotShape.tsx';
 import { RankedList } from './RankedList.tsx';
 import type { RowField } from './row-field.ts';
+import { toZoneClock } from './time-zone.ts';
 import { TooltipSurface } from './TooltipSurface.tsx';
 
 export type { ChartSeries, ChartValueFormat, ChartCallout, ChartXValue };
@@ -112,7 +113,7 @@ export type ChartProps<Row> = {
   /** Names the period that series' `previous` values come from. */
   comparisonLabel?: string;
   /** Moves with other charts given the same link: hover, highlight, and zoom.
-   * Read or set where it points with `useChartLinkPosition`. */
+   * Read where it points with `useChartLinkPosition`. */
   link?: ChartLink;
   /** Horizontal lines at meaningful values, such as a target. */
   references?: readonly ChartReference[];
@@ -488,9 +489,12 @@ export function Chart<Row>({
       clear();
       swallowClick.current = true;
       if (right - left < 8 || end - start < data.interval) return;
-      // Inside a widget with a date filter, the range filters the period.
-      if (!applyRange?.({ start: new Date(start), end: new Date(end) }))
-        zoomTo([start, end]);
+      // Inside a widget with a date filter, the range filters the period, whose
+      // bounds carry the zone's clock.
+      const [from, to] = [start, end].map(
+        time => new Date(toZoneClock(time, data.timeZone))
+      ) as [Date, Date];
+      if (!applyRange?.({ start: from, end: to })) zoomTo([start, end]);
       return;
     }
     if (event.pointerType === 'mouse' && !press.dragged && !controls)
