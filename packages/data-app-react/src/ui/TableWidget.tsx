@@ -16,6 +16,7 @@ import {
   normalizeColumn,
   summarizeColumn,
   textKey,
+  useAuthoringWarning,
   useShownItems,
   type ColumnValues,
   type ItemActions,
@@ -44,7 +45,9 @@ import { type WidgetStatus } from './RequestHint.tsx';
 import {
   createSearchItems,
   matchSearchText,
+  type SearchAttribute,
   type SearchItemsOptions,
+  type SearchMatchValue,
 } from './searchItems.ts';
 import { SearchMatch } from './SearchMatch.tsx';
 import { ColumnFilterPopover, describeFilter } from './TableColumnFilter.tsx';
@@ -67,8 +70,41 @@ export type {
  * draws with `cell.mark`. */
 export type TableWidgetColumn<Row> = TableColumn<Row>;
 
-export type TableWidgetSearch<Row> = Omit<DataTableSearch, 'itemCount'> &
-  Pick<SearchItemsOptions<Row>, 'attributes' | 'mode' | 'fuzzyThreshold'>;
+/** A search field above the table. A `label` alone searches every text column;
+ * `attributes` chooses the fields, and `find` replaces how rows are found. */
+export type TableWidgetSearch<Row> = Pick<
+  DataTableSearch,
+  'label' | 'placeholder' | 'resetValue' | 'inputProps'
+> & {
+  /** Initial query; the table keeps it unless `value` is set. */
+  defaultValue?: string;
+  /** Controlled query. */
+  value?: string;
+  onChange?: (value: string) => void;
+  /** Finds what to mark in a cell's text; by default, the query's words. Return
+   * `matchSearchText(text, words)` to mark other words, and empty `ranges` to
+   * mark nothing. */
+  mark?: (
+    text: string,
+    context: { query: string; column: string }
+  ) => SearchMatchValue;
+} & (
+    | ({
+        /** The fields to search; by default, every text column. A field named
+         * after a column marks its matches there. */
+        attributes?: SearchItemsOptions<Row>['attributes'];
+        find?: never;
+      } & Pick<SearchItemsOptions<Row>, 'mode' | 'fuzzyThreshold'>)
+    | {
+        /** Returns the matching rows, best first, for a trimmed, nonempty query.
+         * Return the supplied rows themselves, not copies. Column filters,
+         * sorting, and pagination apply to the result. */
+        find: (rows: readonly Row[], query: string) => readonly Row[];
+        attributes?: never;
+        mode?: never;
+        fuzzyThreshold?: never;
+      }
+  );
 
 export type TableDisplayMode =
   | {
@@ -228,6 +264,20 @@ function readValue<Row>(column: FilterableColumn<Row>, row: Row) {
     : (row as Record<string, TableCellValue>)[column.value];
 }
 
+/** Text columns as search fields, named after their columns. */
+function textAttributes<Row>(columns: readonly TableWidgetColumn<Row>[]) {
+  return columns.flatMap(column =>
+    isFilterable(column) && (column.type ?? 'text') === 'text'
+      ? [
+          {
+            name: column.id,
+            getter: (row: Row) => textKey(readValue(column, row)),
+          },
+        ]
+      : []
+  );
+}
+
 function TableWidgetContent<Row>({
   title,
   count,
@@ -282,20 +332,20 @@ function TableWidgetContent<Row>({
     [locale]
   );
 
-  const attributes = search?.attributes;
-  const searchRows = useMemo(() => createSearchItems(rows), [rows]);
-  const searchValue = search?.value;
+  const resetValue = search?.resetValue ?? '';
+  const [searchValue, setSearchValue] = useControllable(
+    search?.value,
+    search?.defaultValue ?? resetValue,
+    search?.onChange
+  );
+  const localQuery = search ? searchValue.trim() : '';
+  const find = search?.find;
   const searchMode = search?.mode;
   const fuzzyThreshold = search?.fuzzyThreshold;
-  const hits = useMemo(
-    () =>
-      attributes &&
-      searchRows(searchValue ?? '', {
-        attributes,
-        mode: searchMode,
-        fuzzyThreshold,
-      }),
-    [searchRows, attributes, searchValue, searchMode, fuzzyThreshold]
+  const suppliedAttributes = search?.attributes;
+  const attributes: readonly SearchAttribute<Row>[] = useMemo(
+    () => suppliedAttributes ?? textAttributes(columns),
+    [suppliedAttributes, columns]
   );
 
   // Each column's values are normalized once per result, and only when filtered.
@@ -323,9 +373,51 @@ function TableWidgetContent<Row>({
     [rows]
   );
 
-  const searched: readonly Row[] = useMemo(
-    () => (hits ? hits.map(hit => hit.item) : rows),
-    [hits, rows]
+  const searchRows = useMemo(() => createSearchItems(rows), [rows]);
+  const found: readonly Row[] = useMemo(() => {
+    if (!localQuery) return rows;
+    if (find) return find(rows, localQuery);
+    const [first, ...rest] = attributes;
+    if (!first) return rows;
+    return searchRows(localQuery, {
+      attributes: [first, ...rest],
+      mode: searchMode,
+      fuzzyThreshold,
+    }).map(hit => hit.item);
+  }, [
+    rows,
+    localQuery,
+    find,
+    searchRows,
+    attributes,
+    searchMode,
+    fuzzyThreshold,
+  ]);
+  // Filters look rows up by identity, so a copy could never match one.
+  const searched = useMemo(
+    () =>
+      found.every(row => rowIndex.has(row))
+        ? found
+        : found.filter(row => rowIndex.has(row)),
+    [found, rowIndex]
+  );
+  useAuthoringWarning(
+    name,
+    searched === found
+      ? undefined
+      : 'TableWidget search.find returned rows that were not supplied; leaving them out. Return the rows it receives, not copies.'
+  );
+  const ranked = useMemo(
+    () =>
+      searchMode === 'fuzzy' ||
+      searched.some((row, index) => {
+        const previous = searched[index - 1];
+        return (
+          previous !== undefined &&
+          (rowIndex.get(previous) ?? 0) > (rowIndex.get(row) ?? 0)
+        );
+      }),
+    [searchMode, searched, rowIndex]
   );
   const activeFilters = useMemo(
     () =>
@@ -356,23 +448,25 @@ function TableWidgetContent<Row>({
 
   // Cells mark the terms of the search that found their rows, in the columns
   // it reads: the table's own attributes named after columns, or the page's.
-  const localQuery = search?.value.trim() ?? '';
   const query = localQuery || pageSearch?.query.trim() || '';
   const searchedColumns = useMemo(
-    () => attributes?.map(attribute => attribute.name),
-    [attributes]
+    () => (find ? undefined : attributes.map(attribute => attribute.name)),
+    [find, attributes]
   );
+  const mark = localQuery ? search?.mark : undefined;
   const markedColumns = localQuery ? searchedColumns : pageSearch?.columns;
   const highlight = useMemo(
     () =>
       query
         ? (text: string, column: string) => {
             if (markedColumns && !markedColumns.includes(column)) return text;
-            const match = matchSearchText(text, query);
+            const match = mark
+              ? mark(text, { query, column })
+              : matchSearchText(text, query);
             return match.ranges.length ? <SearchMatch match={match} /> : text;
           }
         : undefined,
-    [query, markedColumns]
+    [query, markedColumns, mark]
   );
   function setColumnFilter(id: string, filter: TableColumnFilter | undefined) {
     const { [id]: _, ...rest } = filters;
@@ -389,7 +483,7 @@ function TableWidgetContent<Row>({
     () => JSON.stringify(rows.map(row => String(rowKey(row)))),
     [rows, rowKey]
   );
-  const viewKey = JSON.stringify([rowKeys, search?.value, filters, pageSize]);
+  const viewKey = JSON.stringify([rowKeys, localQuery, filters, pageSize]);
   const [pageState, setPageState] = useState({ page: 0, viewKey });
   if (pageState.viewKey !== viewKey) setPageState({ page: 0, viewKey });
 
@@ -451,7 +545,7 @@ function TableWidgetContent<Row>({
     ];
   }
   // A cell narrows the table to its value, or searches for it.
-  const searchFor = search ? search.onChange : pageSearch?.onChange;
+  const searchFor = search ? setSearchValue : pageSearch?.onChange;
   function cellMenu(row: Row, id: string): MenuSections {
     const column = columns.find(item => item.id === id);
     if (!column || !isFilterable(column)) return [];
@@ -556,7 +650,16 @@ function TableWidgetContent<Row>({
             rowKey={rowKey}
             rowCount={rows.length}
             searchCount={searched.length}
-            search={search}
+            search={
+              search && {
+                label: search.label,
+                placeholder: search.placeholder,
+                inputProps: search.inputProps,
+                resetValue,
+                value: searchValue,
+                onChange: setSearchValue,
+              }
+            }
             pageSearch={pageSearch}
             emptyFallback={emptyFallback}
             noMatchesFallback={noMatchesFallback}
@@ -581,11 +684,8 @@ function TableWidgetContent<Row>({
               columnMenu,
               menu: cellMenu,
               highlight,
-              // Fuzzy search ranks its results; sorting can return to that order.
-              orderLabel:
-                localQuery && search?.mode === 'fuzzy'
-                  ? 'Best match'
-                  : undefined,
+              // A search may rank its results; sorting can return to that order.
+              orderLabel: localQuery && ranked ? 'Best match' : undefined,
               defaultColumnVisibility,
               columnVisibility,
               onColumnVisibilityChange,
@@ -642,13 +742,13 @@ type TableOptions<Row> = Pick<
 type TableWidgetTableProps<Row> = Pick<
   TableWidgetBaseProps<Row>,
   | 'rowKey'
-  | 'search'
   | 'pageSearch'
   | 'emptyFallback'
   | 'noMatchesFallback'
   | 'onClearFilters'
 > & {
   name: string;
+  search: Omit<DataTableSearch, 'itemCount'> | undefined;
   columns: readonly [TableColumn<Row>, ...TableColumn<Row>[]];
   filterChips: ReactNode;
   rows: readonly Row[];
@@ -683,11 +783,7 @@ function TableWidgetTable<Row>({
   const searchInputRef = useRef<ComponentRef<'input'>>(null);
   const searchRef = useMergeRefs([searchInputRef, search?.inputProps?.ref]);
   const searchable = search && {
-    label: search.label,
-    placeholder: search.placeholder,
-    value: search.value,
-    onChange: search.onChange,
-    resetValue: search.resetValue,
+    ...search,
     inputProps: { ...search.inputProps, ref: searchRef },
     itemCount: rowCount,
   };

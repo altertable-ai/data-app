@@ -141,6 +141,41 @@ People can hide columns, sort, and filter from each header's menu, and show
 hidden columns again from any header or the marker left in their place. A dataset
 table keeps those choices in the URL unless the app controls them.
 
+A table's `search` adds a field above it that searches the supplied rows. Start
+with a `label`, which searches every text column, and add only what differs:
+
+- `attributes` chooses the fields to search, and `mode: 'fuzzy'` ranks
+  approximate matches.
+- `find: (rows, query) => rows` replaces the matching. Return the supplied rows,
+  best first; `searchItems()` can do part of the work.
+- `mark: (text, { query, column }) => match` changes what cells highlight.
+- `value` and `onChange` control the query; `defaultValue` only starts it.
+
+```tsx
+// ... orders and result; `status:open lamp` finds open orders for a lamp
+<TableWidget
+  dataset={orders}
+  source={result}
+  search={{
+    label: 'Search orders',
+    find: (rows, query) => {
+      const { status, words } = parseOrderQuery(query);
+      return searchItems(rows, words, {
+        attributes: [{ name: 'product', getter: row => row.product }],
+      })
+        .map(hit => hit.item)
+        .filter(row => !status || row.status === status);
+    },
+    mark: (text, { query }) =>
+      matchSearchText(text, parseOrderQuery(query).words),
+  }}
+/>
+```
+
+The field, result count, empty state, column filters, and sorting work the same
+with any `find`. Import `searchItems` and `matchSearchText` from
+`@altertable/data-app-react/ui`.
+
 Tables search and paginate only supplied rows. Use query-backed pagination with
 a stable sort and total `count` for larger datasets. Provide useful
 `emptyFallback` and `noMatchesFallback` copy. Supply `onClearFilters` only while

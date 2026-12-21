@@ -2194,16 +2194,19 @@ TableWidgetColumn.type?: 'text' [variant 3 of 3]
 TableWidgetColumn.value?: RowField<Row, TableCellValue> [variant 3 of 3] — The value to show, sort, and copy. Without it, the column shows `cell` and cannot be sorted.
 TableWidgetColumn.category?: boolean [variant 3 of 3] — Marks each value with a swatch in the color `chartColor` gives it, so a category reads the same in the table as in the charts beside it.
 TableWidgetProps (type, @altertable/data-app-react): <Row, Data, Input> = props listed as TableWidget.*
-TableWidgetSearch (type, @altertable/data-app-react): <Row>
+TableWidgetSearch (type, @altertable/data-app-react): <Row> — A search field above the table. A `label` alone searches every text column; `attributes` chooses the fields, and `find` replaces how rows are found.
 TableWidgetSearch.label: string
-TableWidgetSearch.value: string
-TableWidgetSearch.onChange: (value: string) => void
 TableWidgetSearch.placeholder?: string
 TableWidgetSearch.resetValue?: string
 TableWidgetSearch.inputProps?: Omit<DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>, 'children' | 'type' | 'value'>
-TableWidgetSearch.attributes: readonly [SearchAttribute<Row>, ...SearchAttribute<Row>[]]
-TableWidgetSearch.mode?: 'fuzzy' | 'literal' — Literal filtering preserves source order; fuzzy search ranks discovery results.
-TableWidgetSearch.fuzzyThreshold?: number
+TableWidgetSearch.defaultValue?: string — Initial query; the table keeps it unless `value` is set.
+TableWidgetSearch.value?: string — Controlled query.
+TableWidgetSearch.onChange?: ((value: string) => void)
+TableWidgetSearch.mark?: ((text: string, context: { query: string; column: string; }) => SearchMatchValue) — Finds what to mark in a cell's text; by default, the query's words. Return `matchSearchText(text, words)` to mark other words, and empty `ranges` to mark nothing.
+TableWidgetSearch.find: (rows: readonly Row[], query: string) => readonly Row[] [variant 1 of 2] — Returns the matching rows, best first, for a trimmed, nonempty query. Return the supplied rows themselves, not copies. Column filters, sorting, and pagination apply to the result.
+TableWidgetSearch.attributes?: readonly [SearchAttribute<Row>, ...SearchAttribute<Row>[]] [variant 2 of 2] — The fields to search; by default, every text column. A field named after a column marks its matches there.
+TableWidgetSearch.mode?: 'fuzzy' | 'literal' [variant 2 of 2] — Literal filtering preserves source order; fuzzy search ranks discovery results.
+TableWidgetSearch.fuzzyThreshold?: number [variant 2 of 2]
 TabList (component, @altertable/data-app-react/ui): <T>(props: TabListProps<T> & RefAttributes<ComponentRef<'div'>>)
 TabList.…: plus props inherited from @react-types/shared, React, react-aria-components
 TabPanel (component, @altertable/data-app-react/ui): (props: ComponentProps<typeof import('react-aria-components/Tabs').TabPanel>)

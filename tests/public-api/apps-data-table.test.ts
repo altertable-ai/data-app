@@ -673,6 +673,39 @@ test('hidden columns come back from any header', async ({ page }) => {
   await expect.poll(() => headers.allInnerTexts()).toEqual(all);
 });
 
+test('a label alone searches every text column', async ({ page }) => {
+  await page.goto('/data-table?search=label');
+  await expect.poll(() => bodyRowCount(page)).toBe(12);
+  const field = page.getByRole('searchbox', { name: 'Search accounts' });
+  await field.fill('growth');
+  await expect.poll(() => bodyRowCount(page)).toBe(4);
+  expect(new Set(await page.locator('td mark').allInnerTexts())).toEqual(
+    new Set(['Growth'])
+  );
+  await field.fill('nothing like it');
+  await page.getByRole('button', { name: 'Clear search' }).last().click();
+  await expect.poll(() => bodyRowCount(page)).toBe(12);
+  expect(await field.inputValue()).toBe('');
+});
+
+test('a table finds, ranks, and marks rows the way its author says', async ({
+  page,
+}) => {
+  await page.goto('/data-table?search=find');
+  // Growth accounts with a 1 in their name, most seats first.
+  await expect.poll(() => rowHeaders(page)).toEqual(['Account 11']);
+  expect(await page.locator('tbody mark').allInnerTexts()).toEqual(['11']);
+
+  const field = page.getByRole('searchbox', { name: 'Search accounts' });
+  await field.fill('account');
+  await expect.poll(() => bodyRowCount(page)).toBe(12);
+  const ranked = await rowHeaders(page);
+  await chooseColumnAction(page, 'Name', 'Sort A to Z');
+  await expect.poll(() => rowHeaders(page)).not.toEqual(ranked);
+  await chooseColumnAction(page, 'Name', 'Best match');
+  await expect.poll(() => rowHeaders(page)).toEqual(ranked);
+});
+
 test('the wheel scrolls the page over a table until the pointer rests on it', async ({
   page,
 }) => {

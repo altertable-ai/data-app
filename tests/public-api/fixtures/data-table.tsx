@@ -7,8 +7,10 @@ import {
   TableWidget,
   mountDataApp,
   injectDataAppStyles,
+  type TableWidgetSearch,
   type TableSort,
 } from '@altertable/data-app-react';
+import { matchSearchText, searchItems } from '@altertable/data-app-react/ui';
 import { createDataClient } from '@altertable/data-app/client';
 import { useState } from 'react';
 
@@ -99,6 +101,27 @@ const searchAttributes = [
   { name: 'plan', getter: (row: (typeof accounts)[number]) => row.plan ?? '' },
 ] as const;
 
+/** `plan:growth 1` finds a plan's accounts by name, most seats first. */
+const planSearch: TableWidgetSearch<(typeof accounts)[number]> = {
+  label: 'Search accounts',
+  defaultValue: 'plan:growth 1',
+  find(rows, query) {
+    const { plan, words } = parseQuery(query);
+    return searchItems(rows, words, {
+      attributes: [{ name: 'name', getter: row => row.name }],
+    })
+      .map(hit => hit.item)
+      .filter(row => !plan || row.plan?.toLowerCase() === plan)
+      .sort((a, b) => b.seats - a.seats);
+  },
+  mark: (text, { query, column }) =>
+    matchSearchText(text, column === 'name' ? parseQuery(query).words : ''),
+};
+function parseQuery(query: string) {
+  const plan = /plan:(\S+)/.exec(query)?.[1];
+  return { plan, words: query.replace(/plan:\S+/, '').trim() };
+}
+
 type AccountsTableProps = {
   result: Parameters<Parameters<typeof accountsView.content>[0]>[0];
 };
@@ -117,16 +140,18 @@ function AccountsTable({ result }: AccountsTableProps) {
         dataset={accountRows}
         source={result}
         pagination={params.has('paged') ? { pageSize: 10 } : false}
-        {...(params.has('search')
-          ? {
-              search: {
-                label: 'Search accounts',
-                value: query,
-                onChange: setQuery,
-                attributes: searchAttributes,
-              },
-            }
-          : {})}
+        search={
+          {
+            '': {
+              label: 'Search accounts',
+              value: query,
+              onChange: setQuery,
+              attributes: searchAttributes,
+            },
+            label: { label: 'Search accounts' },
+            find: planSearch,
+          }[params.get('search') ?? 'none']
+        }
         {...(controlled ? { sort, onSortChange: setSort } : {})}
         actions={params.has('actions') ? accountActions : undefined}
       />
