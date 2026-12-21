@@ -1,7 +1,7 @@
 import type { MetricFormat } from '@altertable/data-app/format';
 import type { ReactNode } from 'react';
 
-import type { RowField } from './row-field.ts';
+import type { Column, RowField } from './row-field.ts';
 import type { VisualizationSpec } from './spec.ts';
 
 export type SpecProps<Type extends VisualizationSpec['type']> = Extract<
@@ -27,11 +27,11 @@ export type ChartXValue = Date | number | string;
 
 type CheckedRow = VisualizationSpec['props']['rows'][number];
 type Cell<Key extends keyof CheckedRow> =
-  Key extends SpecProps<'ranked-list'>['label']
+  Key extends Column<'label'>
     ? ReactNode
-    : Key extends SpecProps<'chart'>['x']
+    : Key extends Column<'x'>
       ? ChartXValue
-      : Key extends SpecProps<'beeswarm'>['x']
+      : Key extends Column<'position' | 'date'>
         ? Date | number
         : CheckedRow[Key] extends readonly string[]
           ? readonly string[]
@@ -45,16 +45,12 @@ type Prop<Row, Value> = Value extends keyof CheckedRow
     ? Readonly<Value>
     : Value;
 
-export type SharedProps<Row, Props> = {
-  [Key in keyof Props]: Key extends 'rows'
-    ? readonly Row[]
-    : Key extends 'valueFormat' | 'xFormat' | 'yFormat'
-      ? ChartValueFormat
-      : Key extends 'series'
-        ? SeriesTuple<Row, Props[Key]>
+export type SharedProps<Row, Props, Overrides = unknown> = {
+  [Key in keyof Props]: Key extends keyof Overrides
+    ? Overrides[Key]
+    : Key extends 'rows'
+      ? readonly Row[]
+      : MetricFormat extends Props[Key]
+        ? ChartValueFormat
         : Prop<Row, Props[Key]>;
-};
-
-type SeriesTuple<Row, Series> = {
-  readonly [Index in keyof Series]: ChartSeries<Row>;
 };

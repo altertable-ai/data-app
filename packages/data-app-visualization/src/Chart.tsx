@@ -87,7 +87,15 @@ import type { SharedProps, SpecProps } from './visualization-props.ts';
 export type { ChartSeries, ChartValueFormat, ChartCallout, ChartXValue };
 
 type ChartSpec = SpecProps<'chart'>;
-export type ChartProps<Row> = SharedProps<Row, ChartSpec> & {
+type SeriesTuple<Row, Series = ChartSpec['series']> = {
+  readonly [Index in keyof Series]: ChartSeries<Row>;
+};
+
+export type ChartProps<Row> = SharedProps<
+  Row,
+  ChartSpec,
+  { series: SeriesTuple<Row> }
+> & {
   /** Names the measures and scope for assistive technology. */
   ariaLabel: string;
   /** Labels x values on the axis, such as "Week 2" for offset 2, and categories

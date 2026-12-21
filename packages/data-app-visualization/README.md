@@ -101,14 +101,15 @@ public types expose the checked values without importing Valibot.
 
 ### Add a visualization
 
-1. Declare the props once in `fields` in `src/spec.ts` with `prop` and
-   `optional`. Register the variant in `parseVisualization`. Use `field`
-   for column names.
-   Its brand connects the checked name to the cell type without changing
-   the JSON. Each referenced column takes a pass over the rows.
+1. Add one entry to `visualizations` in `src/spec.ts`. For example,
+   `visualization('example', field => combine(base, { value: prop(field('number')) }))`
+   requires a numeric column. Use `optional` for optional props. The parser
+   calls only the selected entry's factory with the current rows. Each
+   referenced column takes a pass over those rows.
 2. Start the component props with `SharedProps<Row, SpecProps<'your-type'>>`
-   and add the React-only props. Extend `Cell` only when React accepts richer
-   values than JSON, as it does for labels and dates.
+   and add the React-only props. Column kinds determine which keys and
+   accessors React accepts. Keep component-specific overrides local, as
+   `Chart` does for its series tuple.
 3. Add a case to `Visualization` and cover parsing, type inference and
    rendering through the public entries. Check the generated reference.
 

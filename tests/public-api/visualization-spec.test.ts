@@ -183,3 +183,23 @@ test('a beeswarm accepts a numeric or ISO date column and keeps JSON values inta
     })
   ).toThrow();
 });
+
+test('only registered types accept props and every parse checks its own rows', () => {
+  for (const type of ['unknown', 'constructor', '__proto__', null, ['pie']]) {
+    expect(() => parseVisualization({ type, props: specs.pie })).toThrow(
+      /ranked-list/
+    );
+  }
+  expect(() =>
+    parseVisualization({ type: 'pie', props: specs.pie, title: 'Traffic' })
+  ).toThrow();
+  const valid = { type: 'ranked-list', props: ranking };
+  expect(parseVisualization(valid)).toEqual(valid);
+  expect(() =>
+    parseVisualization({
+      type: valid.type,
+      props: { ...ranking, rows: [{ page: 'A', visits: 'bad' }] },
+    })
+  ).toThrow(/visits/);
+  expect(parseVisualization(valid)).toEqual(valid);
+});
