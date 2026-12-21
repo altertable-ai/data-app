@@ -8,7 +8,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type ClipboardEvent,
   type ComponentRef,
   type FocusEvent,
@@ -33,11 +32,7 @@ import {
   type MenuSections,
 } from './action-menu.tsx';
 import { Button } from './Button.tsx';
-import {
-  chartLinkStore,
-  type ChartLink,
-  type ChartLinkStore,
-} from './chart-link.ts';
+import { chartLinkStore, useLinkState, type ChartLink } from './chart-link.ts';
 import { classNames } from './classNames.ts';
 import { useAuthoringWarning, useShownItems } from './data-warnings.ts';
 import {
@@ -1405,16 +1400,4 @@ function spacer(height: number, colSpan: number, position: string) {
       </tr>
     )
   );
-}
-
-function useLinkState(store: ChartLinkStore | undefined) {
-  return useSyncExternalStore(
-    store?.subscribe ?? noSubscribe,
-    () => store?.read() ?? idleLink,
-    () => idleLink
-  );
-}
-const idleLink = { position: null, series: null, zoom: null } as const;
-function noSubscribe() {
-  return () => {};
 }

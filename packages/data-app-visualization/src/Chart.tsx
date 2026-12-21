@@ -17,7 +17,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type ComponentRef,
   type KeyboardEvent,
   type PointerEvent,
@@ -41,8 +40,9 @@ import { ChartFrameContext } from './chart-frame-context.ts';
 import {
   chartLinkStore,
   useChartLink,
+  useLinkState,
+  usePointLink,
   type ChartLink,
-  type ChartLinkStore,
 } from './chart-link.ts';
 import {
   buildChartData,
@@ -111,7 +111,8 @@ export type ChartProps<Row> = {
   valueFormat?: ChartValueFormat;
   /** Names the period that series' `previous` values come from. */
   comparisonLabel?: string;
-  /** Moves with other charts given the same link: hover, highlight, and zoom. */
+  /** Moves with other charts given the same link: hover, highlight, and zoom.
+   * Read or set where it points with `useChartLinkPosition`. */
   link?: ChartLink;
   /** Horizontal lines at meaningful values, such as a target. */
   references?: readonly ChartReference[];
@@ -205,7 +206,7 @@ export function Chart<Row>({
 }: ChartProps<Row>) {
   const ownLink = useChartLink();
   const store = chartLinkStore(suppliedLink ?? ownLink);
-  const source = useId();
+  const { source, point } = usePointLink(store);
   const frameRef = useRef<ComponentRef<'div'>>(null);
   const size = useFrameSize(frameRef);
   const [ownHidden, setOwnHidden] = useState(emptyHidden);
@@ -301,18 +302,14 @@ export function Chart<Row>({
         next.kind === 'pointer' || next.kind === 'keyboard'
           ? next.index
           : undefined;
-      const key = index === undefined ? undefined : keys[index];
-      store?.update({
-        position: key === undefined ? null : { source, key },
-      });
+      point(index === undefined ? null : (keys[index] ?? null));
     },
-    [keys, store, source]
+    [keys, point]
   );
   const clear = useCallback(() => {
     setInspection({ kind: 'idle' });
-    if (store?.read().position?.source === source)
-      store.update({ position: null });
-  }, [store, source]);
+    point(null);
+  }, [point]);
   const inspectSample = useCallback(
     (index: number) => inspect({ kind: 'keyboard', index }),
     [inspect]
@@ -340,14 +337,6 @@ export function Chart<Row>({
     window.addEventListener('scroll', onScroll, options);
     return () => window.removeEventListener('scroll', onScroll, options);
   }, [pointing]);
-  // A chart that unmounts while inspected must not leave its mark in linked charts.
-  useEffect(
-    () => () => {
-      if (store?.read().position?.source === source)
-        store.update({ position: null });
-    },
-    [store, source]
-  );
   const applyRange = use(ChartRangeContext);
   function zoomTo(range: readonly [number, number] | null) {
     store?.update({ zoom: range });
@@ -1061,18 +1050,6 @@ const ChartSamples = memo(function ChartSamples<Row>({
   }
   return <div className="altertable-chart-samples">{samples}</div>;
 }) as <Row>(props: ChartSamplesProps<Row>) => ReactNode;
-
-function useLinkState(store: ChartLinkStore | undefined) {
-  return useSyncExternalStore(
-    store?.subscribe ?? noSubscribe,
-    () => store?.read() ?? idleLink,
-    () => idleLink
-  );
-}
-const idleLink = { position: null, series: null, zoom: null } as const;
-function noSubscribe() {
-  return () => {};
-}
 
 /** The sample a linked chart points at: the same category, or the nearest time within one interval. */
 function peerSample<Row>(

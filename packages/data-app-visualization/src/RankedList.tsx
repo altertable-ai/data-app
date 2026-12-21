@@ -3,6 +3,7 @@ import {
   useMemo,
   useState,
   type CSSProperties,
+  type FocusEvent,
   type ReactNode,
 } from 'react';
 
@@ -13,6 +14,12 @@ import {
 } from './action-menu.tsx';
 import { Button } from './Button.tsx';
 import { changeOf, type Change } from './change.ts';
+import {
+  chartLinkStore,
+  useLinkState,
+  usePointLink,
+  type ChartLink,
+} from './chart-link.ts';
 import { formatterFor, type ChartValueFormat } from './chart-model.ts';
 import { withUnit, type ChartUnit } from './chart-unit.ts';
 import { classNames } from './classNames.ts';
@@ -62,6 +69,9 @@ export type RankedListProps<Row> = {
   itemActions?: ItemActions<Row>;
   /** More entries for a row's menu, after its actions. */
   menu?: (row: Row) => MenuSections;
+  /** Pointing at a row lights its `id` in linked charts, such as its country on
+   * a `WorldMap`, and pointing there marks its row. */
+  link?: ChartLink;
   /** Rows to show at first, and how many each "Show more" adds. */
   limit?: number;
   /** The fill color, as a CSS color. */
@@ -87,6 +97,7 @@ export function RankedList<Row>({
   href: hrefField,
   itemActions,
   menu: menuEntries,
+  link,
   limit,
   color,
   loading = false,
@@ -94,6 +105,10 @@ export function RankedList<Row>({
   className,
 }: RankedListProps<Row>) {
   const [shown, setShown] = useState(limit ?? Infinity);
+  const store = link && chartLinkStore(link);
+  const { source, point } = usePointLink(store);
+  const { position } = useLinkState(store);
+  const linkedId = position?.source === source ? undefined : position?.key;
   const format = useMemo(() => formatterFor(valueFormat), [valueFormat]);
   const id = fieldReader(idField);
   const label = fieldReader(labelField);
@@ -121,6 +136,17 @@ export function RankedList<Row>({
       ...rows.map(row => [nameOf(row), format(value(row))]),
     ],
   });
+  function pointing(row: Row) {
+    return {
+      // Rows that move under a pointer at rest are not pointed at.
+      onPointerMove: () => point(id(row)),
+      onPointerLeave: () => point(null),
+      onFocus: (event: FocusEvent) => {
+        if (event.target.matches(':focus-visible')) point(id(row));
+      },
+      onBlur: () => point(null),
+    };
+  }
   const values = rows.map(value);
   const max = Math.max(0, ...values);
   const hasChange = previous !== undefined;
@@ -159,7 +185,11 @@ export function RankedList<Row>({
       ) : (
         <ul aria-label={ariaLabel}>
           {visible.map((row, index) => (
-            <li key={id(row)}>
+            <li
+              key={id(row)}
+              data-linked={id(row) === linkedId || undefined}
+              {...(link && pointing(row))}
+            >
               <RankedRow
                 headings={headings}
                 fill={fillPercent(values[index] ?? 0, max)}

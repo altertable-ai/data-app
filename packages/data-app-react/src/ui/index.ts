@@ -107,7 +107,10 @@ export type {
   ChartCallout,
   ChartXValue,
 } from '@altertable/data-app-visualization';
-export { useChartLink } from '@altertable/data-app-visualization';
+export {
+  useChartLink,
+  useChartLinkPosition,
+} from '@altertable/data-app-visualization';
 export type {
   ChartLink,
   DataStateProps,

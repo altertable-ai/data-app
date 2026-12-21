@@ -233,7 +233,7 @@ Chart.timeZone?: string — The zone whose hours and days a time axis and its re
 Chart.series: readonly [ChartSeries<Row>, ...ChartSeries<Row>[]] — Measures to draw, in legend and palette order.
 Chart.valueFormat?: ChartValueFormat — Formats values on the axis, tooltip, and callouts.
 Chart.comparisonLabel?: string — Names the period that series' `previous` values come from.
-Chart.link?: ChartLink — Moves with other charts given the same link: hover, highlight, and zoom.
+Chart.link?: ChartLink — Moves with other charts given the same link: hover, highlight, and zoom. Read or set where it points with `useChartLinkPosition`.
 Chart.references?: readonly ChartReference[] — Horizontal lines at meaningful values, such as a target.
 Chart.itemActions?: ItemActions<Row> — Actions for the row under the reader's pointer or keyboard focus. A sole action, or the one marked `primary`, runs when the reader clicks the sample.
 Chart.tooltip?: ((reading: ChartReading<Row>) => ReactNode) — Draws the tooltip's content for the inspected sample; the chart places it. Wrap `ChartTooltipContent` to add to the default.
@@ -1760,6 +1760,7 @@ RankedList.selected?: RowField<Row, boolean> — Rows that read as chosen, such 
 RankedList.href?: RowField<Row, string | undefined> — Opens the row's own page instead of running its actions.
 RankedList.itemActions?: ItemActions<Row> — Actions for a row. A sole action, or the one marked `primary`, runs on press.
 RankedList.menu?: ((row: Row) => MenuSections) — More entries for a row's menu, after its actions.
+RankedList.link?: ChartLink — Pointing at a row lights its `id` in linked charts, such as its country on a `WorldMap`, and pointing there marks its row.
 RankedList.limit?: number — Rows to show at first, and how many each "Show more" adds.
 RankedList.color?: string — The fill color, as a CSS color.
 RankedList.className?: string
@@ -2276,6 +2277,7 @@ UpdatedAtProps (type, @altertable/data-app-react): = props listed as UpdatedAt.*
 useAppFilters (hook, @altertable/data-app-react/ui): <const Collection extends FilterCollection>(definitions: Collection): { values: FilterValues<Collection>; calendarRevision: number; set: <Key extends keyof Collection & string>(name: Key, value: FilterValues<Collection>[Key]) => void; ... 4 more ...; bind: <Key extends keyof Collection & string>(na… — URL is the source of truth for app filters; one update can change dependent values atomically.
 useChartCursorGroup (hook, @altertable/data-app-react/ui): (): ChartLink — Deprecated: Use `useChartLink()`, which also links series highlight and zoom.
 useChartLink (hook, @altertable/data-app-react/ui): (): ChartLink — A link for charts that move together.
+useChartLinkPosition (hook, @altertable/data-app-react/ui): (link: ChartLink, resting?: ChartXValue | null): string | number | null — Where a link points: a category, a number, or a time in epoch milliseconds, or `null`. Use it to show the moment under the pointer elsewhere on the page.
 useDateFormatting (hook, @altertable/data-app-react, @altertable/data-app-react/ui): (options?: {…}): { locale: string; timeZone: string; } — Resolve date display defaults for custom charts and narrative. Explicit options override the view and app.
 useDateFormatting.options.locale?: string
 useDateFormatting.options.timeZone?: string
