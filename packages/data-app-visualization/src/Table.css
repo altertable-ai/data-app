@@ -155,7 +155,7 @@
 
 /* Values: missing reads as a dash, zero steps back, and changes sit before the value. */
 .altertable-table-missing,
-.altertable-table-number[data-zero] .altertable-table-value {
+.altertable-table-zero {
   color: var(--atbl-muted);
 }
 .altertable-table-number {

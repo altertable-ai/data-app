@@ -366,8 +366,17 @@ function NumberCell({
   valueSlot,
   changeSlot,
 }: NumberCellProps) {
+  const value = missing ? (
+    <Missing />
+  ) : zero ? (
+    <span className="altertable-table-zero">{text}</span>
+  ) : (
+    text
+  );
+  // Most cells are only a value: plain text keeps long tables light.
+  if (!bar && !change && !valueSlot && !changeSlot) return value;
   return (
-    <span className="altertable-table-number" data-zero={zero || undefined}>
+    <span className="altertable-table-number">
       {bar && (
         <span aria-hidden="true" className="altertable-table-bar">
           <span
@@ -395,7 +404,7 @@ function NumberCell({
         className="altertable-table-value"
         style={valueSlot ? { minWidth: `${valueSlot}ch` } : undefined}
       >
-        {missing ? <Missing /> : text}
+        {value}
       </span>
     </span>
   );
