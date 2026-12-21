@@ -5,7 +5,7 @@ export type Column<K extends string> = string & { readonly [column]: K };
 
 /** The names of a row's fields whose values fit `Value`. Rows that are arrays,
  * such as tuples, have no field names: read them with a function. */
-type FieldOf<Row, Value> = Row extends readonly unknown[]
+export type FieldOf<Row, Value> = Row extends readonly unknown[]
   ? never
   : {
       [Key in Extract<keyof Row, string>]-?: Row[Key] extends Value

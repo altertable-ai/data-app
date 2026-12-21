@@ -2,18 +2,38 @@ import { parseDateTime, type MetricFormat } from '@altertable/data-app/format';
 import * as v from 'valibot';
 
 import type { ChartUnit } from './chart-unit.ts';
-import type { Column } from './row-field.ts';
+import type { Column, FieldOf } from './row-field.ts';
 
-/** A checked visualization, ready to pass to Visualization. */
-export type VisualizationSpec = ReturnType<
-  (typeof visualizations)[number]['parse']
+/** A reusable chart or list. Supply the query's row type to check column names. */
+export type VisualizationSpec<Row = Record<string, never>> = ResolveColumns<
+  CheckedSpec,
+  Row
 >;
 
-/** Parse a decoded JSON object. Throws on unknown props or incompatible columns. */
-export function parseVisualization(input: unknown): VisualizationSpec {
-  const { type: definition, props } = v.parse(envelope, input);
-  return definition.parse(props);
+/** Check the description before query results are available. */
+export function parseVisualizationSpec(input: unknown): VisualizationSpec {
+  return v.parse(selector, input).type.parse(input);
 }
+
+/** Check the description against this result set, ready for Visualization. */
+export function parseVisualization(input: unknown): {
+  spec: CheckedSpec;
+  rows: CheckedRow[];
+} {
+  const { spec, rows } = v.parse(envelope, input);
+  return { spec: spec.type.parse(input, rows), rows };
+}
+
+type CheckedSpec = ReturnType<(typeof visualizations)[number]['parse']>;
+// Replace checked column keys even inside composed series, preserving tuples.
+type ResolveColumns<Value, Row> = Value extends keyof CheckedRow
+  ? FieldOf<Row, ReadonlyCell<CheckedRow[Value]>>
+  : Value extends readonly unknown[]
+    ? { readonly [K in keyof Value]: ResolveColumns<Value[K], Row> }
+    : Value extends object
+      ? { [K in keyof Value]: ResolveColumns<Value[K], Row> }
+      : Value;
+type ReadonlyCell<T> = T extends readonly unknown[] ? Readonly<T> : T;
 
 const name = v.pipe(v.string(), v.nonEmpty());
 const number = v.pipe(v.number(), v.finite());
@@ -55,7 +75,7 @@ const cells = {
 type Cell<Check> = Check extends ((value: unknown) => value is infer T)
   ? T
   : never;
-type Row = {
+type CheckedRow = {
   [K in keyof typeof cells as Column<K>]: Cell<(typeof cells)[K]>;
 };
 
@@ -106,10 +126,7 @@ const grid = {
   horizontalGrid: optional(v.boolean()),
 };
 
-// The envelope already parsed every row. Keep that array for column checks and rendering.
 const common = {
-  /** Rows to draw, in display order except on time axes. */
-  rows: prop(v.custom<Row[]>(Array.isArray)),
   className: optional(name),
 };
 const base = combine(common, {
@@ -125,30 +142,31 @@ const counts = combine(common, {
 const grouped = combine(counts, grid);
 
 type Field = ReturnType<typeof columns>;
-type InputProps = { rows: Rows };
 
 // Keep the field declarations intact for documentation and hide Valibot from consumers.
 type Definition<K, E> = {
   type: K;
-  parse(props: InputProps): { type: K; props: Output<E> };
+  parse(input: unknown, rows?: Rows): { type: K } & Output<E>;
 };
 
 function visualization<K extends string, E extends Entries<E>>(
   type: K,
-  fields: (field: Field, rows: Rows) => E
+  fields: (field: Field, rows?: Rows) => E
 ): Definition<K, E>;
 function visualization(
   type: string,
-  fields: (field: Field, rows: Rows) => v.ObjectEntries
+  fields: (field: Field, rows?: Rows) => v.ObjectEntries
 ) {
   return {
     type,
-    parse(props: InputProps) {
-      // Keep the props wrapper so a validation error reports its full JSON path.
-      const schema = v.strictObject({
-        props: v.strictObject(fields(columns(props.rows), props.rows)),
+    parse(input: unknown, rows?: Rows) {
+      const spec = v.strictObject({
+        type: v.literal(type),
+        ...fields(columns(rows), rows),
       });
-      return { type, ...v.parse(schema, { props }) };
+      if (!rows) return v.parse(spec, input);
+      // Preserve the full path (spec.series[0].value) in validation errors.
+      return v.parse(v.object({ spec }), input).spec;
     },
   };
 }
@@ -371,7 +389,7 @@ const visualizations = [
   ),
 ];
 
-const envelope = v.strictObject({
+const selector = v.object({
   type: v.pipe(
     v.unknown(),
     v.rawTransform(({ dataset, addIssue, NEVER }) => {
@@ -384,12 +402,18 @@ const envelope = v.strictObject({
       return NEVER;
     })
   ),
-  props: v.looseObject({
-    rows: v.pipe(v.array(v.record(v.string(), v.unknown())), v.nonEmpty()),
-  }),
+});
+const envelope = v.strictObject({
+  spec: selector,
+  rows: v.pipe(
+    v.array(v.record(v.string(), v.unknown())),
+    v.nonEmpty(),
+    // Only the checked column keys returned with these rows can index them.
+    v.custom<CheckedRow[]>(Array.isArray)
+  ),
 });
 
-function columns(rows: Rows) {
+function columns(rows?: Rows) {
   return function field<K extends keyof typeof cells>(
     kind: K
   ): Schema<Column<K>> {
@@ -397,8 +421,9 @@ function columns(rows: Rows) {
       key =>
         typeof key === 'string' &&
         key.length > 0 &&
-        rows.some(row => Object.hasOwn(row, key)) &&
-        rows.every(row => cells[kind](row[key])),
+        (!rows ||
+          (rows.some(row => Object.hasOwn(row, key)) &&
+            rows.every(row => cells[kind](row[key])))),
       issue =>
         typeof issue.input === 'string'
           ? `Expected a ${kind} column named "${issue.input}"`
@@ -409,7 +434,7 @@ function columns(rows: Rows) {
 
 type Series = Output<ReturnType<typeof seriesFields>[number]>;
 
-function seriesSchema(rows: Rows): Schema<[Series, ...Series[]]> {
+function seriesSchema(rows?: Rows): Schema<[Series, ...Series[]]> {
   const [line, filled, stacked] = seriesFields(rows);
   const item: Schema<Series> = v.variant('mark', [
     object(line),
@@ -419,7 +444,7 @@ function seriesSchema(rows: Rows): Schema<[Series, ...Series[]]> {
   return v.tupleWithRest([item], item);
 }
 
-function seriesFields(rows: Rows) {
+function seriesFields(rows?: Rows) {
   const measure = columns(rows)('measure');
   const series: SeriesFields = seriesBase(rows);
   const comparable = {
@@ -448,7 +473,7 @@ function seriesFields(rows: Rows) {
 // Name the common fields once in the emitted union of series.
 interface SeriesFields extends ReturnType<typeof seriesBase> {}
 
-function seriesBase(rows: Rows) {
+function seriesBase(rows?: Rows) {
   const field = columns(rows);
   return {
     /** Stable across renders and charts: links highlight series with the same ID. */

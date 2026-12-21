@@ -23,7 +23,11 @@ import {
   Visualization,
   type ChartSeries,
 } from '@altertable/data-app-visualization';
-import type { VisualizationSpec } from '@altertable/data-app-visualization/spec';
+import {
+  parseVisualization,
+  parseVisualizationSpec,
+  type VisualizationSpec,
+} from '@altertable/data-app-visualization/spec';
 
 import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
 
@@ -204,7 +208,45 @@ const swarms = (
 );
 compileOnly(swarms);
 
-declare const spec: VisualizationSpec;
+const spec = {
+  type: 'chart',
+  x: 'label',
+  series: [{ id: 'sales', label: 'Sales', value: 'value' }],
+} as const satisfies VisualizationSpec<(typeof items)[number]>;
+const ranking = {
+  type: 'ranked-list',
+  id: 'month',
+  label: 'month',
+  value: 'revenue',
+  previous: 'target',
+} satisfies VisualizationSpec<Row>;
+const journey = {
+  type: 'journey',
+  path: 'events',
+  count: 'users',
+  unit: 'users',
+} satisfies VisualizationSpec<{ events: readonly string[]; users: number }>;
+const description: VisualizationSpec = parseVisualizationSpec(spec);
+const checked = parseVisualization({ spec: description, rows: items });
+const wrong = {
+  ...spec,
+  // @ts-expect-error A measure cannot use a text column.
+  series: [{ id: 'sales', label: 'Sales', value: 'label' }],
+} satisfies VisualizationSpec<(typeof items)[number]>;
+compileOnly(
+  wrong,
+  journey,
+  <Visualization spec={ranking} rows={rows} ariaLabel="Revenue" />,
+  <Visualization {...checked} ariaLabel="Sales" />,
+  <Visualization
+    // @ts-expect-error The selected measure is missing.
+    spec={spec}
+    rows={[{ label: 'Jan', price: 2 }]}
+    ariaLabel="Sales"
+  />,
+  // @ts-expect-error The rows come from the query.
+  <Visualization spec={spec} ariaLabel="Sales" />
+);
 const base = { id: 'sales', label: 'Sales', value: 'value' } as const;
 type ItemSeries = ChartSeries<(typeof items)[number]>;
 const composedSeries = [
@@ -212,9 +254,9 @@ const composedSeries = [
   { ...base, mark: 'area', stack: 'total', hatched: true },
 ] as const satisfies readonly [ItemSeries, ItemSeries];
 compileOnly(
-  <Visualization spec={spec} ariaLabel="Sales" />,
+  <Visualization spec={spec} rows={items} ariaLabel="Sales" />,
   // @ts-expect-error The host supplies the accessible name.
-  <Visualization spec={spec} />,
+  <Visualization spec={spec} rows={items} />,
   <RankedList
     ariaLabel="Sales"
     rows={items}

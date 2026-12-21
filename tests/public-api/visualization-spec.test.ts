@@ -1,4 +1,7 @@
-import { parseVisualization } from '@altertable/data-app-visualization/spec';
+import {
+  parseVisualization,
+  parseVisualizationSpec,
+} from '@altertable/data-app-visualization/spec';
 import { expect, test } from 'vitest';
 
 import { specs } from '@/tests/public-api/fixtures/visualization-specs';
@@ -7,80 +10,105 @@ const rows = [
   { page: '/docs', visits: 42, previous: null, partial: false },
   { page: '/home', visits: 24, previous: 36, partial: true },
 ];
-const ranking = { rows, id: 'page', label: 'page', value: 'visits' };
+const ranking = {
+  type: 'ranked-list',
+  id: 'page',
+  label: 'page',
+  value: 'visits',
+};
 const visits = { id: 'visits', label: 'Visits', value: 'visits' };
 
 test('parse a ranked list or composed series without React props', () => {
   const list = {
-    type: 'ranked-list',
-    props: {
-      ...ranking,
-      previous: 'previous',
-      selected: 'partial',
-      detail: 'visits',
-      headings: { label: 'Page', value: 'Visits' },
-      favorableDirection: 'up',
-    },
+    ...ranking,
+    previous: 'previous',
+    selected: 'partial',
+    detail: 'visits',
+    headings: { label: 'Page', value: 'Visits' },
+    favorableDirection: 'up',
   };
   const chart = {
     type: 'chart',
-    props: {
-      rows,
-      x: 'page',
-      references: [{ label: 'Goal', value: 30 }],
-      series: [
-        {
-          ...visits,
-          previous: 'previous',
-          partial: 'partial',
-          callouts: ['last'],
-        },
-        { ...visits, mark: 'area', id: 'total', stack: 'traffic' },
-        {
-          ...visits,
-          mark: 'bar',
-          id: 'ads',
-          hatched: true,
-          axis: 'end',
-          valueFormat: { kind: 'currency', currency: 'EUR', compact: true },
-        },
-      ],
-    },
+    x: 'page',
+    references: [{ label: 'Goal', value: 30 }],
+    series: [
+      {
+        ...visits,
+        previous: 'previous',
+        partial: 'partial',
+        callouts: ['last'],
+      },
+      { ...visits, mark: 'area', id: 'total', stack: 'traffic' },
+      {
+        ...visits,
+        mark: 'bar',
+        id: 'ads',
+        hatched: true,
+        axis: 'end',
+        valueFormat: { kind: 'currency', currency: 'EUR', compact: true },
+      },
+    ],
   };
-  for (const spec of [list, chart])
-    expect(parseVisualization(spec)).toEqual(spec);
+  for (const spec of [list, chart]) {
+    expect(parseVisualizationSpec(spec)).toEqual(spec);
+    expect(parseVisualization({ spec, rows })).toEqual({ spec, rows });
+  }
 });
 
-test('column names must exist and match every row, including later rows', () => {
+test('a spec can be checked before running a query and reused with fresh rows', () => {
+  const spec = parseVisualizationSpec(ranking);
+  for (const visits of [42, 0]) {
+    const rows = [{ page: '/pricing', visits }];
+    expect(parseVisualization({ spec, rows })).toEqual({ spec, rows });
+  }
+  expect(() => parseVisualization({ spec, rows: [] })).toThrow();
+  expect(() =>
+    parseVisualization({
+      spec,
+      rows: [rows[0], { page: '/bad', visits: '24' }],
+    })
+  ).toThrow(/visits/);
+  expect(parseVisualization({ spec, rows })).toEqual({ spec, rows });
+});
+
+test('column names are checked against the data only when supplied', () => {
   for (const change of [
-    { rows: [] },
-    { rows: [rows[0], { page: '/bad', visits: '24' }] },
     { previous: 'missing' },
     { selected: 'visits' },
     { value: 'previous' },
     { id: 'visits' },
     { label: 'partial' },
     { href: 'visits' },
+  ]) {
+    const spec = parseVisualizationSpec({ ...ranking, ...change });
+    expect(() => parseVisualization({ spec, rows })).toThrow();
+  }
+});
+
+test('a reusable description excludes rows, host settings and React props', () => {
+  for (const change of [
+    { rows },
+    { props: ranking },
+    { label: '' },
     { value: () => 1 },
     { valueFormat: String },
     { menu: [] },
     { ariaLabel: 'Pages' },
     { title: 'Pages' },
   ]) {
-    expect(() =>
-      parseVisualization({
-        type: 'ranked-list',
-        props: { ...ranking, ...change },
-      })
-    ).toThrow();
+    const spec = { ...ranking, ...change };
+    expect(() => parseVisualizationSpec(spec)).toThrow();
+    expect(() => parseVisualization({ spec, rows })).toThrow();
   }
 });
 
 test('chart series reject incompatible marks, fields and format options', () => {
-  const chart = { rows, x: 'page', series: [visits] };
+  const chart = { type: 'chart', x: 'page', series: [visits] };
+  expect(() =>
+    parseVisualization({ spec: { ...chart, x: 'partial' }, rows })
+  ).toThrow();
   for (const change of [
     { series: [] },
-    { x: 'partial' },
     { height: 0 },
     { references: [{ value: Infinity, label: 'Goal' }] },
     ...[
@@ -88,26 +116,35 @@ test('chart series reject incompatible marks, fields and format options', () => 
       { stack: 'total' },
       { hatched: true },
       { mark: 'area', stack: 'total', previous: 'previous' },
-      { value: 'page' },
-      { partial: 'page' },
-      { detail: 'visits' },
       { axis: 'right' },
       { valueFormat: { kind: 'ratio', maximumFractionDigits: 101 } },
     ].map(series => ({
       series: [visits, { ...visits, id: 'other', ...series }],
     })),
   ]) {
-    expect(() =>
-      parseVisualization({ type: 'chart', props: { ...chart, ...change } })
-    ).toThrow();
+    const spec = { ...chart, ...change };
+    expect(() => parseVisualizationSpec(spec)).toThrow();
+    expect(() => parseVisualization({ spec, rows })).toThrow();
   }
-  expect(() =>
-    parseVisualization({
-      type: 'chart',
-      props: { ...chart, series: [{ ...visits, value: 'missing' }] },
-    })
-  ).toThrow(/measure column named "missing"/);
-  expect(() => parseVisualization({ type: 'pie', props: chart })).toThrow();
+  for (const change of [
+    { value: 'page' },
+    { partial: 'page' },
+    { detail: 'visits' },
+  ]) {
+    const spec = parseVisualizationSpec({
+      ...chart,
+      series: [{ ...visits, ...change }],
+    });
+    expect(() => parseVisualization({ spec, rows })).toThrow();
+  }
+  const spec = parseVisualizationSpec({
+    ...chart,
+    series: [{ ...visits, value: 'missing' }],
+  });
+  expect(() => parseVisualization({ spec, rows })).toThrow(
+    /measure column named "missing"/
+  );
+  expect(() => parseVisualizationSpec({ ...chart, type: 'pie' })).toThrow();
 });
 
 test('each visualization checks its own columns and options', () => {
@@ -123,24 +160,26 @@ test('each visualization checks its own columns and options', () => {
     journey: { path: 'end' },
   } satisfies Record<keyof typeof specs, object>;
   for (const [type, change] of Object.entries(invalid)) {
-    const props = specs[type as keyof typeof specs];
-    expect(parseVisualization({ type, props })).toEqual({ type, props });
+    const { rows, ...fields } = specs[type as keyof typeof specs];
+    const spec = { type, ...fields };
+    expect(parseVisualizationSpec(spec)).toEqual(spec);
+    expect(parseVisualization({ spec, rows })).toEqual({ spec, rows });
     expect(() =>
-      parseVisualization({ type, props: { ...props, ...change } })
+      parseVisualization({ spec: { ...spec, ...change }, rows })
     ).toThrow();
   }
 });
 
 test('journey paths require event names and retention accepts missing periods only as nulls', () => {
-  const journey = specs.journey;
+  const { rows: paths, ...journey } = specs.journey;
   for (const events of [[], ['Visit', 2], ['Visit', '']])
     expect(() =>
       parseVisualization({
-        type: 'journey',
-        props: { ...journey, rows: [{ events, users: 20, end: null }] },
+        spec: { type: 'journey', ...journey },
+        rows: [{ ...paths[0], events }],
       })
     ).toThrow();
-  const retention = specs.retention;
+  const { rows: periods, ...retention } = specs.retention;
   for (const change of [
     { week: 1.2 },
     { rate: 1.1 },
@@ -149,57 +188,50 @@ test('journey paths require event names and retention accepts missing periods on
   ])
     expect(() =>
       parseVisualization({
-        type: 'retention',
-        props: { ...retention, rows: [{ ...retention.rows[0], ...change }] },
+        spec: { type: 'retention', ...retention },
+        rows: [{ ...periods[0], ...change }],
       })
     ).toThrow();
 });
 
 test('a beeswarm accepts a numeric or ISO date column and keeps JSON values intact', () => {
-  const numeric = {
-    ...specs.beeswarm,
-    rows: [{ name: 'Ada', ms: 42, plan: '' }],
+  const { rows: dates, ...fields } = specs.beeswarm;
+  const spec = {
+    type: 'beeswarm',
+    ...fields,
     x: 'ms',
     xLabel: 'Latency',
     xUnit: 'ms',
     xFormat: { kind: 'count' },
   };
-  expect(
-    parseVisualization({ type: 'beeswarm', props: numeric }).props
-  ).toEqual(numeric);
-  for (const ms of [Infinity, null, '2026-02-30', '2026-01-01']) {
-    const rows = [...numeric.rows, { name: 'Sam', ms, plan: 'Pro' }];
+  const rows = [{ name: 'Ada', ms: 42, plan: '' }];
+  expect(parseVisualization({ spec, rows })).toEqual({ spec, rows });
+  for (const ms of [Infinity, null, '2026-02-30', '2026-01-01'])
     expect(() =>
-      parseVisualization({ type: 'beeswarm', props: { ...numeric, rows } })
+      parseVisualization({
+        spec,
+        rows: [...rows, { name: 'Sam', ms, plan: 'Pro' }],
+      })
     ).toThrow();
-  }
   expect(() =>
     parseVisualization({
-      type: 'beeswarm',
-      props: {
-        ...specs.beeswarm,
-        rows: [{ name: 'Ada', joined: '2026-02-30', plan: '' }],
-      },
+      spec: { type: 'beeswarm', ...fields },
+      rows: [{ ...dates[0], joined: '2026-02-30' }],
     })
   ).toThrow();
 });
 
-test('only registered types accept props and every parse checks its own rows', () => {
+test('only registered types and a strict spec and rows envelope are accepted', () => {
   for (const type of ['unknown', 'constructor', '__proto__', null, ['pie']]) {
-    expect(() => parseVisualization({ type, props: specs.pie })).toThrow(
+    expect(() => parseVisualizationSpec({ ...ranking, type })).toThrow(
       /ranked-list/
     );
   }
-  expect(() =>
-    parseVisualization({ type: 'pie', props: specs.pie, title: 'Traffic' })
-  ).toThrow();
-  const valid = { type: 'ranked-list', props: ranking };
-  expect(parseVisualization(valid)).toEqual(valid);
-  expect(() =>
-    parseVisualization({
-      type: valid.type,
-      props: { ...ranking, rows: [{ page: 'A', visits: 'bad' }] },
-    })
-  ).toThrow(/visits/);
-  expect(parseVisualization(valid)).toEqual(valid);
+  for (const input of [
+    ranking,
+    { spec: ranking },
+    { spec: ranking, rows, title: 'Traffic' },
+    { type: 'ranked-list', props: { ...ranking, rows } },
+  ])
+    expect(() => parseVisualization(input)).toThrow();
 });

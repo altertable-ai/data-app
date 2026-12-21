@@ -36,37 +36,54 @@ warnings reported as app diagnostics. Other hosts can receive warnings with
 
 ## Render a JSON spec
 
-Hosts can parse decoded JSON with the React-free `/spec` entry. The parser
-returns a `VisualizationSpec` or throws a Valibot error. Pass the result to
-`Visualization` inside the same providers as a hand-written chart.
+Keep the description separate from query results. An agent can choose the
+chart before running a query, and a host can reuse it when filters change.
 
 ```tsx
 import { Visualization } from '@altertable/data-app-visualization';
-import { parseVisualization } from '@altertable/data-app-visualization/spec';
+import { type VisualizationSpec } from '@altertable/data-app-visualization/spec';
 
-const spec = parseVisualization({
+const rows = [
+  { day: 'Mon', visits: 42, goal: 50 },
+  { day: 'Tue', visits: 56, goal: 50 },
+];
+
+const spec = {
   type: 'chart',
-  props: {
-    rows: [
-      { day: 'Mon', visits: 42, goal: 50 },
-      { day: 'Tue', visits: 56, goal: 50 },
-    ],
-    x: 'day',
-    series: [
-      { id: 'visits', label: 'Visits', value: 'visits', mark: 'bar' },
-      { id: 'goal', label: 'Goal', value: 'goal', mark: 'line' },
-    ],
-  },
-});
+  x: 'day',
+  series: [
+    { id: 'visits', label: 'Visits', value: 'visits', mark: 'bar' },
+    { id: 'goal', label: 'Goal', value: 'goal', mark: 'line' },
+  ],
+} satisfies VisualizationSpec<(typeof rows)[number]>;
 
-<Visualization spec={spec} ariaLabel="Daily visits against goal" />;
+<Visualization spec={spec} rows={rows} ariaLabel="Daily visits against goal" />;
 ```
 
-All eleven types accept nonempty `rows`. The table lists the other required
-props. Use column names for fields, such as `value: 'visits'`, and metric
-format descriptors for formatting.
+With a known row type, `VisualizationSpec<Row>` checks column names and
+their types, including inside series. Use `VisualizationSpec` when column
+names are dynamic. For decoded JSON, use the React-free `/spec` entry.
 
-| Type          | Required props besides `rows`                                 |
+```tsx
+import {
+  parseVisualization,
+  parseVisualizationSpec,
+} from '@altertable/data-app-visualization/spec';
+
+// Before running the query, check the shape, options and series constraints.
+const savedSpec = parseVisualizationSpec(input);
+
+// Validate against each new result, including after a refresh.
+const visualization = parseVisualization({ spec: savedSpec, rows });
+<Visualization {...visualization} ariaLabel="Daily visits against goal" />;
+```
+
+If both inputs are available, call `parseVisualization({ spec, rows })`
+directly. It performs both checks and requires nonempty rows. Both parsers
+throw a Valibot error on invalid input. Keep the title, query and data
+outside the spec. The table lists required fields in addition to `type`.
+
+| Type          | Required spec fields                                          |
 | ------------- | ------------------------------------------------------------- |
 | `chart`       | `x`, `series` (lines, bars, areas or a combination)           |
 | `ranked-list` | `id`, `label`, `value`                                        |

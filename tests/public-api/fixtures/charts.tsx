@@ -538,10 +538,10 @@ function NestedExample() {
         >
           <Visualization
             ariaLabel="Visits"
-            spec={parseVisualization({
-              type: 'chart',
-              props: {
-                rows: route,
+            {...parseVisualization({
+              rows: route,
+              spec: {
+                type: 'chart',
                 x: 'page',
                 series: [
                   {
@@ -557,10 +557,10 @@ function NestedExample() {
           />
           <Visualization
             ariaLabel="Pages"
-            spec={parseVisualization({
-              type: 'ranked-list',
-              props: {
-                rows: pages,
+            {...parseVisualization({
+              rows: pages,
+              spec: {
+                type: 'ranked-list',
                 id: 'path',
                 label: 'path',
                 value: 'visitors',
@@ -685,11 +685,11 @@ function SpecExample() {
       mode="static"
       onReady={() => window.dispatchEvent(new Event('capture'))}
     >
-      {Object.entries(specs).map(([type, props]) => (
+      {Object.entries(specs).map(([type, { rows, ...fields }]) => (
         <Visualization
           key={type}
           ariaLabel={type}
-          spec={parseVisualization({ type, props })}
+          {...parseVisualization({ spec: { type, ...fields }, rows })}
         />
       ))}
     </VisualizationProvider>

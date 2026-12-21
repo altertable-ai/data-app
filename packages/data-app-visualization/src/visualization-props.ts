@@ -2,12 +2,14 @@ import type { MetricFormat } from '@altertable/data-app/format';
 import type { ReactNode } from 'react';
 
 import type { Column, RowField } from './row-field.ts';
-import type { VisualizationSpec } from './spec.ts';
+import type { parseVisualization } from './spec.ts';
 
-export type SpecProps<Type extends VisualizationSpec['type']> = Extract<
-  VisualizationSpec,
-  { type: Type }
->['props'];
+type Parsed = ReturnType<typeof parseVisualization>;
+type CheckedRow = Parsed['rows'][number];
+export type SpecProps<Type extends Parsed['spec']['type']> = {
+  /** Rows to draw, in display order except on time axes. */
+  rows: Parsed['rows'];
+} & Omit<Extract<Parsed['spec'], { type: Type }>, 'type'>;
 
 type SeriesSpec = SpecProps<'chart'>['series'][0];
 export type ChartMark = NonNullable<SeriesSpec['mark']>;
@@ -25,7 +27,6 @@ export type ChartSeries<Row> = SharedProps<Row, SeriesSpec>;
  * a period offset, or a category name. ISO date strings read as times. */
 export type ChartXValue = Date | number | string;
 
-type CheckedRow = VisualizationSpec['props']['rows'][number];
 type Cell<Key extends keyof CheckedRow> =
   Key extends Column<'label'>
     ? ReactNode

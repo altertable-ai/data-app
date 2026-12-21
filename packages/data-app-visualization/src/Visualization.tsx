@@ -8,47 +8,86 @@ import { JourneyChart } from './JourneyChart.tsx';
 import { PieChart } from './PieChart.tsx';
 import { RankedList } from './RankedList.tsx';
 import { RetentionChart } from './RetentionChart.tsx';
+import { fieldReader } from './row-field.ts';
 import { ScatterChart } from './ScatterChart.tsx';
 import type { VisualizationSpec } from './spec.ts';
 
-type VisualizationProps = {
-  spec: VisualizationSpec;
+type VisualizationProps<Row> = {
+  spec: VisualizationSpec<NoInfer<Row>>;
+  rows: readonly Row[];
   ariaLabel: string;
 };
 
 /** Draw a parsed spec with an accessible name supplied by the host. */
-export function Visualization({ spec, ariaLabel }: VisualizationProps) {
+export function Visualization<Row>({
+  spec,
+  rows,
+  ariaLabel,
+}: VisualizationProps<Row>) {
+  const readLabel = fieldReader<Row, string | number>;
   switch (spec.type) {
     case 'chart':
-      return <Chart {...spec.props} ariaLabel={ariaLabel} />;
+      return (
+        <Chart
+          {...spec}
+          x={fieldReader<Row, string | number>(spec.x)}
+          rows={rows}
+          ariaLabel={ariaLabel}
+        />
+      );
     case 'pie':
-      return <PieChart {...spec.props} ariaLabel={ariaLabel} />;
+      return <PieChart {...spec} rows={rows} ariaLabel={ariaLabel} />;
     case 'beeswarm':
       return (
         <BeeswarmChart
-          {...spec.props}
+          {...spec}
+          rows={rows}
           ariaLabel={ariaLabel}
           x={row => {
-            const value = row[spec.props.x] ?? NaN;
-            return typeof value === 'number' ? value : new Date(value);
+            const value = row[spec.x];
+            return typeof value === 'number' ? value : new Date(String(value));
           }}
         />
       );
     case 'scatter':
-      return <ScatterChart {...spec.props} ariaLabel={ariaLabel} />;
+      return <ScatterChart {...spec} rows={rows} ariaLabel={ariaLabel} />;
     case 'breakdown':
-      return <Breakdown {...spec.props} ariaLabel={ariaLabel} />;
+      return (
+        <Breakdown
+          {...spec}
+          label={readLabel(spec.label)}
+          rows={rows}
+          ariaLabel={ariaLabel}
+        />
+      );
     case 'heatmap':
-      return <Heatmap {...spec.props} ariaLabel={ariaLabel} />;
+      return <Heatmap {...spec} rows={rows} ariaLabel={ariaLabel} />;
     case 'funnel-flow':
-      return <FunnelFlow {...spec.props} ariaLabel={ariaLabel} />;
+      return (
+        <FunnelFlow
+          {...spec}
+          label={readLabel(spec.label)}
+          rows={rows}
+          ariaLabel={ariaLabel}
+        />
+      );
     case 'funnel':
-      return <FunnelChart {...spec.props} ariaLabel={ariaLabel} />;
+      return <FunnelChart {...spec} rows={rows} ariaLabel={ariaLabel} />;
     case 'retention':
-      return <RetentionChart {...spec.props} ariaLabel={ariaLabel} />;
+      return <RetentionChart {...spec} rows={rows} ariaLabel={ariaLabel} />;
     case 'journey':
-      return <JourneyChart {...spec.props} ariaLabel={ariaLabel} />;
+      return <JourneyChart {...spec} rows={rows} ariaLabel={ariaLabel} />;
     case 'ranked-list':
-      return <RankedList {...spec.props} ariaLabel={ariaLabel} />;
+      return (
+        <RankedList
+          {...spec}
+          detail={
+            spec.detail === undefined ? undefined : readLabel(spec.detail)
+          }
+          label={readLabel(spec.label)}
+          rows={rows}
+          ariaLabel={ariaLabel}
+        />
+      );
   }
 }
