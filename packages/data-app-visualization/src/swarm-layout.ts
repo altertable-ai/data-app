@@ -15,17 +15,6 @@ export type SwarmDot<Item> = {
   group: string | undefined;
 };
 
-/** Every item as its own dot, or, when even the smallest dots overflow the
- * height, each dot standing for up to `itemsPerDot` items of one group. */
-export type SwarmLayout<Item> =
-  | { kind: 'each'; radius: number; dots: readonly SwarmDot<Item>[] }
-  | {
-      kind: 'grouped';
-      radius: number;
-      itemsPerDot: number;
-      dots: readonly SwarmDot<Item>[];
-    };
-
 /** Dot radii in pixels: the largest a dot draws at, the smallest before dots
  * group, and the size of a dot that stands for several items. */
 export const swarmRadius = { largest: 6, smallest: 2, grouped: 2.5 };
@@ -43,7 +32,7 @@ type Interval = { low: number; high: number };
 export function swarmLayout<Item>(
   points: readonly SwarmPoint<Item>[],
   height: number
-): SwarmLayout<Item> {
+) {
   const sorted = [...points].sort((a, b) => a.position - b.position);
   const each = sorted.map((point): Unplaced<Item> => ({
     items: [point.item],
@@ -51,8 +40,7 @@ export function swarmLayout<Item>(
     group: point.group,
   }));
   const largest = fit(each, swarmRadius.largest, height);
-  if (largest)
-    return { kind: 'each', radius: swarmRadius.largest, dots: largest };
+  if (largest) return { radius: swarmRadius.largest, dots: largest };
   const smallest = fit(each, swarmRadius.smallest, height);
   if (smallest) {
     // The largest radius that still fits, to a quarter of a pixel.
@@ -64,24 +52,19 @@ export function swarmLayout<Item>(
       if (dots) best = { radius, dots };
       else tooLarge = radius;
     }
-    return { kind: 'each', ...best };
+    return best;
   }
   for (const size of groupSizesUpTo(sorted.length)) {
     const dots = fit(chunk(sorted, size), swarmRadius.grouped, height);
-    if (dots) return grouped(size, dots);
+    if (dots) return { radius: swarmRadius.grouped, dots };
   }
-  // Too crowded even with one dot per group: draw that, past the height.
-  // Without a limit, placing never gives up.
-  const size = sorted.length;
-  const dots = place(chunk(sorted, size), swarmRadius.grouped, Infinity);
-  return grouped(size, dots ?? []);
-}
-
-function grouped<Item>(
-  itemsPerDot: number,
-  dots: readonly SwarmDot<Item>[]
-): SwarmLayout<Item> {
-  return { kind: 'grouped', radius: swarmRadius.grouped, itemsPerDot, dots };
+  // At one dot per group the frame grows to fit any remaining overflow.
+  const dots = place(
+    chunk(sorted, sorted.length),
+    swarmRadius.grouped,
+    Infinity
+  );
+  return { radius: swarmRadius.grouped, dots: dots ?? [] };
 }
 
 /** The group sizes to try, then doubling, below `count` items. */

@@ -276,20 +276,30 @@ test('a crowded beeswarm stands each dot for several rows, inside its height, an
   const key = chart.getByRole('list').getByRole('listitem');
   await expect
     .poll(() => key.first().textContent())
-    .toMatch(/^1 dot = \d+ requests$/);
+    .toMatch(/^Up to \d+ requests per dot$/);
   const dots = chart.getByRole('button');
   const labels = await dots.evaluateAll(all => all.map(dot => dot.ariaLabel));
   // Every row is in some dot, and each dot names its rows' range and group.
-  let total = 0;
+  const counts = [];
   for (const label of labels) {
+    if (
+      /^(GET|POST) \/query: Duration: \d+ ms, (ok|error)$/.test(label ?? '')
+    ) {
+      counts.push(1);
+      continue;
+    }
     const match =
-      /^(\d+) requests?: Duration: \d+ ms( – \d+ ms)?, (ok|error)/.exec(
+      /^(\d+) requests: Duration: \d+ ms( – \d+ ms)?, (ok|error)/.exec(
         label ?? ''
       );
     expect(match, label ?? '').not.toBeNull();
-    total += Number(match?.[1] ?? 1);
+    counts.push(Number(match?.[1]));
   }
-  expect(total).toBe(600);
+  expect(counts.reduce((sum, count) => sum + count, 0)).toBe(597);
+  expect(counts).toContain(1);
+  expect(await key.first().textContent()).toBe(
+    `Up to ${Math.max(...counts)} requests per dot`
+  );
   const { dots: placed, height } = await dotsOf(chart);
   expect(overlaps(placed)).toBe(false);
   for (const dot of placed) {
@@ -301,4 +311,24 @@ test('a crowded beeswarm stands each dot for several rows, inside its height, an
   await expect
     .poll(() => page.getByRole('tooltip').textContent())
     .toContain('Grouped to fit');
+});
+
+test('a beeswarm skips an invalid first date and keeps every tied team inside the numeric plot', async ({
+  page,
+}) => {
+  await page.goto('/custom-charts');
+  const chart = page.getByRole('figure', { name: 'Team scores' });
+  const teams = chart.getByRole('button', { name: /Score: 75%/ });
+  await expect.poll(() => teams.count()).toBe(50);
+  expect(await chart.getByRole('listitem').first().textContent()).toBe(
+    'Team 1'
+  );
+  expect(await chart.getByText('75%', { exact: true }).count()).toBe(1);
+  const { dots, height } = await dotsOf(chart);
+  expect(dots).toHaveLength(50);
+  expect(overlaps(dots)).toBe(false);
+  for (const dot of dots) {
+    expect(dot.y - dot.r).toBeGreaterThanOrEqual(0);
+    expect(dot.y + dot.r).toBeLessThanOrEqual(height - 24);
+  }
 });

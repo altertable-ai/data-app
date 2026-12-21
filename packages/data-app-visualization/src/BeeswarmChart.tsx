@@ -33,7 +33,7 @@ export type BeeswarmChartProps<Row> = DataStateProps & {
   xLabel: string;
   /** Names number values of `x`, such as `ms`, in readings. Dates need none. */
   xUnit?: ChartUnit;
-  /** Formats a number value of `x` without its unit, which `xUnit` adds. */
+  /** Formats numeric ticks and readings. `xUnit` adds the unit to readings. */
   xFormat?: ChartValueFormat;
   /** What one row is, such as `{ one: 'person', other: 'people' }`. A dot
    * that stands for several rows reads as a count of it, such as "4 people". */
@@ -42,7 +42,8 @@ export type BeeswarmChartProps<Row> = DataStateProps & {
    * each dot's reading, so color never carries it alone. */
   group?: RowField<Row, string>;
   /** The drawing's height in pixels, or a function of its width. Dots shrink
-   * to fit it, then each stands for several rows of one group. */
+   * to fit, then combine rows within each group. The plot grows if even one
+   * dot per group cannot fit. */
   height?: number | ((width: number) => number);
   /** Actions for a dot of one row. A sole action, or the one marked
    * `primary`, runs on press; every dot has a menu that copies it. */
@@ -138,8 +139,8 @@ export function BeeswarmChart<Row>({
       groupField === undefined ? undefined : fieldReader(groupField);
     const values = rows.map(row => x(row));
     const time =
-      values.find(
-        value => value instanceof Date || Number.isFinite(value)
+      values.find(value =>
+        Number.isFinite(value instanceof Date ? value.getTime() : value)
       ) instanceof Date;
     const read = rows.map((row, index): Point<Row> => ({
       row,
@@ -174,8 +175,7 @@ export function BeeswarmChart<Row>({
   const boxRef = useRef<ComponentRef<'div'>>(null);
   const size = useFrameSize(boxRef);
   const width = size?.width ?? 0;
-  const height = frameHeight(suppliedHeight, size?.width);
-  const plotBottom = height - axisHeight;
+  const requestedHeight = frameHeight(suppliedHeight, size?.width);
   const drawn = useMemo(() => {
     if (width === 0 || points.length === 0) return null;
     let low = Infinity;
@@ -201,14 +201,27 @@ export function BeeswarmChart<Row>({
         position: scale(point.x),
         group: point.group,
       })),
-      Math.max(0, plotBottom - plotTop)
+      Math.max(0, requestedHeight - axisHeight - plotTop)
     );
-    return { scale, layout };
-  }, [points, time, width, plotBottom]);
+    let height = requestedHeight;
+    let min = Infinity;
+    let max = 0;
+    for (const dot of layout.dots) {
+      height = Math.max(
+        height,
+        plotTop + 2 * (Math.abs(dot.offset) + layout.radius) + axisHeight
+      );
+      min = Math.min(min, dot.items.length);
+      max = Math.max(max, dot.items.length);
+    }
+    return { scale, layout, height, min, max };
+  }, [points, time, width, requestedHeight]);
+  const height = drawn?.height ?? requestedHeight;
+  const plotBottom = height - axisHeight;
+  const formatNumber = useMemo(() => formatterFor(xFormat), [xFormat]);
 
   const marks = useMemo(() => {
     if (!drawn) return [];
-    const formatNumber = formatterFor(xFormat);
     function formatX(value: number) {
       if (time) return exactTimeLabel(value, value % day === 0);
       const text = formatNumber(value);
@@ -249,16 +262,18 @@ export function BeeswarmChart<Row>({
           ungroupedColor,
       };
     });
-  }, [drawn, time, xFormat, xUnit, xLabel, unit, colors]);
+  }, [drawn, time, formatNumber, xUnit, xLabel, unit, colors]);
 
-  const layout = drawn?.layout;
-  const legend = (colors.size > 0 || layout?.kind === 'grouped') && (
+  const grouped = drawn && drawn.max > 1;
+  const legend = (colors.size > 0 || grouped) && (
     <ChartLegend aria-label={`${ariaLabel} key`}>
-      {layout?.kind === 'grouped' && (
+      {grouped && (
         <ChartLegend.Item key="">
           <ChartLegend.Marker kind="point" color="var(--atbl-muted)" />
           <ChartLegend.Label>
-            {`1 dot = ${countOf(layout.itemsPerDot, unit)}`}
+            {drawn.min === drawn.max
+              ? `1 dot = ${countOf(drawn.max, unit)}`
+              : `Up to ${countOf(drawn.max, unit)} per dot`}
           </ChartLegend.Label>
         </ChartLegend.Item>
       )}
@@ -306,6 +321,11 @@ export function BeeswarmChart<Row>({
             <>
               <ChartAxis
                 scale={drawn.scale}
+                format={
+                  !time && xFormat
+                    ? value => formatNumber(Number(value))
+                    : undefined
+                }
                 side="bottom"
                 at={plotBottom}
                 grid={plotBottom}

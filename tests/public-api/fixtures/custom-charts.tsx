@@ -50,12 +50,20 @@ const hires = [
 ];
 
 // More requests than a short chart fits, even as small dots: dots keep their
-// exact x, so 120 requests on each duration stack higher than 100 pixels.
-const requests = Array.from({ length: 600 }, (_, index) => ({
+// exact x, so about 120 requests on each duration stack higher than 100 pixels.
+const requests = Array.from({ length: 597 }, (_, index) => ({
   route: index % 2 ? 'GET /query' : 'POST /query',
   ms: 100 + (index % 5) * 10,
   status: index % 7 === 0 ? 'error' : 'ok',
 }));
+
+const scores = [
+  { team: 'Unknown', score: new Date(NaN) },
+  ...Array.from({ length: 50 }, (_, index) => ({
+    team: `Team ${index + 1}`,
+    score: 75,
+  })),
+];
 
 const goals = [
   { id: 'north', region: 'North', won: 80, target: 100 },
@@ -309,6 +317,17 @@ function Fixture() {
               {reading.kind === 'rows' && <span>Grouped to fit</span>}
             </>
           )}
+        />
+        <BeeswarmChart
+          ariaLabel="Team scores"
+          rows={scores}
+          label="team"
+          group="team"
+          x="score"
+          xLabel="Score"
+          xFormat={value => `${value}%`}
+          unit="teams"
+          height={100}
         />
         <output aria-label="Opened">{opened}</output>
         <output aria-label="Warnings">{warnings.join('\n')}</output>

@@ -165,10 +165,10 @@ BeeswarmChart.label: RowField<Row, string> — A row's name, as its tooltip and 
 BeeswarmChart.x: RowField<Row, number | Date> — Where a row's dot sits: dates draw a time axis, numbers a linear one. Rows without a finite value are left out and reported.
 BeeswarmChart.xLabel: string — Names `x` in readings, such as "Joined" or "Duration".
 BeeswarmChart.xUnit?: ChartUnit — Names number values of `x`, such as `ms`, in readings. Dates need none.
-BeeswarmChart.xFormat?: ChartValueFormat — Formats a number value of `x` without its unit, which `xUnit` adds.
+BeeswarmChart.xFormat?: ChartValueFormat — Formats numeric ticks and readings. `xUnit` adds the unit to readings.
 BeeswarmChart.unit: ChartUnit — What one row is, such as `{ one: 'person', other: 'people' }`. A dot that stands for several rows reads as a count of it, such as "4 people".
 BeeswarmChart.group?: RowField<Row, string> — Colors dots by this key, keys the colors above the plot, and names it in each dot's reading, so color never carries it alone.
-BeeswarmChart.height?: number | ((width: number) => number) — The drawing's height in pixels, or a function of its width. Dots shrink to fit it, then each stands for several rows of one group.
+BeeswarmChart.height?: number | ((width: number) => number) — The drawing's height in pixels, or a function of its width. Dots shrink to fit, then combine rows within each group. The plot grows if even one dot per group cannot fit.
 BeeswarmChart.itemActions?: ItemActions<Row> — Actions for a dot of one row. A sole action, or the one marked `primary`, runs on press; every dot has a menu that copies it.
 BeeswarmChart.menu?: ((row: Row) => MenuSections) — More entries for the menu of a dot of one row.
 BeeswarmChart.tooltip?: ((reading: BeeswarmReading<Row>) => ReactNode) — Draws the tooltip for a dot; the chart places it. Render `<BeeswarmTooltipContent reading={reading} />` inside to extend it.
