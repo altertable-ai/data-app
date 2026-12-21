@@ -4,7 +4,6 @@ export type {
   DatasetDeclaration as DatasetDefinition,
 } from '../bindings.ts';
 export type { Dataset, MetricRecords, ViewSource } from '../bindings.ts';
-export type { Finding, FindingDefinition } from '../finding.ts';
 export type { ActionBuilder, DetailAction } from '../actions.ts';
 export { injectDataAppStyles } from '../styles.ts';
 export type { DataAppStylesOptions } from '../styles.ts';

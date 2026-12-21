@@ -8,7 +8,7 @@
 
 ## Preview
 
-<!-- Drag images or videos into the cells. Use the gallery, a starter, or a dev fixture: never customer data. Agents: .agents/skills/pr-media. No visible change? Delete this section and tick the box below. -->
+<!-- Drag images or videos into the cells. Use a dev site or a starter: never customer data. Agents: .agents/skills/pr-media. No visible change? Delete this section and tick the box below. -->
 
 | Before | After |
 | ------ | ----- |

@@ -5,8 +5,6 @@ export const appUrlKeys = {
   view: '_view',
   about: '_about',
   tab: '_tab',
-  present: '_present',
-  step: '_step',
   details: '_details',
   widget: '_widget',
   theme: '_theme',

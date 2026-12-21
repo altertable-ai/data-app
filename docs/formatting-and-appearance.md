@@ -1,7 +1,7 @@
 # Formatting and appearance
 
-Use package helpers so a value has the same meaning in prose, tables, charts,
-and stories. TypeScript and JSDoc describe options and supported values.
+Use package helpers so a value has the same meaning in prose, tables, and charts.
+TypeScript and JSDoc describe options and supported values.
 
 ## Format values
 
@@ -20,8 +20,7 @@ Import formatting helpers from `@altertable/data-app/format`.
 | `pluralize()`       | Count-dependent labels                                 |
 
 Missing values render distinctly from measured zero. Declare formatting once on
-`view.metric()` so widgets, comparisons, and narrative share it; reuse the
-definition with `formatMetric()` in story headlines.
+`view.metric()` so widgets, comparisons, and narrative share it.
 
 Use compact counts for headline metrics and chart labels. Declare count metrics
 with `format: { kind: 'count', compact: true }`. Keep full counts in tables used

@@ -126,7 +126,7 @@ the operation returns an object rather than its rows, such as
 `select: summary => summary.rows`. Keep row keys stable and unique. A column with a metric
 format can also set `bar`, `previous` with `favorableDirection`, and
 `total: 'sum'` or `'average'`. Metric comparisons require
-that reporting period. Reuse bindings in stories with the snapshot of the view that owns them.
+that reporting period.
 
 Other column options:
 

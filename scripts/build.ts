@@ -15,19 +15,11 @@ const selected = process.argv
   .find(argument => !argument.startsWith('--'));
 if (selected && !packages.some(pkg => pkg.directory === `packages/${selected}`))
   throw new Error(`Unknown package: ${selected}`);
-const incremental = process.argv.includes('--incremental');
 const development = process.argv.includes('--development');
 if (development)
   for (const { directory } of packages) await cleanStaging(directory);
-async function markReady() {
-  await mkdir('node_modules/.cache', { recursive: true });
-  await writeFile(
-    'node_modules/.cache/data-app-build-ready',
-    crypto.randomUUID()
-  );
-}
 
-if (!selected && !incremental && !development) {
+if (!selected && !development) {
   const build = Bun.spawn(
     ['bun', 'run', '--filter', '@altertable/*', 'build'],
     {
@@ -37,7 +29,6 @@ if (!selected && !incremental && !development) {
     }
   );
   if ((await build.exited) !== 0) throw new Error('Workspace build failed.');
-  await markReady();
   process.exit(0);
 }
 
@@ -103,12 +94,8 @@ for (const { directory, manifest } of packages) {
       resolve(staging(directory), 'package.json')
     );
   }
-  if (!incremental) await rm(outdir, { recursive: true, force: true });
-  if (
-    !incremental &&
-    !development &&
-    manifest.name === '@altertable/data-app'
-  ) {
+  await rm(outdir, { recursive: true, force: true });
+  if (!development && manifest.name === '@altertable/data-app') {
     for (const name of [
       'docs',
       'AGENTS.md',
@@ -240,38 +227,34 @@ for (const { directory, manifest } of packages) {
       })
     );
   }
-  if (!specialized || !incremental) {
-    await build({
-      config: false,
-      cwd: resolve(directory),
-      entry,
-      outDir: resolve(outdir),
-      tsconfig,
-      platform: buildTargets.has(manifest.name) ? 'node' : 'browser',
-      target: false,
-      fixedExtension: false,
-      format: 'esm',
-      clean: false,
-      deps: { neverBundle: true },
-      define,
-      dts: incremental
-        ? false
-        : {
-            generator: 'tsgo',
-            tsgo: { path: resolve('node_modules/.bin/tsc') },
-            emitDtsOnly: specialized,
-          },
-      sourcemap: true,
-      outputOptions: {
-        entryFileNames: chunk =>
-          chunk.name.endsWith('.d') ? 'types/[name].ts' : '[name].js',
-        chunkFileNames: chunk =>
-          chunk.name.endsWith('.d')
-            ? 'types/chunks/[name].ts'
-            : 'chunks/[name]-[hash].js',
-      },
-    });
-  }
+  await build({
+    config: false,
+    cwd: resolve(directory),
+    entry,
+    outDir: resolve(outdir),
+    tsconfig,
+    platform: buildTargets.has(manifest.name) ? 'node' : 'browser',
+    target: false,
+    fixedExtension: false,
+    format: 'esm',
+    clean: false,
+    deps: { neverBundle: true },
+    define,
+    dts: {
+      generator: 'tsgo',
+      tsgo: { path: resolve('node_modules/.bin/tsc') },
+      emitDtsOnly: specialized,
+    },
+    sourcemap: true,
+    outputOptions: {
+      entryFileNames: chunk =>
+        chunk.name.endsWith('.d') ? 'types/[name].ts' : '[name].js',
+      chunkFileNames: chunk =>
+        chunk.name.endsWith('.d')
+          ? 'types/chunks/[name].ts'
+          : 'chunks/[name]-[hash].js',
+    },
+  });
   if (development) {
     await rm(tsconfig);
     for (const [subpath, target] of Object.entries(
@@ -319,4 +302,3 @@ if (development) {
   }
   for (const { directory } of packages) await cleanStaging(directory);
 }
-if (!selected) await markReady();

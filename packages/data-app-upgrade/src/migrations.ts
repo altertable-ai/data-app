@@ -1,8 +1,11 @@
 import { moveFilterImports } from './move-filter-imports.ts';
+import { removeStories, reviewStories } from './remove-stories.ts';
+import { reviewCharts } from './review-charts.ts';
 
-type MigrationStep = { id: string } & (
+type MigrationStep = { id: string; supersededIn?: string } & (
   | { rewrite: (source: string) => string }
   | { pattern: RegExp; message: string }
+  | { review: (source: string) => string | undefined }
 );
 
 export const migrationsByVersion: Readonly<
@@ -71,6 +74,7 @@ export const migrationsByVersion: Readonly<
   '0.82.0': [
     {
       id: 'declared-story-findings',
+      supersededIn: '0.85.0',
       pattern: /\bBoundStory\b|\bstory\s*[=:]|\.finding\(/,
       message:
         'Declare story findings with `view.finding()` and list them in `story`. Replace `dataContext.finding()` and `BoundStory`.',
@@ -91,6 +95,18 @@ export const migrationsByVersion: Readonly<
     },
   ],
   '0.85.0': [
+    { id: 'remove-stories', rewrite: removeStories },
+    {
+      id: 'remaining-story-usage',
+      review: reviewStories,
+    },
+    {
+      id: 'story-host-actions',
+      pattern: /\b(?:presentStory|closeStory|_present|_step)\b/,
+      message:
+        'Remove presentStory and closeStory controls and stop generating _present and _step links. Keep other URL parameters.',
+    },
+    { id: 'chart-engine', review: reviewCharts },
     {
       id: 'table-widget-columns',
       pattern: /\bTableWidgetColumn\b|<TableWidget\b[^>]*\bcolumns=/,

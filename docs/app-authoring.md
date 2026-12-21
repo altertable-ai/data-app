@@ -188,9 +188,8 @@ Run the authoring workflow's validation, then inspect the app:
 - Check findings against the source population, units, ordering, and coverage.
   Distinguish measured zero, missing values, and empty results.
 - Change filters and exercise loading, empty, error, refresh, and stale states.
-  Narrative, scope, story, and export must agree with the displayed result.
-- For exposed presentation and export features, check the story, exported
-  columns, raw values, filename, and scope.
+  Narrative, scope, and export must agree with the displayed result.
+- If the app offers CSV export, check the columns, raw values, filename, and scope.
 - Review app-owned content for clipping and readability at its intended width.
   Check custom layout or CSS at narrow and wide widths; check custom colors in
   both themes.
@@ -216,7 +215,7 @@ Open only the section needed for a requirement the starter does not cover:
 | Adding a chart or narrative binding          | [Widgets](widgets.md)                                             |
 | Adding a second result or a summary          | [Views](views.md#give-each-independent-result-its-own-view)       |
 | Adding a detail destination                  | [Detail views](views.md#detail-destinations)                      |
-| Adding a presentation story or CSV export    | [Stories and export](stories-and-export.md)                       |
+| Adding CSV export                            | [CSV export](export.md)                                           |
 | Arranging sections or adapting to width      | [Layout](layout.md)                                               |
 | Linking to external pages                    | [External links](ui.md#external-links)                            |
 | Adding supplemental control hints            | [Tooltips](ui.md#tooltips-and-explanations)                       |

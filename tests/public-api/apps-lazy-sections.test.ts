@@ -81,7 +81,7 @@ async function downloadedText(download: Download) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-test('summary views load with the app and feed its story and export', async ({
+test('summary views load with the app and feed its export', async ({
   page,
 }) => {
   await page.goto('/lazy-sections?summary');
@@ -95,21 +95,9 @@ test('summary views load with the app and feed its story and export', async ({
   await page
     .getByRole('searchbox', { name: 'Region', exact: true })
     .press('Enter');
-  await page
-    .getByRole('button', { name: 'Present story', exact: true })
-    .click();
-  const story = page.getByRole('dialog');
   await expect
-    .poll(() =>
-      story
-        .getByRole('heading', { name: 'Breakdown for west', exact: true })
-        .isVisible()
-    )
-    .toBe(true);
-  await story
-    .getByRole('button', { name: 'Exit presentation', exact: true })
-    .click();
-
+    .poll(() => sectionResult(page, 'Breakdown'))
+    .toBe('Breakdown for west');
   const downloaded = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export CSV', exact: true }).click();
   const download = await downloaded;
@@ -117,7 +105,7 @@ test('summary views load with the app and feed its story and export', async ({
   expect(await downloadedText(download)).toBe('\uFEFFCount\r\n4\r\n');
 });
 
-test('a failed summary view blocks the story until a refresh recovers it', async ({
+test('a failed summary view blocks export until a refresh recovers it', async ({
   page,
 }) => {
   await page.goto('/lazy-sections?summary&failing=breakdown');
@@ -127,11 +115,11 @@ test('a failed summary view blocks the story until a refresh recovers it', async
   });
   await breakdown.scrollIntoViewIfNeeded();
   await expect.poll(() => breakdown.getByRole('alert').isVisible()).toBe(true);
-  const present = page.getByRole('button', {
-    name: 'Present story',
+  const exportButton = page.getByRole('button', {
+    name: 'Export CSV',
     exact: true,
   });
-  expect(await present.isDisabled()).toBe(true);
+  expect(await exportButton.isDisabled()).toBe(true);
 
   await page.evaluate(() => (document.body.dataset.failing = ''));
   await page.getByRole('button', { name: 'Refresh data', exact: true }).click();
@@ -139,7 +127,7 @@ test('a failed summary view blocks the story until a refresh recovers it', async
   await expect
     .poll(() => sectionResult(page, 'Breakdown'))
     .toBe('Breakdown for all regions');
-  await expect.poll(() => present.isEnabled()).toBe(true);
+  await expect.poll(() => exportButton.isEnabled()).toBe(true);
 });
 
 test('a summary view must come from the client whose filter controls <DataApp> renders', async ({

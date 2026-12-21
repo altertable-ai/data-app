@@ -216,24 +216,17 @@ describe('authoring', () => {
       .toBe(true);
   });
 
-  test('focused host fixture keeps export and presentation snapshots covered', async ({
+  test('legacy presentation links open the dashboard and preserve filtered exports', async ({
     page,
   }) => {
     let fail = false;
-    const requests: { queryId: string; groupName: string }[] = [];
     await page.route('**/api/query', async route => {
-      const payload = route.request().postDataJSON() as {
-        queryId: string;
-        params: { groupName: string };
-      };
-      requests.push({
-        queryId: payload.queryId,
-        groupName: payload.params.groupName,
-      });
       if (fail) await route.fulfill({ status: 503, json: failure });
       else await route.continue();
     });
-    await page.goto('/starter-authoring-features');
+    await page.goto(
+      '/starter-authoring-features?_present=1&_step=total-samples'
+    );
     const app = page.frameLocator('iframe');
     await expect
       .poll(() => app.getByRole('row', { name: 'Alpha 2,200,000' }).isVisible())
@@ -296,37 +289,14 @@ describe('authoring', () => {
       .poll(() => app.getByRole('row', { name: 'Alpha 2,200,000' }).count())
       .toBe(0);
 
-    const queryCountBeforeStory = requests.length;
-    await page
-      .getByRole('button', { name: 'Present story', exact: true })
-      .click();
-    const story = app.getByRole('dialog', {
-      description: 'Demonstration values for group Beta.',
-      exact: true,
-    });
-    await expect
-      .poll(() =>
-        story.getByRole('heading', { name: 'Total samples: 0' }).isVisible()
-      )
-      .toBe(true);
-    expect(requests.length).toBe(queryCountBeforeStory);
-    await story.getByRole('button', { name: 'Next step', exact: true }).click();
-    await expect
-      .poll(() =>
-        story.getByRole('heading', { name: 'Counts by group' }).isVisible()
-      )
-      .toBe(true);
-    await expect
-      .poll(() => story.getByRole('row', { name: 'Beta 0' }).isVisible())
-      .toBe(true);
-    await expect
-      .poll(() => story.getByRole('row', { name: 'Alpha 2,200,000' }).count())
-      .toBe(0);
-    await expect
-      .poll(() =>
-        story.getByRole('button', { name: 'Explore sources' }).isVisible()
-      )
-      .toBe(true);
+    expect(
+      await page.getByRole('button', { name: 'Present story' }).count()
+    ).toBe(0);
+    expect(await app.getByRole('dialog').count()).toBe(0);
+    const retained = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export CSV', exact: true }).click();
+    const retainedPath = await (await retained).path();
+    expect(await readFile(retainedPath!, 'utf8')).toBe(csv);
   });
 
   test('hosted overview recovers from a query failure', async ({ page }) => {

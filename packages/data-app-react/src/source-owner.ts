@@ -1,6 +1,6 @@
 import { assertAuthoring } from '@altertable/data-app/internal';
 
-// Ownership follows the source object supplied by content, stories, or exports.
+// Ownership follows the source object supplied by content or exports.
 const owners = new WeakMap<object, object>();
 
 export function ownedSource<Source extends object>(

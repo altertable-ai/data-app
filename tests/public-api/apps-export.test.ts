@@ -326,9 +326,7 @@ describe('export', () => {
   });
 });
 
-test('omitting presentation and export retains refresh and loaded content', async ({
-  page,
-}) => {
+test('omitting export retains refresh and loaded content', async ({ page }) => {
   await page.goto('/declared-app?no-exports');
   await page
     .getByRole('button', { name: 'Resolve alpha 1', exact: true })
@@ -341,9 +339,6 @@ test('omitting presentation and export retains refresh and loaded content', asyn
         .isEnabled()
     )
     .toBe(true);
-  expect(
-    await page.getByRole('button', { name: 'Present story' }).count()
-  ).toBe(0);
   expect(await page.getByRole('button', { name: /Export/ }).count()).toBe(0);
   await expect
     .poll(() =>

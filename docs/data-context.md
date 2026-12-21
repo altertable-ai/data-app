@@ -26,7 +26,7 @@ const sampleDataContext = createDataContext(queryNames)({
 This sample-count example uses the operations illustrated in [views](views.md).
 Import `createDataContext()` from `@altertable/data-app-react`. Supply
 `dataContext: sampleDataContext` on each view, then use its glossary IDs
-in `view.metric()` and `view.dataset()`. Reuse those bindings in widgets and stories.
+in `view.metric()` and `view.dataset()`. Reuse those bindings in widgets.
 Include detail operations' query names and definitions in the shared context.
 A detail view can use a separate context when it needs different definitions or
 coverage; a different query alone does not require one.

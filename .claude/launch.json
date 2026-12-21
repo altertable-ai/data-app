@@ -2,10 +2,22 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "dev:gallery",
+      "name": "dev:components",
       "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "bun run setup && exec bun run dev:gallery"],
+      "runtimeArgs": ["-c", "bun run setup && exec bun run dev:components"],
       "port": 27418
+    },
+    {
+      "name": "dev:charts",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": ["-c", "bun run setup && exec bun run dev:charts"],
+      "port": 27428
+    },
+    {
+      "name": "dev:playground",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": ["-c", "bun run setup && exec bun run dev:playground"],
+      "port": 27438
     }
   ]
 }

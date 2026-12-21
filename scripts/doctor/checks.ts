@@ -200,7 +200,7 @@ const testBrowserCheck: Check = {
   },
 };
 
-const DOCKER_NEEDED_BY = 'SQL-backed browser tests and the gallery need it';
+const DOCKER_NEEDED_BY = 'SQL-backed browser tests and the Playground need it';
 
 export const dockerCheck: Check = {
   name: 'Docker',

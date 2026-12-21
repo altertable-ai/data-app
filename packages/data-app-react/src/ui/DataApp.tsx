@@ -1,6 +1,5 @@
 import {
   assertAuthoring,
-  type DataReading,
   type DisplayedSnapshot,
 } from '@altertable/data-app/internal';
 import { type ReactNode } from 'react';
@@ -13,7 +12,6 @@ import {
 } from '../bindings.ts';
 import { DateFormattingContext } from '../date-formatting.ts';
 import { DetailRoutes, type AnyDetailContent } from '../details.tsx';
-import type { Finding } from '../finding.ts';
 import { useForegroundLoads, usePageRefresh } from '../page-refresh.tsx';
 import {
   DisplayedSearchContext,
@@ -36,7 +34,6 @@ import {
   type DataAppControlProps,
 } from './DataAppFrame.tsx';
 import { FocusedWidget, useFocusedTarget } from './FocusedWidget.tsx';
-import { assertFindingIds } from './story.ts';
 
 /** A declared data or time view that `<DataApp>` can run and describe. */
 export type DataAppView<Data, Input> = DeclaredView<Data, Input> & {
@@ -49,17 +46,11 @@ type ExportOf<View> = View extends {
 }
   ? ExportDataset<Data, Input>
   : never;
-type FindingOf<View> = View extends {
-  scope(snapshot: DisplayedSnapshot<infer Data, infer Input>): string;
-}
-  ? Finding<Data, Input>
-  : never;
 
-/** A setup or static screen: the page shell without a view, filters, story, or export. */
+/** A setup or static screen: the page shell without a view, filters, or export. */
 type DataAppScreenProps = DataAppBaseProps & {
   view?: never;
   summaryViews?: never;
-  story?: never;
   datasets?: never;
   details?: never;
 };
@@ -71,28 +62,13 @@ type ExportDatasets = readonly [AnyExportDataset, ...AnyExportDataset[]];
 type AppDataset<Data, Input, SummaryViews extends readonly AnyView[]> =
   | ExportDataset<Data, Input>
   | ExportOf<SummaryViews[number]>;
-type AnyFinding = Finding<never, never>;
 /** A snapshot whose owner each binding checks at runtime (`assertSource`). Erased to
  * `never` so it reaches the binding's own data and input. */
 type OwnedSnapshot = DisplayedSnapshot<never, never>;
-/** A finding of `view` or of a summary view. */
-type AppFinding<Data, Input, SummaryViews extends readonly AnyView[]> =
-  | Finding<Data, Input>
-  | FindingOf<SummaryViews[number]>;
-/** Shown in place of a listed item whose view `<DataApp>` does not run. */
-type OutsideApp = {
-  datasets: 'This dataset belongs to a view that is neither `view` nor listed in `summaryViews`. Add its view to `summaryViews`, or remove the dataset from `datasets`.';
-  story: 'This finding belongs to a view that is neither `view` nor listed in `summaryViews`. Add its view to `summaryViews`, or remove the finding from `story`.';
-};
-/** Keep each listed item that the app runs; explain the others where they are listed. */
-type OwnedItems<
-  Prop extends keyof OutsideApp,
-  Items extends readonly unknown[],
-  Owned,
-> = {
+type OwnedDatasets<Items extends readonly unknown[], Owned> = {
   [Index in keyof Items]: Items[Index] extends Owned
     ? Items[Index]
-    : OutsideApp[Prop];
+    : 'This dataset belongs to a view that is neither `view` nor listed in `summaryViews`. Add its view to `summaryViews`, or remove the dataset from `datasets`.';
 };
 
 export type DataAppProps<
@@ -103,36 +79,26 @@ export type DataAppProps<
     AppDataset<Data, Input, SummaryViews>,
     ...AppDataset<Data, Input, SummaryViews>[],
   ],
-  Findings extends readonly AnyFinding[] = readonly AppFinding<
-    Data,
-    Input,
-    SummaryViews
-  >[],
 > = Omit<DataAppBaseProps, 'dataContext'> &
   DataAppControlProps & {
     /** The headline view. `<DataApp>` renders the controls for every filter its
      * client's operations read and owns their URL state. */
     view: DataAppView<Data, Input>;
-    /** Other views that the story and CSV export read, sharing `view`’s data context.
-     * They load with `view` instead of waiting for their sections to near the viewport. */
+    /** Views that load with `view` and share its data context. Include any other views that own exported datasets. */
     summaryViews?: SummaryViews;
     /** Suggest matching filter values, such as an owner or country, on the first
      * declared search. Defaults to true. */
     showSearchSuggestions?: boolean;
-    /** Findings from `view` or a summary view, in presentation order. Keep to eight or
-     * fewer. Omit to leave presentation out of the toolbar. */
-    story?: Findings &
-      OwnedItems<'story', Findings, AppFinding<Data, Input, SummaryViews>>;
     /** Omit to leave CSV export out of the toolbar. Datasets may belong to `view` or a summary view. */
     datasets?: Datasets &
-      OwnedItems<'datasets', Datasets, AppDataset<Data, Input, SummaryViews>>;
+      OwnedDatasets<Datasets, AppDataset<Data, Input, SummaryViews>>;
     /** Detail destinations available to dataset actions and metric record inspection. */
     details?: readonly AnyDetailContent[];
   };
 
 /**
  * Without `view`, renders a setup or static screen from its `dataContext` and children.
- * With `view`, executes it and its summary views, and owns controls, inspection, exports, and stories.
+ * With `view`, executes it and its summary views, and owns controls, inspection, and exports.
  */
 // One signature keeps compiler errors on the prop that is wrong. With an overload
 // per kind of screen, a mistake in a view-backed app can be reported as the
@@ -142,11 +108,10 @@ export function DataApp<
   Input = never,
   const SummaryViews extends readonly AnyView[] = [],
   const Datasets extends ExportDatasets = [AnyExportDataset],
-  const Findings extends readonly AnyFinding[] = [],
 >(
   props:
     | DataAppScreenProps
-    | (DataAppProps<Data, Input, SummaryViews, Datasets, Findings> & {
+    | (DataAppProps<Data, Input, SummaryViews, Datasets> & {
         /** The view owns its data context. */
         dataContext?: never;
       })
@@ -249,7 +214,6 @@ function PrimaryDataApp<
     controls,
     summaries,
     datasets,
-    story,
     showSearchSuggestions = true,
     details = [],
     children,
@@ -272,37 +236,34 @@ function PrimaryDataApp<
     );
     assertAppFilters(summary.view, clientFilters);
   }
-  function ownerOf(binding: RegisteredBinding, label: string) {
-    const owner = RegisteredBinding.owner(binding);
+  const viewSource = primary.snapshot;
+  const tables = [];
+  for (const dataset of datasets ?? []) {
+    const owner = RegisteredBinding.owner(dataset);
+    const result = owner && results.get(owner);
     assertAuthoring(
-      owner && results.has(owner),
-      `${label} must belong to the app view or one of its summary views.`
+      owner && result,
+      'A toolbar dataset must belong to the app view or one of its summary views.'
     );
-    return owner;
+    if (result.snapshot)
+      tables.push({
+        dataset,
+        snapshot: ownedSource(owner, result.snapshot as OwnedSnapshot),
+      });
   }
-  const datasetEntries = (datasets ?? []).map(dataset => ({
-    item: dataset,
-    owner: ownerOf(dataset, 'A toolbar dataset'),
-  }));
-  if (story) assertFindingIds(story);
-  /** Read the owners' displayed snapshots, marked for their bindings, once each has loaded. */
-  function displayedSource(owner: object) {
-    const snapshot = results.get(owner)?.snapshot as OwnedSnapshot | undefined;
-    return snapshot && ownedSource(owner, snapshot);
-  }
-  function readDisplayed<Item, Value>(
-    entries: readonly { item: Item; owner: object }[],
-    read: (sources: { item: Item; source: OwnedSnapshot }[]) => Value
-  ): DataReading<Value> {
-    const sources: { item: Item; source: OwnedSnapshot }[] = [];
-    for (const { item, owner } of entries) {
-      const source = displayedSource(owner);
-      if (!source) return { loading: true };
-      sources.push({ item, source });
-    }
-    return { loading: false, value: read(sources) };
-  }
-  // Inspection and retry cover every view that the story and export read. Refresh
+  const csvExport =
+    datasets &&
+    (viewSource && tables.length === datasets.length
+      ? {
+          loading: false as const,
+          value: exportDatasets({
+            tables,
+            scope: view.scope(viewSource),
+            appTitle: app.title,
+          }),
+        }
+      : { loading: true as const });
+  // Inspection and retry cover every view that the app runs. Refresh
   // reaches the whole page; its state and cancel add what else it loads right away.
   const allResults = [...results.values()];
   const result = {
@@ -322,33 +283,6 @@ function PrimaryDataApp<
       void foreground.cancel();
     },
   };
-  const storyReading =
-    story &&
-    readDisplayed(
-      story.map(finding => ({
-        item: finding,
-        owner: ownerOf(finding, 'A story finding'),
-      })),
-      sources =>
-        sources
-          .map(({ item: finding, source }) => finding.present(source))
-          .filter(finding => finding !== null)
-    );
-  const viewSource = displayedSource(view);
-  const csvExport =
-    datasets &&
-    (viewSource
-      ? readDisplayed(datasetEntries, sources =>
-          exportDatasets({
-            tables: sources.map(({ item: dataset, source }) => ({
-              dataset,
-              snapshot: source,
-            })),
-            scope: view.scope(viewSource),
-            appTitle: app.title,
-          })
-        )
-      : { loading: true as const });
   // Mark and describe the search the displayed result answers, not the one being typed.
   const displayedInput = viewSource?.input as
     | Record<string, unknown>
@@ -389,7 +323,6 @@ function PrimaryDataApp<
                 {...frame}
                 request={result}
                 dataContext={result.dataContext}
-                story={storyReading}
                 csvExport={csvExport}
               >
                 {children}
