@@ -116,6 +116,25 @@
   gap: var(--atbl-space-sm);
   min-width: 0;
 }
+.altertable-beeswarm {
+  display: grid;
+  min-width: 0;
+}
+/* The space a dot owns takes the pointer; the dot inside it is what shows. */
+.altertable-beeswarm-target {
+  fill: transparent;
+}
+.altertable-beeswarm-placeholder {
+  position: relative;
+  height: var(--atbl-internal-plot-height, 220px);
+}
+.altertable-beeswarm-placeholder > span {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px;
+  border-radius: 50%;
+}
 .altertable-chart-missing-ground {
   fill: var(--atbl-surface);
 }

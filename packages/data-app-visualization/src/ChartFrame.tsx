@@ -37,7 +37,7 @@ import { ChartTooltip } from './ChartTooltip.tsx';
 import { classNames } from './classNames.ts';
 import { useAuthoringWarning } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
-import { plotHeight, useFrameSize } from './frame-size.ts';
+import { frameHeight, useFrameSize } from './frame-size.ts';
 import { useItemMenu } from './item-menu.tsx';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 import { PlotLabel } from './PlotLabel.tsx';
@@ -173,10 +173,7 @@ export function ChartFrame<Row>({
   const [focused, setFocused] = useState<number | null>(null);
   const tabStop = focused !== null && focused < items.length ? focused : 0;
   const width = size?.width ?? 0;
-  const height =
-    typeof suppliedHeight === 'function'
-      ? suppliedHeight(width)
-      : (suppliedHeight ?? plotHeight(size?.width));
+  const height = frameHeight(suppliedHeight, size?.width);
   const context = useMemo(
     () => (size ? { measure: size.measure, width: size.width } : null),
     [size]

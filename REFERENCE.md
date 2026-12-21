@@ -156,6 +156,37 @@ BarChartItem.label: string
 BarChartItem.value: number
 BarChartItem.time?: number — Milliseconds since the Unix epoch. Enables adaptive time ticks when no item actions are supplied; whole days also label the axis.
 BarChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as BarChart.*
+BeeswarmChart (component, @altertable/data-app-react/ui): <Row>(props: BeeswarmChartProps<Row>) — Shows the distribution of individual observations on a date or numeric axis, combining nearby rows within each group when dots cannot fit.
+BeeswarmChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
+BeeswarmChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
+BeeswarmChart.ariaLabel: string
+BeeswarmChart.rows: readonly Row[] — One row per observation, before grouping or counting.
+BeeswarmChart.label: RowField<Row, string> — The row name for tooltips and menus. Blank names are skipped and reported.
+BeeswarmChart.x: RowField<Row, number | Date> — The first usable Date or finite number sets a UTC time or numeric axis. Invalid values and values of the other type are skipped and reported.
+BeeswarmChart.xLabel: string — Names `x` in readings, such as "Joined" or "Duration".
+BeeswarmChart.xUnit?: ChartUnit — Names number values of `x`, such as `ms`, in readings. Dates need none.
+BeeswarmChart.xFormat?: ChartValueFormat — Formats numeric ticks and readings. `xUnit` adds the unit to readings.
+BeeswarmChart.unit: ChartUnit — What one row is, such as `{ one: 'person', other: 'people' }`. A dot that stands for several rows reads as a count of it, such as "4 people".
+BeeswarmChart.group?: RowField<Row, string> — Colors dots by category and names it in the legend and readings. Rows with blank categories remain ungrouped.
+BeeswarmChart.height?: number | ((width: number) => number) — The drawing's height in pixels, or a function of its width. Dots shrink to fit, then combine rows within each group. The plot grows if even one dot per group cannot fit.
+BeeswarmChart.itemActions?: ItemActions<Row> — Actions for a dot of one row. A sole action, or the one marked `primary`, runs on press; every dot has a menu that copies it.
+BeeswarmChart.menu?: ((row: Row) => MenuSections) — More entries for the menu of a dot of one row.
+BeeswarmChart.tooltip?: ((reading: BeeswarmReading<Row>) => ReactNode) — Draws the tooltip for a dot; the chart places it. Render `<BeeswarmTooltipContent reading={reading} />` inside to extend it.
+BeeswarmChart.className?: string
+BeeswarmChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as BeeswarmChart.*
+BeeswarmReading (type, @altertable/data-app-react/ui): <Row> — A dot as its tooltip reads it: one row, or several when the chart groups rows to fit its height.
+BeeswarmReading.label: string — The row's label or the number of records in the dot, such as "4 people".
+BeeswarmReading.xLabel: string
+BeeswarmReading.xText: string — The formatted value or range of values, such as "180 ms – 196 ms".
+BeeswarmReading.group: string | undefined
+BeeswarmReading.kind: 'row' [variant 1 of 2]
+BeeswarmReading.row: Row [variant 1 of 2]
+BeeswarmReading.kind: 'rows' [variant 2 of 2]
+BeeswarmReading.rows: readonly Row[] [variant 2 of 2]
+BeeswarmReading.names: string [variant 2 of 2] — The first rows' labels, then how many more, such as "Ada, Ben, Chloé and 1 more".
+BeeswarmTooltipContent (component, @altertable/data-app-react/ui): (props: BeeswarmTooltipContentProps) — The beeswarm's own tooltip content, for custom tooltips that add to it.
+BeeswarmTooltipContent.reading: BeeswarmReading<unknown>
+BeeswarmTooltipContentProps (type, @altertable/data-app-react/ui): = props listed as BeeswarmTooltipContent.*
 booleanFilter (function, @altertable/data-app/contract): (options: FilterOptions<BooleanSelection>): BooleanFilter — Boolean predicate with a distinct unrestricted state.
 booleanFilter.options.key: string
 booleanFilter.options.label: string

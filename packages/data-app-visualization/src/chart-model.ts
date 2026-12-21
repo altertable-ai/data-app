@@ -1202,23 +1202,28 @@ export function sampleLabel<Row>(data: ChartData<Row>, index: number): string {
   if (data.xLabel && data.scale !== 'time') return data.xLabel(key);
   if (typeof key === 'string') return key;
   if (data.scale === 'linear') return formatNumber(key);
-  const dayAligned = data.interval % day === 0 && key % day === 0;
-  if (dayAligned)
-    return formatUtc(key, {
+  return exactTimeLabel(key, data.interval % day === 0 && key % day === 0);
+}
+
+/** A time as a reading gives it, in UTC: the date alone for a whole day, else
+ * the date and the time to the precision the value carries. */
+export function exactTimeLabel(time: number, wholeDay: boolean): string {
+  if (wholeDay)
+    return formatUtc(time, {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
       year: 'numeric',
     });
-  return formatUtc(key, {
+  return formatUtc(time, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
-    ...(key % minute !== 0 ? { second: '2-digit' as const } : {}),
-    ...(key % 1000 !== 0 ? { fractionalSecondDigits: 3 as const } : {}),
+    ...(time % minute !== 0 ? { second: '2-digit' as const } : {}),
+    ...(time % 1000 !== 0 ? { fractionalSecondDigits: 3 as const } : {}),
   });
 }
 

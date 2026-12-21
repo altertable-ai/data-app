@@ -22,6 +22,17 @@ export function plotHeight(width: number | undefined) {
     : Math.round(Math.min(420, Math.max(220, width * 0.28)));
 }
 
+/** The drawing's height: the one given, the one a function gives for `width`,
+ * or the default plot height for it. */
+export function frameHeight(
+  height: number | ((width: number) => number) | undefined,
+  width: number | undefined
+) {
+  return typeof height === 'function'
+    ? height(width ?? 0)
+    : (height ?? plotHeight(width));
+}
+
 /** The frame's width, a text measure in its axis font, and the theme lengths the
  * chart draws with, kept current on resize and on theme changes. */
 export function useFrameSize(

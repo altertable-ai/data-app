@@ -1,3 +1,4 @@
+import type { Locator } from 'playwright';
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
@@ -197,4 +198,138 @@ test('a plot label near the edge moves in, so the plot never cuts it off', async
       .evaluate(element => element.getBoundingClientRect().right),
   ]);
   expect(text).toBeLessThanOrEqual(plot);
+});
+
+/** Each dot's center, radius, and the plot's size, from the space a dot owns. */
+function dotsOf(chart: Locator) {
+  return chart.evaluate(figure => {
+    const svg = figure.querySelector('svg.altertable-chart-frame-custom-svg')!;
+    return {
+      height: Number(svg.getAttribute('height')),
+      width: Number(svg.getAttribute('width')),
+      dots: [...svg.querySelectorAll('.altertable-beeswarm-target')].map(
+        circle => ({
+          x: Number(circle.getAttribute('cx')),
+          y: Number(circle.getAttribute('cy')),
+          r: Number(circle.getAttribute('r')),
+        })
+      ),
+    };
+  });
+}
+
+function overlaps(dots: { x: number; y: number; r: number }[]) {
+  return dots.some((dot, index) =>
+    dots
+      .slice(index + 1)
+      .some(
+        other =>
+          Math.hypot(dot.x - other.x, dot.y - other.y) < dot.r + other.r - 0.01
+      )
+  );
+}
+
+test('a beeswarm draws a dot per row in x order, names each group, and runs row actions', async ({
+  page,
+}) => {
+  await page.goto('/custom-charts');
+  const chart = page.getByRole('figure', { name: 'Join dates' });
+  const dots = chart.getByRole('button');
+  await expect
+    .poll(() => dots.evaluateAll(all => all.map(dot => dot.ariaLabel)))
+    .toEqual([
+      'Ada: Joined: Mon, Jan 8, 2024, Product',
+      'Ben: Joined: Mon, Jan 8, 2024, Engineering',
+      'Chloé: Joined: Tue, Jan 9, 2024, Engineering',
+      'Dev: Joined: Mon, Mar 4, 2024, Product',
+      'Elif: Joined: Mon, Jun 17, 2024, Engineering',
+      'Farah: Joined: Tue, Jun 18, 2024',
+    ]);
+  // Colors are keyed above the plot; the reading names the group as well.
+  await expect
+    .poll(() => chart.getByRole('list').getByRole('listitem').allTextContents())
+    .toEqual(['Product', 'Engineering']);
+  const { dots: placed, width } = await dotsOf(chart);
+  expect(overlaps(placed)).toBe(false);
+  for (const dot of placed) {
+    expect(dot.x - dot.r).toBeGreaterThanOrEqual(0);
+    expect(dot.x + dot.r).toBeLessThanOrEqual(width);
+  }
+  await dots.first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect
+    .poll(() => page.getByRole('tooltip').textContent())
+    .toBe('BenJoined: Mon, Jan 8, 2024Engineering');
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(() => page.getByRole('status', { name: 'Opened' }).textContent())
+    .toBe('Ben');
+  await expect
+    .poll(() => page.getByRole('status', { name: 'Warnings' }).textContent())
+    .toContain('1 with a blank label, 2 without a valid date for x');
+});
+
+test('a crowded beeswarm stands each dot for several rows, inside its height, and says how many', async ({
+  page,
+}) => {
+  await page.goto('/custom-charts');
+  const chart = page.getByRole('figure', { name: 'Request latency' });
+  const key = chart.getByRole('list').getByRole('listitem');
+  await expect
+    .poll(() => key.first().textContent())
+    .toMatch(/^Up to \d+ requests per dot$/);
+  const dots = chart.getByRole('button');
+  const labels = await dots.evaluateAll(all => all.map(dot => dot.ariaLabel));
+  // Every row is in some dot, and each dot names its rows' range and group.
+  const counts = [];
+  for (const label of labels) {
+    if (
+      /^(GET|POST) \/query: Duration: \d+ ms, (ok|error)$/.test(label ?? '')
+    ) {
+      counts.push(1);
+      continue;
+    }
+    const match =
+      /^(\d+) requests: Duration: \d+ ms( – \d+ ms)?, (ok|error)/.exec(
+        label ?? ''
+      );
+    expect(match, label ?? '').not.toBeNull();
+    counts.push(Number(match?.[1]));
+  }
+  expect(counts.reduce((sum, count) => sum + count, 0)).toBe(597);
+  expect(counts).toContain(1);
+  expect(await key.first().textContent()).toBe(
+    `Up to ${Math.max(...counts)} requests per dot`
+  );
+  const { dots: placed, height } = await dotsOf(chart);
+  expect(overlaps(placed)).toBe(false);
+  for (const dot of placed) {
+    expect(dot.y - dot.r).toBeGreaterThanOrEqual(0);
+    // The axis takes the bottom 24 pixels.
+    expect(dot.y + dot.r).toBeLessThanOrEqual(height - 24);
+  }
+  await dots.first().focus();
+  await expect
+    .poll(() => page.getByRole('tooltip').textContent())
+    .toContain('Grouped to fit');
+});
+
+test('a beeswarm skips an invalid first date and keeps every tied team inside the numeric plot', async ({
+  page,
+}) => {
+  await page.goto('/custom-charts');
+  const chart = page.getByRole('figure', { name: 'Team scores' });
+  const teams = chart.getByRole('button', { name: /Score: 75%/ });
+  await expect.poll(() => teams.count()).toBe(50);
+  expect(await chart.getByRole('listitem').first().textContent()).toBe(
+    'Team 1'
+  );
+  expect(await chart.getByText('75%', { exact: true }).count()).toBe(1);
+  const { dots, height } = await dotsOf(chart);
+  expect(dots).toHaveLength(50);
+  expect(overlaps(dots)).toBe(false);
+  for (const dot of dots) {
+    expect(dot.y - dot.r).toBeGreaterThanOrEqual(0);
+    expect(dot.y + dot.r).toBeLessThanOrEqual(height - 24);
+  }
 });

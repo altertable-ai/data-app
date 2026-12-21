@@ -144,6 +144,15 @@ export type {
 } from '@altertable/data-app-visualization';
 export { BarChart } from '@altertable/data-app-visualization';
 export {
+  BeeswarmChart,
+  BeeswarmTooltipContent,
+} from '@altertable/data-app-visualization';
+export type {
+  BeeswarmChartProps,
+  BeeswarmReading,
+  BeeswarmTooltipContentProps,
+} from '@altertable/data-app-visualization';
+export {
   Heatmap,
   HeatmapTooltipContent,
   ChartFrame,
