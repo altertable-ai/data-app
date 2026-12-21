@@ -190,9 +190,8 @@ Check [REFERENCE.md](../REFERENCE.md) for the inputs each chart accepts.
   function such as `` value => `${value.toFixed(2)}s` ``.
 - **`unit`**: a plural such as `'visits'`, or
   `{ one: 'visit', other: 'visits' }`; readings and menus add it to values.
-  `<Chart>` takes it on each series, where you can omit it when the format
-  already names the quantity, as currency does. `<BeeswarmChart>` always
-  requires `unit` to count records.
+  On each `<Chart>` series, omit `unit` when the format already names the
+  quantity, as currency does.
 - **`loading` and `empty`**: see
   [Loading and empty states](#loading-and-empty-states).
 - **`itemActions` and `menu`**: see [Actions and menus](#actions-and-menus).
@@ -245,41 +244,6 @@ fill missing periods with zero only where zero is true.
   pass `zoom` with `onZoomChange`, or `hiddenSeries` with
   `onHiddenSeriesChange`.
 
-### Individual observations
-
-Use `<BeeswarmChart>` to show the distribution of a single measurement or
-date. Return one row per observation from the query. For example, return
-each request's duration in milliseconds before any bucketing or counting.
-
-```tsx
-<VisualizationWidget dataset={requests} source={result}>
-  {rows => (
-    <BeeswarmChart
-      ariaLabel="Request durations by outcome"
-      rows={rows}
-      label="route"
-      x="durationMs"
-      xLabel="Duration"
-      xUnit="ms"
-      unit={{ one: 'request', other: 'requests' }}
-      group="outcome"
-    />
-  )}
-</VisualizationWidget>
-```
-
-- Give `x` finite numbers or `Date` objects. For ISO timestamps, use an
-  accessor such as `x={row => new Date(row.joinedAt)}`. The first usable
-  value sets the axis. The chart skips and reports rows with the other type,
-  an invalid value, or a blank label.
-- `unit` names the records. For numeric measurements, `xUnit` names the
-  measurement in readings and `xFormat` formats ticks and readings.
-- `group` colors the dots by category. Rows with a blank group keep
-  their dots without a legend entry. When space runs out, a dot can represent
-  several rows of the same group. Only single-row dots run `itemActions`
-  and custom `menu` callbacks. In a custom `tooltip`, use `reading.row` when
-  `reading.kind === 'row'` and `reading.rows` otherwise.
-
 ### Other charts
 
 Each takes `rows`, one per item below, and field names for what it reads.
@@ -290,6 +254,11 @@ Each takes `rows`, one per item below, and field names for what it reads.
   hatched, named by `remainderLabel`.
 - **`<ScatterChart>`**, an observation with independent X and Y. `xFormat`
   and `yFormat` write each axis.
+- **`<BeeswarmChart>`**, an observation with a `Date` or number for `x`.
+  For delivery times, pass one row per order with `x="daysToDeliver"`,
+  `xUnit="days"`, `unit="orders"`, and `group="carrier"`. Crowded dots can
+  combine orders from the same carrier. Only single-row dots support
+  `itemActions` and custom `menu` entries.
 - **`<Heatmap>`**, a value at a pair of categories, such as weekday and hour.
   `xOrder` and `yOrder` order them, `xFormat` and `yFormat` write their keys,
   and `midpoint` colors either side of a value. A cell without a row is
@@ -385,7 +354,7 @@ hover, and accessibility. Wrap the exported default to extend it, or return
 | --------- | ------------------------ | ----------------------------- | --------------------------------------------------------------------- |
 | `tooltip` | Chart, Funnel, Retention | the reading, values formatted | `ChartTooltipContent`                                                 |
 | `tooltip` | Pie, Scatter, Heatmap    | the reading, values formatted | `PieTooltipContent`, `ScatterTooltipContent`, `HeatmapTooltipContent` |
-| `tooltip` | Beeswarm                 | the reading, values formatted | `BeeswarmTooltipContent`                                              |
+| `tooltip` | Beeswarm                 | reading for one or more rows  | `BeeswarmTooltipContent`                                              |
 | `tooltip` | ChartFrame               | the row                       | its label over its reading                                            |
 | `center`  | Pie                      | `{ totalText, unit, active }` | `PieCenter`                                                           |
 | `toolbar` | Chart                    | `{ zoom, resetZoom }`         | `ChartToolbarContent`                                                 |

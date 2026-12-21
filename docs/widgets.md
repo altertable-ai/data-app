@@ -38,7 +38,7 @@ root `@altertable/data-app-react` entry.
 | Combine measures in different units       | `<Chart>` with several series; `axis: 'end'` for the second unit           |
 | Relate two numeric measures               | `<ScatterChart>` with independent X/Y observations                         |
 | Show a value across two categories        | `<Heatmap>`: weekday by hour, team by week; a calendar is a `<ChartFrame>` |
-| Show a distribution of individual values  | [`<BeeswarmChart>`](ui.md#individual-observations) by date or number       |
+| Show a distribution of individual values  | `<BeeswarmChart>` for employee start dates or delivery times               |
 | Draw a chart no component covers          | `<ChartFrame>` with scales, `<ChartAxis>`, and `<PlotLabel>`               |
 | Follow people toward one goal             | `<FunnelFlow>` with step counts; `exits` lists where people went           |
 | Compare groups across the same steps      | `<FunnelChart>` with a row per step and group                              |
@@ -46,11 +46,6 @@ root `@altertable/data-app-react` entry.
 | Explore event paths                       | `<JourneyChart>` with a row per path, its count, and its outcome           |
 | Compare periods                           | `<Comparison>` with a bound metric                                         |
 | Inspect exact values                      | `<TableWidget>` with a dataset binding                                     |
-
-For example, use `<BeeswarmChart>` to see when each employee joined or how
-request durations are distributed. Use `<Chart>` with bars for hires per
-month, `<ScatterChart>` to relate duration to payload size, and `<RankedList>`
-to find the slowest requests.
 
 Avoid a pie with more than about five parts, stacks whose parts do not add up
 to a meaningful total, and a second axis for the same unit: use bars or a
