@@ -129,7 +129,8 @@ type BoundDatasetDefinition<
   DatasetSelect<Data, Input, Row> & {
     columns: Columns &
       NonEmptyColumns<Columns> &
-      DatasetColumns<NoInfer<Row>, NoInfer<Columns>>;
+      DatasetColumns<NoInfer<Row>, NoInfer<Columns>> &
+      Record<string, { glossaryId?: keyof Context['glossary'] & string }>;
   };
 
 /** The filters an operation declares; `{}` when it reads none. */
@@ -476,7 +477,8 @@ export function createDataHooks<Operations extends DataOperations>(
               evidence: definition.dataContext.evidence(dataset.evidence),
             },
             view,
-            reportingTimeZone(resolved)
+            reportingTimeZone(resolved),
+            definition.dataContext.glossary
           );
         },
         metric(
@@ -576,7 +578,9 @@ export function createDataHooks<Operations extends DataOperations>(
             ...dataset,
             evidence: definition.dataContext.evidence(dataset.evidence),
           },
-          target
+          target,
+          undefined,
+          definition.dataContext.glossary
         );
       },
       metric(

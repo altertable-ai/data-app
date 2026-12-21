@@ -60,6 +60,19 @@ export { FunnelFlow } from './FunnelFlow.tsx';
 export type { FunnelFlowProps } from './FunnelFlow.tsx';
 export type { ChartUnit } from './chart-unit.ts';
 export { RankedList } from './RankedList.tsx';
+export { Table } from './Table.tsx';
+export type {
+  TableCellState,
+  TableCellValue,
+  TableColumn,
+  TableColumnVisibility,
+  TableDateTimeColumn,
+  TableNumberColumn,
+  TableProps,
+  TableSort,
+  TableSortDirection,
+  TableTextColumn,
+} from './Table.tsx';
 export { Breakdown } from './Breakdown.tsx';
 export type { BreakdownProps } from './Breakdown.tsx';
 export { Skeleton } from './Skeleton.tsx';

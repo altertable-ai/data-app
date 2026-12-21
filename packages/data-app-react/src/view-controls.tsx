@@ -637,8 +637,17 @@ export function useFilterControls<Collection extends FilterCollection>(
   ];
   const hasControls = allFilters.length > 0 || orderedDisplayOptions.length > 0;
 
+  const primarySearch = searchName;
   return {
     searchName,
+    setSearch:
+      primarySearch === undefined
+        ? undefined
+        : (query: string) =>
+            filters.set(
+              primarySearch,
+              query as FilterValues<Collection>[typeof primarySearch]
+            ),
     searchControls: searchControls.length ? searchControls : null,
     filterControls:
       hasControls || hasActiveFilters ? (
@@ -701,7 +710,8 @@ function ViewSearchField({
   onCommit: (value: string) => void;
 }) {
   const suggestions = use(SearchSuggestionsContext);
-  const scope = primary ? use(DisplayedSearchContext)?.scope : undefined;
+  const displayed = primary ? use(DisplayedSearchContext) : undefined;
+  const scope = displayed?.scope;
   const [draft, setDraft] = useState(committed);
   // The text last sent to the page, ahead of the displayed filter while it loads.
   const [applied, setApplied] = useState(committed);
@@ -723,6 +733,8 @@ function ViewSearchField({
   }
   const field = {
     ...props,
+    // The page is still answering the last search sent to it.
+    busy: primary && applied !== (displayed?.query ?? ''),
     focusShortcut: primary,
     resetValue,
     value: draft,

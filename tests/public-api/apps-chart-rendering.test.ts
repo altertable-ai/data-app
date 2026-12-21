@@ -407,6 +407,9 @@ test('a still funnel redraws its flow when the host switches theme', async ({
 test('a journey wider than its card fades only the edges it continues past', async ({
   page,
 }) => {
+  // Opening a step scrolls to it. Without animation it has arrived before the
+  // test scrolls elsewhere; interrupted midway, it can rest a few pixels off.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 760, height: 900 });
   // Revealing a step scrolls to it; without motion that scroll lands at once.
   await page.emulateMedia({ reducedMotion: 'reduce' });

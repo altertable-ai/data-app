@@ -8,7 +8,7 @@ const mark = 'mark' as Parameters<Page['getByRole']>[0];
 const url = '/filter-presentation?spend=all&typeahead';
 
 function tableRows(page: Page) {
-  return page.getByRole('table').getByRole('row');
+  return page.getByRole('grid').getByRole('row');
 }
 
 test('a suggested filter value replaces the text that found it and narrows the page', async ({
@@ -113,18 +113,18 @@ test('a single selection is replaced by a suggested value', async ({
 }) => {
   await page.goto(url);
   const input = page.getByRole('combobox');
-  const table = page.getByRole('table');
+  const table = page.getByRole('grid');
   await input.fill('gro');
   await page.getByRole('option', { name: /Growth/ }).click();
   await expect
-    .poll(() => table.getByRole('cell', { name: 'Enterprise' }).count())
+    .poll(() => table.getByRole('gridcell', { name: 'Enterprise' }).count())
     .toBe(0);
   await input.fill('ent');
   await page.getByRole('option', { name: /Enterprise/ }).click();
   await expect
-    .poll(() => table.getByRole('cell', { name: 'Enterprise' }).count())
+    .poll(() => table.getByRole('gridcell', { name: 'Enterprise' }).count())
     .toBe(4);
-  expect(await table.getByRole('cell', { name: 'Growth' }).count()).toBe(0);
+  expect(await table.getByRole('gridcell', { name: 'Growth' }).count()).toBe(0);
 });
 
 test('values with a word starting with the query rank first', async ({
@@ -162,14 +162,41 @@ test('the search states the scope it narrowed the page to and marks table matche
     .toBe(1);
   expect(await tableRows(page).count()).toBe(2);
   expect(
-    await page.getByRole('table').getByRole(mark).allTextContents()
+    await page.getByRole('grid').getByRole(mark).allTextContents()
   ).toEqual(['Beacon']);
   expect(await page.getByRole('listbox').count()).toBe(0);
   await input.fill('');
   await expect
-    .poll(() => page.getByRole('table').getByRole(mark).count())
+    .poll(() => page.getByRole('grid').getByRole(mark).count())
     .toBe(0);
   expect(await page.getByText(/Customers matching/).count()).toBe(0);
+});
+
+test('a table the page search empties announces it and offers to clear the search', async ({
+  page,
+}) => {
+  await page.goto(url);
+  const input = page.getByRole('combobox');
+  await input.fill('beacon');
+  await input.press('Enter');
+  await expect
+    .poll(() => page.getByRole('status').allTextContents())
+    .toContain('Customers: 1 result for “beacon”');
+
+  await input.fill('zzzz');
+  await input.press('Enter');
+  const customers = page.getByRole('region', {
+    name: 'Customers',
+    exact: true,
+  });
+  // The author's empty state stays; the table adds the way back.
+  await expect
+    .poll(() => customers.getByText('No matching customers').count())
+    .toBe(1);
+  await customers.getByRole('button', { name: 'Clear search' }).click();
+  await expect.poll(() => input.inputValue()).toBe('');
+  await expect.poll(() => tableRows(page).count()).toBeGreaterThan(2);
+  expect(new URL(page.url()).searchParams.get('q')).toBeNull();
 });
 
 test('Escape dismisses suggestions before clearing search', async ({

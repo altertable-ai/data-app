@@ -124,14 +124,64 @@ Column keys supply IDs and default labels; set `label` for a different header. A
 column named after a row field reads that field. Set `value` for a computed
 column, such as `{ value: row => row.revenue / row.orders }`, and `select` when
 the operation returns an object rather than its rows, such as
-`select: summary => summary.rows`. Keep row keys stable and unique. Custom cells
-use `format: row => ...`; CSV exports the raw value. Metric comparisons require
+`select: summary => summary.rows`. Keep row keys stable and unique. A column with a metric
+format can also set `bar`, `previous` with `favorableDirection`, and
+`total: 'sum'` or `'average'`. Metric comparisons require
 that reporting period.
+
+Other column options:
+
+- `cell: (row, cell) => ...` renders custom content; CSV exports the raw
+  value. Wrap text in `cell.mark(cell.text)` to keep search marks.
+- `format: { kind: 'category' }` gives each value the color it has in charts.
+- `glossaryId` shows that glossary entry's definition on the column header.
+- `priority: 'low'` hides the column on narrow tables until the person shows it.
+- `search: true` marks the page search only in the columns it reads.
+
+People can hide columns, sort, and filter from each header's menu, and show
+hidden columns again from any header or the marker left in their place. A dataset
+table keeps those choices in the URL unless the app controls them.
+
+A table's `search` adds a field above it that searches the supplied rows. Start
+with a `label`, which searches every text column, and add only what differs:
+
+- `attributes` chooses the fields to search, and `mode: 'fuzzy'` ranks
+  approximate matches.
+- `find: (rows, query) => rows` replaces the matching. Return the supplied rows,
+  best first; `searchItems()` can do part of the work.
+- `mark: (text, { query, column }) => match` changes what cells highlight.
+- `value` and `onChange` control the query; `defaultValue` only starts it.
+
+```tsx
+// ... orders and result; `status:open lamp` finds open orders for a lamp
+<TableWidget
+  dataset={orders}
+  source={result}
+  search={{
+    label: 'Search orders',
+    find: (rows, query) => {
+      const { status, words } = parseOrderQuery(query);
+      return searchItems(rows, words, {
+        attributes: [{ name: 'product', getter: row => row.product }],
+      })
+        .map(hit => hit.item)
+        .filter(row => !status || row.status === status);
+    },
+    mark: (text, { query }) =>
+      matchSearchText(text, parseOrderQuery(query).words),
+  }}
+/>
+```
+
+The field, result count, empty state, column filters, and sorting work the same
+with any `find`. Import `searchItems` and `matchSearchText` from
+`@altertable/data-app-react/ui`.
 
 Tables search and paginate only supplied rows. Use query-backed pagination with
 a stable sort and total `count` for larger datasets. Provide useful
 `emptyFallback` and `noMatchesFallback` copy. Supply `onClearFilters` only while
-relevant server filters are active, preserving unrelated selections.
+relevant server filters are active, preserving unrelated selections. A table
+emptied by the page search offers to clear the search.
 
 ## Narrative text
 

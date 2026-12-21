@@ -5,7 +5,7 @@ import {
   parseDateTime,
   type DateFormat,
 } from '@altertable/data-app/format';
-import { type ComponentProps } from 'react';
+import { type ComponentProps, type ReactNode } from 'react';
 
 import { useDateFormatting } from '../date-formatting.ts';
 import { DateTimeTooltip } from './DateTimeTooltip.tsx';
@@ -14,6 +14,9 @@ export type DateDisplayProps = {
   value: string | Date | number | null | undefined;
   /** Calendar dates stay dates; instants require a Date, epoch milliseconds, or an offset-bearing ISO string. */
   format?: DateFormat;
+  /** Drawn in place of the formatted date, such as that date with a search's
+   * marks; the exact-time disclosure stays. */
+  children?: ReactNode;
 } & Omit<ComponentProps<'time'>, 'children' | 'dateTime'>;
 
 /** Readable dates with exact-time disclosure for instants; invalid or ambiguous values render as missing. */
@@ -21,6 +24,7 @@ export function DateDisplay({
   value,
   format = { kind: 'dateTime' },
   className,
+  children,
   ...props
 }: DateDisplayProps) {
   const defaults = useDateFormatting(format);
@@ -46,7 +50,7 @@ export function DateDisplay({
         className={classNames('altertable-date-display', className)}
         dateTime={value as string}
       >
-        {label}
+        {children ?? label}
       </time>
     );
   }
@@ -75,7 +79,7 @@ export function DateDisplay({
         className={classNames('altertable-date-display', className)}
         dateTime={date.toISOString()}
       >
-        {label}
+        {children ?? label}
       </time>
     </DateTimeTooltip>
   );

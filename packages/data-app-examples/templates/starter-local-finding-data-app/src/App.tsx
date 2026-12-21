@@ -90,7 +90,7 @@ const byMember = memberView.dataset({
     },
     change: {
       label: 'Change',
-      format: row => formatNumber(row.change, { signDisplay: 'exceptZero' }),
+      cell: row => formatNumber(row.change, { signDisplay: 'exceptZero' }),
     },
     changeRate: {
       label: 'Change %',

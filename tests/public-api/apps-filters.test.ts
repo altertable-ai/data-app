@@ -32,7 +32,7 @@ test('presentation groups disclose secondary restrictions and preserve them acro
     exact: true,
   });
   expect(await more.locator('svg').count()).toBe(1);
-  const table = page.getByRole('table', { includeHidden: true });
+  const table = page.getByRole('grid', { includeHidden: true });
   await expect.poll(() => table.getByRole('row').count()).toBe(8);
   expect(
     await scope.getByRole('button', { name: 'Sort by Monthly spend' }).count()
@@ -268,7 +268,7 @@ test('secondary filter fields remain ordered and clear closes the panel', async 
   await expect
     .poll(() =>
       page
-        .getByRole('table', { includeHidden: true })
+        .getByRole('grid', { includeHidden: true })
         .getByRole('row', { includeHidden: true })
         .count()
     )
@@ -296,7 +296,7 @@ test('secondary filter fields remain ordered and clear closes the panel', async 
     .poll(() => closed.evaluate(element => element === document.activeElement))
     .toBe(true);
   await expect
-    .poll(() => page.getByRole('table').getByRole('row').count())
+    .poll(() => page.getByRole('grid').getByRole('row').count())
     .toBe(9);
   await closed.click();
   expect(
@@ -317,7 +317,7 @@ test('search-only and display-only views never offer a filter Clear action', asy
   for (const mode of ['searchOnly', 'displayOnly']) {
     await page.goto(`/filter-presentation?${mode}&q=Beacon`);
     await expect
-      .poll(() => page.getByRole('table').getByRole('row').count())
+      .poll(() => page.getByRole('grid').getByRole('row').count())
       .toBe(2);
     expect(
       await page.getByRole('button', { name: 'Clear', exact: true }).count()
@@ -853,14 +853,14 @@ test('widget heading count follows displayed customer results including zero', a
   await search.press('Enter');
   await expect.poll(() => heading.textContent()).toContain('1');
   await expect
-    .poll(() => page.getByRole('table').getByRole('row').count())
+    .poll(() => page.getByRole('grid').getByRole('row').count())
     .toBe(2);
   await search.fill('No matching customer');
   await search.press('Enter');
   await expect.poll(() => heading.textContent()).toContain('0');
   expect(
     await page
-      .getByRole('table')
+      .getByRole('grid')
       .getByText('No matching customers', { exact: true })
       .isVisible()
   ).toBe(true);

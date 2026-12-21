@@ -1,0 +1,526 @@
+.altertable-table {
+  /* Header pills and cells follow the density's spacing: 6px and 9px by 10px
+     at the default density. */
+  --atbl-internal-table-pill-inset: calc(var(--atbl-space-xs) + 1px);
+  /* How far lines and fills reach past the outer text. A card sets its own
+     padding here, so they end at its border. */
+  --atbl-internal-table-gutter: var(--atbl-space-sm);
+  --atbl-table-row-hover: color-mix(
+    in oklab,
+    var(--atbl-text) 5%,
+    var(--atbl-surface)
+  );
+  --atbl-table-row-linked: color-mix(
+    in oklab,
+    var(--atbl-accent) 8%,
+    var(--atbl-surface)
+  );
+  --atbl-table-bar-tone: var(--atbl-chart-1);
+  /* Sticky cells layer among themselves, never over the page around the table. */
+  isolation: isolate;
+  min-width: 0;
+}
+
+/* The table spans its gutters, which belong to the outer cells: text lines up
+   with the heading above, while hairlines and row fills run edge to edge. */
+.altertable-table-scroll {
+  position: relative;
+  margin-inline: calc(-1 * var(--atbl-internal-table-gutter));
+  overflow-x: auto;
+  overscroll-behavior-x: none;
+  scroll-padding-inline: var(--atbl-internal-table-gutter);
+}
+/* Columns past the end fade out, so a wide table shows that it scrolls. */
+.altertable-table-scroll[data-fade-end='right'] {
+  mask-image: linear-gradient(
+    to left,
+    transparent,
+    #000 calc(var(--atbl-internal-table-gutter) + 24px)
+  );
+}
+.altertable-table-scroll[data-fade-end='left'] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 calc(var(--atbl-internal-table-gutter) + 24px)
+  );
+}
+
+.altertable-table-grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--atbl-type-meta-size);
+  outline: none;
+}
+.altertable-table-grid tr > * {
+  padding: calc(var(--atbl-space-sm) - 1px) var(--atbl-space-sm);
+  border-bottom: 1px solid var(--atbl-border);
+  background: var(--atbl-surface);
+  text-align: start;
+  white-space: nowrap;
+  cursor: default;
+  transition: background-color 80ms ease;
+}
+.altertable-table-grid tr > *:first-child {
+  padding-inline-start: var(--atbl-internal-table-gutter);
+}
+.altertable-table-grid tr > *:last-child {
+  padding-inline-end: var(--atbl-internal-table-gutter);
+}
+.altertable-table-grid thead th {
+  position: relative;
+  color: var(--atbl-muted);
+  font-weight: var(--atbl-type-label-weight);
+}
+.altertable-table-grid tbody th {
+  color: var(--atbl-text);
+  font-weight: var(--atbl-type-label-weight);
+}
+/* A match in a row's name would vanish in its bold text, so the name drops
+   to regular weight while it shows one. */
+.altertable-table-grid tbody th:has(mark) {
+  font-weight: normal;
+}
+.altertable-table-grid mark {
+  background: none;
+  color: var(--atbl-text);
+  font-weight: var(--atbl-type-match-weight);
+}
+.altertable-table-grid tr > *[data-type='number'] {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.altertable-table-grid tr > *[data-type='datetime'] {
+  font-variant-numeric: tabular-nums;
+}
+.altertable-table-grid tr > *[data-type='datetime']:not(:first-child) {
+  text-align: end;
+}
+.altertable-table-grid tbody tr:last-child > * {
+  border-bottom: 0;
+}
+/* A hairline closes the rows above pagination, as one does above totals. */
+.altertable-table[data-paged] .altertable-table-grid tbody tr:last-child > * {
+  border-bottom: 1px solid var(--atbl-border);
+}
+
+/* Rows light up under the pointer and when a linked chart points at them. */
+.altertable-table-grid tbody tr[data-linked] > * {
+  background: var(--atbl-table-row-linked);
+}
+@media (hover: hover) {
+  .altertable-table-grid tbody tr[data-row]:hover > * {
+    background: var(--atbl-table-row-hover);
+  }
+}
+.altertable-table-grid tr > *[data-linked],
+.altertable-table-grid tbody tr > [data-linked-col] {
+  color: var(--atbl-text);
+}
+/* Enough to find the column a chart points at, without outweighing its label. */
+.altertable-table-grid thead th[data-linked] {
+  border-bottom-color: color-mix(
+    in oklab,
+    var(--atbl-accent) 40%,
+    var(--atbl-surface)
+  );
+}
+
+/* The first column names each row and stays in view while the rest scroll.
+   Both physical offsets pin it to whichever side it starts on. A hairline
+   divides it from the columns that scroll under it. */
+.altertable-table-grid tr > :first-child {
+  position: sticky;
+  left: 0;
+  right: 0;
+  z-index: 1;
+}
+.altertable-table-scroll[data-fade-start='left']
+  .altertable-table-grid
+  tr
+  > :first-child {
+  box-shadow: 1px 0 0 var(--atbl-border);
+}
+.altertable-table-scroll[data-fade-start='right']
+  .altertable-table-grid
+  tr
+  > :first-child {
+  box-shadow: -1px 0 0 var(--atbl-border);
+}
+/* The corner stays above the headers that scroll under it. */
+.altertable-table-scroll .altertable-table-grid thead th:first-child {
+  z-index: 5;
+}
+
+/* Values: missing reads as a dash, zero steps back, and changes sit before the value. */
+.altertable-table-missing,
+.altertable-table-zero {
+  color: var(--atbl-muted);
+}
+.altertable-table-number {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: var(--atbl-space-sm);
+  min-width: 100%;
+  vertical-align: top;
+}
+.altertable-table-value,
+.altertable-table-change {
+  text-align: end;
+}
+.altertable-table-change {
+  color: var(--atbl-muted);
+}
+.altertable-table-change[data-tone='positive'] {
+  color: var(--atbl-positive);
+}
+.altertable-table-change[data-tone='negative'] {
+  color: var(--atbl-danger);
+}
+/* A bar in its own track before the value, against the column's largest value. */
+.altertable-table-bar {
+  flex: 1 0 3rem;
+  align-self: center;
+  height: 6px;
+  min-width: 3rem;
+  max-width: 8rem;
+  margin-inline-end: var(--atbl-space-xs);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--atbl-text) 6%, transparent);
+  overflow: hidden;
+}
+.altertable-table-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--atbl-table-bar-tone);
+}
+.altertable-table-bar > span[data-negative] {
+  background: var(--atbl-muted);
+}
+@media (forced-colors: active) {
+  .altertable-table-bar {
+    border: 1px solid CanvasText;
+  }
+  .altertable-table-bar > span {
+    background: CanvasText;
+  }
+}
+
+/* Totals close the table and stay in view while long tables scroll. */
+.altertable-table-totals > th,
+.altertable-table-totals > td {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 2;
+  border-top: 1px solid var(--atbl-border);
+  border-bottom: 0;
+  color: var(--atbl-text);
+  font-weight: var(--atbl-type-label-weight);
+}
+.altertable-table-scroll .altertable-table-totals > :first-child {
+  z-index: 3;
+}
+.altertable-table-total-kind {
+  color: var(--atbl-muted);
+  font-weight: normal;
+}
+
+/* Column headers: the label opens the column's menu and shows its sort. */
+.altertable-table-header-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  /* Overflow the text line instead of making the header row taller. */
+  height: 1lh;
+  margin: 0 calc(-1 * var(--atbl-internal-table-pill-inset));
+  padding: 0 var(--atbl-internal-table-pill-inset);
+  border: 0;
+  border-radius: var(--atbl-radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  white-space: nowrap;
+  vertical-align: top;
+  outline: none;
+  cursor: pointer;
+}
+.altertable-table-column-header[data-type] .altertable-table-header-button {
+  flex-direction: row-reverse;
+}
+/* A first column of dates starts at the edge, so its label does too. */
+.altertable-table-column-header[data-type='datetime']:first-child
+  .altertable-table-header-button {
+  flex-direction: row;
+}
+/* A definition's hint wraps the header button without changing its size. */
+.altertable-table-column-header > .altertable-tooltip-trigger {
+  max-width: 100%;
+  vertical-align: top;
+}
+.altertable-table-column-header
+  > .altertable-tooltip-trigger
+  > .altertable-table-header-button {
+  max-width: none;
+  min-width: 0;
+}
+.altertable-table-header-button:is(:hover, [aria-expanded='true']) {
+  background: var(--atbl-subtle);
+  color: var(--atbl-text);
+}
+.altertable-table-header-button[data-sorted] {
+  color: var(--atbl-text);
+}
+.altertable-table-header-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A header with a definition says so before its tooltip does. */
+.altertable-table-header-button[data-described] .altertable-table-header-label {
+  text-decoration: underline dotted
+    color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+}
+/* The chevron appears with hover or focus so resting headers stay quiet. */
+.altertable-table-header-chevron {
+  color: var(--atbl-muted);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.altertable-table-header-button:is(
+    :hover,
+    :focus-visible,
+    [aria-expanded='true']
+  )
+  .altertable-table-header-chevron {
+  opacity: 1;
+}
+@media (hover: none) {
+  .altertable-table-header-chevron {
+    opacity: 1;
+  }
+}
+
+/* A drag handle on each header's end edge. Auto inline margins place it in
+   either direction without per-direction rules. */
+.altertable-table-resize {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 8px;
+  margin-inline: auto -4px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.altertable-table-resize::after {
+  content: '';
+  position: absolute;
+  inset: 25% 0;
+  width: 2px;
+  margin-inline: 3px auto;
+  border-radius: 1px;
+  background: var(--atbl-border);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+@media (hover: hover) {
+  .altertable-table-grid thead th:hover .altertable-table-resize::after {
+    opacity: 1;
+  }
+}
+/* The last handle stays inside the table: its overhang would scroll. */
+.altertable-table-grid thead th:last-child .altertable-table-resize {
+  margin-inline-end: 0;
+}
+.altertable-table-resize:active::after {
+  background: var(--atbl-accent);
+  opacity: 1;
+}
+/* Where columns are hidden, a marker on the edge between their neighbors shows
+   them again. Its header rises above the next one, which it overlaps. */
+.altertable-table-hidden-columns {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  margin-inline: auto -8px;
+  pointer-events: none;
+}
+.altertable-table-hidden-columns button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--atbl-border);
+  border-radius: 999px;
+  background: var(--atbl-surface);
+  color: var(--atbl-muted);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.altertable-table-hidden-columns button::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.altertable-table-hidden-columns button:hover {
+  background: var(--atbl-subtle);
+  color: var(--atbl-text);
+}
+/* Room for the button's hit area, which would scroll the table too. */
+.altertable-table-grid thead th:last-child .altertable-table-hidden-columns {
+  margin-inline-end: 6px;
+}
+.altertable-table-scroll
+  .altertable-table-grid
+  thead
+  th:has(.altertable-table-hidden-columns) {
+  z-index: 4;
+  overflow: visible;
+}
+/* Resized columns keep their width and cut long values short. Only then may a
+   header shrink: a button with a relative width counts for nothing when columns
+   are sized, so a narrow table would cut its label short. */
+.altertable-table[data-resized] .altertable-table-grid tr > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.altertable-table[data-resized]
+  .altertable-table-column-header
+  > .altertable-table-header-button {
+  max-width: 100%;
+}
+
+.altertable-table-actions {
+  width: 1px;
+  text-align: end;
+}
+/* Once columns are resized, the last one takes the width that is left. */
+.altertable-table[data-resized] .altertable-table-actions {
+  width: auto;
+}
+/* Repeated actions stay quiet until their row is in use. */
+.altertable-table-grid tbody .altertable-table-actions .altertable-button {
+  color: var(--atbl-muted);
+}
+.altertable-table-grid
+  tbody
+  tr:is(:hover, :focus-within)
+  .altertable-table-actions
+  .altertable-button {
+  color: var(--atbl-text);
+}
+.altertable-table-grid .altertable-table-empty-row td {
+  padding: 0 var(--atbl-internal-table-gutter);
+  white-space: normal;
+}
+.altertable-table-empty > p {
+  margin: 0;
+  padding: var(--atbl-space-lg) 0;
+  color: var(--atbl-muted);
+  text-align: center;
+}
+.altertable-table-grid .altertable-table-spacer td {
+  padding: 0;
+  border: 0;
+}
+
+/* Long unpaginated tables scroll inside their frame under a sticky header. */
+.altertable-table-scroll[data-scroll='vertical'] {
+  max-height: min(70vh, 720px);
+  overflow-y: auto;
+  /* Windowed rows replace spacers while scrolling; anchoring would fight them. */
+  overflow-anchor: none;
+  scroll-padding-block-start: var(--atbl-table-header-height, 0px);
+}
+.altertable-table-scroll[data-scroll='vertical'] thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 3;
+}
+/* A thin scrollbar whose vertical track begins below the sticky header. Browsers
+ * without these pseudo-elements keep their native scrollbar. */
+.altertable-table-scroll[data-scroll='vertical']::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.altertable-table-scroll[data-scroll='vertical']::-webkit-scrollbar-track {
+  background: transparent;
+}
+.altertable-table-scroll[data-scroll='vertical']::-webkit-scrollbar-track:vertical {
+  margin-block-start: var(--atbl-table-header-height, 0px);
+}
+.altertable-table-scroll[data-scroll='vertical']::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--atbl-border) padding-box;
+}
+.altertable-table-scroll[data-scroll='vertical']::-webkit-scrollbar-thumb:hover {
+  background-color: var(--atbl-muted);
+}
+.altertable-table-scroll[data-scroll='vertical']::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.altertable-table-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 12px 0 4px;
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-label-size);
+  font-variant-numeric: tabular-nums;
+}
+.altertable-table-pagination-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* A 44px touch target, in a header tall enough to show its focus ring. */
+@media (any-pointer: coarse) {
+  .altertable-table-grid thead th {
+    height: 52px;
+  }
+  .altertable-table-header-button {
+    height: 44px;
+    min-inline-size: 44px;
+    margin-block: calc((1lh - 44px) / 2);
+  }
+  .altertable-table-resize {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .altertable-table-grid tr > *,
+  .altertable-table-header-chevron,
+  .altertable-table-resize::after {
+    transition: none;
+  }
+}
+
+/* A category reads in its chart color: a dot, and the name in body text. */
+.altertable-table-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  vertical-align: top;
+}
+.altertable-table-category::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--atbl-internal-table-category, currentColor);
+}

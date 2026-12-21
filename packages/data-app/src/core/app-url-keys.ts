@@ -8,4 +8,9 @@ export const appUrlKeys = {
   details: '_details',
   widget: '_widget',
   theme: '_theme',
+  /** Prefixes of a dataset table's own state, followed by `.` and the
+   * dataset's slug, as in `_sort.customers=arr:desc`. */
+  tableSort: '_sort',
+  tableFilters: '_filter',
+  tableColumns: '_columns',
 } as const;

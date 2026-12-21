@@ -20,8 +20,8 @@ export type ItemMenuOptions<Item> = {
   menu: ((item: Item) => MenuSections) | undefined;
   /** The item's name, which titles its menu, and its reading, a line per value. */
   describe: (item: Item) => { label: string; reading: string };
-  /** Every item as tab-separated rows with a header, for "Copy data". */
-  table: () => string;
+  /** Every item as a row of cells under a header row, for "Copy data". */
+  table: () => string[][];
 };
 
 /** One item's menu in a visualization of separate items, such as slices, points,
@@ -128,7 +128,7 @@ export function copyEntries(
     summary: string;
     /** What the summary covers, such as "Every series". */
     summaryDetail?: string;
-    table: () => string;
+    table: () => string[][];
   }
 ): MenuSections {
   return [
@@ -153,8 +153,17 @@ export function copyEntries(
         label: 'Copy data',
         detail: 'As a table',
         icon: <AppIcon name="table" />,
-        onSelect: () => void copy(table()),
+        onSelect: () => void copy(tabSeparated(table())),
       },
     ],
   ];
+}
+
+/** A tab or line break inside a value would paste as another cell or row. */
+function tabSeparated(rows: string[][]) {
+  return rows
+    .map(cells =>
+      cells.map(cell => cell.replaceAll(/[\t\r\n]+/g, ' ')).join('\t')
+    )
+    .join('\n');
 }

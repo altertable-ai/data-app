@@ -41,6 +41,8 @@ export { TableWidget } from '../widgets.tsx';
 export type { TableWidgetProps } from '../widgets.tsx';
 export type {
   TableWidgetSearch,
+  TableCellState,
+  TableColumnVisibility,
   TableSort,
   TableSortDirection,
   TableFilters,

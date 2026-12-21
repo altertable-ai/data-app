@@ -648,3 +648,5 @@ function UndrawnParts() {
 function Returns() {
   return <ComposedChart.Line dataKey="returns" />;
 }
+// The bundler may rename the function; the warning reads this name.
+Returns.displayName = 'Returns';

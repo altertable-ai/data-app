@@ -363,9 +363,9 @@ export function Chart<Row>({
   const controls = data.keys.length <= SAMPLE_CONTROL_LIMIT;
   const actionControls = controls && rowActions !== undefined;
   const surface = useRef<ComponentRef<'div'>>(null);
-  const menu = useMenu();
+  const menu = useMenu({ trackVisible: true });
   const openMenuRequest = menu.open;
-  const menuOpen = menu.node !== null;
+  const menuOpen = menu.visible;
   const { copy, status: copyStatus } = useCopy();
   // Every sample has a menu: the row's actions, then copying its label and reading.
   const copySections = useCallback(

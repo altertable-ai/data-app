@@ -1,90 +1,115 @@
-import { Skeleton } from '@altertable/data-app-visualization';
-import { Button } from '@altertable/data-app-visualization/internal';
-import { classNames } from '@altertable/data-app-visualization/internal';
 import {
-  useAuthoringWarning,
-  useShownItems,
-} from '@altertable/data-app-visualization/internal';
-import { AppIcon } from '@altertable/data-app-visualization/internal';
-import { Tooltip } from '@altertable/data-app-visualization/internal';
-import { formatCount, pluralize } from '@altertable/data-app/format';
+  Table,
+  type ChartLink,
+  type MenuSections,
+  type TableCellValue,
+  type TableColumn,
+  type TableColumnVisibility,
+  type TableSort,
+} from '@altertable/data-app-visualization';
 import {
-  assertAuthoring,
-  type DataReading,
-} from '@altertable/data-app/internal';
-import { useMergeRefs } from '@floating-ui/react';
-import {
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentRef,
-  type ReactNode,
-  type ComponentProps,
-  type RefObject,
-} from 'react';
-
-import { useDateFormatting } from '../date-formatting.ts';
-import {
-  DataTableEmptyRow,
-  DataTableSearchField,
-  type DataTableSearch,
-} from './DataTable.tsx';
-import { type EmptyContent } from './presentation.ts';
-import { type WidgetStatus } from './RequestHint.tsx';
-import {
-  createSearchItems,
-  type SearchHit,
-  type SearchItemsOptions,
-} from './searchItems.ts';
-import {
-  compareRows,
+  AppIcon,
+  Button,
+  classNames,
   isActiveFilter,
   matchesFilter,
   normalizeColumn,
   summarizeColumn,
+  textKey,
+  useAuthoringWarning,
+  useShownItems,
   type ColumnValues,
-  type TableCellValue,
+  type ItemActions,
   type TableColumnFilter,
-  type TableColumnKind,
   type TableFilters,
-  type TableSort,
-} from './table-data.ts';
-import { describeFilter, TableColumnHeader } from './TableColumnHeader.tsx';
+} from '@altertable/data-app-visualization/internal';
+import { formatCount, pluralize } from '@altertable/data-app/format';
+import { type DataReading } from '@altertable/data-app/internal';
+import { useMergeRefs } from '@floating-ui/react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ComponentRef,
+  type ReactNode,
+} from 'react';
+
+import { useDateFormatting } from '../date-formatting.ts';
+import { DataTableSearchField, type DataTableSearch } from './DataTable.tsx';
+import { EmptyState } from './EmptyState.tsx';
+import { type EmptyContent } from './presentation.ts';
+import { type WidgetStatus } from './RequestHint.tsx';
+import {
+  createSearchItems,
+  matchSearchText,
+  type SearchAttribute,
+  type SearchItemsOptions,
+  type SearchMatchValue,
+} from './searchItems.ts';
+import { SearchMatch } from './SearchMatch.tsx';
+import { ColumnFilterPopover, describeFilter } from './TableColumnFilter.tsx';
 import { VisualizationWidget } from './VisualizationWidget.tsx';
 import { type WidgetEvidence } from './WidgetEvidence.ts';
 
 export type {
+  TableCellState,
   TableCellValue,
-  TableColumnFilter,
-  TableFilters,
+  TableColumnVisibility,
   TableSort,
   TableSortDirection,
-} from './table-data.ts';
+} from '@altertable/data-app-visualization';
+export type {
+  TableColumnFilter,
+  TableFilters,
+} from '@altertable/data-app-visualization/internal';
 
-export type TableWidgetColumn<Row> = {
-  /** Stable, nonempty identity; unique within this table. */
-  id: string;
-  /** Visible header content. Its text names the column's sort and filter menu button. */
-  header: ReactNode;
-  /** Plain-text column name for sort and filter controls. Defaults to a string header, then the ID. */
-  label?: string;
-  type?: 'number' | 'datetime';
-  /** Render this column's value for one row. The table owns its cell element and semantics. */
-  cell: (row: Row, hit?: SearchHit<Row>) => ReactNode;
-  /** Raw value that makes the column sortable and filterable. Number columns filter by range,
-   * datetime columns by calendar day, and other columns by exact value. */
-  value?: (row: Row) => TableCellValue;
-};
+/** A `Table` column. A custom `cell` marks the search's terms in the text it
+ * draws with `cell.mark`. */
+export type TableWidgetColumn<Row> = TableColumn<Row>;
 
-export type TableWidgetSearch<Row> = Omit<DataTableSearch, 'itemCount'> &
-  Pick<SearchItemsOptions<Row>, 'attributes' | 'mode' | 'fuzzyThreshold'>;
+/** A search field above the table. A `label` alone searches every text column;
+ * `attributes` chooses the fields, and `find` replaces how rows are found. */
+export type TableWidgetSearch<Row> = Pick<
+  DataTableSearch,
+  'label' | 'placeholder' | 'resetValue' | 'inputProps'
+> & {
+  /** Initial query; the table keeps it unless `value` is set. */
+  defaultValue?: string;
+  /** Controlled query. */
+  value?: string;
+  onChange?: (value: string) => void;
+  /** Finds what to mark in a cell's text; by default, the query's words. Return
+   * `matchSearchText(text, words)` to mark other words, and empty `ranges` to
+   * mark nothing. */
+  mark?: (
+    text: string,
+    context: { query: string; column: string }
+  ) => SearchMatchValue;
+} & (
+    | ({
+        /** The fields to search; by default, every text column. A field named
+         * after a column marks its matches there. */
+        attributes?: SearchItemsOptions<Row>['attributes'];
+        find?: never;
+      } & Pick<SearchItemsOptions<Row>, 'mode' | 'fuzzyThreshold'>)
+    | {
+        /** Returns the matching rows, best first, for a trimmed, nonempty query.
+         * Return the supplied rows themselves, not copies. Column filters,
+         * sorting, and pagination apply to the result. */
+        find: (rows: readonly Row[], query: string) => readonly Row[];
+        attributes?: never;
+        mode?: never;
+        fuzzyThreshold?: never;
+      }
+  );
 
 export type TableDisplayMode =
   | {
       /** Positive integer preview cap after search, filters, and sorting; disables
-       * pagination. Other values fall back to pages of 10 rows and report an authoring
-       * warning. */
+       * pagination. Other values show every row and report an authoring warning. */
       limit: number;
       pagination?: never;
     }
@@ -93,7 +118,7 @@ export type TableDisplayMode =
        * all supplied rows in a scrolling table that renders only the rows near the viewport.
        * pageSize must be a positive integer; other values fall back to 10 and report an
        * authoring warning. Counts refer only to supplied rows.
-       * The widget owns bottom-footer controls and shares the current page with inspection. */
+       * The widget shares the current page with inspection. */
       pagination?: { pageSize: number } | false;
       limit?: never;
     };
@@ -110,6 +135,23 @@ type TableViewState = {
   /** Controlled column filters by column ID. */
   filters?: TableFilters;
   onFiltersChange?: (filters: TableFilters) => void;
+  /** Shown and hidden columns over the default, which hides `low` priority
+   * columns while the table is narrow. */
+  defaultColumnVisibility?: TableColumnVisibility;
+  /** Controlled column visibility. */
+  columnVisibility?: TableColumnVisibility;
+  onColumnVisibilityChange?: (visibility: TableColumnVisibility) => void;
+};
+
+/** The page search that found a table's rows, such as a view's `searchFilter()`. */
+type TablePageSearch = {
+  /** The query the rows answer: the displayed one, not the one being typed. */
+  query: string;
+  /** The columns the search reads, to mark only those; every column otherwise. */
+  columns?: readonly string[];
+  /** Changes the page search: cell menus search a value, and an empty result
+   * offers to clear the search. */
+  onChange?: (query: string) => void;
 };
 
 type TableWidgetBaseProps<Row> = {
@@ -130,7 +172,16 @@ type TableWidgetBaseProps<Row> = {
   status?: WidgetStatus;
   action?: ReactNode;
   evidence?: WidgetEvidence;
+  /** Searches the supplied rows, in a field above the table. */
   search?: TableWidgetSearch<Row>;
+  /** The page search that found these rows: cells mark its terms, and the
+   * table announces and recovers from its results. */
+  pageSearch?: TablePageSearch;
+  /** Actions for each row, in its menu and its actions cell. */
+  itemActions?: ItemActions<Row>;
+  /** Hovering a row points linked charts at the same category or time, and
+   * pointing at one in a chart marks its row. Rows are known by their first column. */
+  link?: ChartLink;
   /** Valid result with no rows; the header remains visible. */
   emptyFallback: EmptyContent;
   /** No local search or column filter matches, or explicitly filtered results. Defaults to “No matching results” with recovery guidance. */
@@ -139,7 +190,7 @@ type TableWidgetBaseProps<Row> = {
   TableViewState &
   Omit<ComponentProps<'section'>, 'about' | 'title' | 'children'>;
 
-/** Composes VisualizationWidget with a sortable, filterable table, search, and local pagination.
+/** Composes VisualizationWidget with a `Table`, search, and column filters.
  * Columns own header and body semantics; the first column is the row header.
  * Use DataTable inside VisualizationWidget directly for custom table markup. */
 export type TableWidgetProps<Row> = TableWidgetBaseProps<Row> &
@@ -153,47 +204,7 @@ export type TableWidgetProps<Row> = TableWidgetBaseProps<Row> &
       }
   );
 
-/** Unpaginated tables taller than this scroll inside the widget with a sticky header. */
-const SCROLL_AFTER_ROWS = 25;
-/** Longer tables render only the rows near the visible scroll window. */
-const VIRTUALIZE_AFTER_ROWS = 200;
-const ESTIMATED_ROW_HEIGHT = 37;
-
-function isCount(value: number) {
-  return Number.isSafeInteger(value) && value >= 1;
-}
-
-export function TableWidget<Row>(supplied: TableWidgetProps<Row>) {
-  const { pagination, limit, columns, title } = supplied;
-  const pageSizeValid = !pagination || isCount(pagination.pageSize);
-  const limitValid = limit === undefined || isCount(limit);
-  useAuthoringWarning(
-    typeof title === 'string' ? title : 'Table',
-    [
-      !pageSizeValid &&
-        'TableWidget pagination.pageSize must be a positive integer; showing 10 rows per page.',
-      !limitValid &&
-        'TableWidget limit must be a positive integer; showing pages of 10 rows.',
-    ]
-      .filter(Boolean)
-      .join(' ') || undefined
-  );
-  const props =
-    pageSizeValid && limitValid
-      ? supplied
-      : ({
-          ...supplied,
-          pagination: pageSizeValid ? pagination : undefined,
-          limit: undefined,
-        } as TableWidgetProps<Row>);
-  const columnIds = columns.map(column => column.id);
-  assertAuthoring(
-    columnIds.length > 0 &&
-      columnIds.every(id => !!id.trim()) &&
-      new Set(columnIds).size === columnIds.length,
-    'TableWidget column IDs must be nonempty and unique.'
-  );
-
+export function TableWidget<Row>(props: TableWidgetProps<Row>) {
   if (props.reading) {
     const { reading, skeletonRows, ...rest } = props;
     return (
@@ -205,7 +216,6 @@ export function TableWidget<Row>(supplied: TableWidgetProps<Row>) {
       />
     );
   }
-
   return <TableWidgetContent {...props} />;
 }
 
@@ -240,14 +250,31 @@ class LazyCache<Value> {
   }
 }
 
-function columnKind<Row>(column: TableWidgetColumn<Row>): TableColumnKind {
-  return column.type ?? 'text';
+type FilterableColumn<Row> = TableWidgetColumn<Row> & {
+  value: NonNullable<TableWidgetColumn<Row>['value']>;
+};
+function isFilterable<Row>(
+  column: TableWidgetColumn<Row>
+): column is FilterableColumn<Row> {
+  return column.value !== undefined;
+}
+function readValue<Row>(column: FilterableColumn<Row>, row: Row) {
+  return typeof column.value === 'function'
+    ? column.value(row)
+    : (row as Record<string, TableCellValue>)[column.value];
 }
 
-function columnLabel<Row>(column: TableWidgetColumn<Row>) {
-  return (
-    column.label ??
-    (typeof column.header === 'string' ? column.header : column.id)
+/** Text columns as search fields, named after their columns. */
+function textAttributes<Row>(columns: readonly TableWidgetColumn<Row>[]) {
+  return columns.flatMap(column =>
+    isFilterable(column) && (column.type ?? 'text') === 'text'
+      ? [
+          {
+            name: column.id,
+            getter: (row: Row) => textKey(readValue(column, row)),
+          },
+        ]
+      : []
   );
 }
 
@@ -263,6 +290,9 @@ function TableWidgetContent<Row>({
   action,
   evidence,
   search,
+  pageSearch,
+  itemActions,
+  link,
   limit,
   pagination,
   emptyFallback,
@@ -270,37 +300,27 @@ function TableWidgetContent<Row>({
   loading = false,
   skeletonRows,
   defaultSort,
-  sort: sortProp,
+  sort,
   onSortChange,
   defaultFilters,
   filters: filtersProp,
   onFiltersChange,
+  defaultColumnVisibility,
+  columnVisibility,
+  onColumnVisibilityChange,
   ...props
 }: TableWidgetBaseProps<Row> & {
   rows: readonly Row[];
   loading?: boolean;
   skeletonRows?: number;
 }) {
-  const rows = useShownItems(
-    typeof title === 'string' ? title : 'Table',
-    'rows',
-    suppliedRows,
-    (row, unique) => {
-      const key = rowKey(row);
-      return typeof key === 'number' && !Number.isFinite(key)
-        ? 'with a non-finite key'
-        : unique(String(key));
-    }
-  );
-  const rowKeys = useMemo(
-    () => JSON.stringify(rows.map(row => String(rowKey(row)))),
-    [rows, rowKey]
-  );
-  const [sort, setSort] = useControllable<TableSort | null>(
-    sortProp,
-    defaultSort ?? null,
-    onSortChange
-  );
+  const name = typeof title === 'string' ? title : 'Table';
+  const rows = useShownItems(name, 'rows', suppliedRows, (row, unique) => {
+    const key = rowKey(row);
+    return typeof key === 'number' && !Number.isFinite(key)
+      ? 'with a non-finite key'
+      : unique(String(key));
+  });
   const [filters, setFilters] = useControllable<TableFilters>(
     filtersProp,
     defaultFilters ?? {},
@@ -312,23 +332,23 @@ function TableWidgetContent<Row>({
     [locale]
   );
 
-  const attributes = search?.attributes;
-  const searchRows = useMemo(() => createSearchItems(rows), [rows]);
-  const searchValue = search?.value;
+  const resetValue = search?.resetValue ?? '';
+  const [searchValue, setSearchValue] = useControllable(
+    search?.value,
+    search?.defaultValue ?? resetValue,
+    search?.onChange
+  );
+  const localQuery = search ? searchValue.trim() : '';
+  const find = search?.find;
   const searchMode = search?.mode;
   const fuzzyThreshold = search?.fuzzyThreshold;
-  const hits = useMemo(
-    () =>
-      attributes &&
-      searchRows(searchValue ?? '', {
-        attributes,
-        mode: searchMode,
-        fuzzyThreshold,
-      }),
-    [searchRows, attributes, searchValue, searchMode, fuzzyThreshold]
+  const suppliedAttributes = search?.attributes;
+  const attributes: readonly SearchAttribute<Row>[] = useMemo(
+    () => suppliedAttributes ?? textAttributes(columns),
+    [suppliedAttributes, columns]
   );
 
-  // Each column's values are normalized once per result, and only when used.
+  // Each column's values are normalized once per result, and only when filtered.
   const columnSignature = columns
     .map(column => `${column.id}:${column.type ?? ''}`)
     .join();
@@ -337,177 +357,270 @@ function TableWidgetContent<Row>({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the signature identifies the columns.
     [rows, timeZone, columnSignature]
   );
-  function columnValues(
-    column: TableWidgetColumn<Row>,
-    value: (row: Row) => TableCellValue
-  ) {
-    return columnCache.get(column.id, () =>
-      normalizeColumn(
-        columnKind(column),
-        rows.map(row => value(row)),
-        timeZone
-      )
-    );
-  }
+  const columnValues = useCallback(
+    (column: FilterableColumn<Row>) =>
+      columnCache.get(column.id, () =>
+        normalizeColumn(
+          column.type ?? 'text',
+          rows.map(row => readValue(column, row) as never),
+          timeZone
+        )
+      ),
+    [columnCache, rows, timeZone]
+  );
   const rowIndex = useMemo(
     () => new Map(rows.map((row, index) => [row, index])),
     [rows]
   );
 
-  const searched: readonly SearchHit<Row>[] =
-    hits ?? rows.map(item => ({ item, score: 0, matches: {} }));
-  const activeFilters = columns.flatMap(column => {
-    const filter = filters[column.id];
-    return column.value && isActiveFilter(filter)
-      ? [{ column, filter, values: columnValues(column, column.value) }]
-      : [];
-  });
-  const sortColumn = sort && columns.find(column => column.id === sort.column);
-  const sortValues =
-    sortColumn?.value && columnValues(sortColumn, sortColumn.value);
-  let ordered = searched;
-  if (activeFilters.length || sortValues) {
-    // Normalized values are read by each row's position in `rows`.
-    let positioned = searched.flatMap(hit => {
-      const index = rowIndex.get(hit.item);
-      return index === undefined ? [] : [{ hit, index }];
-    });
-    if (activeFilters.length) {
-      positioned = positioned.filter(({ index }) =>
-        activeFilters.every(({ filter, values }) =>
-          matchesFilter(values, index, filter)
-        )
-      );
-    }
-    if (sort && sortValues) {
-      positioned.sort((a, b) =>
-        compareRows(sortValues, a.index, b.index, sort.direction, collator)
-      );
-    }
-    ordered = positioned.map(({ hit }) => hit);
-  }
-  const matchCount = ordered.length;
-
-  const pageSize =
-    pagination === false || limit !== undefined
-      ? null
-      : (pagination?.pageSize ?? 10);
-  // Any change to the rows, search, filters, sort, or page size returns to the first page.
-  const viewKey = JSON.stringify([
-    rowKeys,
-    search?.value,
-    filters,
-    sort,
-    pageSize,
+  const searchRows = useMemo(() => createSearchItems(rows), [rows]);
+  const found: readonly Row[] = useMemo(() => {
+    if (!localQuery) return rows;
+    if (find) return find(rows, localQuery);
+    return searchRows(localQuery, {
+      attributes,
+      mode: searchMode,
+      fuzzyThreshold,
+    }).map(hit => hit.item);
+  }, [
+    rows,
+    localQuery,
+    find,
+    searchRows,
+    attributes,
+    searchMode,
+    fuzzyThreshold,
   ]);
-  const [pageState, setPageState] = useState({ page: 0, viewKey });
-  if (pageState.viewKey !== viewKey) setPageState({ page: 0, viewKey });
-  const pageCount = pageSize
-    ? Math.max(1, Math.ceil(matchCount / pageSize))
-    : 1;
-  const page = Math.min(pageState.page, pageCount - 1);
-  const start = pageSize ? page * pageSize : 0;
-  const end = pageSize ? start + pageSize : Math.max(0, limit ?? matchCount);
-  const visible = ordered.slice(start, end);
+  // Filters look rows up by identity, so a copy could never match one.
+  const searched = useMemo(
+    () => found.filter(row => rowIndex.has(row)),
+    [found, rowIndex]
+  );
+  useAuthoringWarning(
+    name,
+    searched.length === found.length
+      ? undefined
+      : 'TableWidget search.find returned rows that were not supplied; leaving them out. Return the rows it receives, not copies.'
+  );
+  const ranked = useMemo(
+    () =>
+      searchMode === 'fuzzy' ||
+      searched.some((row, index) => {
+        const previous = searched[index - 1];
+        return (
+          previous !== undefined &&
+          (rowIndex.get(previous) ?? 0) > (rowIndex.get(row) ?? 0)
+        );
+      }),
+    [searchMode, searched, rowIndex]
+  );
+  const activeFilters = useMemo(
+    () =>
+      columns.flatMap(column => {
+        const filter = filters[column.id];
+        return isFilterable(column) && isActiveFilter(filter)
+          ? [{ column, filter, values: columnValues(column) }]
+          : [];
+      }),
+    [columns, filters, columnValues]
+  );
+  const filtered = useMemo(
+    () =>
+      activeFilters.length
+        ? searched.filter(row => {
+            const index = rowIndex.get(row);
+            return (
+              index !== undefined &&
+              activeFilters.every(({ filter, values }) =>
+                matchesFilter(values, index, filter)
+              )
+            );
+          })
+        : searched,
+    [activeFilters, searched, rowIndex]
+  );
+  const matchCount = filtered.length;
 
+  // Cells mark the terms of the search that found their rows, in the columns
+  // it reads: the table's own attributes named after columns, or the page's.
+  const query = localQuery || pageSearch?.query.trim() || '';
+  const searchedColumns = useMemo(
+    () => (find ? undefined : attributes.map(attribute => attribute.name)),
+    [find, attributes]
+  );
+  const mark = localQuery ? search?.mark : undefined;
+  const markedColumns = localQuery ? searchedColumns : pageSearch?.columns;
+  const highlight = useMemo(
+    () =>
+      query
+        ? (text: string, column: string) => {
+            if (markedColumns && !markedColumns.includes(column)) return text;
+            const match = mark
+              ? mark(text, { query, column })
+              : matchSearchText(text, query);
+            return match.ranges.length ? <SearchMatch match={match} /> : text;
+          }
+        : undefined,
+    [query, markedColumns, mark]
+  );
   function setColumnFilter(id: string, filter: TableColumnFilter | undefined) {
     const { [id]: _, ...rest } = filters;
     setFilters(filter ? { ...rest, [id]: filter } : rest);
   }
 
-  const pager = pageSize && pageCount > 1 && (
-    <nav className="altertable-table-pagination" aria-label="Table pages">
-      <span className="altertable-table-pagination-range">
-        {formatCount(start + 1)}–{formatCount(start + visible.length)} of{' '}
-        {formatCount(matchCount)} {pluralize(matchCount, 'result')}
-      </span>
-      <span className="altertable-table-pagination-controls">
-        <span>
-          Page {page + 1} of {pageCount}
-        </span>
-        <Tooltip content="Previous page">
-          <Button
-            size="icon-compact"
-            aria-label="Previous page"
-            disabled={page === 0}
-            onClick={() => setPageState({ page: page - 1, viewKey })}
-          >
-            <AppIcon name="previousMonth" size={16} />
-          </Button>
-        </Tooltip>
-        <Tooltip content="Next page">
-          <Button
-            size="icon-compact"
-            aria-label="Next page"
-            disabled={page >= pageCount - 1}
-            onClick={() => setPageState({ page: page + 1, viewKey })}
-          >
-            <AppIcon name="nextMonth" size={16} />
-          </Button>
-        </Tooltip>
-      </span>
-    </nav>
+  const pageSize =
+    pagination === false || limit !== undefined
+      ? null
+      : (pagination?.pageSize ?? 10);
+  // A new result, search, filter, or page size returns to the first page; the
+  // table returns there for a new sort. Inspection shares the page.
+  const rowKeys = useMemo(
+    () => JSON.stringify(rows.map(row => String(rowKey(row)))),
+    [rows, rowKey]
+  );
+  const viewKey = JSON.stringify([
+    rowKeys,
+    localQuery,
+    filters,
+    pageSize,
+    sort,
+  ]);
+  const [pageState, setPageState] = useState({ page: 0, viewKey });
+  if (pageState.viewKey !== viewKey) setPageState({ page: 0, viewKey });
+
+  const [filterEditor, setFilterEditor] = useState<{
+    column: string;
+    anchor: Element;
+  } | null>(null);
+  const editedColumn = filterEditor
+    ? columns.find(column => column.id === filterEditor.column)
+    : undefined;
+
+  const tableColumns = useMemo(
+    () =>
+      columns.map(column =>
+        isActiveFilter(filters[column.id])
+          ? {
+              ...column,
+              header: (
+                <>
+                  {column.header ?? column.label}
+                  <span className="altertable-sr-only">, filtered</span>
+                  <AppIcon
+                    name="filters"
+                    size={12}
+                    className="altertable-table-header-filtered"
+                  />
+                </>
+              ),
+            }
+          : column
+      ) as unknown as readonly [TableColumn<Row>, ...TableColumn<Row>[]],
+    [columns, filters]
   );
 
-  const headers = columns.map(column => {
-    const label = columnLabel(column);
-    const kind = columnKind(column);
-    // Controls stay mounted while loading so the header keeps its geometry.
-    const value = column.value;
-    return (
-      <TableColumnHeader
-        key={column.id}
-        label={label}
-        header={column.header}
-        kind={kind}
-        dataType={column.type}
-        sort={
-          value
-            ? {
-                direction:
-                  sort?.column === column.id ? sort.direction : undefined,
-                onChange: direction =>
-                  setSort(direction ? { column: column.id, direction } : null),
-              }
-            : undefined
-        }
-        filter={
-          value
-            ? {
-                value: filters[column.id],
-                summary: () =>
-                  summarizeColumn(columnValues(column, value), collator),
-                onChange: filter => setColumnFilter(column.id, filter),
-              }
-            : undefined
-        }
-      />
-    );
-  });
+  function columnMenu(id: string): MenuSections {
+    const column = columns.find(item => item.id === id);
+    if (!column || !isFilterable(column)) return [];
+    const active = isActiveFilter(filters[id]);
+    return [
+      [
+        {
+          id: '$filter',
+          label: active ? 'Edit filter…' : 'Filter…',
+          icon: <AppIcon name="filters" />,
+          onSelect: origin =>
+            origin && setFilterEditor({ column: id, anchor: origin }),
+        },
+        ...(active
+          ? [
+              {
+                id: '$clear-filter',
+                label: 'Clear filter',
+                icon: <AppIcon name="clearFilters" />,
+                onSelect: () => setColumnFilter(id, undefined),
+              },
+            ]
+          : []),
+      ],
+    ];
+  }
+  // A cell narrows the table to its value, or searches for it.
+  const searchFor = search ? setSearchValue : pageSearch?.onChange;
+  function cellMenu(row: Row, id: string): MenuSections {
+    const column = columns.find(item => item.id === id);
+    if (!column || !isFilterable(column)) return [];
+    const filter = valueFilter(column, row);
+    const current = filters[id];
+    const text = column.type ? '' : textKey(readValue(column, row));
+    return [
+      [
+        ...(filter
+          ? [
+              {
+                id: '$filter-value',
+                label: `Show only “${describeFilter(filter, locale) || '(Empty)'}”`,
+                icon: <AppIcon name="filters" />,
+                disabled: JSON.stringify(current) === JSON.stringify(filter),
+                onSelect: () => setColumnFilter(id, filter),
+              },
+            ]
+          : []),
+        ...(searchFor && text && text.trim() !== query
+          ? [
+              {
+                id: '$search-value',
+                label: `Search for “${text}”`,
+                icon: <AppIcon name="search" />,
+                onSelect: () => searchFor(text),
+              },
+            ]
+          : []),
+      ],
+    ];
+  }
+  /** The filter that keeps only rows with this row's value; none for a
+   * missing number or time, which no range or day can hold. */
+  function valueFilter(
+    column: FilterableColumn<Row>,
+    row: Row
+  ): TableColumnFilter | undefined {
+    const index = rowIndex.get(row);
+    if (index === undefined) return undefined;
+    const values = columnValues(column);
+    if (values.kind === 'text')
+      return { kind: 'values', values: [values.keys[index] ?? ''] };
+    if (values.kind === 'number') {
+      const value = values.values[index];
+      return value === null || value === undefined
+        ? undefined
+        : { kind: 'range', min: value, max: value };
+    }
+    const day = values.days[index];
+    return day ? { kind: 'days', from: day, to: day } : undefined;
+  }
+
   const filterChips = activeFilters.length > 0 && (
     <ul className="altertable-table-filters" aria-label="Column filters">
-      {activeFilters.map(({ column, filter }) => {
-        const label = columnLabel(column);
-        return (
-          <li key={column.id} className="altertable-table-filter-chip">
-            <span>
-              <span className="altertable-table-filter-chip-label">
-                {label}
-              </span>{' '}
-              {describeFilter(filter, locale)}
-            </span>
-            <button
-              type="button"
-              data-atbl-focus="ring"
-              data-atbl-control="action"
-              aria-label={`Remove ${label} filter`}
-              onClick={() => setColumnFilter(column.id, undefined)}
-            >
-              <AppIcon name="close" size={14} />
-            </button>
-          </li>
-        );
-      })}
+      {activeFilters.map(({ column, filter }) => (
+        <li key={column.id} className="altertable-table-filter-chip">
+          <span>
+            <span className="altertable-table-filter-chip-label">
+              {column.label}
+            </span>{' '}
+            {describeFilter(filter, locale)}
+          </span>
+          <button
+            type="button"
+            data-atbl-focus="ring"
+            data-atbl-control="action"
+            aria-label={`Remove ${column.label} filter`}
+            onClick={() => setColumnFilter(column.id, undefined)}
+          >
+            <AppIcon name="close" size={14} />
+          </button>
+        </li>
+      ))}
       {activeFilters.length > 1 && (
         <li>
           <Button variant="ghost" size="compact" onClick={() => setFilters({})}>
@@ -528,192 +641,187 @@ function TableWidgetContent<Row>({
       action={action}
       evidence={evidence}
       aria-busy={loading || props['aria-busy']}
-      footer={pager}
       visual={
         <div className="altertable-table-widget-content">
           <TableWidgetTable
-            columns={columns}
-            headers={headers}
+            name={name}
+            columns={tableColumns}
             filterChips={filterChips}
-            visible={visible}
+            rows={filtered}
             rowKey={rowKey}
             rowCount={rows.length}
             searchCount={searched.length}
-            matchCount={matchCount}
-            search={search}
+            search={
+              search && {
+                label: search.label,
+                placeholder: search.placeholder,
+                inputProps: search.inputProps,
+                resetValue,
+                value: searchValue,
+                onChange: setSearchValue,
+              }
+            }
+            pageSearch={pageSearch}
             emptyFallback={emptyFallback}
             noMatchesFallback={noMatchesFallback}
             onClearFilters={onClearFilters}
             onClearColumnFilters={
               activeFilters.length ? () => setFilters({}) : undefined
             }
-            scrolling={!pageSize && visible.length > SCROLL_AFTER_ROWS}
             loading={loading}
-            skeletonRows={
-              skeletonRows ??
-              limit ??
-              (pagination ? pagination.pageSize : undefined) ??
-              5
-            }
+            skeletonRows={skeletonRows}
+            table={{
+              defaultSort,
+              sort,
+              onSortChange,
+              pagination: pageSize ? { pageSize } : false,
+              limit,
+              page: pageState.page,
+              onPageChange: page => setPageState({ page, viewKey }),
+              itemActions,
+              link,
+              timeZone,
+              locale,
+              columnMenu,
+              menu: cellMenu,
+              highlight,
+              // A search may rank its results; sorting can return to that order.
+              orderLabel: localQuery && ranked ? 'Best match' : undefined,
+              defaultColumnVisibility,
+              columnVisibility,
+              onColumnVisibilityChange,
+            }}
           />
+          {filterEditor && editedColumn && isFilterable(editedColumn) && (
+            <ColumnFilterPopover
+              label={editedColumn.label}
+              kind={editedColumn.type ?? 'text'}
+              triggerRef={{ current: filterEditor.anchor }}
+              placement={editedColumn.type ? 'bottom end' : 'bottom start'}
+              open
+              onOpenChange={open => {
+                if (open) return;
+                setFilterEditor(null);
+                if (filterEditor.anchor instanceof HTMLElement)
+                  filterEditor.anchor.focus();
+              }}
+              value={filters[editedColumn.id]}
+              summary={() =>
+                summarizeColumn(columnValues(editedColumn), collator)
+              }
+              onChange={filter => setColumnFilter(editedColumn.id, filter)}
+            />
+          )}
         </div>
       }
     />
   );
 }
 
-type RowWindow = { start: number; end: number; rowHeight: number };
+type TableOptions<Row> = Pick<
+  ComponentProps<typeof Table<Row>>,
+  | 'defaultSort'
+  | 'sort'
+  | 'onSortChange'
+  | 'pagination'
+  | 'limit'
+  | 'page'
+  | 'onPageChange'
+  | 'itemActions'
+  | 'link'
+  | 'timeZone'
+  | 'locale'
+  | 'columnMenu'
+  | 'menu'
+  | 'highlight'
+  | 'orderLabel'
+  | 'defaultColumnVisibility'
+  | 'columnVisibility'
+  | 'onColumnVisibilityChange'
+>;
 
-/** The rows within one viewport of the table's visible scroll window, measured before paint. */
-function useRowWindow(
-  table: RefObject<ComponentRef<'table'> | null>,
-  count: number
-): RowWindow | null {
-  const enabled = count > VIRTUALIZE_AFTER_ROWS;
-  const [range, setRange] = useState<RowWindow>({
-    start: 0,
-    end: 50,
-    rowHeight: ESTIMATED_ROW_HEIGHT,
-  });
-  useLayoutEffect(() => {
-    const element = table.current;
-    const scrollport = element?.parentElement;
-    if (!enabled || !element || !scrollport) return;
-    const tableElement = element;
-    const scrollElement = scrollport;
-    let frame = 0;
-    function measure() {
-      frame = 0;
-      // Rows can differ by fractions of a pixel, so spacers use their average height.
-      const rows =
-        tableElement.querySelectorAll<HTMLElement>('tbody tr[data-row]');
-      const first = rows[0];
-      const last = rows[rows.length - 1];
-      if (!first || !last) return;
-      const rowHeight =
-        Math.round(
-          ((last.getBoundingClientRect().bottom -
-            first.getBoundingClientRect().top) /
-            rows.length) *
-            100
-        ) / 100;
-      if (!rowHeight) return;
-      const header = tableElement.tHead?.getBoundingClientRect().height ?? 0;
-      const viewport = scrollElement.clientHeight;
-      const top = Math.max(0, scrollElement.scrollTop - header);
-      const overscan = Math.ceil(viewport / rowHeight);
-      const next = {
-        start: Math.max(0, Math.floor(top / rowHeight) - overscan),
-        end: Math.min(
-          count,
-          Math.ceil((top + viewport) / rowHeight) + overscan
-        ),
-        rowHeight,
-      };
-      setRange(current =>
-        current.start === next.start &&
-        current.end === next.end &&
-        current.rowHeight === next.rowHeight
-          ? current
-          : next
-      );
-    }
-    function schedule() {
-      frame ||= requestAnimationFrame(measure);
-    }
-    measure();
-    scrollport.addEventListener('scroll', schedule, { passive: true });
-    const observer = new ResizeObserver(schedule);
-    observer.observe(scrollport);
-    return () => {
-      cancelAnimationFrame(frame);
-      scrollport.removeEventListener('scroll', schedule);
-      observer.disconnect();
-    };
-  }, [table, count, enabled]);
-  if (!enabled) return null;
-  const end = Math.min(range.end, count);
-  return { ...range, start: Math.min(range.start, end), end };
-}
-
-/** Starts the vertical scrollbar below the sticky header instead of over it. */
-function useHeaderInset(
-  table: RefObject<ComponentRef<'table'> | null>,
-  enabled: boolean
-) {
-  useLayoutEffect(() => {
-    const header = table.current?.tHead;
-    const scrollport = table.current?.parentElement;
-    if (!enabled || !header || !scrollport) return;
-    const observer = new ResizeObserver(() =>
-      scrollport.style.setProperty(
-        '--atbl-table-header-height',
-        `${header.getBoundingClientRect().height}px`
-      )
-    );
-    observer.observe(header);
-    return () => {
-      observer.disconnect();
-      scrollport.style.removeProperty('--atbl-table-header-height');
-    };
-  }, [table, enabled]);
-}
-
-/** Each page or inspection mount owns its input and recovery focus. */
-function TableWidgetTable<Row>({
-  columns,
-  headers,
-  filterChips,
-  visible,
-  rowKey,
-  rowCount,
-  searchCount,
-  matchCount,
-  search,
-  emptyFallback,
-  noMatchesFallback,
-  onClearFilters,
-  onClearColumnFilters,
-  scrolling,
-  loading,
-  skeletonRows,
-}: Pick<
+type TableWidgetTableProps<Row> = Pick<
   TableWidgetBaseProps<Row>,
-  | 'columns'
   | 'rowKey'
-  | 'search'
+  | 'pageSearch'
   | 'emptyFallback'
   | 'noMatchesFallback'
   | 'onClearFilters'
 > & {
-  headers: ReactNode;
+  name: string;
+  search: Omit<DataTableSearch, 'itemCount'> | undefined;
+  columns: readonly [TableColumn<Row>, ...TableColumn<Row>[]];
   filterChips: ReactNode;
-  visible: readonly SearchHit<Row>[];
+  rows: readonly Row[];
   rowCount: number;
   searchCount: number;
-  matchCount: number;
   onClearColumnFilters: (() => void) | undefined;
-  scrolling: boolean;
   loading: boolean;
-  skeletonRows: number;
-}) {
+  skeletonRows: number | undefined;
+  table: TableOptions<Row>;
+};
+
+/** Each page or inspection mount owns its input and recovery focus. */
+function TableWidgetTable<Row>({
+  name,
+  columns,
+  filterChips,
+  rows,
+  rowKey,
+  rowCount,
+  searchCount,
+  search,
+  pageSearch,
+  emptyFallback,
+  noMatchesFallback,
+  onClearFilters,
+  onClearColumnFilters,
+  loading,
+  skeletonRows,
+  table,
+}: TableWidgetTableProps<Row>) {
   const tableRef = useRef<ComponentRef<'table'>>(null);
   const searchInputRef = useRef<ComponentRef<'input'>>(null);
   const searchRef = useMergeRefs([searchInputRef, search?.inputProps?.ref]);
-  const rowWindow = useRowWindow(tableRef, loading ? 0 : visible.length);
-  useHeaderInset(tableRef, scrolling);
   const searchable = search && {
-    label: search.label,
-    placeholder: search.placeholder,
-    value: search.value,
-    onChange: search.onChange,
-    resetValue: search.resetValue,
+    ...search,
     inputProps: { ...search.inputProps, ref: searchRef },
     itemCount: rowCount,
   };
+  const searching = !!search && search.value !== (search.resetValue ?? '');
+  // Down moves from the table's search into its results, and Escape on a cell
+  // returns there. The field comes and goes with the rows, so this follows it.
+  useEffect(() => {
+    const table = tableRef.current;
+    const input = searchInputRef.current;
+    if (!table || !input) return;
+    function intoResults(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.key !== 'ArrowDown') return;
+      if (!table?.querySelector('tbody [data-row]')) return;
+      event.preventDefault();
+      table.focus();
+    }
+    function backToSearch(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      if (!(event.target as Element).hasAttribute('data-cell-target')) return;
+      event.preventDefault();
+      input?.focus();
+    }
+    input.addEventListener('keydown', intoResults);
+    table.addEventListener('keydown', backToSearch);
+    return () => {
+      input.removeEventListener('keydown', intoResults);
+      table.removeEventListener('keydown', backToSearch);
+    };
+  });
+
+  const pageQuery = pageSearch?.query.trim() ?? '';
   const searchHasNoMatches = rowCount > 0 && searchCount === 0 && !!search;
+  // Clearing the page's filters keeps the search, so it comes first.
+  const pageSearchHasNoMatches =
+    rowCount === 0 && !!pageQuery && !onClearFilters;
   const columnFiltersHaveNoMatches =
-    searchCount > 0 && matchCount === 0 && !!onClearColumnFilters;
+    searchCount > 0 && rows.length === 0 && !!onClearColumnFilters;
   const canClearSearch =
     searchHasNoMatches && search.value !== (search.resetValue ?? '');
   function clearSearch() {
@@ -721,6 +829,10 @@ function TableWidgetTable<Row>({
     requestAnimationFrame(() =>
       (searchInputRef.current ?? tableRef.current)?.focus()
     );
+  }
+  function clearPageSearch() {
+    pageSearch?.onChange?.('');
+    tableRef.current?.focus();
   }
   function clearFilters() {
     onClearFilters?.();
@@ -732,130 +844,78 @@ function TableWidgetTable<Row>({
   }
   const noMatches =
     searchHasNoMatches ||
+    pageSearchHasNoMatches ||
     columnFiltersHaveNoMatches ||
     (rowCount === 0 && !!onClearFilters);
   const emptyContent = noMatches
     ? (noMatchesFallback ?? {
-        title: 'No matching results',
-        description: searchHasNoMatches
-          ? 'Try a different search.'
-          : 'Try different filters.',
+        title: pageSearchHasNoMatches
+          ? `No results for “${pageQuery}”`
+          : 'No matching results',
+        description:
+          searchHasNoMatches || pageSearchHasNoMatches
+            ? 'Try a different search.'
+            : 'Try different filters.',
       })
     : emptyFallback;
   const recovery = canClearSearch ? (
     <Button onClick={clearSearch}>Clear search</Button>
+  ) : pageSearchHasNoMatches && pageSearch?.onChange ? (
+    <Button onClick={clearPageSearch}>Clear search</Button>
   ) : columnFiltersHaveNoMatches ? (
     <Button onClick={clearColumnFilters}>Clear filters</Button>
   ) : rowCount === 0 && onClearFilters ? (
     <Button onClick={clearFilters}>Clear filters</Button>
   ) : undefined;
-  const emptyAction = recovery ? (
-    <>
-      {emptyContent.action}
-      {recovery}
-    </>
-  ) : (
-    emptyContent.action
-  );
-  const rendered = rowWindow
-    ? visible.slice(rowWindow.start, rowWindow.end)
-    : visible;
-  /** Keeps the scroll height of rows outside the rendered window. */
-  function spacer(rows: number, rowHeight: number, position: string) {
-    return (
-      rows > 0 && (
-        <tr
-          key={position}
-          aria-hidden="true"
-          className="altertable-data-table-spacer"
-        >
-          {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- An empty, hidden spacer has no content to label. */}
-          <td colSpan={columns.length} style={{ height: rows * rowHeight }} />
-        </tr>
-      )
-    );
-  }
   return (
     <>
-      {searchable && !loading && (
-        <DataTableSearchField searchable={searchable} />
+      {searchable && (!loading || searching) && (
+        <DataTableSearchField
+          searchable={searchable}
+          busy={loading}
+          status={
+            searching && !loading
+              ? `${formatCount(rows.length)} of ${formatCount(rowCount)}`
+              : undefined
+          }
+        />
+      )}
+      {/* The page search's results are read out as they arrive. */}
+      {pageSearch && (
+        <output className="altertable-sr-only">
+          {pageQuery && !loading
+            ? `${name}: ${formatCount(rows.length)} ${pluralize(rows.length, 'result')} for “${pageQuery}”`
+            : ''}
+        </output>
       )}
       {filterChips}
-      <div
-        className="altertable-data-table-scroll"
-        data-scroll={scrolling ? 'vertical' : undefined}
-      >
-        <table
-          ref={tableRef}
-          tabIndex={-1}
-          className="altertable-data-table"
-          aria-busy={loading || undefined}
-          aria-rowcount={rowWindow ? visible.length + 1 : undefined}
-        >
-          <thead>
-            <tr aria-rowindex={rowWindow ? 1 : undefined}>{headers}</tr>
-          </thead>
-          <tbody aria-hidden={loading || undefined}>
-            {loading ? (
-              Array.from(
-                {
-                  length: Math.min(
-                    100,
-                    Math.max(0, Math.trunc(skeletonRows) || 0)
-                  ),
-                },
-                (_, row) => (
-                  <tr key={row}>
-                    {columns.map(column => (
-                      <td key={column.id} data-type={column.type}>
-                        <Skeleton style={{ width: '70%', height: '1lh' }} />
-                      </td>
-                    ))}
-                  </tr>
-                )
+      <Table
+        {...table}
+        ref={tableRef}
+        ariaLabel={name}
+        rows={rows}
+        id={rowKey}
+        columns={columns}
+        loading={loading}
+        skeletonRows={skeletonRows}
+        empty={
+          <EmptyState
+            title={emptyContent.title}
+            description={emptyContent.description}
+            action={
+              recovery ? (
+                <>
+                  {emptyContent.action}
+                  {recovery}
+                </>
+              ) : (
+                emptyContent.action
               )
-            ) : visible.length === 0 ? (
-              <DataTableEmptyRow
-                colSpan={columns.length}
-                {...emptyContent}
-                action={emptyAction}
-              />
-            ) : (
-              <>
-                {rowWindow &&
-                  spacer(rowWindow.start, rowWindow.rowHeight, 'before')}
-                {rendered.map((hit, index) => (
-                  <tr
-                    key={rowKey(hit.item)}
-                    data-row=""
-                    aria-rowindex={
-                      rowWindow ? rowWindow.start + index + 2 : undefined
-                    }
-                  >
-                    {columns.map((column, index) =>
-                      index === 0 ? (
-                        <th key={column.id} scope="row" data-type={column.type}>
-                          {column.cell(hit.item, hit)}
-                        </th>
-                      ) : (
-                        <td key={column.id} data-type={column.type}>
-                          {column.cell(hit.item, hit)}
-                        </td>
-                      )
-                    )}
-                  </tr>
-                ))}
-                {rowWindow &&
-                  spacer(
-                    visible.length - rowWindow.end,
-                    rowWindow.rowHeight,
-                    'after'
-                  )}
-              </>
-            )}
-          </tbody>
-        </table>
-      </div>
+            }
+            variant="table"
+          />
+        }
+      />
     </>
   );
 }

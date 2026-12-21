@@ -239,7 +239,7 @@ fill missing periods with zero only where zero is true.
   Only time charts select a range: other charts show the arrow, or the
   action cursor when their marks have `itemActions`.
 - **`useChartLink()`**: pass one to charts that inspect, highlight, and zoom
-  together.
+  together, and to a `<Table>` whose rows share the chart's categories or days.
 - **Controlled state**: to keep zoom or hidden series, such as in the URL,
   pass `zoom` with `onZoomChange`, or `hiddenSeries` with
   `onHiddenSeriesChange`.
@@ -281,6 +281,16 @@ Each takes `rows`, one per item below, and field names for what it reads.
 - **`<JourneyChart>`**, a path: its events in order as `path`, repeats kept,
   its `count`, and its `outcome`: `converted`, `dropped`, or `truncated` when
   the path is cut off.
+
+- **`<Table>`**, a record whose exact values matter. A `type: 'number'`
+  column takes `valueFormat` and `unit`, and can draw a `bar`, the change
+  from `previous`, and a `total` row; `type: 'datetime'` formats instants and
+  calendar days. A text column with `category` shows its value's chart color,
+  `description` explains the header, `priority: 'low'` steps aside on narrow
+  tables, and `cell(row, { text, mark })` renders custom content; `highlight`
+  marks search terms. Placed directly in a `<DataWidget>`, its rows run to the
+  card's edges; inside another element they keep a small margin. A dataset's
+  `<TableWidget>` adds search and column filters.
 
 FunnelChart and RetentionChart actions, menus, and tooltips receive the step
 or the period. Search [REFERENCE.md](../REFERENCE.md) for each chart's props.

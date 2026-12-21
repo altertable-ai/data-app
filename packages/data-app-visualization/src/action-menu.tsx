@@ -3,6 +3,7 @@ import {
   Fragment,
   use,
   useCallback,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -10,9 +11,11 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { SubmenuTrigger } from 'react-aria-components';
 
+import { AppIcon } from './icons.ts';
 import {
   Menu,
   MenuItem,
@@ -20,6 +23,7 @@ import {
   MenuSection,
   MenuSeparator,
 } from './Menu.tsx';
+import { NARROW_WIDTH } from './narrow.ts';
 
 /** An entry that runs `onSelect`, follows `href`, or both: never neither. */
 export type MenuAction = {
@@ -60,7 +64,9 @@ export type MenuSubmenu = {
   sections: MenuSections;
 };
 
-/** Options that each turn on or off, kept together in their own section. */
+/** Options that each turn on or off, kept together in their own section. The menu
+ * stays open as they change, and `checked` is their state as it opened, so a
+ * renderer tracks changes from there. */
 export type MenuCheckboxes = {
   kind: 'checkboxes';
   items: readonly {
@@ -150,27 +156,7 @@ function MenuEntries({ label, sections, onClose }: MenuEntriesProps) {
         <Fragment key={index}>
           {index > 0 && <MenuSeparator />}
           {'kind' in section ? (
-            <MenuSection
-              selectionMode="multiple"
-              selectedKeys={section.items
-                .filter(item => item.checked)
-                .map(item => item.id)}
-              onSelectionChange={keys => {
-                const selected =
-                  keys === 'all'
-                    ? new Set(section.items.map(item => item.id))
-                    : keys;
-                for (const item of section.items)
-                  if (selected.has(item.id) !== item.checked)
-                    section.onChange(item.id, !item.checked);
-              }}
-            >
-              {section.items.map(item => (
-                <MenuItem key={item.id} id={item.id} isDisabled={item.disabled}>
-                  {item.label}
-                </MenuItem>
-              ))}
-            </MenuSection>
+            <MenuCheckboxSection {...section} />
           ) : (
             <MenuSection>
               {section.map(entry => (
@@ -181,6 +167,34 @@ function MenuEntries({ label, sections, onClose }: MenuEntriesProps) {
         </Fragment>
       ))}
     </Menu>
+  );
+}
+
+function MenuCheckboxSection({ items, onChange }: MenuCheckboxes) {
+  const [checked, setChecked] = useState<ReadonlySet<string>>(
+    () => new Set(items.filter(item => item.checked).map(item => item.id))
+  );
+  return (
+    <MenuSection
+      selectionMode="multiple"
+      selectedKeys={checked}
+      onSelectionChange={keys => {
+        const next = new Set(
+          items
+            .filter(item => keys === 'all' || keys.has(item.id))
+            .map(item => item.id)
+        );
+        setChecked(next);
+        for (const { id } of items)
+          if (next.has(id) !== checked.has(id)) onChange(id, next.has(id));
+      }}
+    >
+      {items.map(item => (
+        <MenuItem key={item.id} id={item.id} isDisabled={item.disabled}>
+          {item.label}
+        </MenuItem>
+      ))}
+    </MenuSection>
   );
 }
 
@@ -198,6 +212,13 @@ function MenuEntryItem({ entry }: MenuEntryItemProps) {
       {entry.kind !== 'submenu' && entry.detail && (
         <span className="altertable-menu-detail">{entry.detail}</span>
       )}
+      {entry.kind === 'submenu' && (
+        <AppIcon
+          name="disclosure"
+          size={14}
+          className="altertable-menu-submenu-mark"
+        />
+      )}
     </>
   );
   if (entry.kind === 'submenu')
@@ -206,7 +227,14 @@ function MenuEntryItem({ entry }: MenuEntryItemProps) {
         <MenuItem id={entry.id} textValue={entry.label}>
           {content}
         </MenuItem>
-        <MenuPopover placement="end top">
+        {/* A phone has no room beside the menu, so the submenu opens under its item. */}
+        <MenuPopover
+          placement={
+            matchMedia(`(width < ${NARROW_WIDTH}px)`).matches
+              ? 'bottom start'
+              : 'end top'
+          }
+        >
           <MenuEntries label={entry.label} sections={entry.sections} />
         </MenuPopover>
       </SubmenuTrigger>
@@ -236,12 +264,22 @@ export function filledSections(sections: MenuSections): MenuSections {
 }
 
 /** Opens one menu at a time through the host's renderer, and returns focus to the
- * element that opened it once the menu closes. */
-export function useMenu() {
+ * element that opened it once the menu closes. The open menu lives in its own
+ * component, so opening or closing it leaves the owner, such as a table with
+ * hundreds of cells, as it was. */
+export function useMenu({
+  trackVisible = false,
+}: {
+  /** Renders the owner as the menu opens and closes, for an owner that draws
+   * differently meanwhile, such as a chart hiding its tooltip. */
+  trackVisible?: boolean;
+} = {}) {
   const renderMenu = use(MenuRendererContext);
-  const [request, setRequest] = useState<MenuRequest | null>(null);
+  const showRef = useRef<ShowMenu>(null);
+  const [visible, setVisible] = useState(false);
   // Read during the blur that opening causes, before the state update renders.
   const opening = useRef(false);
+  const closeRef = useRef<() => void>(null);
   const open = useCallback(
     ({
       origin,
@@ -252,26 +290,57 @@ export function useMenu() {
       const sections = filledSections(menu.sections);
       if (sections.length === 0) return;
       opening.current = true;
-      setRequest({
-        ...menu,
-        sections,
-        onClose() {
-          opening.current = false;
-          setRequest(null);
-          origin?.focus({ preventScroll: true });
-        },
-      });
+      if (trackVisible) setVisible(true);
+      function onClose() {
+        opening.current = false;
+        if (trackVisible) setVisible(false);
+        showRef.current?.(null);
+        origin?.removeAttribute('aria-expanded');
+        origin?.focus({ preventScroll: true });
+      }
+      closeRef.current = onClose;
+      // Set here because the owner does not render as its menu opens.
+      if (origin?.getAttribute('aria-haspopup') === 'menu')
+        origin.setAttribute('aria-expanded', 'true');
+      showRef.current?.({ ...menu, sections, onClose });
     },
-    []
+    [trackVisible]
   );
   // Stable, so memoized children that receive it skip renders.
   const isOpen = useCallback(() => opening.current, []);
+  const node = useMemo(
+    () => <MenuSlot showRef={showRef} renderMenu={renderMenu} />,
+    [renderMenu]
+  );
+  const close = useCallback(() => closeRef.current?.(), []);
   return {
     open,
+    /** Closes the menu before its anchor goes, which would leave it adrift. */
+    close,
     /** Whether focus leaving now goes to the menu being opened. */
     isOpen,
-    node: request ? renderMenu(request) : null,
+    /** Whether a menu is open; tracked only with `trackVisible`. */
+    visible,
+    node,
   };
+}
+
+type ShowMenu = (request: MenuRequest | null) => void;
+
+type MenuSlotProps = {
+  showRef: RefObject<ShowMenu | null>;
+  renderMenu: MenuRenderer;
+};
+
+function MenuSlot({ showRef, renderMenu }: MenuSlotProps) {
+  const [request, setRequest] = useState<MenuRequest | null>(null);
+  useLayoutEffect(() => {
+    showRef.current = setRequest;
+    return () => {
+      showRef.current = null;
+    };
+  }, [showRef]);
+  return request ? renderMenu(request) : null;
 }
 
 /** How an element that stands for one item opens its menu, the same in every

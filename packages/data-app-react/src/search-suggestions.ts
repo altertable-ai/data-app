@@ -13,6 +13,8 @@ export const DisplayedSearchContext = createContext<{
   owner: object;
   query: string;
   scope: string;
+  /** Searches the page for another query; an empty one clears the search. */
+  setSearch?: (query: string) => void;
 } | null>(null);
 
 /** A scope filter whose values the search can suggest. Each option carries the

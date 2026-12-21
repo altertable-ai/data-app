@@ -98,16 +98,20 @@ export function searchItems<Item>(
 /** Cache normalized fields while a table displays the same immutable rows. */
 export function createSearchItems<Item>(items: readonly Item[]) {
   const prepared: PreparedField[][] = [];
-  return (query: string, options: SearchItemsOptions<Item>) =>
+  return (query: string, options: SearchOptions<Item>) =>
     search(items, query, options, prepared);
 }
 
+/** Fields derived from columns can be none, which matches nothing. */
+type SearchOptions<Item> = Omit<SearchItemsOptions<Item>, 'attributes'> & {
+  attributes: readonly SearchAttribute<Item>[];
+};
 type PreparedField = { text: string; folded: ReturnType<typeof fold> };
 
 function search<Item>(
   items: readonly Item[],
   query: string,
-  options: SearchItemsOptions<Item>,
+  options: SearchOptions<Item>,
   prepared?: PreparedField[][]
 ): SearchHit<Item>[] {
   const { attributes } = options;

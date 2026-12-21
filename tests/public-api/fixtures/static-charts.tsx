@@ -15,6 +15,7 @@ import {
   RankedList,
   RetentionChart,
   ScatterChart,
+  Table,
   VisualizationProvider,
 } from '@altertable/data-app-react/ui';
 import { useState, type ReactElement } from 'react';
@@ -143,6 +144,17 @@ const examples: Examples = {
             retainedCount: value,
           })),
         },
+      ]}
+    />
+  ),
+  Table: (
+    <Table
+      ariaLabel="Steps"
+      rows={rows}
+      id="id"
+      columns={[
+        { id: 'step', label: 'Step', value: 'id' },
+        { id: 'users', label: 'Users', type: 'number', value: 'value' },
       ]}
     />
   ),

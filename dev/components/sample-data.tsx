@@ -326,7 +326,7 @@ const recordColumns = {
   name: { label: 'Record' },
   amount: {
     value: (record: typeof caseRow) => record.amount,
-    format: (record: typeof caseRow) => record.amount.toLocaleString(),
+    cell: (record: typeof caseRow) => record.amount.toLocaleString(),
   },
 };
 function caseRecords(name: string, key: 'none' | 'one' | 'two') {

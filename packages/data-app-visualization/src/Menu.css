@@ -52,6 +52,14 @@ a.altertable-menu-item {
   color: var(--atbl-muted);
   font-variant-numeric: tabular-nums;
 }
+/* The chevron points down by default; it turns to where the submenu opens. */
+.altertable-menu-submenu-mark {
+  color: var(--atbl-muted);
+  rotate: -90deg;
+}
+[dir='rtl'] .altertable-menu-submenu-mark {
+  rotate: 90deg;
+}
 .altertable-menu-item[data-destructive],
 .altertable-menu-item[data-destructive] .altertable-menu-icon {
   color: var(--atbl-danger);

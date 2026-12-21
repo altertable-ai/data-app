@@ -45,6 +45,9 @@ export type ExplorationActionControlProps = {
   indicator?: 'ellipsis' | 'chevron';
   /** Shares this menu trigger with an item's context and keyboard actions. */
   ref?: Ref<ComponentRef<'button'>>;
+  /** Takes the buttons out of the tab order inside a container that owns focus,
+   * such as a table cell. */
+  tabIndex?: -1;
   className?: string;
 };
 
@@ -60,6 +63,7 @@ export function ExplorationActionControl({
   contextOnly = false,
   indicator = 'ellipsis',
   ref,
+  tabIndex,
 }: ExplorationActionControlProps) {
   const menu = useMenu();
   const trigger = useRef<ComponentRef<'button'> | null>(null);
@@ -93,6 +97,7 @@ export function ExplorationActionControl({
         <Button
           variant="inline"
           onClick={event => runAction(primary, event.currentTarget)}
+          tabIndex={tabIndex}
           aria-label={`${ariaLabel}: ${primary.label}`}
         >
           {primary.label}
@@ -105,7 +110,7 @@ export function ExplorationActionControl({
           size="icon-compact"
           className="altertable-exploration-action-trigger"
           data-context-only={hiddenMenuTrigger || undefined}
-          tabIndex={hiddenMenuTrigger ? -1 : undefined}
+          tabIndex={hiddenMenuTrigger ? -1 : tabIndex}
           aria-hidden={hiddenMenuTrigger || undefined}
           aria-haspopup="menu"
           aria-label={`${ariaLabel}: more actions`}
@@ -147,7 +152,7 @@ export function rowMenu<Row>(
  * the `clipboard` group kept apart as before. Such an action takes an HTML or
  * SVG element where a menu action takes any element; every origin a chart or
  * list passes is one of those. */
-function actionSections(
+export function actionSections(
   actions: readonly (MenuAction | ExplorationAction)[]
 ): MenuSections {
   function apart(action: MenuAction | ExplorationAction) {

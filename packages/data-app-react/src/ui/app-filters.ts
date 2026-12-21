@@ -1,4 +1,5 @@
 import {
+  APP_URL_KEY_PREFIX,
   assertAuthoring,
   defineAppFilters,
   type AppFilter,
@@ -21,8 +22,13 @@ export {
   type FilterCollection,
 } from '@altertable/data-app/internal';
 
+/** The URL without the runtime's own keys, which no filter reads: a table that
+ * saves its sort there must not redraw the app. */
 function currentSearch() {
-  return searchParams().toString();
+  const params = [...searchParams()].filter(
+    ([key]) => !key.startsWith(APP_URL_KEY_PREFIX)
+  );
+  return new URLSearchParams(params).toString();
 }
 
 function serverSearch() {

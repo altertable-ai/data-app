@@ -116,7 +116,7 @@ AppIcon (function, @altertable/data-app-react/ui): (options: AppIconProps): Func
 AppIcon.options.name: AppIconName
 AppIcon.options.size?: string | number
 AppIcon.options.…: plus props inherited from lucide-react, React
-AppIconName (type, @altertable/data-app-react/ui): = 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | 'export' | 'filters' | 'goal' | 'info' | 'inspect' | 'lightTheme' | 'live' | 'loading' | 'moreActions' | 'next' | 'nextMonth' | 'openDetails' | 'previous' | 'previousMonth' | 'refresh' | 'reset' | 'search' | 'sortAscending' | 'sortDescending' | 'sql' | 'stop' | 'table' | 'trendDown' | 'trendFlat' | 'trendUp' | 'wrap'
+AppIconName (type, @altertable/data-app-react/ui): = 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'columns' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | 'export' | 'filters' | 'goal' | 'hiddenColumns' | 'hide' | 'info' | 'inspect' | 'lightTheme' | 'live' | 'loading' | 'moreActions' | 'next' | 'nextMonth' | 'openDetails' | 'previous' | 'previousMonth' | 'refresh' | 'reset' | 'search' | 'show' | 'sortAscending' | 'sortDescending' | 'sql' | 'stop' | 'table' | 'trendDown' | 'trendFlat' | 'trendUp' | 'wrap'
 AppIconProps (type, @altertable/data-app-react/ui): = props listed as AppIcon.options.*
 AreaChart (component, @altertable/data-app-react/ui): <Row extends AreaChartItem>(props: AreaChartProps<Row>) — Deprecated: Use `<Chart>` with `mark: 'area'`, which reads rows directly and draws several series, comparisons, and callouts. One measure filled to zero over items with times, or over item labels.
 AreaChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
@@ -617,7 +617,7 @@ DataAppProvider (component, @altertable/data-app-react/ui): <const Queries exten
 DataAppProvider.app: DataAppDefinition<Queries>
 DataAppProvider.children: ReactNode
 DataAppStyle (type, @altertable/data-app-react, @altertable/data-app-react/ui): React style properties with checked public Altertable custom properties.
-DataAppStyle.{--atbl-accent, --atbl-annotation-accent, --atbl-annotation-accent-hover, --atbl-annotation-highlight, --atbl-annotation-on-accent, --atbl-backdrop, --atbl-background, --atbl-border, --atbl-chart-1, --atbl-chart-10, --atbl-chart-2, --atbl-chart-3, --atbl-chart-4, --atbl-chart-5, --atbl-chart-6, --atbl-chart-7, --atbl-chart-8, --atbl-chart-9, --atbl-chart-fill, --atbl-chart-other, --atbl-code-keyword, --atbl-code-surface, --atbl-code-text, --atbl-content-width, --atbl-control-compact-height, --atbl-control-disabled-opacity, --atbl-control-gap, --atbl-control-height, --atbl-control-hover-border, --atbl-control-hover-surface, --atbl-control-icon-size, --atbl-control-open-border, --atbl-control-open-surface, --atbl-control-padding-block, --atbl-control-padding-inline, --atbl-control-pressed-surface, --atbl-control-selected-surface, --atbl-control-selected-text, --atbl-control-text-size, --atbl-cursor-action, --atbl-cursor-busy, --atbl-cursor-disabled, --atbl-cursor-help, --atbl-danger, --atbl-danger-subtle, --atbl-dropdown-item-gap, --atbl-dropdown-item-padding-block, --atbl-dropdown-item-padding-inline, --atbl-dropdown-padding, --atbl-duration-fast, --atbl-duration-normal, --atbl-duration-slow, --atbl-ease-enter, --atbl-ease-standard, --atbl-focus-color, --atbl-focus-outline, --atbl-focus-ring-inset, --atbl-focus-ring-offset, --atbl-font, --atbl-font-heading, --atbl-layout-gap, --atbl-mono-font, --atbl-muted, --atbl-negative, --atbl-on-accent, --atbl-positive, --atbl-radius-control, --atbl-radius-overlay, --atbl-radius-surface, --atbl-shadow-control, --atbl-shadow-overlay, --atbl-shadow-surface, --atbl-space-lg, --atbl-space-md, --atbl-space-sm, --atbl-space-xl, --atbl-space-xs, --atbl-subtle, --atbl-surface, --atbl-surface-padding, --atbl-text, --atbl-text-measure, --atbl-type-body-leading, --atbl-type-body-size, --atbl-type-emphasis-weight, --atbl-type-heading-leading, --atbl-type-heading-weight, --atbl-type-label-leading, --atbl-type-label-size, --atbl-type-label-weight, --atbl-type-meta-size, --atbl-type-meta-weight, --atbl-type-metric-leading, --atbl-type-metric-size, --atbl-type-page-size, --atbl-type-section-size, --atbl-type-widget-size, --atbl-warning}?: string | number
+DataAppStyle.{--atbl-accent, --atbl-annotation-accent, --atbl-annotation-accent-hover, --atbl-annotation-highlight, --atbl-annotation-on-accent, --atbl-backdrop, --atbl-background, --atbl-border, --atbl-chart-1, --atbl-chart-10, --atbl-chart-2, --atbl-chart-3, --atbl-chart-4, --atbl-chart-5, --atbl-chart-6, --atbl-chart-7, --atbl-chart-8, --atbl-chart-9, --atbl-chart-fill, --atbl-chart-other, --atbl-code-keyword, --atbl-code-surface, --atbl-code-text, --atbl-content-width, --atbl-control-compact-height, --atbl-control-disabled-opacity, --atbl-control-gap, --atbl-control-height, --atbl-control-hover-border, --atbl-control-hover-surface, --atbl-control-icon-size, --atbl-control-open-border, --atbl-control-open-surface, --atbl-control-padding-block, --atbl-control-padding-inline, --atbl-control-pressed-surface, --atbl-control-selected-surface, --atbl-control-selected-text, --atbl-control-text-size, --atbl-cursor-action, --atbl-cursor-busy, --atbl-cursor-disabled, --atbl-cursor-help, --atbl-danger, --atbl-danger-subtle, --atbl-dropdown-item-gap, --atbl-dropdown-item-padding-block, --atbl-dropdown-item-padding-inline, --atbl-dropdown-padding, --atbl-duration-fast, --atbl-duration-normal, --atbl-duration-slow, --atbl-ease-enter, --atbl-ease-standard, --atbl-focus-color, --atbl-focus-outline, --atbl-focus-ring-inset, --atbl-focus-ring-offset, --atbl-font, --atbl-font-heading, --atbl-layout-gap, --atbl-mono-font, --atbl-muted, --atbl-negative, --atbl-on-accent, --atbl-positive, --atbl-radius-control, --atbl-radius-overlay, --atbl-radius-surface, --atbl-shadow-control, --atbl-shadow-overlay, --atbl-shadow-surface, --atbl-space-lg, --atbl-space-md, --atbl-space-sm, --atbl-space-xl, --atbl-space-xs, --atbl-subtle, --atbl-surface, --atbl-surface-padding, --atbl-text, --atbl-text-measure, --atbl-type-body-leading, --atbl-type-body-size, --atbl-type-emphasis-weight, --atbl-type-heading-leading, --atbl-type-heading-weight, --atbl-type-label-leading, --atbl-type-label-size, --atbl-type-label-weight, --atbl-type-match-weight, --atbl-type-meta-size, --atbl-type-meta-weight, --atbl-type-metric-leading, --atbl-type-metric-size, --atbl-type-page-size, --atbl-type-section-size, --atbl-type-widget-size, --atbl-warning}?: string | number
 DataAppStyle.…: plus props inherited from csstype
 DataAppStyleHooks (type, @altertable/data-app-react, @altertable/data-app-react/ui)
 DataAppStyleHooks.data-atbl-focus?: 'group' | 'inset' | 'ring'
@@ -625,7 +625,7 @@ DataAppStyleHooks.data-atbl-control?: 'action' | 'default' | 'help' | 'text'
 DataAppStylesOptions (type, @altertable/data-app-react)
 DataAppStylesOptions.document?: Document — Defaults to the current browser document.
 DataAppStylesOptions.nonce?: string — Nonce permitted by the document's style-src CSP.
-DataAppStyleToken (type, @altertable/data-app-react, @altertable/data-app-react/ui): = '--atbl-accent' | '--atbl-annotation-accent' | '--atbl-annotation-accent-hover' | '--atbl-annotation-highlight' | '--atbl-annotation-on-accent' | '--atbl-backdrop' | '--atbl-background' | '--atbl-border' | '--atbl-chart-1' | '--atbl-chart-10' | '--atbl-chart-2' | '--atbl-chart-3' | '--atbl-chart-4' | '--atbl-chart-5' | '--atbl-chart-6' | '--atbl-chart-7' | '--atbl-chart-8' | '--atbl-chart-9' | '--atbl-chart-fill' | '--atbl-chart-other' | '--atbl-code-keyword' | '--atbl-code-surface' | '--atbl-code-text' | '--atbl-content-width' | '--atbl-control-compact-height' | '--atbl-control-disabled-opacity' | '--atbl-control-gap' | '--atbl-control-height' | '--atbl-control-hover-border' | '--atbl-control-hover-surface' | '--atbl-control-icon-size' | '--atbl-control-open-border' | '--atbl-control-open-surface' | '--atbl-control-padding-block' | '--atbl-control-padding-inline' | '--atbl-control-pressed-surface' | '--atbl-control-selected-surface' | '--atbl-control-selected-text' | '--atbl-control-text-size' | '--atbl-cursor-action' | '--atbl-cursor-busy' | '--atbl-cursor-disabled' | '--atbl-cursor-help' | '--atbl-danger' | '--atbl-danger-subtle' | '--atbl-dropdown-item-gap' | '--atbl-dropdown-item-padding-block' | '--atbl-dropdown-item-padding-inline' | '--atbl-dropdown-padding' | '--atbl-duration-fast' | '--atbl-duration-normal' | '--atbl-duration-slow' | '--atbl-ease-enter' | '--atbl-ease-standard' | '--atbl-focus-color' | '--atbl-focus-outline' | '--atbl-focus-ring-inset' | '--atbl-focus-ring-offset' | '--atbl-font' | '--atbl-font-heading' | '--atbl-layout-gap' | '--atbl-mono-font' | '--atbl-muted' | '--atbl-negative' | '--atbl-on-accent' | '--atbl-positive' | '--atbl-radius-control' | '--atbl-radius-overlay' | '--atbl-radius-surface' | '--atbl-shadow-control' | '--atbl-shadow-overlay' | '--atbl-shadow-surface' | '--atbl-space-lg' | '--atbl-space-md' | '--atbl-space-sm' | '--atbl-space-xl' | '--atbl-space-xs' | '--atbl-subtle' | '--atbl-surface' | '--atbl-surface-padding' | '--atbl-text' | '--atbl-text-measure' | '--atbl-type-body-leading' | '--atbl-type-body-size' | '--atbl-type-emphasis-weight' | '--atbl-type-heading-leading' | '--atbl-type-heading-weight' | '--atbl-type-label-leading' | '--atbl-type-label-size' | '--atbl-type-label-weight' | '--atbl-type-meta-size' | '--atbl-type-meta-weight' | '--atbl-type-metric-leading' | '--atbl-type-metric-size' | '--atbl-type-page-size' | '--atbl-type-section-size' | '--atbl-type-widget-size' | '--atbl-warning'
+DataAppStyleToken (type, @altertable/data-app-react, @altertable/data-app-react/ui): = '--atbl-accent' | '--atbl-annotation-accent' | '--atbl-annotation-accent-hover' | '--atbl-annotation-highlight' | '--atbl-annotation-on-accent' | '--atbl-backdrop' | '--atbl-background' | '--atbl-border' | '--atbl-chart-1' | '--atbl-chart-10' | '--atbl-chart-2' | '--atbl-chart-3' | '--atbl-chart-4' | '--atbl-chart-5' | '--atbl-chart-6' | '--atbl-chart-7' | '--atbl-chart-8' | '--atbl-chart-9' | '--atbl-chart-fill' | '--atbl-chart-other' | '--atbl-code-keyword' | '--atbl-code-surface' | '--atbl-code-text' | '--atbl-content-width' | '--atbl-control-compact-height' | '--atbl-control-disabled-opacity' | '--atbl-control-gap' | '--atbl-control-height' | '--atbl-control-hover-border' | '--atbl-control-hover-surface' | '--atbl-control-icon-size' | '--atbl-control-open-border' | '--atbl-control-open-surface' | '--atbl-control-padding-block' | '--atbl-control-padding-inline' | '--atbl-control-pressed-surface' | '--atbl-control-selected-surface' | '--atbl-control-selected-text' | '--atbl-control-text-size' | '--atbl-cursor-action' | '--atbl-cursor-busy' | '--atbl-cursor-disabled' | '--atbl-cursor-help' | '--atbl-danger' | '--atbl-danger-subtle' | '--atbl-dropdown-item-gap' | '--atbl-dropdown-item-padding-block' | '--atbl-dropdown-item-padding-inline' | '--atbl-dropdown-padding' | '--atbl-duration-fast' | '--atbl-duration-normal' | '--atbl-duration-slow' | '--atbl-ease-enter' | '--atbl-ease-standard' | '--atbl-focus-color' | '--atbl-focus-outline' | '--atbl-focus-ring-inset' | '--atbl-focus-ring-offset' | '--atbl-font' | '--atbl-font-heading' | '--atbl-layout-gap' | '--atbl-mono-font' | '--atbl-muted' | '--atbl-negative' | '--atbl-on-accent' | '--atbl-positive' | '--atbl-radius-control' | '--atbl-radius-overlay' | '--atbl-radius-surface' | '--atbl-shadow-control' | '--atbl-shadow-overlay' | '--atbl-shadow-surface' | '--atbl-space-lg' | '--atbl-space-md' | '--atbl-space-sm' | '--atbl-space-xl' | '--atbl-space-xs' | '--atbl-subtle' | '--atbl-surface' | '--atbl-surface-padding' | '--atbl-text' | '--atbl-text-measure' | '--atbl-type-body-leading' | '--atbl-type-body-size' | '--atbl-type-emphasis-weight' | '--atbl-type-heading-leading' | '--atbl-type-heading-weight' | '--atbl-type-label-leading' | '--atbl-type-label-size' | '--atbl-type-label-weight' | '--atbl-type-match-weight' | '--atbl-type-meta-size' | '--atbl-type-meta-weight' | '--atbl-type-metric-leading' | '--atbl-type-metric-size' | '--atbl-type-page-size' | '--atbl-type-section-size' | '--atbl-type-widget-size' | '--atbl-warning'
 DataAppView (type, @altertable/data-app-react): <Data, Input> — A declared data or time view that `<DataApp>` can run and describe.
 DataAppView.scope: (snapshot: DisplayedSnapshot<Data, Input>) => string
 DataClient (type, @altertable/data-app/client): <Operations> = props listed as createDataHooks.client.*
@@ -676,10 +676,18 @@ Dataset.assertSource: (source: object) => void
 Dataset.name: string
 DatasetColumn (type, @altertable/data-app-react): <Row> — Keys supply IDs; accessors supply raw CSV values. Formats affect display only. A column named after a row field reads that field; set `value` for computed columns.
 DatasetColumn.label?: string
+DatasetColumn.glossaryId?: string — The glossary entry that defines the column: its header shows the definition.
+DatasetColumn.priority?: 'low' — A `low` column hides first when the table is narrow; its header menu shows it again.
+DatasetColumn.search?: boolean — The view's search reads this column, so its cells mark the search's terms. Without any such column, every column marks them.
+DatasetColumn.cell?: ((row: Row, cell: TableCellState) => ReactNode) — Draws the cell in place of the formatted value, such as a link or an icon. Mark the search's terms in text it draws with `cell.mark`. Copies, CSV, sorting, and filters keep the value.
 DatasetColumn.value: (row: Row) => CsvCell [variant 1 of 4]
-DatasetColumn.format?: ((row: Row) => ReactNode) [variant 1 of 4]
+DatasetColumn.format?: CategoryFormat [variant 1 of 4] — `{ kind: 'category' }` marks each value in its chart color.
 DatasetColumn.value: (row: Row) => number | null | undefined [variant 2 of 4]
 DatasetColumn.format: MetricFormat [variant 2 of 4]
+DatasetColumn.bar?: boolean [variant 2 of 4] — Draws each value as a bar behind it, against the column's largest value.
+DatasetColumn.total?: 'average' | 'sum' [variant 2 of 4] — Adds the column's sum or average over every row that matches the search and filters, across pages, to a footer row.
+DatasetColumn.previous?: ((row: Row) => number | null | undefined) [variant 2 of 4] — The value in the comparison period, to show the change beside each value.
+DatasetColumn.favorableDirection?: 'down' | 'up' [variant 2 of 4] — Which way the change is good news; without it, changes stay neutral.
 DatasetColumn.value: (row: Row) => string | number | null | undefined [variant 3 of 4]
 DatasetColumn.format: { kind: 'dateTime'; } & DateFormatOptions & { timeZone?: string | undefined; precision?: 'minute' | 'second' | undefined; } [variant 3 of 4]
 DatasetColumn.value: (row: Row) => string | null | undefined [variant 4 of 4]
@@ -687,7 +695,7 @@ DatasetColumn.format: { kind: 'date'; } & DateFormatOptions [variant 4 of 4]
 DatasetDefinition (type, @altertable/data-app-react): <Data, Input, Row> — Authoring references are registered by the owning view.
 DatasetDefinition.name: string
 DatasetDefinition.select?: ((data: Data, input: Input) => readonly Row[]) — Rows to bind. Omit when the operation returns the rows themselves.
-DatasetDefinition.columns: Record<string, DatasetFieldColumn<NoInfer<Row>> | DatasetColumn<NoInfer<Row>>>
+DatasetDefinition.columns: Record<string, DatasetColumn<NoInfer<Row>> | DatasetFieldColumn<NoInfer<Row>>>
 DatasetDefinition.rowKey: (row: NoInfer<Row>) => string | number
 DatasetDefinition.evidence: EvidenceDeclaration
 DatasetDefinition.emptyFallback?: EmptyContent
@@ -757,6 +765,7 @@ DataWidgetProps (type, @altertable/data-app-react/ui): <Data> = props listed as 
 DateDisplay (component, @altertable/data-app-react, @altertable/data-app-react/ui): (props: DateDisplayProps) — Readable dates with exact-time disclosure for instants; invalid or ambiguous values render as missing.
 DateDisplay.value: string | number | Date | null | undefined
 DateDisplay.format?: DateFormat — Calendar dates stay dates; instants require a Date, epoch milliseconds, or an offset-bearing ISO string.
+DateDisplay.children?: ReactNode — Drawn in place of the formatted date, such as that date with a search's marks; the exact-time disclosure stays.
 DateDisplay.…: plus props inherited from React
 DateDisplayProps (type, @altertable/data-app-react, @altertable/data-app-react/ui): = props listed as DateDisplay.*
 DateFormat (type, @altertable/data-app/format)
@@ -1016,6 +1025,7 @@ ExplorationActionControl.hidePrimary?: boolean — Use when another item-level h
 ExplorationActionControl.contextOnly?: boolean — Own a context menu without adding a second visible or keyboard trigger.
 ExplorationActionControl.indicator?: 'chevron' | 'ellipsis' — Chart labels use a chevron; other action menus use an ellipsis.
 ExplorationActionControl.ref?: Ref<HTMLButtonElement> — Shares this menu trigger with an item's context and keyboard actions.
+ExplorationActionControl.tabIndex?: -1 — Takes the buttons out of the tab order inside a container that owns focus, such as a table cell.
 ExplorationActionControl.className?: string
 ExplorationActionControlProps (type, @altertable/data-app-react/ui): = props listed as ExplorationActionControl.*
 ExternalLink (component, @altertable/data-app-react): (props: ExternalLinkProps) — Open HTTPS links through the host when embedded, or a native new tab when standalone.
@@ -1375,7 +1385,7 @@ MenuButton.aria-label?: string [variants 2, 3 of 4] — Defines a string value t
 MenuButton.aria-labelledby?: string [variants 2, 3 of 4] — Identifies the element (or elements) that labels the current element.
 MenuButton.size: 'icon' | 'icon-compact' [variants 2, 3, 4 of 4]
 MenuButton.…: plus props inherited from @react-types/shared, React, react-aria, react-aria-components
-MenuCheckboxes (type, @altertable/data-app-react/ui): Options that each turn on or off, kept together in their own section.
+MenuCheckboxes (type, @altertable/data-app-react/ui): Options that each turn on or off, kept together in their own section. The menu stays open as they change, and `checked` is their state as it opened, so a renderer tracks changes from there.
 MenuCheckboxes.kind: 'checkboxes'
 MenuCheckboxes.items: readonly { id: string; label: string; checked: boolean; disabled?: boolean | undefined; }[]
 MenuCheckboxes.onChange: (id: string, checked: boolean) => void
@@ -2025,7 +2035,59 @@ Stack.…: plus props inherited from React
 StackProps (type, @altertable/data-app-react): = props listed as Stack.*
 Tab (component, @altertable/data-app-react/ui): (props: ComponentProps<typeof import('react-aria-components/Tabs').Tab>)
 Tab.…: plus props inherited from @react-types/shared, React, react-aria-components
+Table (component, @altertable/data-app-react/ui): <Row>(props: TableProps<Row>) — A data table that reads like the charts beside it: values format and count the same way, number columns can draw bars, changes, and totals, and rows link to charts by category or time.
+Table.ariaLabel: string — Names the table for assistive technology and leads copied summaries.
+Table.rows: readonly Row[]
+Table.id: RowField<Row, string | number> — A stable, unique key per row. Rows with a blank or repeated key are skipped and reported.
+Table.columns: readonly [TableColumn<Row>, ...TableColumn<Row>[]] — The first column names each row.
+Table.defaultSort?: TableSort — Initial sort; omit to keep the order of `rows`.
+Table.sort?: TableSort | null — Controlled sort; null keeps the order of `rows`.
+Table.onSortChange?: ((sort: TableSort | null) => void)
+Table.orderLabel?: string — Names the order of `rows`, such as "Best match" for search results. Header menus then offer it back after sorting, in place of "Clear sort".
+Table.highlight?: ((text: string, column: string) => ReactNode) — Marks matches in cell text, such as a search's terms: returns the text with `<mark>`s around each match. Every column's text is marked, and custom cells get `mark` to do the same.
+Table.defaultColumnVisibility?: TableColumnVisibility — Which columns show, by column ID, over the default: every column, less `low` priority ones while the table is narrow. Header menus change it.
+Table.columnVisibility?: TableColumnVisibility — Controlled column visibility.
+Table.onColumnVisibilityChange?: ((visibility: Readonly<Record<string, boolean>>) => void)
+Table.pagination?: false | { pageSize: number; } — Pages of `pageSize` rows. Without it, every row shows in a scrolling table that draws only the rows near the viewport.
+Table.limit?: number — Shows only the first rows after sorting, as a preview.
+Table.page?: number — Controlled page, from 0. A new sort returns to the first page.
+Table.onPageChange?: ((page: number) => void)
+Table.itemActions?: ItemActions<Row> — Actions for a row. The one marked `primary`, or a sole one, runs on Enter.
+Table.menu?: ((row: Row, column: string) => MenuSections) — More entries for a cell's menu, after the row's actions.
+Table.columnMenu?: ((column: string) => MenuSections) — More entries for a column's header menu, after sorting. Each `onSelect` receives the header's button, to anchor a popover such as a filter.
+Table.link?: ChartLink — Hovering a row points linked charts at the same category or time, and pointing at one in a chart marks its row. Keys come from the first column.
+Table.timeZone?: string — For datetime columns, sorting, and day boundaries. Defaults to UTC.
+Table.locale?: string
+Table.skeletonRows?: number — Placeholder rows while loading. Defaults to the page size, or 5.
+Table.ref?: Ref<HTMLTableElement>
+Table.className?: string
+Table.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
+Table.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
+TableCellState (type, @altertable/data-app-react, @altertable/data-app-react/ui): What a custom cell receives beside its row.
+TableCellState.text: string — The value as the table writes it: formatted, without a unit; '' when missing.
+TableCellState.mark: (text: string) => ReactNode — Returns text the cell draws with the table's `highlight` marks, such as a search's terms, so custom cells mark matches the way default ones do.
 TableCellValue (type, @altertable/data-app-react/ui): = string | number | boolean | Date | null | undefined — A column's raw value, used to sort and filter its rows.
+TableColumn (type, @altertable/data-app-react/ui): <Row>
+TableColumn.id: string — Stable and unique within the table. A number column whose ID matches a linked chart's series highlights with it.
+TableColumn.label: string — Names the column in its header, menus, readings, and copied data.
+TableColumn.header?: ReactNode — Header content when it needs more than the label, such as an icon.
+TableColumn.description?: ReactNode — What the column means, such as a metric's definition: its header shows it on hover and focus.
+TableColumn.priority?: 'low' — A `low` column hides first when the table is too narrow for every column; its header menu shows it again.
+TableColumn.cell?: ((row: Row, cell: TableCellState) => ReactNode) — Draws a cell's content; defaults to the formatted value. Bars and changes still frame it, and copies still read the value.
+TableColumn.type: 'datetime' [variant 1 of 3]
+TableColumn.value: RowField<Row, string | number | Date | null | undefined> [variant 1 of 3]
+TableColumn.valueFormat?: DateFormat [variant 1 of 3] — `{ kind: 'date' }` for calendar days, or `{ kind: 'dateTime' }` with its `precision`, `timeZone`, and `locale`.
+TableColumn.type: 'number' [variant 2 of 3]
+TableColumn.value: RowField<Row, number | null | undefined> [variant 2 of 3] — Missing values read as missing, never as zero, and sort last.
+TableColumn.valueFormat?: ChartValueFormat [variant 2 of 3]
+TableColumn.unit?: ChartUnit [variant 2 of 3] — Names what the values count in readings and copies, as in charts.
+TableColumn.bar?: boolean [variant 2 of 3] — Draws each value as a bar behind it, against the column's largest value.
+TableColumn.previous?: RowField<Row, number | null | undefined> [variant 2 of 3] — The value in the comparison period, to show the change beside each value.
+TableColumn.favorableDirection?: 'down' | 'up' [variant 2 of 3] — Which way the change is good news: `up` colors rises green and falls red, `down` the reverse. Without it, changes stay neutral.
+TableColumn.total?: 'average' | 'sum' [variant 2 of 3] — Adds the column's sum or average over every row to a footer row. The first column names the footer row, so it cannot show a total.
+TableColumn.type?: 'text' [variant 3 of 3]
+TableColumn.value?: RowField<Row, TableCellValue> [variant 3 of 3] — The value to show, sort, and copy. Without it, the column shows `cell` and cannot be sorted.
+TableColumn.category?: boolean [variant 3 of 3] — Marks each value with a swatch in the color `chartColor` gives it, so a category reads the same in the table as in the charts beside it.
 TableColumnFilter (type, @altertable/data-app-react, @altertable/data-app-react/ui): One column's predicate. Text columns match `values`; number columns use an inclusive `range`; datetime columns use inclusive calendar days (YYYY-MM-DD) in the table's reporting time zone.
 TableColumnFilter.kind: 'values' [variant 1 of 3]
 TableColumnFilter.values: readonly string[] [variant 1 of 3]
@@ -2035,15 +2097,52 @@ TableColumnFilter.max?: number [variant 2 of 3]
 TableColumnFilter.kind: 'days' [variant 3 of 3]
 TableColumnFilter.from?: string [variant 3 of 3]
 TableColumnFilter.to?: string [variant 3 of 3]
+TableColumnVisibility (type, @altertable/data-app-react, @altertable/data-app-react/ui): <Record<string, boolean>> = { readonly [x: string]: boolean; } — Shown (`true`) or hidden (`false`) columns by ID; others keep their default. The first column always shows: it names each row.
+TableDateTimeColumn (type, @altertable/data-app-react/ui): <Row> — Instants, or calendar dates as `YYYY-MM-DD`, shown in `timeZone`.
+TableDateTimeColumn.id: string — Stable and unique within the table. A number column whose ID matches a linked chart's series highlights with it.
+TableDateTimeColumn.label: string — Names the column in its header, menus, readings, and copied data.
+TableDateTimeColumn.header?: ReactNode — Header content when it needs more than the label, such as an icon.
+TableDateTimeColumn.description?: ReactNode — What the column means, such as a metric's definition: its header shows it on hover and focus.
+TableDateTimeColumn.priority?: 'low' — A `low` column hides first when the table is too narrow for every column; its header menu shows it again.
+TableDateTimeColumn.cell?: ((row: Row, cell: TableCellState) => ReactNode) — Draws a cell's content; defaults to the formatted value. Bars and changes still frame it, and copies still read the value.
+TableDateTimeColumn.type: 'datetime'
+TableDateTimeColumn.value: RowField<Row, string | number | Date | null | undefined>
+TableDateTimeColumn.valueFormat?: DateFormat — `{ kind: 'date' }` for calendar days, or `{ kind: 'dateTime' }` with its `precision`, `timeZone`, and `locale`.
 TableFilters (type, @altertable/data-app-react, @altertable/data-app-react/ui): <Record<string, TableColumnFilter>> = { readonly [x: string]: TableColumnFilter; } — Active column filters by column ID. Columns without an entry are unrestricted.
 TableIdentifier (type, @altertable/data-app-react)
 TableIdentifier.catalog: string
 TableIdentifier.schema: string
 TableIdentifier.name: string
+TableNumberColumn (type, @altertable/data-app-react/ui): <Row>
+TableNumberColumn.id: string — Stable and unique within the table. A number column whose ID matches a linked chart's series highlights with it.
+TableNumberColumn.label: string — Names the column in its header, menus, readings, and copied data.
+TableNumberColumn.header?: ReactNode — Header content when it needs more than the label, such as an icon.
+TableNumberColumn.description?: ReactNode — What the column means, such as a metric's definition: its header shows it on hover and focus.
+TableNumberColumn.priority?: 'low' — A `low` column hides first when the table is too narrow for every column; its header menu shows it again.
+TableNumberColumn.cell?: ((row: Row, cell: TableCellState) => ReactNode) — Draws a cell's content; defaults to the formatted value. Bars and changes still frame it, and copies still read the value.
+TableNumberColumn.type: 'number'
+TableNumberColumn.value: RowField<Row, number | null | undefined> — Missing values read as missing, never as zero, and sort last.
+TableNumberColumn.valueFormat?: ChartValueFormat
+TableNumberColumn.unit?: ChartUnit — Names what the values count in readings and copies, as in charts.
+TableNumberColumn.bar?: boolean — Draws each value as a bar behind it, against the column's largest value.
+TableNumberColumn.previous?: RowField<Row, number | null | undefined> — The value in the comparison period, to show the change beside each value.
+TableNumberColumn.favorableDirection?: 'down' | 'up' — Which way the change is good news: `up` colors rises green and falls red, `down` the reverse. Without it, changes stay neutral.
+TableNumberColumn.total?: 'average' | 'sum' — Adds the column's sum or average over every row to a footer row. The first column names the footer row, so it cannot show a total.
+TableProps (type, @altertable/data-app-react/ui): <Row> = props listed as Table.*
 TableSort (type, @altertable/data-app-react, @altertable/data-app-react/ui)
 TableSort.column: string — ID of a sortable column: a dataset column key. Other IDs keep the supplied order.
 TableSort.direction: TableSortDirection
 TableSortDirection (type, @altertable/data-app-react, @altertable/data-app-react/ui): = 'ascending' | 'descending'
+TableTextColumn (type, @altertable/data-app-react/ui): <Row> — Text, the default: sorts in the reader's language, with embedded numbers in order.
+TableTextColumn.id: string — Stable and unique within the table. A number column whose ID matches a linked chart's series highlights with it.
+TableTextColumn.label: string — Names the column in its header, menus, readings, and copied data.
+TableTextColumn.header?: ReactNode — Header content when it needs more than the label, such as an icon.
+TableTextColumn.description?: ReactNode — What the column means, such as a metric's definition: its header shows it on hover and focus.
+TableTextColumn.priority?: 'low' — A `low` column hides first when the table is too narrow for every column; its header menu shows it again.
+TableTextColumn.cell?: ((row: Row, cell: TableCellState) => ReactNode) — Draws a cell's content; defaults to the formatted value. Bars and changes still frame it, and copies still read the value.
+TableTextColumn.type?: 'text'
+TableTextColumn.value?: RowField<Row, TableCellValue> — The value to show, sort, and copy. Without it, the column shows `cell` and cannot be sorted.
+TableTextColumn.category?: boolean — Marks each value with a swatch in the color `chartColor` gives it, so a category reads the same in the table as in the charts beside it.
 TableWidget (component, @altertable/data-app-react): <Row, Data, Input>(props: TableWidgetProps<Row, Data, Input>)
 TableWidget.defaultSort?: TableSort — Initial sort; omit to keep the supplied row order.
 TableWidget.sort?: TableSort | null — Controlled sort; null keeps the supplied row order.
@@ -2051,6 +2150,9 @@ TableWidget.onSortChange?: ((sort: TableSort | null) => void)
 TableWidget.defaultFilters?: TableFilters
 TableWidget.filters?: TableFilters — Controlled column filters by column ID.
 TableWidget.onFiltersChange?: ((filters: Readonly<Record<string, TableColumnFilter>>) => void)
+TableWidget.defaultColumnVisibility?: TableColumnVisibility — Shown and hidden columns over the default, which hides `low` priority columns while the table is narrow.
+TableWidget.columnVisibility?: TableColumnVisibility — Controlled column visibility.
+TableWidget.onColumnVisibilityChange?: ((visibility: Readonly<Record<string, boolean>>) => void)
 TableWidget.headingLevel?: 2 | 3 | 4 | 5 | 6
 TableWidget.annotationId?: string
 TableWidget.showCount?: boolean — Show the matching supplied-row count before pagination or limits. Defaults to true.
@@ -2059,34 +2161,52 @@ TableWidget.onClearFilters?: (() => void) — Clear only filters affecting this 
 TableWidget.description?: ReactNode
 TableWidget.status?: WidgetStatus
 TableWidget.action?: ReactNode
-TableWidget.search?: TableWidgetSearch<Row>
+TableWidget.search?: TableWidgetSearch<Row> — Searches the supplied rows, in a field above the table.
+TableWidget.link?: ChartLink — Hovering a row points linked charts at the same category or time, and pointing at one in a chart marks its row. Rows are known by their first column.
 TableWidget.noMatchesFallback?: EmptyContent — No local search or column filter matches, or explicitly filtered results. Defaults to “No matching results” with recovery guidance.
 TableWidget.skeletonRows?: number
-TableWidget.limit: number [variant 1 of 2] — Positive integer preview cap after search, filters, and sorting; disables pagination. Other values fall back to pages of 10 rows and report an authoring warning.
+TableWidget.limit: number [variant 1 of 2] — Positive integer preview cap after search, filters, and sorting; disables pagination. Other values show every row and report an authoring warning.
 TableWidget.dataset: Dataset<Data, Input, Row>
 TableWidget.source: ViewSource<NoInfer<Data>, NoInfer<Input>>
 TableWidget.title?: ReactNode
 TableWidget.actions?: ExplorationActions<NoInfer<Row>, NoInfer<Input>>
 TableWidget.pagination?: false | { pageSize: number; } [variant 2 of 2] — Local pagination after search, filters, and sorting: 10 rows by default. false shows all supplied rows in a scrolling table that renders only the rows near the viewport.
 TableWidget.…: plus props inherited from React
-TableWidgetColumn (type, @altertable/data-app-react/ui): <Row>
-TableWidgetColumn.id: string — Stable, nonempty identity; unique within this table.
-TableWidgetColumn.header: ReactNode — Visible header content. Its text names the column's sort and filter menu button.
-TableWidgetColumn.label?: string — Plain-text column name for sort and filter controls. Defaults to a string header, then the ID.
-TableWidgetColumn.type?: 'datetime' | 'number'
-TableWidgetColumn.cell: (row: Row, hit?: SearchHit<Row> | undefined) => ReactNode — Render this column's value for one row. The table owns its cell element and semantics.
-TableWidgetColumn.value?: ((row: Row) => TableCellValue) — Raw value that makes the column sortable and filterable. Number columns filter by range, datetime columns by calendar day, and other columns by exact value.
+TableWidgetColumn (type, @altertable/data-app-react/ui): <Row> — A `Table` column. A custom `cell` marks the search's terms in the text it draws with `cell.mark`.
+TableWidgetColumn.id: string — Stable and unique within the table. A number column whose ID matches a linked chart's series highlights with it.
+TableWidgetColumn.label: string — Names the column in its header, menus, readings, and copied data.
+TableWidgetColumn.header?: ReactNode — Header content when it needs more than the label, such as an icon.
+TableWidgetColumn.description?: ReactNode — What the column means, such as a metric's definition: its header shows it on hover and focus.
+TableWidgetColumn.priority?: 'low' — A `low` column hides first when the table is too narrow for every column; its header menu shows it again.
+TableWidgetColumn.cell?: ((row: Row, cell: TableCellState) => ReactNode) — Draws a cell's content; defaults to the formatted value. Bars and changes still frame it, and copies still read the value.
+TableWidgetColumn.type: 'datetime' [variant 1 of 3]
+TableWidgetColumn.value: RowField<Row, string | number | Date | null | undefined> [variant 1 of 3]
+TableWidgetColumn.valueFormat?: DateFormat [variant 1 of 3] — `{ kind: 'date' }` for calendar days, or `{ kind: 'dateTime' }` with its `precision`, `timeZone`, and `locale`.
+TableWidgetColumn.type: 'number' [variant 2 of 3]
+TableWidgetColumn.value: RowField<Row, number | null | undefined> [variant 2 of 3] — Missing values read as missing, never as zero, and sort last.
+TableWidgetColumn.valueFormat?: ChartValueFormat [variant 2 of 3]
+TableWidgetColumn.unit?: ChartUnit [variant 2 of 3] — Names what the values count in readings and copies, as in charts.
+TableWidgetColumn.bar?: boolean [variant 2 of 3] — Draws each value as a bar behind it, against the column's largest value.
+TableWidgetColumn.previous?: RowField<Row, number | null | undefined> [variant 2 of 3] — The value in the comparison period, to show the change beside each value.
+TableWidgetColumn.favorableDirection?: 'down' | 'up' [variant 2 of 3] — Which way the change is good news: `up` colors rises green and falls red, `down` the reverse. Without it, changes stay neutral.
+TableWidgetColumn.total?: 'average' | 'sum' [variant 2 of 3] — Adds the column's sum or average over every row to a footer row. The first column names the footer row, so it cannot show a total.
+TableWidgetColumn.type?: 'text' [variant 3 of 3]
+TableWidgetColumn.value?: RowField<Row, TableCellValue> [variant 3 of 3] — The value to show, sort, and copy. Without it, the column shows `cell` and cannot be sorted.
+TableWidgetColumn.category?: boolean [variant 3 of 3] — Marks each value with a swatch in the color `chartColor` gives it, so a category reads the same in the table as in the charts beside it.
 TableWidgetProps (type, @altertable/data-app-react): <Row, Data, Input> = props listed as TableWidget.*
-TableWidgetSearch (type, @altertable/data-app-react): <Row>
+TableWidgetSearch (type, @altertable/data-app-react): <Row> — A search field above the table. A `label` alone searches every text column; `attributes` chooses the fields, and `find` replaces how rows are found.
 TableWidgetSearch.label: string
-TableWidgetSearch.value: string
-TableWidgetSearch.onChange: (value: string) => void
 TableWidgetSearch.placeholder?: string
 TableWidgetSearch.resetValue?: string
 TableWidgetSearch.inputProps?: Omit<DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>, 'children' | 'type' | 'value'>
-TableWidgetSearch.attributes: readonly [SearchAttribute<Row>, ...SearchAttribute<Row>[]]
-TableWidgetSearch.mode?: 'fuzzy' | 'literal' — Literal filtering preserves source order; fuzzy search ranks discovery results.
-TableWidgetSearch.fuzzyThreshold?: number
+TableWidgetSearch.defaultValue?: string — Initial query; the table keeps it unless `value` is set.
+TableWidgetSearch.value?: string — Controlled query.
+TableWidgetSearch.onChange?: ((value: string) => void)
+TableWidgetSearch.mark?: ((text: string, context: { query: string; column: string; }) => SearchMatchValue) — Finds what to mark in a cell's text; by default, the query's words. Return `matchSearchText(text, words)` to mark other words, and empty `ranges` to mark nothing.
+TableWidgetSearch.find: (rows: readonly Row[], query: string) => readonly Row[] [variant 1 of 2] — Returns the matching rows, best first, for a trimmed, nonempty query. Return the supplied rows themselves, not copies. Column filters, sorting, and pagination apply to the result.
+TableWidgetSearch.attributes?: readonly [SearchAttribute<Row>, ...SearchAttribute<Row>[]] [variant 2 of 2] — The fields to search; by default, every text column. A field named after a column marks its matches there.
+TableWidgetSearch.mode?: 'fuzzy' | 'literal' [variant 2 of 2] — Literal filtering preserves source order; fuzzy search ranks discovery results.
+TableWidgetSearch.fuzzyThreshold?: number [variant 2 of 2]
 TabList (component, @altertable/data-app-react/ui): <T>(props: TabListProps<T> & RefAttributes<ComponentRef<'div'>>)
 TabList.…: plus props inherited from @react-types/shared, React, react-aria-components
 TabPanel (component, @altertable/data-app-react/ui): (props: ComponentProps<typeof import('react-aria-components/Tabs').TabPanel>)

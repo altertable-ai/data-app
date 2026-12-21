@@ -14,7 +14,14 @@ import type {
   MetricValues,
 } from '@altertable/data-app/internal';
 import type { DataReading } from '@altertable/data-app/internal';
-import { use, useEffect, useRef, useState, type ComponentRef } from 'react';
+import {
+  use,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+} from 'react';
 import type { ReactNode } from 'react';
 
 import { resolveActions, type ExplorationActions } from './actions.ts';
@@ -43,9 +50,8 @@ import {
   MetricWidget as DisplayMetric,
   type MetricWidgetProps as DisplayMetricProps,
 } from './ui/MetricWidget.tsx';
-import { matchSearchText, type SearchHit } from './ui/searchItems.ts';
-import { SearchMatch } from './ui/SearchMatch.tsx';
 import { Select } from './ui/Select.tsx';
+import { useTableUrlState } from './ui/table-url-state.ts';
 import {
   TableWidget as DisplayTable,
   type TableWidgetProps as DisplayTableProps,
@@ -134,7 +140,11 @@ type TablePresentation<Row> = Pick<
 >;
 export type TableWidgetProps<Row, Data = unknown, Input = unknown> = Omit<
   BoundTableProps<Row>,
-  keyof TablePresentation<Row> | 'limit' | 'pagination'
+  | keyof TablePresentation<Row>
+  | 'limit'
+  | 'pagination'
+  | 'itemActions'
+  | 'pageSearch'
 > &
   TableDisplayMode & {
     dataset: Dataset<Data, Input, Row>;
@@ -149,67 +159,67 @@ function TableWidgetContent<Row, Data, Input>({
   actions,
   ...presentation
 }: TableWidgetProps<Row, Data, Input>) {
-  const data = datasetTable(dataset, source);
+  const { searchColumns, ...data } = datasetTable(dataset, source);
   const navigation = useDetailNavigation();
-  const itemActions = resolveActions(
-    actions,
-    dataset,
-    RegisteredBinding.owner(dataset),
-    source,
-    (target, input, trigger) => navigation.open(target, input, trigger)
+  // Stable actions keep the table's rows from redrawing on every render.
+  const itemActions = useMemo(
+    () =>
+      resolveActions(
+        actions,
+        dataset,
+        RegisteredBinding.owner(dataset),
+        source,
+        (target, input, trigger) => navigation.open(target, input, trigger)
+      ),
+    [actions, dataset, source, navigation]
   );
-  const hasRowActions =
-    actions &&
-    (data.reading.loading ||
-      data.reading.value.some(row => itemActions(row).length > 0));
-  // Text cells of the searched view mark the query that found their rows.
+  // The searched view's tables mark, announce, and recover from its query.
   const search = use(DisplayedSearchContext);
-  const query =
-    search && search.owner === RegisteredBinding.owner(dataset)
-      ? search.query
-      : '';
-  const columns: typeof data.columns = query
-    ? (data.columns.map(column =>
-        column.type
-          ? column
-          : {
-              ...column,
-              cell(row: Row, hit?: SearchHit<Row>) {
-                const content = column.cell(row, hit);
-                return typeof content === 'string' ? (
-                  <SearchMatch match={matchSearchText(content, query)} />
-                ) : (
-                  content
-                );
-              },
-            }
-      ) as typeof data.columns)
-    : data.columns;
+  const pageSearch = useMemo(
+    () =>
+      search && search.owner === RegisteredBinding.owner(dataset)
+        ? {
+            query: search.query,
+            columns: searchColumns,
+            onChange: search.setSearch,
+          }
+        : undefined,
+    [search, dataset, searchColumns]
+  );
+  // Sort, filters, and shown columns stay in the URL unless the author owns them.
+  const url = useTableUrlState(dataset.name, data.columns, presentation);
+  const { defaultColumnVisibility } = presentation;
+  const columnVisibility = useMemo(
+    () => ({ ...defaultColumnVisibility, ...url.columnVisibility }),
+    [defaultColumnVisibility, url.columnVisibility]
+  );
   return (
     <DisplayTable
       {...presentation}
       {...data}
       title={title ?? data.title}
-      columns={
-        hasRowActions
-          ? [
-              ...columns,
-              {
-                id: '$exploration-actions',
-                header: 'Actions',
-                cell: row => (
-                  <ExplorationActionControl
-                    actions={itemActions(row)}
-                    ariaLabel={`${data.title}: ${data.rowKey(row)}`}
-                  />
-                ),
-              },
-            ]
-          : columns
-      }
+      pageSearch={pageSearch}
+      itemActions={actions ? itemActions : undefined}
+      sort={presentation.sort === undefined ? url.sort : presentation.sort}
+      onSortChange={sort => {
+        if (presentation.sort === undefined) url.setSort(sort);
+        presentation.onSortChange?.(sort);
+      }}
+      filters={presentation.filters ?? url.filters}
+      onFiltersChange={filters => {
+        if (presentation.filters === undefined) url.setFilters(filters);
+        presentation.onFiltersChange?.(filters);
+      }}
+      columnVisibility={presentation.columnVisibility ?? columnVisibility}
+      onColumnVisibilityChange={visibility => {
+        if (presentation.columnVisibility === undefined)
+          url.setColumnVisibility(visibility);
+        presentation.onColumnVisibilityChange?.(visibility);
+      }}
     />
   );
 }
+
 type BoundVisual<Row> = Extract<
   DisplayVisualProps<readonly Row[]>,
   { reading: DataReading<readonly Row[]> }

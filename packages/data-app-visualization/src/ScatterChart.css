@@ -95,11 +95,13 @@
   scale: 1.4;
   background: var(--atbl-chart-1);
 }
-.altertable-scatter-plot:has([data-open])
-  .altertable-scatter-sample:not([data-open])
-  .altertable-scatter-point
-  > span {
-  opacity: var(--atbl-internal-chart-muted-opacity);
+/* The plot says how much the other points step back, because a `:has()` that
+   styled them itself would restyle the page at each change. */
+.altertable-scatter-plot:has([data-open]) {
+  --atbl-internal-scatter-rest: var(--atbl-internal-chart-muted-opacity);
+}
+.altertable-scatter-sample:not([data-open]) .altertable-scatter-point > span {
+  opacity: var(--atbl-internal-scatter-rest, 1);
 }
 .altertable-scatter-point:focus {
   outline: none;

@@ -140,7 +140,8 @@ test('keyboard focus rings stay whole inside scrolling and rounded containers', 
 
   // Outer table headers reach past the table's edges.
   await page.goto('/data-table');
-  await expect.poll(() => page.getByRole('row').count()).toBe(13);
+  // The header, 12 rows, and the totals.
+  await expect.poll(() => page.getByRole('row').count()).toBe(14);
   const table = await tabThrough(page);
   expect(table.visited).toBeGreaterThan(5);
   expect(table.clipped).toEqual([]);

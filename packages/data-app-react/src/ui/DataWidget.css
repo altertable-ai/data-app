@@ -96,12 +96,40 @@
 .altertable-data-widget-body[data-padding='flush'] {
   padding: 0;
 }
+/* A table in the card's flow spans it: rows end at the border, and their text
+   lines up with the title. A wrapped table keeps its own small gutter. */
+.altertable-data-widget-body:not([data-padding='flush']) > .altertable-table,
+.altertable-data-widget-body:not([data-padding='flush'])
+  > .altertable-widget-boundary
+  > .altertable-table,
+.altertable-visualization-widget-content > .altertable-table,
+.altertable-table-widget-content > .altertable-table {
+  --atbl-internal-table-gutter: var(
+    --atbl-surface-padding,
+    clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
+  );
+}
+.altertable-focused-widget
+  :is(
+    .altertable-visualization-widget-content,
+    .altertable-table-widget-content
+  )
+  > .altertable-table {
+  --atbl-internal-table-gutter: var(--atbl-space-md);
+}
+/* The last row's fill stays inside a card whose corners outgrow its padding. */
+.altertable-data-widget-body:has(.altertable-table) {
+  overflow: clip;
+  border-radius: 0 0 calc(var(--atbl-radius-surface) * 1.5 - 1px)
+    calc(var(--atbl-radius-surface) * 1.5 - 1px);
+}
 .altertable-data-widget-body[data-updating],
 .altertable-data-widget-body[data-updating]
   :is(
     .altertable-metric-value,
     .altertable-text-content,
-    .altertable-data-table tbody th
+    .altertable-data-table tbody th,
+    .altertable-table-grid tbody th
   ) {
   color: color-mix(in srgb, var(--atbl-text) 20%, var(--atbl-muted));
 }

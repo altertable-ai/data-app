@@ -81,7 +81,7 @@
 .altertable-search-suggestions li > span {
   flex: 0 1 auto;
 }
-.altertable-search-suggestions li:has(small) > span {
+.altertable-search-suggestions li[data-described] > span {
   flex-shrink: 0;
   max-width: 65%;
 }

@@ -27,3 +27,9 @@
 .altertable-selection-mark[data-multiple][data-selected]::after {
   border-color: var(--atbl-on-accent);
 }
+/* Forced colors drop the fill, so the check mark carries the state. */
+@media (forced-colors: active) {
+  .altertable-selection-mark[data-multiple][data-selected]::after {
+    border-color: CanvasText;
+  }
+}

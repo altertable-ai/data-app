@@ -6,7 +6,7 @@ test('widget headings share primary foreground typography and preserve section h
   page,
 }) => {
   await page.goto('/date-presentation');
-  await expect.poll(() => page.getByRole('table').count()).toBe(1);
+  await expect.poll(() => page.getByRole('grid').count()).toBe(1);
   expect(
     await page
       .getByRole('heading', { name: 'Event overview', level: 2 })
@@ -74,9 +74,9 @@ test('dates share locale and reporting zone with explicit overrides and raw CSV'
   page,
 }) => {
   await page.goto('/date-presentation');
-  const row = page.getByRole('table').getByRole('row').nth(1);
+  const row = page.getByRole('grid').getByRole('row').nth(1);
   await expect.poll(() => row.textContent()).toContain('24 Sept 2026');
-  const cells = row.getByRole('cell');
+  const cells = row.getByRole('gridcell');
   expect(await cells.nth(0).innerText()).toBe('24 Sept 2026, 11:00:05');
   expect(await cells.nth(1).innerText()).toBe('24 Sept 2026, 15:00:05');
   expect(await cells.nth(2).innerText()).toBe('—');
@@ -109,7 +109,7 @@ test('exact date disclosure and inspection retain the reporting zone', async ({
   page,
 }) => {
   await page.goto('/date-presentation');
-  await expect.poll(() => page.getByRole('table').count()).toBe(1);
+  await expect.poll(() => page.getByRole('grid').count()).toBe(1);
   await page
     .getByRole('button', {
       name: 'Show exact date and time: 24 Sept 2026, 11:00:05',
@@ -128,7 +128,7 @@ test('exact date disclosure and inspection retain the reporting zone', async ({
     .click();
   const inspection = page.getByRole('dialog');
   await expect
-    .poll(() => inspection.getByRole('table').textContent())
+    .poll(() => inspection.getByRole('grid').textContent())
     .toContain('24 Sept 2026, 11:00:05');
 });
 

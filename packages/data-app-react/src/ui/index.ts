@@ -205,7 +205,9 @@ export type {
 export type { CsvExport, CsvTable } from './csv-export.ts';
 export type {
   TableWidgetColumn,
+  TableCellState,
   TableCellValue,
+  TableColumnVisibility,
   TableSort,
   TableSortDirection,
   TableFilters,
@@ -312,6 +314,7 @@ export {
   ChartTooltipContent,
   FunnelFlow,
   RankedList,
+  Table,
 } from '@altertable/data-app-visualization';
 export type {
   VisualizationProviderProps,
@@ -332,6 +335,11 @@ export type {
   FunnelFlowProps,
   RankedListHeadings,
   RankedListProps,
+  TableColumn,
+  TableTextColumn,
+  TableNumberColumn,
+  TableDateTimeColumn,
+  TableProps,
 } from '@altertable/data-app-visualization';
 export { ExplorationActionControl } from '@altertable/data-app-visualization/internal';
 export type {

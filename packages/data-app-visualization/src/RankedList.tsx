@@ -12,6 +12,7 @@ import {
   type MenuSections,
 } from './action-menu.tsx';
 import { Button } from './Button.tsx';
+import { changeOf, type Change } from './change.ts';
 import { formatterFor, type ChartValueFormat } from './chart-model.ts';
 import { withUnit, type ChartUnit } from './chart-unit.ts';
 import { classNames } from './classNames.ts';
@@ -115,11 +116,10 @@ export function RankedList<Row>({
         ? withUnit(format(value(row)), value(row), unit)
         : `${headings?.value ?? 'Value'}: ${format(value(row))}`,
     }),
-    table: () =>
-      [
-        `${headings?.label ?? 'Label'}\t${headings?.value ?? 'Value'}`,
-        ...rows.map(row => `${nameOf(row)}\t${format(value(row))}`),
-      ].join('\n'),
+    table: () => [
+      [headings?.label ?? 'Label', headings?.value ?? 'Value'],
+      ...rows.map(row => [nameOf(row), format(value(row))]),
+    ],
   });
   const values = rows.map(value);
   const max = Math.max(0, ...values);
@@ -226,26 +226,6 @@ function RankedShape({ rows }: RankedShapeProps) {
 function fillPercent(value: number, max: number) {
   if (max <= 0 || value <= 0) return 0;
   return Math.min(100, (Math.sqrt(value) / Math.sqrt(max)) * 100);
-}
-
-type Change = { text: string; tone: 'positive' | 'negative' | 'neutral' };
-
-function changeOf(
-  value: number,
-  before: number | null | undefined,
-  favorableDirection: 'up' | 'down' | undefined
-): Change | undefined {
-  if (before === undefined) return undefined;
-  if (before === null || before === 0) return { text: 'New', tone: 'neutral' };
-  const percent = Math.round(((value - before) / Math.abs(before)) * 100);
-  const text = `${percent > 0 ? '+' : percent < 0 ? '−' : ''}${Math.abs(percent)}%`;
-  // Changes that round to 0% are not worth a color.
-  if (percent === 0 || !favorableDirection) return { text, tone: 'neutral' };
-  return {
-    text,
-    tone:
-      percent > 0 === (favorableDirection === 'up') ? 'positive' : 'negative',
-  };
 }
 
 type RankedRowProps = {
