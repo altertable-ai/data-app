@@ -512,3 +512,54 @@ test('the first capture signal includes the current plot and offscreen still flo
   expect(next).toMatchObject({ width: '900', canvas: 900, fonts: 'loaded' });
   expect(next.ink / next.canvas).toBeGreaterThan(first.ink / first.canvas);
 });
+
+test('static reports expose the full layout even without a readiness listener', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 960, height: 1 });
+  await page.goto('/charts?static');
+  for (const name of ['Channels', 'Ranking']) {
+    const list = page.getByRole('list', { name });
+    await expect.poll(() => list.getByRole('listitem').count()).toBe(12);
+    expect(
+      await list.evaluate(node => node.scrollHeight <= node.clientHeight)
+    ).toBe(true);
+  }
+  const report = page.getByRole('main');
+  const journey = page.getByRole('figure', { name: 'Paths' });
+  expect(await journey.innerText()).toContain('Renewal');
+  expect(
+    await journey.getByRole('button', { name: /More after|Show more/ }).count()
+  ).toBe(0);
+  expect(await journey.evaluate(node => node.clientHeight)).toBeGreaterThan(
+    900
+  );
+  const width = await report.evaluate(node => node.scrollWidth);
+  expect(width).toBeGreaterThan(960);
+  expect(
+    await report.evaluate(node =>
+      [node, ...node.querySelectorAll('*')].some(element => {
+        const style = getComputedStyle(element);
+        return (
+          style.maskImage !== 'none' ||
+          style.transitionDuration !== '0s' ||
+          style.animationName !== 'none' ||
+          (style.overflowX === 'auto' &&
+            element.scrollWidth > element.clientWidth)
+        );
+      })
+    )
+  ).toBe(false);
+  const canvas = page.locator('canvas');
+  await expect
+    .poll(() =>
+      canvas.evaluate(node => {
+        if (!(node instanceof HTMLCanvasElement)) return 0;
+        const context = node.getContext('2d');
+        return context?.getImageData(node.width / 2, node.height * 0.42, 1, 1)
+          .data[3];
+      })
+    )
+    .toBeGreaterThan(0);
+  expect(await canvas.evaluate(node => node.clientWidth)).toBeGreaterThan(960);
+});

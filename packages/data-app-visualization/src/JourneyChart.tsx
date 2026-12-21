@@ -10,7 +10,7 @@ import {
   type CSSProperties,
 } from 'react';
 
-import { useExpandAll, type MenuSections } from './action-menu.tsx';
+import { useStaticMode, type MenuSections } from './action-menu.tsx';
 import { Button } from './Button.tsx';
 import { useCaptureCheck } from './capture.ts';
 import type { CountChartProps } from './chart-data.ts';
@@ -248,7 +248,7 @@ function JourneyFlow({
   menu,
   card,
 }: JourneyFlowProps) {
-  const expandAll = useExpandAll();
+  const staticMode = useStaticMode();
   const [expandedBranch, setExpandedBranch] = useState<string[]>([]);
   const [visibleEventsByDepth, setVisibleEventsByDepth] = useState<
     Record<number, number>
@@ -256,13 +256,13 @@ function JourneyFlow({
   // Hovering and focusing re-render often; the graph changes only with its inputs.
   const graph = useMemo(
     () =>
-      expandAll
+      staticMode
         ? buildJourneyFlow(paths)
         : limitJourneyFlow(
             buildJourneyFlow(paths, expandedBranch),
             visibleEventsByDepth
           ),
-    [expandAll, paths, expandedBranch, visibleEventsByDepth]
+    [staticMode, paths, expandedBranch, visibleEventsByDepth]
   );
   const scrollRef = useRef<ComponentRef<'div'>>(null);
   const pendingDepth = useRef<number | null>(null);

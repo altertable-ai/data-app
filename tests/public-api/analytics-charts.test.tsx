@@ -185,7 +185,7 @@ test('expanded visualizations show all branches, legend entries and ranked rows'
   }));
   const counts = { rows, id: 'name', label: 'name', value: 'count' } as const;
   const html = renderToStaticMarkup(
-    <VisualizationProvider expandAll>
+    <VisualizationProvider mode="static">
       <JourneyChart
         ariaLabel="Paths"
         unit="users"

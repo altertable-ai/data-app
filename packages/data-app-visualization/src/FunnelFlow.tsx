@@ -11,7 +11,11 @@ import {
   type ReactNode,
 } from 'react';
 
-import { itemTriggerProps, type MenuSections } from './action-menu.tsx';
+import {
+  useStaticMode,
+  itemTriggerProps,
+  type MenuSections,
+} from './action-menu.tsx';
 import { observeAppearance } from './appearance-change.ts';
 import { CaptureContext } from './capture.ts';
 import { formatterFor, type ChartValueFormat } from './chart-model.ts';
@@ -263,7 +267,8 @@ function FlowCanvas({ counts, still: alwaysStill }: FlowCanvasProps) {
   const canvas = useRef<ComponentRef<'canvas'>>(null);
   const update = useRef<((counts: readonly number[]) => void) | null>(null);
   const prefersStill = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const still = alwaysStill || prefersStill;
+  const staticMode = useStaticMode();
+  const still = staticMode || alwaysStill || prefersStill;
   const capture = use(CaptureContext);
   const staticCapture = still ? capture : null;
   const key = counts.join(' ');
@@ -285,6 +290,7 @@ function FlowCanvas({ counts, still: alwaysStill }: FlowCanvasProps) {
       colors: () => colors,
       still,
       capture: staticCapture,
+      staticMode,
     });
     update.current = renderer.update;
     renderer.update(counts);
@@ -298,7 +304,7 @@ function FlowCanvas({ counts, still: alwaysStill }: FlowCanvasProps) {
     };
     // Counts change through `sync` below, without starting over.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [still, staticCapture]);
+  }, [still, staticCapture, staticMode]);
   useLayoutEffect(() => sync(), [key]);
   return (
     <canvas

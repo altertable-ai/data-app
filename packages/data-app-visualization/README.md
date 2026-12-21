@@ -36,10 +36,11 @@ warnings reported as app diagnostics. Other hosts can receive warnings with
 
 ## Static capture
 
-Load the stylesheet, disable CSS transitions and animations in the capture
-document, and mount the report with its data in a container with a positive
-width. Use `still` on each `FunnelFlow`. A single provider covers the report,
-including canvases below the viewport.
+Load the stylesheet and mount the report with its data in a container with
+a positive width. The default mode is `interactive`. Set `mode="static"` to
+expand journeys, legends and ranked lists, remove internal scrolling and
+edge fades, and disable motion. This includes drawing still funnel canvases
+below the viewport. The mode works independently of `onReady`.
 
 ```tsx
 import { VisualizationProvider } from '@altertable/data-app-visualization';
@@ -49,7 +50,9 @@ import type { Root } from 'react-dom/client';
 function renderForCapture(root: Root, report: ReactNode) {
   return new Promise<void>(resolve => {
     root.render(
-      <VisualizationProvider onReady={resolve}>{report}</VisualizationProvider>
+      <VisualizationProvider mode="static" onReady={resolve}>
+        {report}
+      </VisualizationProvider>
     );
   });
 }
@@ -58,8 +61,9 @@ function renderForCapture(root: Root, report: ReactNode) {
 Await `renderForCapture(root, report)` before taking the screenshot. The
 callback runs after document fonts settle, measured charts commit their
 current layout and still canvases draw. It can run again after updates.
-If the host widens the page to include scrollable content, call and await
-the function again on the same root. The host owns data loading, external
+If `target.scrollWidth` exceeds `target.clientWidth`, widen the page by
+the difference and await the function again on the same root before
+capturing the full page. The host owns data loading, external
 assets, render errors and the timeout for a report that never becomes measurable.
 
 ## License

@@ -16,6 +16,7 @@ type FunnelFlowOptions = {
   colors: () => { flow: string; drop: string };
   still: boolean;
   capture: Capture | null;
+  staticMode: boolean;
 };
 
 /** Someone on their way through the funnel. */
@@ -50,6 +51,7 @@ export function createFunnelFlowRenderer({
   colors,
   still,
   capture,
+  staticMode,
 }: FunnelFlowOptions): FunnelFlowRenderer {
   const context = canvas.getContext('2d');
   let counts: readonly number[] = [];
@@ -170,31 +172,33 @@ export function createFunnelFlowRenderer({
     requestRender();
   }
 
-  if (capture) {
+  if (staticMode || capture) {
     // A full-page capture includes canvases outside the viewport.
-    const unregister = capture.register(() => {
+    function drawStill() {
       if (getComputedStyle(canvas).display === 'none') return true;
       if (!context || !canvas.clientWidth || !canvas.clientHeight) return false;
       resize();
       render(0);
       return true;
-    });
+    }
+    const unregister = capture?.register(drawStill);
+    const redraw = capture?.schedule ?? drawStill;
     const observer = new ResizeObserver(() => {
       if (
         size.width !== canvas.clientWidth ||
         size.height !== canvas.clientHeight
       )
-        capture.schedule();
+        redraw();
     });
     observer.observe(canvas);
     return {
       update(next) {
         counts = next;
-        capture.schedule();
+        redraw();
       },
-      redraw: capture.schedule,
+      redraw,
       destroy() {
-        unregister();
+        unregister?.();
         observer.disconnect();
       },
     };

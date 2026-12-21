@@ -100,61 +100,68 @@ export type MenuRequest = {
 export type MenuRenderer = (request: MenuRequest) => ReactNode;
 
 type VisualizationSettings = {
-  expandAll: boolean;
+  mode: 'interactive' | 'static';
   renderMenu: MenuRenderer;
 };
 
 const VisualizationContext = createContext<VisualizationSettings>({
-  expandAll: false,
+  mode: 'interactive',
   renderMenu: request => <ActionMenu {...request} />,
 });
 
 export type VisualizationProviderProps = {
-  /** Show every journey step, legend entry and ranked row without expansion controls. */
-  expandAll?: boolean;
+  /** Static mode expands all content, removes inner scrolling and disables motion.
+   * Defaults to interactive. */
+  mode?: 'interactive' | 'static';
   /** Draws every menu that visualizations open. Defaults to `ActionMenu`. */
   renderMenu?: MenuRenderer;
   /** Receives data the visualizations could not draw and props that broke their contract. */
   reportWarning?: WarningReporter;
   /** Called after fonts settle, measured plots commit at their current size and
    * still canvases draw, including after updates. Mount with final data and
-   * measurable containers, disable CSS motion and use FunnelFlow still.
+   * measurable containers. Use static mode for screenshots.
    * For one capture, pass a Promise<void> resolver. If you resize the host
    * in response, render the provider again and await the next signal. */
   onReady?: () => void;
   children: ReactNode;
 };
 
-/** Sets expansion, menus and warning reporting for nested visualizations. Settings left
+/** Sets rendering mode, menus and warning reporting for nested visualizations. Settings left
  * out come from the nearest provider above. */
 export function VisualizationProvider({
-  expandAll,
+  mode,
   renderMenu,
   reportWarning,
   onReady,
   children,
 }: VisualizationProviderProps) {
-  const capture = useCapture(onReady);
   const parent = use(VisualizationContext);
   const parentReporter = use(WarningReporterContext);
   const settings = useMemo(
     () => ({
-      expandAll: expandAll ?? parent.expandAll,
+      mode: mode ?? parent.mode,
       renderMenu: renderMenu ?? parent.renderMenu,
     }),
-    [expandAll, renderMenu, parent]
+    [mode, renderMenu, parent]
   );
+  const capture = useCapture(onReady);
   return (
     <VisualizationContext value={settings}>
       <WarningReporterContext value={reportWarning ?? parentReporter}>
-        <CaptureContext value={capture}>{children}</CaptureContext>
+        <CaptureContext value={capture}>
+          {settings.mode === parent.mode ? (
+            children
+          ) : (
+            <div data-atbl-visualization-mode={settings.mode}>{children}</div>
+          )}
+        </CaptureContext>
       </WarningReporterContext>
     </VisualizationContext>
   );
 }
 
-export function useExpandAll() {
-  return use(VisualizationContext).expandAll;
+export function useStaticMode() {
+  return use(VisualizationContext).mode === 'static';
 }
 
 /** The package's menu, for hosts that wrap or extend it. */

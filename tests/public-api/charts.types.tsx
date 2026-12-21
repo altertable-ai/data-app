@@ -110,7 +110,7 @@ const charts = (
 );
 compileOnly(
   charts,
-  <VisualizationProvider expandAll>{charts}</VisualizationProvider>
+  <VisualizationProvider mode="static">{charts}</VisualizationProvider>
 );
 compileOnly(missingName);
 

@@ -3,6 +3,8 @@ import {
   ActionMenu,
   BarChart,
   Chart,
+  ChartLegend,
+  JourneyChart,
   ComposedChart,
   ChartTooltipContent,
   FunnelFlow,
@@ -444,7 +446,13 @@ function Example() {
 }
 
 createRoot(document.getElementById('root')!).render(
-  location.search === '?capture' ? <CaptureExample /> : <Example />
+  location.search === '?capture' ? (
+    <CaptureExample />
+  ) : location.search === '?static' ? (
+    <StaticReport />
+  ) : (
+    <Example />
+  )
 );
 
 function CaptureExample() {
@@ -454,6 +462,7 @@ function CaptureExample() {
     <div style={{ width: updated ? 900 : 720 }}>
       <button onClick={() => setUpdated(true)}>Update report</button>
       <VisualizationProvider
+        mode="static"
         onReady={() => window.dispatchEvent(new Event('capture'))}
       >
         <Chart
@@ -472,11 +481,39 @@ function CaptureExample() {
             label="page"
             value="visits"
             unit={{ one: 'visit', other: 'visits' }}
-            still
           />
         </div>
       </VisualizationProvider>
     </div>
+  );
+}
+
+function StaticReport() {
+  const rows = Array.from({ length: 12 }, (_, index) => ({
+    name: 'Channel ' + index,
+    count: 100 - index * 5,
+    path: ['Visit', 'Channel ' + index, 'Signup', 'Trial', 'Order', 'Renewal'],
+  }));
+  const counts = { rows, id: 'name', label: 'name', value: 'count' } as const;
+  return (
+    <main style={{ padding: 32 }}>
+      <VisualizationProvider mode="static">
+        <JourneyChart
+          ariaLabel="Paths"
+          rows={rows}
+          path="path"
+          count="count"
+          unit="users"
+        />
+        <ChartLegend layout="vertical" aria-label="Channels">
+          {rows.map(row => (
+            <ChartLegend.Item key={row.name}>{row.name}</ChartLegend.Item>
+          ))}
+        </ChartLegend>
+        <RankedList ariaLabel="Ranking" {...counts} limit={2} />
+        <FunnelFlow ariaLabel="Funnel" {...counts} rows={rows.slice(0, 6)} />
+      </VisualizationProvider>
+    </main>
   );
 }
 

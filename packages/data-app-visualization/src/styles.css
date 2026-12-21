@@ -12,3 +12,24 @@
 @import './RankedList.css' layer(atbl.components);
 @import './Breakdown.css' layer(atbl.components);
 @import './FunnelFlow.css' layer(atbl.components);
+
+[data-atbl-visualization-mode] {
+  display: contents;
+}
+
+@scope ([data-atbl-visualization-mode='static']) to ([data-atbl-visualization-mode='interactive']) {
+  *,
+  *::before,
+  *::after {
+    animation: none;
+    transition: none;
+  }
+
+  .altertable-journey-scroll,
+  .altertable-funnel-flow {
+    max-height: none;
+    overflow: visible;
+    mask-image: none;
+    scroll-snap-type: none;
+  }
+}

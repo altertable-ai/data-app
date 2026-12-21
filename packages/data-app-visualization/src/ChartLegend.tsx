@@ -9,7 +9,7 @@ import {
   type ComponentProps,
 } from 'react';
 
-import { useExpandAll } from './action-menu.tsx';
+import { useStaticMode } from './action-menu.tsx';
 import { useCaptureCheck } from './capture.ts';
 import { chartBarFill } from './chartColor.ts';
 import { classNames } from './classNames.ts';
@@ -64,7 +64,8 @@ function ChartLegendRoot({
       : cappedLimit >= columns
         ? Math.floor(cappedLimit / columns) * columns
         : cappedLimit;
-  const visibleCount = useExpandAll()
+  const staticMode = useStaticMode();
+  const visibleCount = staticMode
     ? items.length
     : items.length > limit
       ? limit - 1
@@ -78,7 +79,7 @@ function ChartLegendRoot({
         aria-label={ariaLabel}
         data-layout={layout}
         data-align={align}
-        data-expanded={expanded || undefined}
+        data-expanded={(!staticMode && expanded) || undefined}
         className={classNames('altertable-chart-legend', className)}
       >
         {expanded ? items : items.slice(0, visibleCount)}
