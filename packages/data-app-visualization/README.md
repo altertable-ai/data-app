@@ -72,11 +72,14 @@ Parse once at the host boundary. The host supplies the accessible name,
 title and resource limits. Use the components directly for callbacks,
 computed fields, dates, React content or custom formatters. Importing the
 components alone keeps Valibot out of the rendering bundle. The package
-still declares React peers and its inferred types depend on Valibot.
+still declares React peers. Valibot validates the input at runtime. The
+public types expose the checked values without importing Valibot.
 
 ### Add a visualization
 
-1. Add a strict variant in `src/spec.ts`. Reuse `field` for column names.
+1. Declare the props once in `fields` in `src/spec.ts` with `prop` and
+   `optional`. Register the variant in `parseVisualization`. Use `field`
+   for column names.
    Its brand connects the checked name to the cell type without changing
    the JSON. Each referenced column takes a pass over the rows.
 2. Start the component props with `SharedProps<Row, SpecProps<'your-type'>>`

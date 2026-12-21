@@ -99,5 +99,11 @@ test('chart series reject incompatible marks, fields and format options', () => 
       parseVisualization({ type: 'chart', props: { ...chart, ...change } })
     ).toThrow();
   }
+  expect(() =>
+    parseVisualization({
+      type: 'chart',
+      props: { ...chart, series: [{ ...visits, value: 'missing' }] },
+    })
+  ).toThrow(/measure column named "missing"/);
   expect(() => parseVisualization({ type: 'pie', props: chart })).toThrow();
 });

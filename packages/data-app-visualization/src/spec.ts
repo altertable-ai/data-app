@@ -3,8 +3,12 @@ import * as v from 'valibot';
 
 import type { ChartUnit } from './chart-unit.ts';
 
+type Fields = ReturnType<typeof fields>;
+
 /** A checked chart or ranked list, ready to pass to Visualization. */
-export type VisualizationSpec = v.InferOutput<ReturnType<typeof schema>>;
+export type VisualizationSpec = {
+  [K in keyof Fields]: { type: K; props: Output<Fields[K]> };
+}[keyof Fields];
 
 /** Parse a decoded JSON object. Throws on unknown props or incompatible columns. */
 export function parseVisualization(input: unknown): VisualizationSpec {
@@ -17,198 +21,211 @@ export function parseVisualization(input: unknown): VisualizationSpec {
     input
   );
   // Check columns against the same rows the renderer receives.
-  return v.parse(schema(parsed.props.rows), parsed);
+  const entries = fields(parsed.props.rows);
+  return v.parse(
+    v.variant('type', [
+      v.strictObject({
+        type: v.literal('chart'),
+        props: object(entries.chart),
+      }),
+      v.strictObject({
+        type: v.literal('ranked-list'),
+        props: object(entries['ranked-list']),
+      }),
+    ]),
+    parsed
+  );
 }
 
-// Keep validation pipelines out of the types every React consumer checks.
-type Schema<Output> = v.GenericSchema<unknown, Output>;
-
-const name: Schema<string> = v.pipe(v.string(), v.nonEmpty());
-const number: Schema<number> = v.pipe(v.number(), v.finite());
+const name = v.pipe(v.string(), v.nonEmpty());
+const number = v.pipe(v.number(), v.finite());
 const label = v.union([name, number]);
+
+function cell<T>(schema: v.GenericSchema<T, T>) {
+  return (value: unknown): value is T => v.is(schema, value);
+}
+
 const cells = {
-  text: name,
-  number,
-  measure: v.nullish(number),
-  label,
-  x: label,
-  flag: v.boolean(),
-  detail: v.nullish(v.string()),
-  href: v.optional(name),
+  text: cell(name),
+  number: cell(number),
+  measure: cell(v.nullish(number)),
+  label: cell(label),
+  x: cell(label),
+  flag: cell(v.boolean()),
+  detail: cell(v.nullish(v.string())),
+  href: cell(v.optional(name)),
 };
 
 // A checked key indexes a cell of its own kind, even when the host only
 // learns the column names at runtime.
+declare const column: unique symbol;
+type Column<K extends string> = string & { readonly [column]: K };
+type Cell<Check> = Check extends ((value: unknown) => value is infer T)
+  ? T
+  : never;
 type Row = {
-  [K in keyof typeof cells as string & v.Brand<K>]: v.InferOutput<
-    (typeof cells)[K]
-  >;
+  [K in keyof typeof cells as Column<K>]: Cell<(typeof cells)[K]>;
 };
 
-function schema(rows: Record<string, unknown>[]) {
+const headings = {
+  /** What each row is, such as "Page". */
+  label: prop(name),
+  /** Names the detail column. */
+  detail: optional(name),
+  value: prop(name),
+};
+
+interface RankedListHeadings extends Output<typeof headings> {}
+const headingsSchema: Schema<RankedListHeadings> = object(headings);
+
+function fields(rows: Record<string, unknown>[]) {
   const field = columns(rows);
-  const item: SeriesSchema = seriesSchema(field);
+  const item = seriesSchema(rows);
   const base = {
     /** Rows to draw, in display order except on time axes. */
-    rows: v.custom<Row[]>(input => input === rows),
+    rows: prop(v.custom<Row[]>(input => input === rows)),
     /** Formats values in the visualization. */
     valueFormat,
-    className: v.optional(name),
+    className: optional(name),
   };
 
-  return v.variant('type', [
-    v.strictObject({
-      type: v.literal('chart'),
-      props: v.strictObject(
-        combine(base, {
-          /** Each row's place on the horizontal axis: a `Date` or ISO date string draws
-           * a time axis, any other string a category. Repeated or blank values are skipped. */
-          x: field('x'),
-          /** Keeps every x value a category, in row order, even dates and numbers:
-           * for date-like labels whose spacing should not follow elapsed time. */
-          categorical: v.optional(v.boolean()),
-          /** Measures to draw, in legend and palette order. */
-          series: v.tupleWithRest([item], item),
-          /** Names the period that series' `previous` values come from. */
-          comparisonLabel: v.optional(name),
-          /** Horizontal lines at meaningful values, such as a target. */
-          references: v.optional(
-            v.array(v.strictObject({ value: number, label: name, axis }))
-          ),
-          /** IDs of the series the legend hides, to keep them in the URL or state.
-           * Without it, the chart keeps its own. Every series stays shown if all are given. */
-          hiddenSeries: v.optional(v.array(name)),
-          /** Plot height in pixels, without the legend. By default it follows the
-           * chart's width, from 220px in a narrow card to 420px in a wide one. */
-          height: v.optional(v.pipe(number, v.gtValue(0))),
-          /** Draw horizontal grid lines behind the plotted values. */
-          horizontalGrid: v.optional(v.boolean()),
-        })
+  return {
+    chart: combine(base, {
+      /** Each row's place on the horizontal axis: a `Date` or ISO date string draws
+       * a time axis, any other string a category. Repeated or blank values are skipped. */
+      x: prop(field('x')),
+      /** Keeps every x value a category, in row order, even dates and numbers:
+       * for date-like labels whose spacing should not follow elapsed time. */
+      categorical: optional(v.boolean()),
+      /** Measures to draw, in legend and palette order. */
+      series: prop(v.tupleWithRest([item], item)),
+      /** Names the period that series' `previous` values come from. */
+      comparisonLabel: optional(name),
+      /** Horizontal lines at meaningful values, such as a target. */
+      references: optional(
+        v.array(v.strictObject({ value: number, label: name, axis }))
       ),
+      /** IDs of the series the legend hides, to keep them in the URL or state.
+       * Without it, the chart keeps its own. Every series stays shown if all are given. */
+      hiddenSeries: optional(v.array(name)),
+      /** Plot height in pixels, without the legend. By default it follows the
+       * chart's width, from 220px in a narrow card to 420px in a wide one. */
+      height: optional(v.pipe(number, v.gtValue(0))),
+      /** Draw horizontal grid lines behind the plotted values. */
+      horizontalGrid: optional(v.boolean()),
     }),
-    v.strictObject({
-      type: v.literal('ranked-list'),
-      props: v.strictObject(
-        combine(base, {
-          /** A stable key per row. */
-          id: field('text'),
-          /** What the row is, with an icon or other content before the text. */
-          label: field('label'),
-          value: field('number'),
-          /** The value in the comparison period, to show what changed. */
-          previous: v.optional(field('measure')),
-          /** Another number worth knowing, under `headings.detail`. */
-          detail: v.optional(field('label')),
-          /** Names what the values count, such as `visitors` or
-           * `{ one: 'page', other: 'pages' }`, in readings and menus. */
-          unit: v.optional(unit),
-          /** Which way the change is good news: `up` colors rises green and falls red,
-           * `down` the reverse. Without it, changes stay neutral. */
-          favorableDirection: v.optional(v.picklist(['up', 'down'])),
-          /** Column headings; without them, numbers take only the room they need. */
-          headings: v.optional(
-            v.strictObject({
-              /** What each row is, such as "Page". */
-              label: name,
-              /** Names the detail column. */
-              detail: v.optional(name),
-              value: name,
-            })
-          ),
-          /** Rows that read as chosen, such as the active filter. */
-          selected: v.optional(field('flag')),
-          /** Opens the row's own page instead of running its actions. */
-          href: v.optional(field('href')),
-          /** Rows to show at first, and how many each "Show more" adds. */
-          limit: v.optional(number),
-          /** The fill color, as a CSS color. */
-          color: v.optional(name),
-        })
-      ),
+    'ranked-list': combine(base, {
+      /** A stable key per row. */
+      id: prop(field('text')),
+      /** What the row is, with an icon or other content before the text. */
+      label: prop(field('label')),
+      value: prop(field('number')),
+      /** The value in the comparison period, to show what changed. */
+      previous: optional(field('measure')),
+      /** Another number worth knowing, under `headings.detail`. */
+      detail: optional(field('label')),
+      /** Names what the values count, such as `visitors` or
+       * `{ one: 'page', other: 'pages' }`, in readings and menus. */
+      unit: optional(unit),
+      /** Which way the change is good news: `up` colors rises green and falls red,
+       * `down` the reverse. Without it, changes stay neutral. */
+      favorableDirection: optional(v.picklist(['up', 'down'])),
+      /** Column headings; without them, numbers take only the room they need. */
+      headings: optional(headingsSchema),
+      /** Rows that read as chosen, such as the active filter. */
+      selected: optional(field('flag')),
+      /** Opens the row's own page instead of running its actions. */
+      href: optional(field('href')),
+      /** Rows to show at first, and how many each "Show more" adds. */
+      limit: optional(number),
+      /** The fill color, as a CSS color. */
+      color: optional(name),
     }),
-  ]);
+  };
 }
 
 function columns(rows: Record<string, unknown>[]) {
   return function field<K extends keyof typeof cells>(
     kind: K
-  ): Schema<string & v.Brand<K>> {
-    return v.pipe(
-      name,
-      v.check(
-        key =>
-          rows.some(row => Object.hasOwn(row, key)) &&
-          rows.every(row => v.is(cells[kind], row[key])),
-        issue => `Expected a ${kind} column named "${issue.input}"`
-      ),
-      v.brand(kind)
+  ): Schema<Column<K>> {
+    return v.custom<Column<K>>(
+      key =>
+        typeof key === 'string' &&
+        key.length > 0 &&
+        rows.some(row => Object.hasOwn(row, key)) &&
+        rows.every(row => cells[kind](row[key])),
+      issue =>
+        typeof issue.input === 'string'
+          ? `Expected a ${kind} column named "${issue.input}"`
+          : `Expected a ${kind} column name`
     );
   };
 }
 
-// A named interface keeps the tuple head and rest from each emitting the
-// complete union of line, filled and stacked series in the declaration file.
-interface SeriesSchema extends ReturnType<typeof seriesSchema> {}
+type Series = Output<ReturnType<typeof seriesFields>[number]>;
 
-function seriesSchema(field: ReturnType<typeof columns>) {
-  const measure = field('measure');
-  const series = {
+function seriesSchema(rows: Record<string, unknown>[]): Schema<Series> {
+  const [line, filled, stacked] = seriesFields(rows);
+  return v.variant('mark', [object(line), object(filled), object(stacked)]);
+}
+
+function seriesFields(rows: Record<string, unknown>[]) {
+  const measure = columns(rows)('measure');
+  const series: SeriesFields = seriesBase(rows);
+  const comparable = {
+    /** The same measure in the comparison period, aligned to this row. Drawn dashed, with the change in the tooltip. */
+    previous: optional(measure),
+    stack: optional(v.never()),
+  };
+  const line = combine(series, { mark: optional(v.literal('line')) });
+  const filled = combine(series, {
+    mark: prop(v.picklist(['area', 'bar'])),
+    /** Fills with diagonal stripes, for a remainder or lost portion. */
+    hatched: optional(v.boolean()),
+  });
+
+  return [
+    combine(line, comparable),
+    combine(filled, comparable),
+    combine(filled, {
+      /** Series with the same stack ID add up. */
+      stack: prop(name),
+      previous: optional(v.never()),
+    }),
+  ] as const;
+}
+
+// Name the common fields once in the emitted union of series.
+interface SeriesFields extends ReturnType<typeof seriesBase> {}
+
+function seriesBase(rows: Record<string, unknown>[]) {
+  const field = columns(rows);
+  return {
     /** Stable across renders and charts: links highlight series with the same ID. */
-    id: name,
-    label: name,
+    id: prop(name),
+    label: prop(name),
     /** Names the quantity in readings, such as `requests` in "Monday: 12 requests",
      * or `{ one: 'request', other: 'requests' }`. Axes omit it. */
-    unit: v.optional(unit),
+    unit: optional(unit),
     /** A numeric field, or a function. Missing values are null and break the line
      * instead of reading as zero. */
-    value: measure,
+    value: prop(field('measure')),
     /** Defaults to the palette slot of the series' position. */
-    color: v.optional(name),
+    color: optional(name),
     /** Draws the series against a second value axis at the end of the plot. */
-    axis,
+    axis: prop(axis),
     /** Formats this series separately from the other measures. */
     valueFormat,
     /** Labels these values on the plot. */
-    callouts: v.optional(v.array(v.picklist(['min', 'max', 'last']))),
+    callouts: optional(v.array(v.picklist(['min', 'max', 'last']))),
     /** A second line under the value in readings, such as "120 of 400 users". */
-    detail: v.optional(field('detail')),
+    detail: optional(field('detail')),
     /** Samples still accumulating, such as the current week: lines turn dashed and bars hatched. */
-    partial: v.optional(field('flag')),
+    partial: optional(field('flag')),
     /** The ID of the series this one belongs to: it has no legend entry of its own,
      * and hides and highlights with its owner, like a funnel's drop-off portion. */
-    partOf: v.optional(name),
+    partOf: optional(name),
   };
-  const comparable = {
-    /** The same measure in the comparison period, aligned to this row. Drawn dashed, with the change in the tooltip. */
-    previous: v.optional(measure),
-    stack: v.optional(v.never()),
-  };
-  const line = combine(series, { mark: v.optional(v.literal('line')) });
-  const filled = combine(series, {
-    mark: v.picklist(['area', 'bar']),
-    /** Fills with diagonal stripes, for a remainder or lost portion. */
-    hatched: v.optional(v.boolean()),
-  });
-
-  return v.variant('mark', [
-    v.strictObject(combine(line, comparable)),
-    v.strictObject(combine(filled, comparable)),
-    v.strictObject(
-      combine(filled, {
-        /** Series with the same stack ID add up. */
-        stack: name,
-        previous: v.optional(v.never()),
-      })
-    ),
-  ]);
-}
-
-// Keep field documentation in emitted declarations when composing schemas.
-function combine<A extends v.ObjectEntries, B extends v.ObjectEntries>(
-  a: A,
-  b: B
-) {
-  return { ...a, ...b };
 }
 
 const unit: Schema<ChartUnit> = v.union([
@@ -238,4 +255,52 @@ const format: Schema<MetricFormat> = v.variant('kind', [
   }),
 ]);
 
-const valueFormat = v.optional(format);
+const valueFormat = optional(format);
+
+type Schema<T> = v.GenericSchema<unknown, T>;
+
+// Keep only Standard Schema's output in the public declarations. These
+// helpers return the original validators, so paths and errors stay intact.
+type Property<T> = {
+  readonly '~standard': { readonly types?: { readonly output: T } };
+};
+
+function optional<T>(schema: Schema<T>): Property<T | undefined> {
+  return v.optional(schema);
+}
+
+function prop<T>(schema: Schema<T>): Property<T> {
+  return schema;
+}
+
+type Entries<E> = Record<keyof E, Property<unknown>>;
+type Value<P> = P extends Property<infer T> ? T : never;
+
+type Output<E> = E extends unknown
+  ? {
+      [K in keyof E as undefined extends Value<E[K]> ? never : K]: Value<E[K]>;
+    } & {
+      [K in keyof E as undefined extends Value<E[K]> ? K : never]?: Value<E[K]>;
+    }
+  : never;
+
+// Only local schemas pass through this boundary. The overload preserves
+// the fields' output types without exporting the validator implementation.
+function object<E extends Entries<E>>(
+  entries: E
+): v.StrictObjectSchema<
+  {
+    [K in keyof E]: undefined extends Value<E[K]>
+      ? v.OptionalSchema<Schema<Exclude<Value<E[K]>, undefined>>, undefined>
+      : Schema<Value<E[K]>>;
+  },
+  undefined
+>;
+function object(entries: v.ObjectEntries) {
+  return v.strictObject(entries);
+}
+
+// Keep field documentation in emitted declarations when composing schemas.
+function combine<A, B>(a: A, b: B) {
+  return { ...a, ...b };
+}

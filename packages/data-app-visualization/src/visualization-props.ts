@@ -1,6 +1,5 @@
 import type { MetricFormat } from '@altertable/data-app/format';
 import type { ReactNode } from 'react';
-import type { Brand } from 'valibot';
 
 import type { RowField } from './row-field.ts';
 import type { VisualizationSpec } from './spec.ts';
@@ -28,9 +27,9 @@ export type ChartXValue = Date | number | string;
 
 type CheckedRow = VisualizationSpec['props']['rows'][number];
 type Cell<Key extends keyof CheckedRow> =
-  Key extends Brand<'label'>
+  Key extends SpecProps<'ranked-list'>['label']
     ? ReactNode
-    : Key extends Brand<'x'>
+    : Key extends SpecProps<'chart'>['x']
       ? ChartXValue
       : CheckedRow[Key];
 

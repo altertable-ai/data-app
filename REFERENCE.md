@@ -358,6 +358,8 @@ ChartReferenceLine.span: readonly [number, number] — Where the line starts and
 ChartReferenceLine.label?: string — Names the line, such as "Target" or "Now": at the top of a vertical line, on the side with room, or above the right end of a horizontal one.
 ChartReferenceLineProps (type, @altertable/data-app-react/ui): <Scale> = props listed as ChartReferenceLine.*
 ChartSeries (type, @altertable/data-app-react/ui): <Row> — One measure, read from each row and drawn as a line, filled area, or bars.
+ChartSeries.mark?: 'line' [variant 1 of 3]
+ChartSeries.previous?: RowField<Row, number | null | undefined> [variants 1, 2 of 3] — The same measure in the comparison period, aligned to this row. Drawn dashed, with the change in the tooltip.
 ChartSeries.id: string — Stable across renders and charts: links highlight series with the same ID.
 ChartSeries.label: string
 ChartSeries.unit?: ChartUnit — Names the quantity in readings, such as `requests` in "Monday: 12 requests", or `{ one: 'request', other: 'requests' }`. Axes omit it.
@@ -369,8 +371,6 @@ ChartSeries.callouts?: readonly ('last' | 'max' | 'min')[] — Labels these valu
 ChartSeries.detail?: RowField<Row, string | null | undefined> — A second line under the value in readings, such as "120 of 400 users".
 ChartSeries.partial?: RowField<Row, boolean> — Samples still accumulating, such as the current week: lines turn dashed and bars hatched.
 ChartSeries.partOf?: string — The ID of the series this one belongs to: it has no legend entry of its own, and hides and highlights with its owner, like a funnel's drop-off portion.
-ChartSeries.mark?: 'line' [variant 1 of 3]
-ChartSeries.previous?: RowField<Row, number | null | undefined> [variants 1, 2 of 3] — The same measure in the comparison period, aligned to this row. Drawn dashed, with the change in the tooltip.
 ChartSeries.mark: 'area' | 'bar' [variants 2, 3 of 3]
 ChartSeries.hatched?: boolean [variants 2, 3 of 3] — Fills with diagonal stripes, for a remainder or lost portion.
 ChartSeries.stack: string [variant 3 of 3] — Series with the same stack ID add up.
@@ -1753,7 +1753,7 @@ RankedList.previous?: RowField<Row, number | null | undefined> — The value in 
 RankedList.detail?: RowField<Row, ReactNode> — Another number worth knowing, under `headings.detail`.
 RankedList.unit?: ChartUnit — Names what the values count, such as `visitors` or `{ one: 'page', other: 'pages' }`, in readings and menus.
 RankedList.favorableDirection?: 'down' | 'up' — Which way the change is good news: `up` colors rises green and falls red, `down` the reverse. Without it, changes stay neutral.
-RankedList.headings?: { label: string; detail?: string | undefined; value: string; } — Column headings; without them, numbers take only the room they need.
+RankedList.headings?: RankedListHeadings — Column headings; without them, numbers take only the room they need.
 RankedList.selected?: RowField<Row, boolean> — Rows that read as chosen, such as the active filter.
 RankedList.href?: RowField<Row, string | undefined> — Opens the row's own page instead of running its actions.
 RankedList.limit?: number — Rows to show at first, and how many each "Show more" adds.
