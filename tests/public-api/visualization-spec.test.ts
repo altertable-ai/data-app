@@ -188,6 +188,23 @@ test('chart series reject incompatible marks, fields and format options', () => 
   expect(() => parseVisualizationSpec({ ...chart, type: 'pie' })).toThrow();
 });
 
+test('chart parts refer directly to a unique legend series in either order', () => {
+  const part = { ...visits, id: 'ads', partOf: 'visits' };
+  const chart = { type: 'chart', x: 'page', series: [part, visits] };
+  expect(parseVisualizationSpec(chart)).toEqual(chart);
+  for (const series of [
+    [visits, visits],
+    [part],
+    [part, { ...visits, partOf: 'visits' }],
+    [part, { ...visits, partOf: 'ads' }],
+    [part, visits, { ...visits, id: 'other', partOf: 'ads' }],
+  ]) {
+    const spec = { ...chart, series };
+    expect(() => parseVisualizationSpec(spec)).toThrow(/series/);
+    expect(() => parseVisualization({ spec, rows })).toThrow(/series/);
+  }
+});
+
 test('each visualization checks its own columns and options', () => {
   const invalid = {
     pie: { label: 'visits' },
