@@ -46,4 +46,4 @@ Components meet WCAG 2.2 AA for mouse, touch, keyboard, screen reader, and speec
 - Reuse focus and state rules, and keep geometry local.
 - Add styles through `styles.css` with explicit injection. Importing a module must not modify the DOM.
 - Update `style-contract.ts` for public styling hooks.
-- Starters and dev apps must pass the authored-style validation (lint: `check:styles`).
+- Starters and dev sites must pass the authored-style validation (lint: `check:styles`).

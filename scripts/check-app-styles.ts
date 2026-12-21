@@ -9,7 +9,8 @@ const paths = requested.length
   ? requested
   : [
       'packages/data-app-examples/templates/**/*.{tsx,css,html}',
-      'dev/*.{tsx,css,html}',
+      'dev/playground/*.{tsx,css,html}',
+      'dev/components/loading.{tsx,html}',
     ];
 let failed = false;
 for (const pattern of paths) {
@@ -17,7 +18,7 @@ for (const pattern of paths) {
   for await (const path of new Glob(pattern).scan('.')) {
     matched = true;
     // Host shells style the parent page, not an app.
-    if (!requested.length && /-host\.\w+$/.test(path)) continue;
+    if (!requested.length && /(?:-|\/)host\.\w+$/.test(path)) continue;
     const diagnostics = validateAuthoredStyles(
       await Bun.file(path).text(),
       path.endsWith('.css') ? 'css' : 'markup'

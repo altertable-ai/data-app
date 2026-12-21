@@ -17,19 +17,16 @@ Use the comparison only when the same steps run on both sides and the difference
 
 ## Fixture data only
 
-Anyone with an attachment URL can view the file, even on a private repository, and an upload cannot be undone. Capture only pages that render fixture data: the gallery, the starters it serves, and the fixtures in `dev/fixtures/`. Never capture a customer app or a workspace with real data. When a page with fixture data cannot show the state, add the state to a gallery case or fixture first.
+Anyone with an attachment URL can view the file, even on a private repository, and an upload cannot be undone. Capture only pages that render fixture data: those the dev commands below serve, with `--mock` for `dev:app`. Never capture a customer app or a workspace with real data. When a page with fixture data cannot show the state, add the state to a dev site first.
 
 ## Workflow
 
 1. **Plan.** From the diff, list the components, states, and interactions a reviewer needs, and pick each one's media from the table above. Cover both themes and a narrow width when the change differs there ([`ui-change`](../data-app-mode/playbooks/ui-change.md)).
-2. **Serve.** Reuse a gallery running from this checkout on port 27418 (`DATA_APP_GALLERY_PORT`); otherwise start `bun run dev:gallery`, which needs Docker. It rebuilds the packages when their source changes. Useful pages:
-   - `/gallery`, and `/gallery?_view=widgets` for the component catalog;
-   - `/starter-data-app`, `/starter-metric-data-app`, and `/starter-finding-data-app` for whole apps;
-   - `/chart-legends`, `/heavy-charts`, `/styles`, and the other routes in `dev/server.ts`.
+2. **Serve.** Run the [dev command](../../../CONTRIBUTING.md#preview-a-change) for what changed, or reuse one already running from this checkout.
 3. **Capture.** Run once per page or state from the repository root, naming each file after what it shows:
 
    ```sh
-   bun .agents/skills/pr-media/scripts/capture.ts --url 'http://127.0.0.1:27418/starter-data-app' --theme dark --name starter-dark
+   bun .agents/skills/pr-media/scripts/capture.ts --url 'http://127.0.0.1:27418/' --theme dark --name components-dark
    ```
 
    - For an interaction, pass `--steps FILE` with `export default async ({ page, shot, click, type, pause }) => { … }` and add `--video` for an MP4. Steps can also `page.goto` several states and `shot('state')` each, which keeps one run per change.
@@ -42,11 +39,11 @@ Anyone with an attachment URL can view the file, even on a private repository, a
      };
      ```
 
-   - `--before` switches this checkout to the merge base with `--base` (default `origin/main`), captures `before-NAME` files, and switches back with uncommitted changes restored, even when interrupted. The gallery rebuilds the packages after each switch, so pass `--settle 20000` to wait for the rebuild. It warns when before and after are identical, which means the gallery had not rebuilt yet or serves another checkout: raise `--settle` and capture again.
+   - `--before` switches this checkout to the merge base with `--base` (default `origin/main`), captures `before-NAME` files, and switches back with uncommitted changes restored, even when interrupted. The dev site rebuilds the packages after each switch, so pass `--settle 20000` to wait for the rebuild. It warns when before and after are identical, which means the dev site had not rebuilt yet or serves another checkout: raise `--settle` and capture again.
    - `--before --video` writes one `compare-NAME.mp4`: before and after play side by side, each from the moment its page starts loading. Wait for results with `page.waitFor…` rather than fixed pauses, so timing reflects the SDK. Call `note(text)` to show what you measured beside each side's label:
 
      ```ts
-     // With --url 'http://127.0.0.1:27418/heavy-charts'
+     // With --url 'http://127.0.0.1:27428/heavy'
      export default async ({ page, note }) => {
        const started = performance.now();
        await page.reload();

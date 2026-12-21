@@ -54,12 +54,14 @@ test('every Claude server stops when setup fails', () => {
   }
 });
 
-test('the Claude gallery server uses the port the gallery listens on', () => {
-  const gallery = readFileSync('scripts/dev-gallery.ts', 'utf8');
-  const port = /DATA_APP_GALLERY_PORT \?\? (\d+)/.exec(gallery)?.[1];
-  expect(configurations.find(({ name }) => name === 'dev:gallery')?.port).toBe(
-    Number(port)
-  );
+test('every Claude server uses the port its site listens on', () => {
+  for (const { name, port } of configurations) {
+    const server = readFileSync(
+      `${name.replace('dev:', 'dev/')}/server.ts`,
+      'utf8'
+    );
+    expect(/port: (\d+)/.exec(server)?.[1]).toBe(String(port));
+  }
 });
 
 test('Codex sets up new worktrees with scripts that exist', () => {

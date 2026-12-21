@@ -94,6 +94,12 @@ export type {
   ScatterReading,
   ScatterTooltipContentProps,
 } from './ScatterChart.tsx';
+export { BeeswarmChart, BeeswarmTooltipContent } from './BeeswarmChart.tsx';
+export type {
+  BeeswarmChartProps,
+  BeeswarmReading,
+  BeeswarmTooltipContentProps,
+} from './BeeswarmChart.tsx';
 export { useChartCursorGroup } from './use-chart-cursor-group.tsx';
 export type { ChartCursorGroup } from './use-chart-cursor-group.tsx';
 export { ChartLegend } from './ChartLegend.tsx';

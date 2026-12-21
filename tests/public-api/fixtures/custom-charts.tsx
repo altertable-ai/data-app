@@ -1,4 +1,6 @@
 import {
+  BeeswarmChart,
+  BeeswarmTooltipContent,
   ChartAxis,
   ChartFrame,
   ChartLegend,
@@ -34,6 +36,35 @@ const work = [
 const releases = [
   { name: 'v1', day: new Date('2026-03-03') },
   { name: 'v2', day: new Date('2026-03-10') },
+];
+
+const hires = [
+  { name: '  ', team: 'Sales', joined: 0 },
+  { name: 'Ada', team: 'Product', joined: new Date('2024-01-08') },
+  { name: 'Ben', team: 'Engineering', joined: new Date('2024-01-08') },
+  { name: 'Chloé', team: 'Engineering', joined: new Date('2024-01-09') },
+  { name: 'Dev', team: 'Product', joined: new Date('2024-03-04') },
+  { name: 'Elif', team: 'Engineering', joined: new Date('2024-06-17') },
+  { name: 'Farah', team: '  ', joined: new Date('2024-06-18') },
+  // Rows from SQL may hold null, or a number, where the type promises a date.
+  { name: 'Unknown', team: 'Product', joined: null as unknown as Date },
+  { name: 'Epoch', team: 'Product', joined: 1_700_000_000 },
+];
+
+// More requests than a short chart fits, even as small dots: dots keep their
+// exact x, so about 120 requests on each duration stack higher than 100 pixels.
+const requests = Array.from({ length: 597 }, (_, index) => ({
+  route: index % 2 ? 'GET /query' : 'POST /query',
+  ms: 100 + (index % 5) * 10,
+  status: index % 7 === 0 ? 'error' : 'ok',
+}));
+
+const scores = [
+  { team: 'Unknown', score: new Date(NaN) },
+  ...Array.from({ length: 50 }, (_, index) => ({
+    team: `Team ${index + 1}`,
+    score: 75,
+  })),
 ];
 
 const goals = [
@@ -255,6 +286,51 @@ function Fixture() {
             );
           }}
         </ChartFrame>
+        <BeeswarmChart
+          ariaLabel="Join dates"
+          rows={hires}
+          label="name"
+          x="joined"
+          xLabel="Joined"
+          unit={{ one: 'person', other: 'people' }}
+          group="team"
+          height={120}
+          itemActions={hire => [
+            {
+              id: 'open',
+              label: `Open ${hire.name}`,
+              onSelect: () => setOpened(hire.name),
+            },
+          ]}
+        />
+        <BeeswarmChart
+          ariaLabel="Request latency"
+          rows={requests}
+          label="route"
+          x="ms"
+          xLabel="Duration"
+          xUnit="ms"
+          unit={{ one: 'request', other: 'requests' }}
+          group="status"
+          height={100}
+          tooltip={reading => (
+            <>
+              <BeeswarmTooltipContent reading={reading} />
+              {reading.kind === 'rows' && <span>Grouped to fit</span>}
+            </>
+          )}
+        />
+        <BeeswarmChart
+          ariaLabel="Team scores"
+          rows={scores}
+          label="team"
+          group="team"
+          x="score"
+          xLabel="Score"
+          xFormat={value => `${value}%`}
+          unit="teams"
+          height={100}
+        />
         <output aria-label="Opened">{opened}</output>
         <output aria-label="Warnings">{warnings.join('\n')}</output>
       </main>

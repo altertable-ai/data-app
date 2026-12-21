@@ -284,7 +284,7 @@ function MixedStackedInspection() {
   );
 }
 
-// Keep large-series rendering cases out of the public gallery.
+// Keep large-series rendering cases out of the charts page.
 createRoot(document.getElementById('root')!).render(
   <Stack>
     <Button onClick={() => applyAppearance({ theme: 'dark' })}>

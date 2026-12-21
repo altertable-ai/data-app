@@ -177,11 +177,12 @@ draw are skipped and counted in the widget. For rows that come from no query,
 such as fixed reference data, pass them to the chart in a
 `<DataWidget title="…">` instead.
 
-Every chart shares these inputs:
+Check [REFERENCE.md](../REFERENCE.md) for the inputs each chart accepts.
 
 - **Fields**: `x`, `id`, `label`, `value`, and each series accessor take a
   field name, checked against the row type, or a function of the row.
-  Actions, menus, and tooltips receive the original row.
+  Row actions and menus receive the original row. See [Slots](#slots) for
+  each chart's tooltip input.
 - **`valueFormat`**: `{ kind: 'count' }` (`compact: true` for `1.2K`),
   `{ kind: 'ratio' }` for fractions
   shown as percentages (`signed: true` for a change, as `+2.4%`),
@@ -189,8 +190,8 @@ Every chart shares these inputs:
   function such as `` value => `${value.toFixed(2)}s` ``.
 - **`unit`**: a plural such as `'visits'`, or
   `{ one: 'visit', other: 'visits' }`; readings and menus add it to values.
-  `<Chart>` takes it on each series. Omit it when the format already names
-  the quantity, as currency does.
+  On each `<Chart>` series, omit `unit` when the format already names the
+  quantity, as currency does.
 - **`loading` and `empty`**: see
   [Loading and empty states](#loading-and-empty-states).
 - **`itemActions` and `menu`**: see [Actions and menus](#actions-and-menus).
@@ -253,6 +254,11 @@ Each takes `rows`, one per item below, and field names for what it reads.
   hatched, named by `remainderLabel`.
 - **`<ScatterChart>`**, an observation with independent X and Y. `xFormat`
   and `yFormat` write each axis.
+- **`<BeeswarmChart>`**, an observation with a `Date` or number for `x`.
+  For delivery times, pass one row per order with `x="daysToDeliver"`,
+  `xUnit="days"`, `unit="orders"`, and `group="carrier"`. Crowded dots can
+  combine orders from the same carrier. Only single-row dots support
+  `itemActions` and custom `menu` entries.
 - **`<Heatmap>`**, a value at a pair of categories, such as weekday and hour.
   `xOrder` and `yOrder` order them, `xFormat` and `yFormat` write their keys,
   and `midpoint` colors either side of a value. A cell without a row is
@@ -348,6 +354,7 @@ hover, and accessibility. Wrap the exported default to extend it, or return
 | --------- | ------------------------ | ----------------------------- | --------------------------------------------------------------------- |
 | `tooltip` | Chart, Funnel, Retention | the reading, values formatted | `ChartTooltipContent`                                                 |
 | `tooltip` | Pie, Scatter, Heatmap    | the reading, values formatted | `PieTooltipContent`, `ScatterTooltipContent`, `HeatmapTooltipContent` |
+| `tooltip` | Beeswarm                 | reading for one or more rows  | `BeeswarmTooltipContent`                                              |
 | `tooltip` | ChartFrame               | the row                       | its label over its reading                                            |
 | `center`  | Pie                      | `{ totalText, unit, active }` | `PieCenter`                                                           |
 | `toolbar` | Chart                    | `{ zoom, resetZoom }`         | `ChartToolbarContent`                                                 |

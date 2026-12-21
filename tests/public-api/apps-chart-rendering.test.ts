@@ -407,6 +407,8 @@ test('a journey wider than its card fades only the edges it continues past', asy
   page,
 }) => {
   await page.setViewportSize({ width: 760, height: 900 });
+  // Revealing a step scrolls to it; without motion that scroll lands at once.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await openChartExamples(page, ['JourneyChart']);
   const journey = page.getByRole('figure', {
     name: 'Onboarding journey',
@@ -425,6 +427,11 @@ test('a journey wider than its card fades only the edges it continues past', asy
       mask: getComputedStyle(element).maskImage,
     }));
   }
+  // Wait for the last reveal to scroll past the start, so it cannot land
+  // after the scroll back.
+  await expect
+    .poll(() => scroll.evaluate(element => element.scrollLeft))
+    .toBeGreaterThan(0);
   await scroll.evaluate(element => element.scrollTo({ left: 0 }));
   await expect.poll(fadedEdges).toMatchObject({ overflows: true });
   // At the start only the end fades into the steps still to come.

@@ -40,17 +40,16 @@ export default {
       entry: [
         // Spawned by the shared watcher owner rather than imported.
         'scripts/dev-watch.ts',
-        'dev/server.ts',
-        'dev/loading-demo-server.ts',
-        'dev/playground.tsx',
-        'dev/fixtures/view-result.types.ts',
+        // Spawned by the dev:<site> commands.
+        'dev/*/server.ts',
+        // Built through Bun.build() by the Playground server.
+        'dev/playground/index.tsx',
+        'dev/view-result.types.ts',
         'tests/**/*.types.{ts,tsx}',
         'tests/fixtures/manifest-consumer.ts',
         'tests/public-api/fixtures/server.ts',
         'tests/public-api/fixtures/bundles.ts',
         // Built through Bun.build() calls with runtime-generated options.
-        'dev/fixtures/{bundle-app,annotation-state-app}.tsx',
-        'dev/fixtures/bridge-frame.ts',
         'tests/public-api/fixtures/{bundle-app,annotations-app,annotation-state-app,content-sizing-app,diagnostics-app}.tsx',
         'tests/public-api/fixtures/bridge-frame.ts',
         ...browserEntries,

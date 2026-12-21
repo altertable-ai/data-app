@@ -1,6 +1,7 @@
 import {
   AreaChart,
   BarChart,
+  BeeswarmChart,
   ChartLegend,
   ComposedChart,
   LineChart,
@@ -152,3 +153,39 @@ const newTabWithoutLink: MenuAction = {
   newTab: true,
 };
 compileOnly(runs, links, inert, newTabWithoutLink);
+
+// A beeswarm places rows by a date or a number, and reads both kinds of dot.
+const swarms = (
+  <>
+    <BeeswarmChart
+      ariaLabel="Observations"
+      rows={rows}
+      label="month"
+      x="observedAt"
+      xLabel="Observed"
+      unit="observations"
+      tooltip={reading =>
+        reading.kind === 'row' ? reading.row.month : reading.rows.length
+      }
+    />
+    <BeeswarmChart
+      ariaLabel="Revenue"
+      rows={rows}
+      label="month"
+      x="revenue"
+      xLabel="Revenue"
+      xUnit="dollars"
+      unit={{ one: 'month', other: 'months' }}
+    />
+    <BeeswarmChart
+      ariaLabel="Months"
+      rows={rows}
+      label="month"
+      // @ts-expect-error Dots sit at a date or a number, not at text.
+      x="month"
+      xLabel="Month"
+      unit="months"
+    />
+  </>
+);
+compileOnly(swarms);
