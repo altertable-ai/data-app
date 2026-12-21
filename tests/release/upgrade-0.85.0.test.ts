@@ -139,6 +139,30 @@ const page = <DataApp view={view} story={[${kind === 'named' ? 'onlyStory' : cal
   }
 );
 
+test('flags the removed fifth DataAppProps argument, including nested types', () => {
+  const source = `import type { DataAppProps as Props } from '@altertable/data-app-react';
+type Page = Props<Record<string, number>, Input, [], [typeof sales], [typeof total]>;`;
+  const result = upgradeDataApp({ ...target, source });
+  expect(result.source).toBe(source);
+  expect(result.steps).toContainEqual(
+    expect.objectContaining({
+      id: 'remaining-story-usage',
+      status: 'review_required',
+      message: expect.stringContaining('fifth'),
+    })
+  );
+});
+
+test('keeps current SDK types and charts imported from other modules', () => {
+  const source = `import type * as SDK from '@altertable/data-app-react';
+import { PieChart } from './custom';
+import Breakdown from './parts';
+type Page = SDK.DataAppProps<Record<string, number>, Input, [], [typeof sales]>;
+const charts = <><PieChart items={rows} /><Breakdown items={parts} /></>;`;
+  const result = upgradeDataApp({ ...target, source });
+  expect(result.steps.filter(step => step.status !== 'unchanged')).toEqual([]);
+});
+
 test.each([
   [
     "import { Breakdown as Parts } from '@altertable/data-app-react';",
@@ -185,6 +209,10 @@ const chart = <Plot ariaLabel="Sales" data={rows}>
 </Plot>;`,
     'ComposedChart',
   ],
+  [
+    '<ComposedChart.ReferenceLine segment={[{x:1,y:2},{x:2,y:4}]} />',
+    'ReferenceLine',
+  ],
   ['<ComposedChart.YAxis domain={[0, 100]} />', 'ComposedChart'],
   ['<ComposedChart.Tooltip content={renderDetails} />', 'ComposedChart'],
   ['<ComposedChart.Tooltip axisId="date" />', 'ComposedChart'],
@@ -206,7 +234,7 @@ test('keeps supported UI chart imports, parts and unrelated items props', () => 
 const charts = <>
   <Breakdown ariaLabel="Sales" rows={rows} total={100} id="id" label="label" value="value" />
   <PieChart ariaLabel="Sales" unit="orders" rows={rows} id="id" label="label" value="value" valueFormat={formatCount} />
-  <ComposedChart ariaLabel="Sales" data={rows}><ComposedChart.Line dataKey="sales" /><ComposedChart.Tooltip /></ComposedChart>
+  <ComposedChart ariaLabel="Sales" data={rows}><ComposedChart.Line dataKey="sales" /><ComposedChart.ReferenceLine y={42} /><ComposedChart.Tooltip /></ComposedChart>
   <List items={rows} formatValue={formatCount} />
 </>;`;
   const result = upgradeDataApp({ ...target, source });
