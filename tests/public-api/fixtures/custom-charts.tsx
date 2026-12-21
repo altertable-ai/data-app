@@ -128,13 +128,18 @@ function Fixture() {
                 <ChartAxis scale={x} side="bottom" at={height - 24} />
                 {goals.map(goal => (
                   <g key={goal.id}>
-                    <rect
+                    <g
                       {...mark(goal)}
-                      x={x(0)}
-                      y={y(goal.id)}
-                      width={x(goal.won) - x(0)}
-                      height={y.bandwidth}
-                    />
+                      opacity={0.8}
+                      style={goal.id === 'north' ? { opacity: 0.7 } : undefined}
+                    >
+                      <rect
+                        x={x(0)}
+                        y={y(goal.id)}
+                        width={x(goal.won) - x(0)}
+                        height={y.bandwidth}
+                      />
+                    </g>
                     <PlotLabel
                       x={x(goal.won) + 4}
                       y={y(goal.id)}

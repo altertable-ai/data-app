@@ -302,22 +302,18 @@ export function BeeswarmChart<Row>({
                 grid={plotBottom}
               />
               {marks.map((dot, index) => (
-                <g key={index} {...mark(dot)}>
-                  {/* The whole space a dot owns takes the pointer, so small
-                      dots stay easy to point at. */}
-                  <circle
-                    className="altertable-beeswarm-target"
-                    cx={dot.position}
-                    cy={center + dot.offset}
-                    r={radius}
-                  />
-                  <circle
-                    cx={dot.position}
-                    cy={center + dot.offset}
-                    r={radius * dotInset}
-                    style={{ fill: dot.color }}
-                  />
-                </g>
+                <circle
+                  key={index}
+                  {...mark(dot)}
+                  cx={dot.position}
+                  cy={center + dot.offset}
+                  r={radius * dotInset}
+                  style={{ fill: dot.color }}
+                  // Half the transparent stroke extends beyond the fill,
+                  // keeping the full hit radius without a second circle.
+                  stroke="transparent"
+                  strokeWidth={2 * radius * (1 - dotInset)}
+                />
               ))}
             </>
           );
