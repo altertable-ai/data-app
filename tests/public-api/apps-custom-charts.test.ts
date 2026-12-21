@@ -207,13 +207,13 @@ function dotsOf(chart: Locator) {
     return {
       height: Number(svg.getAttribute('height')),
       width: Number(svg.getAttribute('width')),
-      dots: [...svg.querySelectorAll('.altertable-beeswarm-target')].map(
-        circle => ({
-          x: Number(circle.getAttribute('cx')),
-          y: Number(circle.getAttribute('cy')),
-          r: Number(circle.getAttribute('r')),
-        })
-      ),
+      dots: [...svg.querySelectorAll('circle[role="button"]')].map(circle => ({
+        x: Number(circle.getAttribute('cx')),
+        y: Number(circle.getAttribute('cy')),
+        r:
+          Number(circle.getAttribute('r')) +
+          Number(circle.getAttribute('stroke-width')) / 2,
+      })),
     };
   });
 }
@@ -255,11 +255,25 @@ test('a beeswarm draws a dot per row in x order, names each group, and runs row 
     expect(dot.x - dot.r).toBeGreaterThanOrEqual(0);
     expect(dot.x + dot.r).toBeLessThanOrEqual(width);
   }
+  // The unpainted rim still takes the pointer.
+  const first = placed[0]!;
+  await chart.scrollIntoViewIfNeeded();
+  const plot = await chart
+    .locator('svg.altertable-chart-frame-custom-svg')
+    .boundingBox();
+  await page.mouse.move(plot!.x + first.x + first.r * 0.95, plot!.y + first.y);
+  await expect
+    .poll(() => page.getByRole('tooltip').textContent())
+    .toContain('Ada');
+  await page.mouse.move(0, 0);
   await dots.first().focus();
   await page.keyboard.press('ArrowRight');
   await expect
     .poll(() => page.getByRole('tooltip').textContent())
     .toBe('BenJoined: Mon, Jan 8, 2024Engineering');
+  expect(await dots.nth(1).getAttribute('aria-describedby')).toBe(
+    await page.getByRole('tooltip').getAttribute('id')
+  );
   await page.keyboard.press('Enter');
   await expect
     .poll(() => page.getByRole('status', { name: 'Opened' }).textContent())

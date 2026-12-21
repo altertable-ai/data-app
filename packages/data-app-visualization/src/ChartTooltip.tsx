@@ -164,7 +164,7 @@ export function ChartTooltip({
   const unmarkFromEffect = useEffectEvent(unmark);
   useLayoutEffect(() => {
     const element = (visible && samples?.element(sample)) || null;
-    const control = element?.firstElementChild ?? null;
+    const control = element?.firstElementChild ?? element;
     if (
       marked.current?.element === element &&
       marked.current.control === control
