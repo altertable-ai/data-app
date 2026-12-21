@@ -1,7 +1,10 @@
+import { Visualization } from '@altertable/data-app-visualization';
 import {
   parseVisualization,
   parseVisualizationSpec,
 } from '@altertable/data-app-visualization/spec';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
 
 import { specs } from '@/tests/public-api/fixtures/visualization-specs';
@@ -55,6 +58,43 @@ test('parse a ranked list or composed series without React props', () => {
   }
 });
 
+test('format descriptors are checked before rendering', () => {
+  const valueFormat = { kind: 'currency', currency: 'USD', locale: 'en-US' };
+  const parsed = parseVisualization({
+    spec: { ...ranking, valueFormat },
+    rows,
+  });
+  const html = renderToStaticMarkup(
+    createElement(Visualization<(typeof parsed.rows)[number]>, {
+      ...parsed,
+      ariaLabel: 'Revenue',
+    })
+  );
+  expect(html).toContain('$42.00');
+
+  for (const invalid of [
+    { ...valueFormat, currency: 'dollars' },
+    { kind: 'count', locale: 'en_US' },
+    { kind: 'ratio', locale: 'en_US' },
+  ]) {
+    const spec = { ...ranking, valueFormat: invalid };
+    expect(() => parseVisualizationSpec(spec)).toThrow();
+    expect(() => parseVisualization({ spec, rows })).toThrow(
+      expect.objectContaining({
+        issues: [
+          expect.objectContaining({
+            path: [
+              'spec',
+              'valueFormat',
+              invalid.kind === 'currency' ? 'currency' : 'locale',
+            ].map(key => expect.objectContaining({ key })),
+          }),
+        ],
+      })
+    );
+  }
+});
+
 test('a spec can be checked before running a query and reused with fresh rows', () => {
   const spec = parseVisualizationSpec(ranking);
   for (const visits of [42, 0]) {
@@ -93,6 +133,7 @@ test('a reusable description excludes rows, host settings and React props', () =
     { value: () => 1 },
     { valueFormat: String },
     { menu: [] },
+    { dangerouslySetInnerHTML: { __html: '<b>Pages</b>' } },
     { ariaLabel: 'Pages' },
     { title: 'Pages' },
   ]) {
@@ -212,13 +253,14 @@ test('a beeswarm accepts a numeric or ISO date column and keeps JSON values inta
         spec,
         rows: [...rows, { name: 'Sam', ms, plan: 'Pro' }],
       })
-    ).toThrow();
-  expect(() =>
-    parseVisualization({
-      spec: { type: 'beeswarm', ...fields },
-      rows: [{ ...dates[0], joined: '2026-02-30' }],
-    })
-  ).toThrow();
+    ).toThrow(/ms.*numbers.*dates/);
+  for (const joined of ['2026-02-30', '2026-01-01T10:00'])
+    expect(() =>
+      parseVisualization({
+        spec: { type: 'beeswarm', ...fields },
+        rows: [{ ...dates[0], joined }],
+      })
+    ).toThrow(/joined.*numbers.*dates/);
 });
 
 test('only registered types and a strict spec and rows envelope are accepted', () => {

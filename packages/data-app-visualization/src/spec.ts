@@ -96,7 +96,19 @@ const unit: Schema<ChartUnit> = v.union([
 ]);
 const axis = v.optional(v.picklist(['start', 'end']));
 const compact = v.optional(v.boolean());
-const locale = v.optional(name);
+const locale = v.optional(
+  v.pipe(
+    name,
+    v.check(value => {
+      try {
+        Intl.getCanonicalLocales(value);
+        return true;
+      } catch {
+        return false;
+      }
+    }, 'Expected a valid locale such as "en-US"')
+  )
+);
 const maximumFractionDigits = v.optional(
   v.pipe(number, v.integer(), v.minValue(0), v.maxValue(100))
 );
@@ -110,7 +122,10 @@ const format: Schema<MetricFormat> = v.variant('kind', [
   }),
   v.strictObject({
     kind: v.literal('currency'),
-    currency: name,
+    currency: v.pipe(
+      name,
+      v.regex(/^[A-Za-z]{3}$/, 'Expected a three-letter currency code')
+    ),
     compact,
     maximumFractionDigits,
     locale,
@@ -216,7 +231,13 @@ const visualizations = [
       label: prop(field('text')),
       /** The first usable Date or finite number sets a UTC time or numeric axis.
        * Invalid values and values of the other type are skipped and reported. */
-      x: prop(v.union([field('position'), field('date')])),
+      x: prop(
+        v.union([field('position'), field('date')], issue =>
+          typeof issue.input === 'string'
+            ? `Expected column "${issue.input}" to contain only numbers or only ISO dates`
+            : 'Expected a column name'
+        )
+      ),
       /** Names `x` in readings, such as "Joined" or "Duration". */
       xLabel: prop(name),
       /** Names number values of `x`, such as `ms`, in readings. Dates need none. */
