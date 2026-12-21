@@ -290,6 +290,9 @@ export function useMenu({
       const sections = filledSections(menu.sections);
       if (sections.length === 0) return;
       opening.current = true;
+      // A mark's control has no focus yet, and the page behind an open menu may
+      // be inert until after it closes: menus restore the focus they took.
+      origin?.focus({ preventScroll: true });
       if (trackVisible) setVisible(true);
       function onClose() {
         opening.current = false;

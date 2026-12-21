@@ -712,6 +712,30 @@ test('pie slice context menu and legend keyboard menu share actions at the corre
   }
 });
 
+test('dismissing the menu of a slice focuses its legend row', async ({
+  page,
+}) => {
+  await page.goto('/exploration');
+  const slice = page
+    .getByRole('figure', { name: 'Order shares', exact: true })
+    .locator('.altertable-pie-slice')
+    .first();
+  const box = (await slice.boundingBox())!;
+  await slice.click({
+    button: 'right',
+    position: { x: box.width * 0.85, y: box.height * 0.2 },
+  });
+  await page.getByRole('menu').waitFor();
+  await page.keyboard.press('Escape');
+  await expect
+    .poll(() =>
+      page
+        .getByRole('button', { name: 'Europe 10 orders, 66.7%', exact: true })
+        .evaluate(element => document.activeElement === element)
+    )
+    .toBe(true);
+});
+
 test('single-action pie slices and legend labels retain pointer menus and return to their origin', async ({
   page,
 }) => {
