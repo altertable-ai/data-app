@@ -1,5 +1,7 @@
 import type { ComponentRef } from 'react';
 
+import type { Capture } from './capture.ts';
+
 export type FunnelFlowRenderer = {
   /** How many reached each step, in order. */
   update: (counts: readonly number[]) => void;
@@ -13,6 +15,7 @@ type FunnelFlowOptions = {
   /** The colors to draw with; call `redraw` when they change. */
   colors: () => { flow: string; drop: string };
   still: boolean;
+  capture: Capture | null;
 };
 
 /** Someone on their way through the funnel. */
@@ -46,6 +49,7 @@ export function createFunnelFlowRenderer({
   canvas,
   colors,
   still,
+  capture,
 }: FunnelFlowOptions): FunnelFlowRenderer {
   const context = canvas.getContext('2d');
   let counts: readonly number[] = [];
@@ -157,14 +161,46 @@ export function createFunnelFlowRenderer({
     if (frame === null && onScreen) frame = requestAnimationFrame(render);
   }
 
-  const resizeObserver = new ResizeObserver(() => {
+  function resize() {
     const pixelRatio = Math.min(window.devicePixelRatio, 2);
     size = { width: canvas.clientWidth, height: canvas.clientHeight };
     canvas.width = Math.round(size.width * pixelRatio);
     canvas.height = Math.round(size.height * pixelRatio);
     context?.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     requestRender();
-  });
+  }
+
+  if (capture) {
+    // A full-page capture includes canvases outside the viewport.
+    const unregister = capture.register(() => {
+      if (getComputedStyle(canvas).display === 'none') return true;
+      if (!context || !canvas.clientWidth || !canvas.clientHeight) return false;
+      resize();
+      render(0);
+      return true;
+    });
+    const observer = new ResizeObserver(() => {
+      if (
+        size.width !== canvas.clientWidth ||
+        size.height !== canvas.clientHeight
+      )
+        capture.schedule();
+    });
+    observer.observe(canvas);
+    return {
+      update(next) {
+        counts = next;
+        capture.schedule();
+      },
+      redraw: capture.schedule,
+      destroy() {
+        unregister();
+        observer.disconnect();
+      },
+    };
+  }
+
+  const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(canvas);
   const intersectionObserver = new IntersectionObserver(([entry]) => {
     onScreen = entry?.isIntersecting ?? false;

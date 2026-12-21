@@ -463,3 +463,52 @@ test('a chart with no room yet draws nothing inside out', async ({ page }) => {
   );
   expect(negative).toEqual([]);
 });
+
+test('the first capture signal includes the current plot and offscreen still flow', async ({
+  page,
+}) => {
+  const font = Promise.withResolvers<void>();
+  await page.route('**/report.woff2', async route => {
+    await font.promise;
+    await route.abort();
+  });
+  await page.addInitScript(() => {
+    const face = new FontFace('Report', 'url(/report.woff2)');
+    document.fonts.add(face);
+    void face.load().catch(() => undefined);
+    window.addEventListener('capture', () => {
+      const canvas = document.querySelector('canvas');
+      const plot = Array.from(
+        document.querySelectorAll<SVGPathElement>('svg path[d]')
+      ).find(
+        path => path instanceof SVGPathElement && path.getBBox().width > 100
+      )?.ownerSVGElement;
+      const pixels = canvas
+        ?.getContext('2d')
+        ?.getImageData(0, 0, canvas.width, canvas.height).data;
+      const snapshot = document.createElement('output');
+      snapshot.textContent = JSON.stringify({
+        width: plot?.getAttribute('width'),
+        canvas: canvas?.width,
+        ink: pixels?.filter((value, i) => i % 4 === 3 && value > 0).length,
+        fonts: document.fonts.status,
+      });
+      document.body.append(snapshot);
+    });
+  });
+  await page.goto('/charts?capture', { waitUntil: 'domcontentloaded' });
+  await page.locator('canvas').waitFor();
+  expect(await page.evaluate(() => document.fonts.status)).toBe('loading');
+  font.resolve();
+  const results = page.locator('output');
+  const first = JSON.parse(await results.first().innerText());
+  expect(first).toMatchObject({ width: '720', canvas: 720, fonts: 'loaded' });
+  expect(first.ink).toBeGreaterThan(0);
+  await page.evaluate(() =>
+    document.querySelectorAll('output').forEach(node => node.remove())
+  );
+  await page.getByRole('button', { name: 'Update report' }).click();
+  const next = JSON.parse(await results.first().innerText());
+  expect(next).toMatchObject({ width: '900', canvas: 900, fonts: 'loaded' });
+  expect(next.ink / next.canvas).toBeGreaterThan(first.ink / first.canvas);
+});

@@ -443,7 +443,42 @@ function Example() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<Example />);
+createRoot(document.getElementById('root')!).render(
+  location.search === '?capture' ? <CaptureExample /> : <Example />
+);
+
+function CaptureExample() {
+  const [updated, setUpdated] = useState(false);
+  const rows = updated ? route.map(row => ({ ...row, visits: 1000 })) : route;
+  return (
+    <div style={{ width: updated ? 900 : 720 }}>
+      <button onClick={() => setUpdated(true)}>Update report</button>
+      <VisualizationProvider
+        onReady={() => window.dispatchEvent(new Event('capture'))}
+      >
+        <Chart
+          ariaLabel="Visits"
+          rows={rows}
+          x="page"
+          series={[
+            { id: 'visits', label: 'Visits', value: 'visits', mark: 'line' },
+          ]}
+        />
+        <div style={{ marginTop: '110vh' }}>
+          <FunnelFlow
+            ariaLabel="Steps"
+            rows={rows}
+            id="page"
+            label="page"
+            value="visits"
+            unit={{ one: 'visit', other: 'visits' }}
+            still
+          />
+        </div>
+      </VisualizationProvider>
+    </div>
+  );
+}
 
 /** Parts from the Recharts era that Chart cannot draw: the series still draw, and
  * the chart reports what it left out. */

@@ -1,6 +1,7 @@
 import { numberFormat } from '@altertable/data-app/format';
 import {
-  useEffect,
+  use,
+  useLayoutEffect,
   useEffectEvent,
   useMemo,
   useRef,
@@ -12,6 +13,7 @@ import {
 
 import { itemTriggerProps, type MenuSections } from './action-menu.tsx';
 import { observeAppearance } from './appearance-change.ts';
+import { CaptureContext } from './capture.ts';
 import { formatterFor, type ChartValueFormat } from './chart-model.ts';
 import { unitFor, withUnit, type ChartUnit } from './chart-unit.ts';
 import { classNames } from './classNames.ts';
@@ -262,9 +264,11 @@ function FlowCanvas({ counts, still: alwaysStill }: FlowCanvasProps) {
   const update = useRef<((counts: readonly number[]) => void) | null>(null);
   const prefersStill = useMediaQuery('(prefers-reduced-motion: reduce)');
   const still = alwaysStill || prefersStill;
+  const capture = use(CaptureContext);
+  const staticCapture = still ? capture : null;
   const key = counts.join(' ');
   const sync = useEffectEvent(() => update.current?.(counts));
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = canvas.current;
     if (!element) return;
     const target = element;
@@ -280,6 +284,7 @@ function FlowCanvas({ counts, still: alwaysStill }: FlowCanvasProps) {
       canvas: element,
       colors: () => colors,
       still,
+      capture: staticCapture,
     });
     update.current = renderer.update;
     renderer.update(counts);
@@ -293,8 +298,8 @@ function FlowCanvas({ counts, still: alwaysStill }: FlowCanvasProps) {
     };
     // Counts change through `sync` below, without starting over.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [still]);
-  useEffect(() => sync(), [key]);
+  }, [still, staticCapture]);
+  useLayoutEffect(() => sync(), [key]);
   return (
     <canvas
       ref={canvas}

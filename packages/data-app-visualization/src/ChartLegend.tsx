@@ -10,6 +10,7 @@ import {
 } from 'react';
 
 import { useExpandAll } from './action-menu.tsx';
+import { useCaptureCheck } from './capture.ts';
 import { chartBarFill } from './chartColor.ts';
 import { classNames } from './classNames.ts';
 
@@ -37,18 +38,12 @@ function ChartLegendRoot({
   const listId = useId();
   const containerRef = useRef<ComponentRef<'div'>>(null);
   const [columns, setColumns] = useState(2);
+  useCaptureCheck(() => columns === measureColumns(containerRef.current));
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
     function measure() {
-      const list = containerRef.current?.querySelector(
-        '.altertable-chart-legend'
-      );
-      if (list) {
-        setColumns(
-          getComputedStyle(list).gridTemplateColumns.split(' ').length
-        );
-      }
+      setColumns(measureColumns(containerRef.current));
     }
     const observer = new ResizeObserver(measure);
     observer.observe(container);
@@ -240,3 +235,10 @@ export const ChartLegend = Object.assign(ChartLegendRoot, {
   Marker: ChartLegendMarker,
   Label: ChartLegendLabel,
 });
+
+function measureColumns(container: HTMLElement | null) {
+  const list = container?.querySelector('.altertable-chart-legend');
+  return list
+    ? getComputedStyle(list).gridTemplateColumns.split(' ').length
+    : 0;
+}

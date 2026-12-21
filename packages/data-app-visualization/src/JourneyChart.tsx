@@ -12,6 +12,7 @@ import {
 
 import { useExpandAll, type MenuSections } from './action-menu.tsx';
 import { Button } from './Button.tsx';
+import { useCaptureCheck } from './capture.ts';
 import type { CountChartProps } from './chart-data.ts';
 import { formatterFor } from './chart-model.ts';
 import { unitFor, withUnit } from './chart-unit.ts';
@@ -273,6 +274,11 @@ function JourneyFlow({
     return formatPercent(startingCount > 0 ? count / startingCount : null);
   }
   const [containerWidth, setContainerWidth] = useState(0);
+  useCaptureCheck(
+    () =>
+      containerWidth > 0 &&
+      Math.round(containerWidth) === scrollRef.current?.clientWidth
+  );
   const [focusKey, setFocusKey] = useState<string | null>(null);
   useLayoutEffect(() => {
     const container = scrollRef.current;

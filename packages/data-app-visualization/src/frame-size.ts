@@ -1,11 +1,13 @@
 import {
   useLayoutEffect,
   useState,
+  useRef,
   type ComponentRef,
   type RefObject,
 } from 'react';
 
 import { observeAppearance } from './appearance-change.ts';
+import { useCaptureCheck } from './capture.ts';
 
 export type FrameSize = {
   width: number;
@@ -28,6 +30,17 @@ export function useFrameSize(
   frame: RefObject<ComponentRef<'div'> | null>
 ): FrameSize | null {
   const [size, setSize] = useState<FrameSize | null>(null);
+  const latestMeasure = useRef<FrameSize['measure'] | null>(null);
+  useCaptureCheck(() => {
+    const element = frame.current;
+    return (
+      !!element &&
+      !!size &&
+      size.width > 0 &&
+      size.measure === latestMeasure.current &&
+      size.width === Math.floor(element.getBoundingClientRect().width)
+    );
+  });
   useLayoutEffect(() => {
     const element = frame.current;
     if (!element) return;
@@ -68,6 +81,7 @@ export function useFrameSize(
     }
     let measure = createMeasure();
     function update() {
+      latestMeasure.current = measure;
       const width = Math.floor(target.getBoundingClientRect().width);
       const barRadius =
         parseFloat(

@@ -9,6 +9,7 @@ import {
   type ComposedChartProps,
   type LineChartProps,
   type MenuAction,
+  type VisualizationProviderProps,
 } from '@altertable/data-app-react/ui';
 
 import { compileOnly } from '@/tests/public-api/fixtures/compile-only';
@@ -116,6 +117,12 @@ compileOnly(missingName);
 // @ts-expect-error Marker geometry must be deliberate when composing a legend.
 const unspecifiedMarker = <ChartLegend.Marker color="var(--atbl-chart-1)" />;
 compileOnly(unspecifiedMarker);
+
+const capture: VisualizationProviderProps = {
+  children: charts,
+  onReady: () => window.print(),
+};
+compileOnly(capture);
 
 const unexpectedTitle: ComposedChartProps<Row> = {
   ...composed,

@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { SubmenuTrigger } from 'react-aria-components';
 
+import { CaptureContext, useCapture } from './capture.ts';
 import type { WarningReporter } from './data-warnings.ts';
 import { WarningReporterContext } from './data-warnings.ts';
 import {
@@ -115,6 +116,12 @@ export type VisualizationProviderProps = {
   renderMenu?: MenuRenderer;
   /** Receives data the visualizations could not draw and props that broke their contract. */
   reportWarning?: WarningReporter;
+  /** Called after fonts settle, measured plots commit at their current size and
+   * still canvases draw, including after updates. Mount with final data and
+   * measurable containers, disable CSS motion and use FunnelFlow still.
+   * For one capture, pass a Promise<void> resolver. If you resize the host
+   * in response, render the provider again and await the next signal. */
+  onReady?: () => void;
   children: ReactNode;
 };
 
@@ -124,8 +131,10 @@ export function VisualizationProvider({
   expandAll,
   renderMenu,
   reportWarning,
+  onReady,
   children,
 }: VisualizationProviderProps) {
+  const capture = useCapture(onReady);
   const parent = use(VisualizationContext);
   const parentReporter = use(WarningReporterContext);
   const settings = useMemo(
@@ -138,7 +147,7 @@ export function VisualizationProvider({
   return (
     <VisualizationContext value={settings}>
       <WarningReporterContext value={reportWarning ?? parentReporter}>
-        {children}
+        <CaptureContext value={capture}>{children}</CaptureContext>
       </WarningReporterContext>
     </VisualizationContext>
   );
