@@ -445,17 +445,13 @@ function Example() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(
-  location.search === '?provider' ? (
-    <ProviderExample />
-  ) : location.search === '?capture' ? (
-    <CaptureExample />
-  ) : location.search === '?static' ? (
-    <StaticReport />
-  ) : (
-    <Example />
-  )
-);
+const examples = new Map([
+  ['?provider', ProviderExample],
+  ['?capture', CaptureExample],
+  ['?static', StaticExample],
+]);
+const Charts = examples.get(location.search) ?? Example;
+createRoot(document.getElementById('root')!).render(<Charts />);
 
 function ProviderExample() {
   const [mode, setMode] = useState<'interactive' | 'static'>('interactive');
@@ -491,7 +487,7 @@ function CaptureExample() {
   const rows = updated ? route.map(row => ({ ...row, visits: 1000 })) : route;
   return (
     <div style={{ width: updated ? 900 : 720 }}>
-      <button onClick={() => setUpdated(true)}>Update report</button>
+      <button onClick={() => setUpdated(true)}>Update visits</button>
       <VisualizationProvider
         mode="static"
         onReady={() => window.dispatchEvent(new Event('capture'))}
@@ -519,7 +515,7 @@ function CaptureExample() {
   );
 }
 
-function StaticReport() {
+function StaticExample() {
   const rows = Array.from({ length: 12 }, (_, index) => ({
     name: 'Channel ' + index,
     count: 100 - index * 5,

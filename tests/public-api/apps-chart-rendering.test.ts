@@ -468,12 +468,12 @@ test('the first capture signal includes the current plot and offscreen still flo
   page,
 }) => {
   const font = Promise.withResolvers<void>();
-  await page.route('**/report.woff2', async route => {
+  await page.route('**/capture.woff2', async route => {
     await font.promise;
     await route.abort();
   });
   await page.addInitScript(() => {
-    const face = new FontFace('Report', 'url(/report.woff2)');
+    const face = new FontFace('Capture', 'url(/capture.woff2)');
     document.fonts.add(face);
     void face.load().catch(() => undefined);
     window.addEventListener('capture', () => {
@@ -507,13 +507,13 @@ test('the first capture signal includes the current plot and offscreen still flo
   await page.evaluate(() =>
     document.querySelectorAll('output').forEach(node => node.remove())
   );
-  await page.getByRole('button', { name: 'Update report' }).click();
+  await page.getByRole('button', { name: 'Update visits' }).click();
   const next = JSON.parse(await results.first().innerText());
   expect(next).toMatchObject({ width: '900', canvas: 900, fonts: 'loaded' });
   expect(next.ink / next.canvas).toBeGreaterThan(first.ink / first.canvas);
 });
 
-test('static reports expose the full layout even without a readiness listener', async ({
+test('static visualizations expose the full layout even without a readiness listener', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 960, height: 1 });
@@ -525,7 +525,7 @@ test('static reports expose the full layout even without a readiness listener', 
       await list.evaluate(node => node.scrollHeight <= node.clientHeight)
     ).toBe(true);
   }
-  const report = page.getByRole('main');
+  const container = page.getByRole('main');
   const journey = page.getByRole('figure', { name: 'Paths' });
   expect(await journey.innerText()).toContain('Renewal');
   expect(
@@ -534,10 +534,10 @@ test('static reports expose the full layout even without a readiness listener', 
   expect(await journey.evaluate(node => node.clientHeight)).toBeGreaterThan(
     900
   );
-  const width = await report.evaluate(node => node.scrollWidth);
+  const width = await container.evaluate(node => node.scrollWidth);
   expect(width).toBeGreaterThan(960);
   expect(
-    await report.evaluate(node =>
+    await container.evaluate(node =>
       [node, ...node.querySelectorAll('*')].some(element => {
         const style = getComputedStyle(element);
         return (
