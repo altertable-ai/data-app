@@ -211,7 +211,9 @@ export function WorldMap<Row>({
     : [];
 
   const store = link && chartLinkStore(link);
-  const { source, point } = usePointLink(store);
+  const { source, point } = usePointLink(store, key =>
+    countries.some(({ country }) => country === key)
+  );
   const { position } = useLinkState(store);
   const linked =
     position && position.source !== source && typeof position.key === 'string'
@@ -229,7 +231,11 @@ export function WorldMap<Row>({
   // The canvas takes no focus, so its actions return it to the country's control.
   const [controls] = useState(() => new Map<string, ComponentRef<'button'>>());
   const [tabStop, setTabStop] = useState<string | null>(null);
-  const [focused, setFocused] = useState<string | null>(null);
+  const [focusedCode, setFocused] = useState<string | null>(null);
+  // The control of a country that leaves the rows goes without a blur.
+  const focused = countries.some(({ country }) => country === focusedCode)
+    ? focusedCode
+    : null;
   const menu = useItemMenu<WorldMapCountry<Row>>({
     ariaLabel,
     itemActions: itemActions && (({ row }) => itemActions(row)),

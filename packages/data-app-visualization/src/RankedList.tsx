@@ -106,11 +106,14 @@ export function RankedList<Row>({
 }: RankedListProps<Row>) {
   const [shown, setShown] = useState(limit ?? Infinity);
   const store = link && chartLinkStore(link);
-  const { source, point } = usePointLink(store);
-  const { position } = useLinkState(store);
-  const linkedId = position?.source === source ? undefined : position?.key;
   const format = useMemo(() => formatterFor(valueFormat), [valueFormat]);
   const id = fieldReader(idField);
+  const visible = useStaticMode() ? rows : rows.slice(0, shown);
+  const { source, point } = usePointLink(store, key =>
+    visible.some(row => id(row) === key)
+  );
+  const { position } = useLinkState(store);
+  const linkedId = position?.source === source ? undefined : position?.key;
   const label = fieldReader(labelField);
   const value = fieldReader(valueField);
   const previous = previousField && fieldReader(previousField);
@@ -150,7 +153,6 @@ export function RankedList<Row>({
   const values = rows.map(value);
   const max = Math.max(0, ...values);
   const hasChange = previous !== undefined;
-  const visible = useStaticMode() ? rows : rows.slice(0, shown);
   const hidden = rows.length - visible.length;
   const step = limit ?? hidden;
   const placeholder = loading || rows.length === 0;

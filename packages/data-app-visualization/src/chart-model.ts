@@ -11,7 +11,7 @@ import { axisValueFormatter, compactValue } from './chart-value-format.ts';
 import { chartPaletteColor } from './chartColor.ts';
 import { fieldReader, type RowField } from './row-field.ts';
 import { tickStep } from './tick-step.ts';
-import { fromZoneClock, toZoneClock } from './time-zone.ts';
+import { fromZoneClock, toZoneClock, toZoneDayClock } from './time-zone.ts';
 
 /** How a chart formats values: a metric format, or a function for other units. */
 export type ChartValueFormat = MetricFormat | ((value: number) => string);
@@ -235,7 +235,7 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
   let interval = Infinity;
   if (scale !== 'category') {
     const places = (keys as readonly number[]).map(key =>
-      scale === 'time' ? toZoneClock(key, timeZone) : key
+      scale === 'time' ? toZoneDayClock(key, timeZone) : key
     );
     for (let index = 1; index < places.length; index++) {
       const gap = (places[index] ?? NaN) - (places[index - 1] ?? NaN);
@@ -1228,14 +1228,17 @@ export function sampleLabel<Row>(data: ChartData<Row>, index: number): string {
   if (data.xLabel && data.scale !== 'time') return data.xLabel(key);
   if (typeof key === 'string') return key;
   if (data.scale === 'linear') return formatNumber(key);
-  const clock = toZoneClock(key, data.timeZone);
-  return clockLabel(clock, data.interval % day === 0 && clock % day === 0);
+  const daily = data.interval % day === 0;
+  const clock = daily
+    ? toZoneDayClock(key, data.timeZone)
+    : toZoneClock(key, data.timeZone);
+  return clockLabel(clock, daily && clock % day === 0);
 }
 
 /** A time as a reading gives it: the date alone for a whole day, else the date
  * and the time to the precision the value carries. */
 export function exactTimeLabel(time: number, timeZone: string): string {
-  const clock = toZoneClock(time, timeZone);
+  const clock = toZoneDayClock(time, timeZone);
   return clockLabel(clock, clock % day === 0);
 }
 

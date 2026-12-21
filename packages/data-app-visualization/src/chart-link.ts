@@ -128,8 +128,13 @@ function noSubscribe() {
   return () => {};
 }
 
-/** Points a link from one chart, and lets go as the chart unmounts. */
-export function usePointLink(store: ChartLinkStore | undefined) {
+/** Points a link from one chart, and lets go as the chart unmounts. With `has`,
+ * it also lets go of a mark that is no longer drawn: the browser sends no leave
+ * or blur when what was pointed at is removed. */
+export function usePointLink(
+  store: ChartLinkStore | undefined,
+  has?: (key: number | string) => boolean
+) {
   const source = useId();
   const point = useCallback(
     (key: number | string | null) => {
@@ -141,5 +146,11 @@ export function usePointLink(store: ChartLinkStore | undefined) {
     [store, source]
   );
   useEffect(() => () => point(null), [point]);
+  const { position } = useLinkState(store);
+  const isGone =
+    position?.source === source && has !== undefined && !has(position.key);
+  useEffect(() => {
+    if (isGone) point(null);
+  }, [isGone, point]);
   return { source, point };
 }

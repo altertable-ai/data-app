@@ -93,6 +93,14 @@ createRoot(document.getElementById('root')!).render(
       series={[{ id: 'orders', label: 'Orders', mark: 'bar', value: 'orders' }]}
     />
     <LinkedDays />
+    <Chart
+      ariaLabel="Orders by day in Havana"
+      // Its clock skips midnight on March 8.
+      rows={dates}
+      x="date"
+      timeZone="America/Havana"
+      series={[{ id: 'orders', label: 'Orders', value: 'orders' }]}
+    />
     <UnknownZone />
     <Chart
       ariaLabel="Orders by hour"

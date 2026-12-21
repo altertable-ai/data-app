@@ -250,6 +250,23 @@ test('a chart, a map, and a list point at the same moment and place', async ({
     .toContain('JP');
 });
 
+test('a row that leaves the list under the pointer lets go of its country', async ({
+  page,
+}) => {
+  await page.goto('/world-map');
+  const list = page.getByRole('list', { name: 'Traffic ranking' });
+  await list.getByText('BR').hover();
+  await expect
+    .poll(() => page.getByRole('tooltip').textContent())
+    .toContain('Brazil');
+  // The replayed hour has no visitors from Brazil, and no pointer moves.
+  await page.getByRole('button', { name: 'Replay' }).dispatchEvent('click');
+  await expect.poll(() => list.textContent()).toBe('JP, 10');
+  await page.getByRole('button', { name: 'Replay' }).dispatchEvent('click');
+  await expect.poll(() => list.getByRole('listitem').count()).toBe(3);
+  await expect.poll(() => page.getByRole('tooltip').count()).toBe(0);
+});
+
 test("an app's own controls zoom the map until it is as close as it gets", async ({
   page,
 }) => {
