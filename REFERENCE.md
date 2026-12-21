@@ -2164,7 +2164,8 @@ ViewSource.loading: true [variant 1 of 2]
 ViewSource.loading?: false [variant 2 of 2]
 ViewSource.data: Data [variant 2 of 2]
 ViewSource.input: Input [variant 2 of 2]
-VisualizationProvider (component, @altertable/data-app-react/ui): (props: VisualizationProviderProps) — Sets how the visualizations inside draw menus and report warnings. Settings left out come from the nearest provider above.
+VisualizationProvider (component, @altertable/data-app-react/ui): (props: VisualizationProviderProps) — Sets expansion, menus and warning reporting for nested visualizations. Settings left out come from the nearest provider above.
+VisualizationProvider.expandAll?: boolean — Show every journey step, legend entry and ranked row without expansion controls.
 VisualizationProvider.renderMenu?: MenuRenderer — Draws every menu that visualizations open. Defaults to `ActionMenu`.
 VisualizationProvider.reportWarning?: WarningReporter — Receives data the visualizations could not draw and props that broke their contract.
 VisualizationProvider.children: ReactNode

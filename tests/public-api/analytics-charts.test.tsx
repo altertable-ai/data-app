@@ -3,6 +3,9 @@ import {
   FunnelChart,
   RetentionChart,
   JourneyChart,
+  VisualizationProvider,
+  RankedList,
+  PieChart,
   type FunnelChartProps,
   type RetentionChartProps,
   type JourneyChartProps,
@@ -173,6 +176,33 @@ function readText(html: string) {
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ');
 }
+
+test('expanded visualizations show all branches, legend entries and ranked rows', () => {
+  const rows = Array.from({ length: 9 }, (_, i) => ({
+    name: 'Channel ' + i,
+    path: ['Visit', 'Channel ' + i, 'Order ' + i],
+    count: 10,
+  }));
+  const counts = { rows, id: 'name', label: 'name', value: 'count' } as const;
+  const html = renderToStaticMarkup(
+    <VisualizationProvider expandAll>
+      <JourneyChart
+        ariaLabel="Paths"
+        unit="users"
+        rows={rows}
+        path="path"
+        count="count"
+      />
+      <PieChart ariaLabel="Share" unit="users" {...counts} />
+      <RankedList ariaLabel="Ranking" {...counts} limit={2} />
+    </VisualizationProvider>
+  );
+  expect(readText(html)).toContain('Step 3: Order 8');
+  expect(readText(html)).toContain('Step 4: End of path');
+  expect(html).not.toMatch(
+    /More after|Show more events|Show 2 more|aria-expanded=/
+  );
+});
 
 test('journey starts with two prefix-aware steps and derives population counts and shares', () => {
   const html = renderToStaticMarkup(<JourneyChart {...journey} />);

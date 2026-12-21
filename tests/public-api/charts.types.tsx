@@ -5,6 +5,7 @@ import {
   ComposedChart,
   LineChart,
   PieChart,
+  VisualizationProvider,
   type ComposedChartProps,
   type LineChartProps,
   type MenuAction,
@@ -106,7 +107,10 @@ const charts = (
     </ChartLegend>
   </>
 );
-compileOnly(charts);
+compileOnly(
+  charts,
+  <VisualizationProvider expandAll>{charts}</VisualizationProvider>
+);
 compileOnly(missingName);
 
 // @ts-expect-error Marker geometry must be deliberate when composing a legend.

@@ -8,6 +8,7 @@ import {
 
 import {
   itemTriggerProps,
+  useExpandAll,
   type MenuAction,
   type MenuSections,
 } from './action-menu.tsx';
@@ -123,7 +124,7 @@ export function RankedList<Row>({
   const values = rows.map(value);
   const max = Math.max(0, ...values);
   const hasChange = previous !== undefined;
-  const visible = rows.slice(0, shown);
+  const visible = useExpandAll() ? rows : rows.slice(0, shown);
   const hidden = rows.length - visible.length;
   const step = limit ?? hidden;
   const placeholder = loading || rows.length === 0;

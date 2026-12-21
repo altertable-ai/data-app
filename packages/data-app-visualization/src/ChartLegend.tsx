@@ -9,6 +9,7 @@ import {
   type ComponentProps,
 } from 'react';
 
+import { useExpandAll } from './action-menu.tsx';
 import { chartBarFill } from './chartColor.ts';
 import { classNames } from './classNames.ts';
 
@@ -68,7 +69,11 @@ function ChartLegendRoot({
       : cappedLimit >= columns
         ? Math.floor(cappedLimit / columns) * columns
         : cappedLimit;
-  const visibleCount = items.length > limit ? limit - 1 : limit;
+  const visibleCount = useExpandAll()
+    ? items.length
+    : items.length > limit
+      ? limit - 1
+      : limit;
   const hiddenCount = Math.max(0, items.length - visibleCount);
   return (
     <div ref={containerRef} className="altertable-chart-legend-container">

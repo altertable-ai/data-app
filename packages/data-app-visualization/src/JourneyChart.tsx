@@ -10,7 +10,7 @@ import {
   type CSSProperties,
 } from 'react';
 
-import type { MenuSections } from './action-menu.tsx';
+import { useExpandAll, type MenuSections } from './action-menu.tsx';
 import { Button } from './Button.tsx';
 import type { CountChartProps } from './chart-data.ts';
 import { formatterFor } from './chart-model.ts';
@@ -247,6 +247,7 @@ function JourneyFlow({
   menu,
   card,
 }: JourneyFlowProps) {
+  const expandAll = useExpandAll();
   const [expandedBranch, setExpandedBranch] = useState<string[]>([]);
   const [visibleEventsByDepth, setVisibleEventsByDepth] = useState<
     Record<number, number>
@@ -254,11 +255,13 @@ function JourneyFlow({
   // Hovering and focusing re-render often; the graph changes only with its inputs.
   const graph = useMemo(
     () =>
-      limitJourneyFlow(
-        buildJourneyFlow(paths, expandedBranch),
-        visibleEventsByDepth
-      ),
-    [paths, expandedBranch, visibleEventsByDepth]
+      expandAll
+        ? buildJourneyFlow(paths)
+        : limitJourneyFlow(
+            buildJourneyFlow(paths, expandedBranch),
+            visibleEventsByDepth
+          ),
+    [expandAll, paths, expandedBranch, visibleEventsByDepth]
   );
   const scrollRef = useRef<ComponentRef<'div'>>(null);
   const pendingDepth = useRef<number | null>(null);

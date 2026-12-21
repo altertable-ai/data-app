@@ -99,14 +99,18 @@ export type MenuRequest = {
 export type MenuRenderer = (request: MenuRequest) => ReactNode;
 
 type VisualizationSettings = {
+  expandAll: boolean;
   renderMenu: MenuRenderer;
 };
 
 const VisualizationContext = createContext<VisualizationSettings>({
+  expandAll: false,
   renderMenu: request => <ActionMenu {...request} />,
 });
 
 export type VisualizationProviderProps = {
+  /** Show every journey step, legend entry and ranked row without expansion controls. */
+  expandAll?: boolean;
   /** Draws every menu that visualizations open. Defaults to `ActionMenu`. */
   renderMenu?: MenuRenderer;
   /** Receives data the visualizations could not draw and props that broke their contract. */
@@ -114,9 +118,10 @@ export type VisualizationProviderProps = {
   children: ReactNode;
 };
 
-/** Sets how the visualizations inside draw menus and report warnings. Settings left
+/** Sets expansion, menus and warning reporting for nested visualizations. Settings left
  * out come from the nearest provider above. */
 export function VisualizationProvider({
+  expandAll,
   renderMenu,
   reportWarning,
   children,
@@ -124,8 +129,11 @@ export function VisualizationProvider({
   const parent = use(VisualizationContext);
   const parentReporter = use(WarningReporterContext);
   const settings = useMemo(
-    () => ({ renderMenu: renderMenu ?? parent.renderMenu }),
-    [renderMenu, parent.renderMenu]
+    () => ({
+      expandAll: expandAll ?? parent.expandAll,
+      renderMenu: renderMenu ?? parent.renderMenu,
+    }),
+    [expandAll, renderMenu, parent]
   );
   return (
     <VisualizationContext value={settings}>
@@ -134,6 +142,10 @@ export function VisualizationProvider({
       </WarningReporterContext>
     </VisualizationContext>
   );
+}
+
+export function useExpandAll() {
+  return use(VisualizationContext).expandAll;
 }
 
 /** The package's menu, for hosts that wrap or extend it. */
