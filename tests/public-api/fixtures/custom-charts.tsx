@@ -39,14 +39,16 @@ const releases = [
 ];
 
 const hires = [
+  { name: '  ', team: 'Sales', joined: 0 },
   { name: 'Ada', team: 'Product', joined: new Date('2024-01-08') },
   { name: 'Ben', team: 'Engineering', joined: new Date('2024-01-08') },
   { name: 'Chloé', team: 'Engineering', joined: new Date('2024-01-09') },
   { name: 'Dev', team: 'Product', joined: new Date('2024-03-04') },
   { name: 'Elif', team: 'Engineering', joined: new Date('2024-06-17') },
+  { name: 'Farah', team: '  ', joined: new Date('2024-06-18') },
   // Rows from SQL may hold null, or a number, where the type promises a date.
   { name: 'Unknown', team: 'Product', joined: null as unknown as Date },
-  { name: 'Epoch', team: 'Product', joined: 1_700_000_000 as unknown as Date },
+  { name: 'Epoch', team: 'Product', joined: 1_700_000_000 },
 ];
 
 // More requests than a short chart fits, even as small dots: dots keep their

@@ -13,7 +13,7 @@ import { chartItemColor } from './chartColor.ts';
 import { ChartAxis, ChartFrame } from './ChartFrame.tsx';
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
-import { useShownItems } from './data-warnings.ts';
+import { hasLabel, useShownItems } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import { frameHeight, useFrameSize } from './frame-size.ts';
 import type { DataStateProps } from './Placeholder.tsx';
@@ -22,12 +22,12 @@ import { swarmLayout, swarmRadius, type SwarmDot } from './swarm-layout.ts';
 
 export type BeeswarmChartProps<Row> = DataStateProps & {
   ariaLabel: string;
-  /** What the chart draws: a dot per row. */
+  /** One row per observation, before grouping or counting. */
   rows: readonly Row[];
-  /** A row's name, as its tooltip and menu read it. */
+  /** The row name for tooltips and menus. Blank names are skipped and reported. */
   label: RowField<Row, string>;
-  /** Where a row's dot sits: dates draw a time axis, numbers a linear one.
-   * Rows without a finite value are left out and reported. */
+  /** The first usable Date or finite number sets a UTC time or numeric axis.
+   * Invalid values and values of the other type are skipped and reported. */
   x: RowField<Row, Date | number>;
   /** Names `x` in readings, such as "Joined" or "Duration". */
   xLabel: string;
@@ -38,8 +38,8 @@ export type BeeswarmChartProps<Row> = DataStateProps & {
   /** What one row is, such as `{ one: 'person', other: 'people' }`. A dot
    * that stands for several rows reads as a count of it, such as "4 people". */
   unit: ChartUnit;
-  /** Colors dots by this key, keys the colors above the plot, and names it in
-   * each dot's reading, so color never carries it alone. */
+  /** Colors dots by category and names it in the legend and readings.
+   * Rows with blank categories remain ungrouped. */
   group?: RowField<Row, string>;
   /** The drawing's height in pixels, or a function of its width. Dots shrink
    * to fit, then combine rows within each group. The plot grows if even one
@@ -58,30 +58,23 @@ export type BeeswarmChartProps<Row> = DataStateProps & {
 
 /** A dot as its tooltip reads it: one row, or several when the chart groups
  * rows to fit its height. */
-export type BeeswarmReading<Row> =
-  | {
-      kind: 'row';
-      row: Row;
-      /** The row's label. */
-      label: string;
-      xLabel: string;
-      /** The row's x, formatted, such as "Mon, Mar 4, 2024" or "180 ms". */
-      xText: string;
-      group: string | undefined;
-    }
+export type BeeswarmReading<Row> = {
+  /** The row's label or the number of records in the dot, such as "4 people". */
+  label: string;
+  xLabel: string;
+  /** The formatted value or range of values, such as "180 ms – 196 ms". */
+  xText: string;
+  group: string | undefined;
+} & (
+  | { kind: 'row'; row: Row }
   | {
       kind: 'rows';
       rows: readonly Row[];
-      /** How many rows the dot stands for, such as "4 people". */
-      label: string;
-      xLabel: string;
-      /** The range of the rows' x, formatted, such as "180 ms – 196 ms". */
-      xText: string;
-      group: string | undefined;
       /** The first rows' labels, then how many more, such as
        * "Ada, Ben, Chloé and 1 more". */
       names: string;
-    };
+    }
+);
 
 /** A row as the chart places it, with x as a number. */
 type Point<Row> = {
@@ -105,13 +98,10 @@ const plotTop = 4;
 /** Dots draw a little inside the space they own, so neighbors stay apart. */
 const dotInset = 0.85;
 const day = 86_400_000;
-const ungroupedColor = 'var(--atbl-chart-1)';
 
-/** One dot per row along a time or number axis, packed outward from a center
- * line so dense stretches swell, such as people by the day they joined or
- * requests by duration. A dot never moves along the axis. Dots shrink to fit
- * the height; when even small dots overflow it, each stands for several rows
- * of one group, and the key says how many. */
+/** Shows the distribution of individual observations on a date or numeric
+ * axis, combining nearby rows within each group when dots cannot fit.
+ * A combined dot sits at the mean of its values and reports their range. */
 export function BeeswarmChart<Row>({
   ariaLabel,
   rows,
@@ -137,27 +127,28 @@ export function BeeswarmChart<Row>({
     const x = fieldReader(xField);
     const group =
       groupField === undefined ? undefined : fieldReader(groupField);
-    const values = rows.map(row => x(row));
-    const time =
-      values.find(value =>
-        Number.isFinite(value instanceof Date ? value.getTime() : value)
-      ) instanceof Date;
-    const read = rows.map((row, index): Point<Row> => ({
-      row,
-      label: label(row),
-      x: axisValue(values[index], time),
-      // Rows straight from SQL may hold null where the type says a string.
-      group: group?.(row) ?? undefined,
-    }));
+    let time: boolean | undefined;
+    const read = rows.map((row): Point<Row> => {
+      const name = label(row);
+      const value = x(row);
+      const category = group?.(row);
+      const date = value instanceof Date;
+      const position = date ? value.getTime() : value;
+      if (hasLabel(name) && Number.isFinite(position)) time ??= date;
+      return {
+        row,
+        label: name,
+        x: date === time ? position : NaN,
+        group: hasLabel(category) ? category : undefined,
+      };
+    });
     return { read, time };
   }, [rows, labelField, xField, groupField]);
-  const points = useShownItems(ariaLabel, 'rows', read, point =>
-    Number.isFinite(point.x)
-      ? undefined
-      : time
-        ? 'without a valid date for x'
-        : 'without a finite x value'
-  );
+  const points = useShownItems(ariaLabel, 'rows', read, point => {
+    if (!hasLabel(point.label)) return 'with a blank label';
+    if (Number.isFinite(point.x)) return undefined;
+    return time ? 'without a valid date for x' : 'without a finite x value';
+  });
   // Groups in the order they first appear, each with its color.
   const colors = useMemo(() => {
     const groups = new Set<string>();
@@ -259,7 +250,7 @@ export function BeeswarmChart<Row>({
         text: readingLines(reading).join('\n'),
         color:
           (dot.group === undefined ? undefined : colors.get(dot.group)) ??
-          ungroupedColor,
+          (colors.size ? 'var(--atbl-muted)' : 'var(--atbl-chart-1)'),
       };
     });
   }, [drawn, time, formatNumber, xUnit, xLabel, unit, colors]);
@@ -354,13 +345,6 @@ export function BeeswarmChart<Row>({
       </ChartFrame>
     </div>
   );
-}
-
-/** An x as a number on the chart's axis, or NaN when the row has none of
- * that kind, such as a number on a time axis or a null from SQL. */
-function axisValue(value: Date | number | undefined, time: boolean) {
-  if (time) return value instanceof Date ? value.getTime() : NaN;
-  return typeof value === 'number' ? value : NaN;
 }
 
 /** A reading's lines under its label, as its tooltip and accessible name

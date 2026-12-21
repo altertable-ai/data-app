@@ -243,6 +243,7 @@ test('a beeswarm draws a dot per row in x order, names each group, and runs row 
       'Chloé: Joined: Tue, Jan 9, 2024, Engineering',
       'Dev: Joined: Mon, Mar 4, 2024, Product',
       'Elif: Joined: Mon, Jun 17, 2024, Engineering',
+      'Farah: Joined: Tue, Jun 18, 2024',
     ]);
   // Colors are keyed above the plot; the reading names the group as well.
   await expect
@@ -265,7 +266,7 @@ test('a beeswarm draws a dot per row in x order, names each group, and runs row 
     .toBe('Ben');
   await expect
     .poll(() => page.getByRole('status', { name: 'Warnings' }).textContent())
-    .toContain('2 without a valid date for x');
+    .toContain('1 with a blank label, 2 without a valid date for x');
 });
 
 test('a crowded beeswarm stands each dot for several rows, inside its height, and says how many', async ({
