@@ -33,7 +33,7 @@ const accounts = Array.from({ length: count }, (_, index) => ({
   signedUp: `2026-0${(index % 9) + 1}-1${index % 10}`,
 }));
 
-const { defineView } = createDataHooks(
+const { defineView, defineDetailView } = createDataHooks(
   createDataClient({
     operations: {
       accounts: dataApp.defineOperation({
@@ -78,6 +78,22 @@ const accountRows = accountsView.dataset({
   emptyFallback: { title: 'No accounts' },
 });
 
+const accountView = defineDetailView({
+  id: 'account',
+  title: 'Account',
+  operation: 'accounts',
+  dataContext,
+  parseInput: () => ({}),
+  emptyFallback: { title: 'No account' },
+});
+const accountActions = accountRows.actions(action => ({
+  open: action.detail({
+    label: 'Open account',
+    target: accountView,
+    input: () => ({}),
+  }),
+}));
+
 const searchAttributes = [
   { name: 'name', getter: (row: (typeof accounts)[number]) => row.name },
   { name: 'plan', getter: (row: (typeof accounts)[number]) => row.plan ?? '' },
@@ -112,14 +128,16 @@ function AccountsTable({ result }: AccountsTableProps) {
             }
           : {})}
         {...(controlled ? { sort, onSortChange: setSort } : {})}
+        actions={params.has('actions') ? accountActions : undefined}
       />
     </>
   );
 }
 
-const accountsContent = accountsView.content(result => (
-  <AccountsTable result={result} />
-));
+const accountsContent = accountsView.content(
+  result => <AccountsTable result={result} />,
+  { id: 'accounts' }
+);
 
 function App() {
   return (

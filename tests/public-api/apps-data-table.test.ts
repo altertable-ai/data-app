@@ -60,11 +60,13 @@ test('column menus sort rows and clear the sort', async ({ page }) => {
     'Account 9',
     'Account 6',
   ]);
-  expect(
-    await columnMenu(page, 'Seats').evaluate(
-      element => element === document.activeElement
+  await expect
+    .poll(() =>
+      columnMenu(page, 'Seats').evaluate(
+        element => element === document.activeElement
+      )
     )
-  ).toBe(true);
+    .toBe(true);
 
   await chooseColumnAction(page, 'Seats', 'Sort smallest first');
   expect(await seats.getAttribute('aria-sort')).toBe('ascending');
@@ -522,4 +524,70 @@ test('columns read their definitions, categories, and priority', async ({
   await expect
     .poll(() => page.getByRole('columnheader', { name: 'Signed up' }).count())
     .toBe(1);
+});
+
+test('rows span their card, and bars line up', async ({ page }) => {
+  function insets() {
+    return table(page).evaluate(grid => {
+      const card = grid.closest('.altertable-data-widget')!;
+      const outer = card.getBoundingClientRect();
+      const row = grid.querySelector('tbody tr')!.getBoundingClientRect();
+      const heading = card.querySelector('h2, h3')!.getBoundingClientRect();
+      const name = grid
+        .querySelector('tbody [data-account]')!
+        .getBoundingClientRect();
+      return {
+        // Rows end at the card's border, and their text under its title.
+        start: Math.round(row.left - outer.left),
+        end: Math.round(outer.right - row.right),
+        text: Math.round(name.left - heading.left),
+      };
+    });
+  }
+  await page.goto('/data-table');
+  await expect.poll(() => bodyRowCount(page)).toBe(12);
+  expect(await insets()).toEqual({ start: 1, end: 1, text: 0 });
+  const bars = await table(page)
+    .locator('.altertable-table-bar')
+    .evaluateAll(elements =>
+      elements.map(element => {
+        const { left, right } = element.getBoundingClientRect();
+        return `${Math.round(left)}–${Math.round(right)}`;
+      })
+    );
+  expect(bars.length).toBeGreaterThan(1);
+  expect(new Set(bars).size).toBe(1);
+
+  // Narrowing a column leaves no gap at the end.
+  await columnMenu(page, 'Plan').focus();
+  await page.keyboard.press('Shift+ArrowLeft');
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expect.poll(insets).toEqual({ start: 1, end: 1, text: 0 });
+
+  // Nor does it cut the row actions there.
+  await page.goto('/data-table?actions');
+  await expect.poll(() => bodyRowCount(page)).toBe(12);
+  await columnMenu(page, 'Plan').focus();
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expect.poll(insets).toEqual({ start: 1, end: 1, text: 0 });
+  const action = page.getByText('Open account').first();
+  expect(
+    await action.evaluate(button => {
+      const cell = button.closest('td')!;
+      return cell.scrollWidth - cell.clientWidth;
+    })
+  ).toBe(0);
+});
+
+test('a table shown alone fits its page', async ({ page }) => {
+  await page.goto('/data-table?_widget=accounts');
+  await expect.poll(() => bodyRowCount(page)).toBe(12);
+  const { start, end } = await table(page).evaluate(grid => {
+    const { left, right } = grid.getBoundingClientRect();
+    return {
+      start: Math.round(left),
+      end: Math.round(document.documentElement.clientWidth - right),
+    };
+  });
+  expect({ start, end }).toEqual({ start: 0, end: 0 });
 });

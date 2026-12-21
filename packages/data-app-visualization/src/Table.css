@@ -2,14 +2,17 @@
   /* Header pills and cells follow the density's spacing: 6px and 9px by 10px
      at the default density. */
   --atbl-internal-table-pill-inset: calc(var(--atbl-space-xs) + 1px);
+  /* How far lines and fills reach past the outer text. A card sets its own
+     padding here, so they end at its border. */
+  --atbl-internal-table-gutter: var(--atbl-space-sm);
   --atbl-table-row-hover: color-mix(
     in oklab,
-    var(--atbl-text) 4%,
+    var(--atbl-text) 5%,
     var(--atbl-surface)
   );
   --atbl-table-row-linked: color-mix(
     in oklab,
-    var(--atbl-accent) 10%,
+    var(--atbl-accent) 8%,
     var(--atbl-surface)
   );
   --atbl-table-bar-tone: var(--atbl-chart-1);
@@ -18,34 +21,28 @@
   min-width: 0;
 }
 
-/* Outer header buttons and focus rings reach past the cell edge; the scrollport
-   reserves room for them, and a negative margin keeps the table in place. */
+/* The table spans its gutters, which belong to the outer cells: text lines up
+   with the heading above, while hairlines and row fills run edge to edge. */
 .altertable-table-scroll {
-  --atbl-internal-table-edge-space: calc(
-    var(--atbl-internal-table-pill-inset) +
-      var(--atbl-internal-focus-ring-space)
-  );
   position: relative;
-  max-width: calc(100% + 2 * var(--atbl-internal-table-edge-space));
-  margin-inline: calc(-1 * var(--atbl-internal-table-edge-space));
-  padding-inline: var(--atbl-internal-table-edge-space);
+  margin-inline: calc(-1 * var(--atbl-internal-table-gutter));
   overflow-x: auto;
   overscroll-behavior-x: none;
-  scroll-padding-inline: var(--atbl-internal-table-edge-space);
+  scroll-padding-inline: var(--atbl-internal-table-gutter);
 }
 /* Columns past the end fade out, so a wide table shows that it scrolls. */
 .altertable-table-scroll[data-fade-end='right'] {
   mask-image: linear-gradient(
     to left,
     transparent,
-    #000 calc(var(--atbl-internal-table-edge-space) + 24px)
+    #000 calc(var(--atbl-internal-table-gutter) + 24px)
   );
 }
 .altertable-table-scroll[data-fade-end='left'] {
   mask-image: linear-gradient(
     to right,
     transparent,
-    #000 calc(var(--atbl-internal-table-edge-space) + 24px)
+    #000 calc(var(--atbl-internal-table-gutter) + 24px)
   );
 }
 
@@ -65,12 +62,11 @@
   cursor: default;
   transition: background-color 80ms ease;
 }
-/* Outer cells drop their outside padding so text lines up with the heading. */
 .altertable-table-grid tr > *:first-child {
-  padding-inline-start: 0;
+  padding-inline-start: var(--atbl-internal-table-gutter);
 }
 .altertable-table-grid tr > *:last-child {
-  padding-inline-end: 0;
+  padding-inline-end: var(--atbl-internal-table-gutter);
 }
 .altertable-table-grid thead th {
   position: relative;
@@ -104,66 +100,22 @@
 .altertable-table-grid tbody tr:last-child > * {
   border-bottom: 0;
 }
+/* A hairline closes the rows above pagination, as one does above totals. */
+.altertable-table-scroll:has(+ .altertable-table-pagination)
+  tbody
+  tr:last-child
+  > * {
+  border-bottom: 1px solid var(--atbl-border);
+}
 
-/* Rows light up under the pointer and when a linked chart points at them,
-   as one band that reaches past the text into the table's edge space with
-   rounded ends; the hairlines that touch it step aside. Corners and reach are
-   physical, so a right-to-left table flips them. */
-.altertable-table-grid tbody tr[data-linked] {
-  --atbl-internal-table-row-fill: var(--atbl-table-row-linked);
-  --atbl-internal-table-row-radius: var(--atbl-radius-control);
-}
+/* Rows light up under the pointer and when a linked chart points at them. */
 .altertable-table-grid tbody tr[data-linked] > * {
-  background: var(--atbl-internal-table-row-fill);
-}
-.altertable-table-grid tbody tr[data-linked] > *,
-.altertable-table-grid tbody tr:has(+ tr[data-linked]) > * {
-  border-bottom-color: transparent;
+  background: var(--atbl-table-row-linked);
 }
 @media (hover: hover) {
-  .altertable-table-grid tbody tr[data-row]:hover {
-    --atbl-internal-table-row-fill: var(--atbl-table-row-hover);
-    --atbl-internal-table-row-radius: var(--atbl-radius-control);
-  }
   .altertable-table-grid tbody tr[data-row]:hover > * {
-    background: var(--atbl-internal-table-row-fill);
+    background: var(--atbl-table-row-hover);
   }
-  .altertable-table-grid tbody tr[data-row]:hover > *,
-  .altertable-table-grid tbody tr:has(+ tr[data-row]:hover) > * {
-    border-bottom-color: transparent;
-  }
-}
-.altertable-table-grid tbody tr > :first-child {
-  --atbl-internal-table-row-reach: calc(
-    -1 * var(--atbl-internal-table-pill-inset)
-  );
-  border-radius: var(--atbl-internal-table-row-radius, 0) 0 0
-    var(--atbl-internal-table-row-radius, 0);
-}
-.altertable-table-grid tbody tr > :last-child {
-  --atbl-internal-table-row-reach: var(--atbl-internal-table-pill-inset);
-  border-radius: 0 var(--atbl-internal-table-row-radius, 0)
-    var(--atbl-internal-table-row-radius, 0) 0;
-}
-.altertable-table[data-rtl]
-  .altertable-table-scroll:not([data-fade-start])
-  tbody
-  tr
-  > :first-child {
-  --atbl-internal-table-row-reach: var(--atbl-internal-table-pill-inset);
-  border-radius: 0 var(--atbl-internal-table-row-radius, 0)
-    var(--atbl-internal-table-row-radius, 0) 0;
-}
-.altertable-table[data-rtl] tbody tr > :last-child {
-  --atbl-internal-table-row-reach: calc(
-    -1 * var(--atbl-internal-table-pill-inset)
-  );
-  border-radius: var(--atbl-internal-table-row-radius, 0) 0 0
-    var(--atbl-internal-table-row-radius, 0);
-}
-.altertable-table-grid tbody tr > :is(:first-child, :last-child) {
-  box-shadow: var(--atbl-internal-table-row-reach) 0 0
-    var(--atbl-internal-table-row-fill, transparent);
 }
 .altertable-table-grid tr > *[data-linked],
 .altertable-table-grid tbody tr > [data-linked-col] {
@@ -174,8 +126,8 @@
 }
 
 /* The first column names each row and stays in view while the rest scroll.
-   Both physical offsets pin it to whichever side it starts on. Once columns
-   scroll under it, a solid shadow covers the gutter outside it too. */
+   Both physical offsets pin it to whichever side it starts on. A hairline
+   divides it from the columns that scroll under it. */
 .altertable-table-grid tr > :first-child {
   position: sticky;
   left: 0;
@@ -186,19 +138,13 @@
   .altertable-table-grid
   tr
   > :first-child {
-  border-radius: 0;
-  box-shadow:
-    8px 0 8px -8px color-mix(in oklab, var(--atbl-text) 18%, transparent),
-    calc(-1 * var(--atbl-internal-table-edge-space)) 0 0 var(--atbl-surface);
+  box-shadow: 1px 0 0 var(--atbl-border);
 }
 .altertable-table-scroll[data-fade-start='right']
   .altertable-table-grid
   tr
   > :first-child {
-  border-radius: 0;
-  box-shadow:
-    -8px 0 8px -8px color-mix(in oklab, var(--atbl-text) 18%, transparent),
-    var(--atbl-internal-table-edge-space) 0 0 var(--atbl-surface);
+  box-shadow: -1px 0 0 var(--atbl-border);
 }
 /* The corner stays above the headers that scroll under it. */
 .altertable-table-scroll .altertable-table-grid thead th:first-child {
@@ -216,9 +162,13 @@
   justify-content: flex-end;
   gap: var(--atbl-space-sm);
   min-width: 100%;
+  vertical-align: top;
+}
+.altertable-table-value,
+.altertable-table-change {
+  text-align: end;
 }
 .altertable-table-change {
-  font-size: var(--atbl-type-label-size);
   color: var(--atbl-muted);
 }
 .altertable-table-change[data-tone='positive'] {
@@ -274,7 +224,6 @@
 .altertable-table-total-kind {
   color: var(--atbl-muted);
   font-weight: normal;
-  font-size: var(--atbl-type-label-size);
 }
 
 /* Column headers: the label opens the column's menu and shows its sort. */
@@ -294,12 +243,17 @@
   font: inherit;
   text-align: inherit;
   white-space: nowrap;
-  vertical-align: middle;
+  vertical-align: top;
   outline: none;
   cursor: pointer;
 }
 .altertable-table-column-header[data-type] .altertable-table-header-button {
   flex-direction: row-reverse;
+}
+/* A first column of dates starts at the edge, so its label does too. */
+.altertable-table-column-header[data-type='datetime']:first-child
+  .altertable-table-header-button {
+  flex-direction: row;
 }
 /* A definition's hint wraps the header button without changing its size. */
 .altertable-table-column-header > .altertable-tooltip-trigger {
@@ -373,6 +327,10 @@
     opacity: 1;
   }
 }
+/* The last handle stays inside the table: its overhang would scroll. */
+.altertable-table-grid thead th:last-child .altertable-table-resize {
+  margin-inline-end: 0;
+}
 .altertable-table-resize:active::after {
   background: var(--atbl-accent);
   opacity: 1;
@@ -387,8 +345,23 @@
   width: 1px;
   text-align: end;
 }
+/* Once columns are resized, the last one takes the width that is left. */
+.altertable-table[data-resized] .altertable-table-actions {
+  width: auto;
+}
+/* Repeated actions stay quiet until their row is in use. */
+.altertable-table-grid tbody .altertable-table-actions .altertable-button {
+  color: var(--atbl-muted);
+}
+.altertable-table-grid
+  tbody
+  tr:is(:hover, :focus-within)
+  .altertable-table-actions
+  .altertable-button {
+  color: var(--atbl-text);
+}
 .altertable-table-grid .altertable-table-empty-row td {
-  padding: 0;
+  padding: 0 var(--atbl-internal-table-gutter);
   white-space: normal;
 }
 .altertable-table-empty > p {
@@ -415,10 +388,6 @@
   position: sticky;
   inset-block-start: 0;
   z-index: 3;
-  box-shadow: inset 0 -1px 0 var(--atbl-border);
-}
-.altertable-table-scroll[data-scroll='vertical'] thead th[data-linked] {
-  box-shadow: inset 0 -2px 0 var(--atbl-accent);
 }
 /* A thin scrollbar whose vertical track begins below the sticky header. Browsers
  * without these pseudo-elements keep their native scrollbar. */
@@ -486,6 +455,7 @@
   align-items: center;
   gap: 6px;
   max-width: 100%;
+  vertical-align: top;
 }
 .altertable-table-category::before {
   content: '';

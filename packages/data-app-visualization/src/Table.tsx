@@ -216,7 +216,8 @@ const SCROLL_AFTER_ROWS = 25;
 /** Longer tables draw only the rows near the visible scroll window. */
 const VIRTUALIZE_AFTER_ROWS = 200;
 const ESTIMATED_ROW_HEIGHT = 37;
-const MIN_COLUMN_WIDTH = 48;
+/** Leaves room for content beside an outer cell's gutter. */
+const MIN_COLUMN_WIDTH = 64;
 const RESIZE_STEP = 16;
 const ACTIONS_COLUMN = '$actions';
 /** Rows that PageUp and PageDown move by. */
@@ -330,14 +331,6 @@ export function Table<Row>({
   // Low-priority columns step aside on narrow tables until shown again.
   const rootRef = useRef<ComponentRef<'div'>>(null);
   const narrow = useNarrow(rootRef);
-  // Row bands round their physical corners, so styles need the direction.
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    root?.toggleAttribute(
-      'data-rtl',
-      getComputedStyle(root).direction === 'rtl'
-    );
-  });
   const [ownVisibility, setOwnVisibility] = useState<TableColumnVisibility>(
     defaultColumnVisibility ?? {}
   );
@@ -909,7 +902,11 @@ export function Table<Row>({
           className="altertable-table-grid"
           style={
             resize.widths
-              ? { width: resize.totalWidth, tableLayout: 'fixed' }
+              ? {
+                  width: resize.totalWidth,
+                  minWidth: '100%',
+                  tableLayout: 'fixed',
+                }
               : undefined
           }
           onKeyDown={onKeyDown}
@@ -922,15 +919,14 @@ export function Table<Row>({
         >
           {resize.widths && (
             <colgroup>
-              {prepared.map(column => (
+              {/* The last column takes what is left, so rows always reach the edge. */}
+              {prepared.slice(0, hasActions ? undefined : -1).map(column => (
                 <col
                   key={column.id}
                   style={{ width: resize.widths?.[column.id] }}
                 />
               ))}
-              {hasActions && (
-                <col style={{ width: resize.widths[ACTIONS_COLUMN] }} />
-              )}
+              <col />
             </colgroup>
           )}
           <thead>
@@ -1239,6 +1235,10 @@ type PreparedColumn<Row> = {
   totalText: string;
 };
 
+/** Rows read to line up a number column. The slots are minimums, so a wider
+ * value in a later row still fits. */
+const SLOT_SAMPLE_ROWS = 200;
+
 const calendarDay = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Readers, formatters, bar scales, and totals for each column, once per rows. */
@@ -1271,6 +1271,7 @@ function prepareColumns<Row>(
       const read = fieldReader(column.value);
       const previous = column.previous && fieldReader(column.previous);
       const format = formatterFor(column.valueFormat);
+      const { favorableDirection } = column;
       function valueOf(row: Row) {
         const value = read(row);
         return typeof value === 'number' && Number.isFinite(value)
@@ -1300,6 +1301,21 @@ function prepareColumns<Row>(
         const value = valueOf(row);
         return value === null ? '' : format(value);
       }
+      function changeIn(row: Row) {
+        const value = valueOf(row);
+        return previous && value !== null
+          ? changeOf(value, previous(row), favorableDirection)
+          : undefined;
+      }
+      // Bars and changes sit before the value, so they line up across rows only
+      // when what follows them is equally wide.
+      let valueSlot = 0;
+      let changeSlot = 0;
+      if (column.bar || previous)
+        for (const row of rows.slice(0, SLOT_SAMPLE_ROWS)) {
+          if (!column.cell) valueSlot = Math.max(valueSlot, text(row).length);
+          changeSlot = Math.max(changeSlot, changeIn(row)?.text.length ?? 0);
+        }
       return {
         ...shared,
         kind: 'number',
@@ -1315,10 +1331,6 @@ function prepareColumns<Row>(
         },
         content(row) {
           const value = valueOf(row);
-          const change =
-            previous && value !== null
-              ? changeOf(value, previous(row), column.favorableDirection)
-              : undefined;
           return (
             <NumberCell
               text={
@@ -1333,7 +1345,9 @@ function prepareColumns<Row>(
                   ? { fill: (Math.abs(value) / max) * 100, negative: value < 0 }
                   : undefined
               }
-              change={change}
+              change={changeIn(row)}
+              valueSlot={valueSlot}
+              changeSlot={changeSlot}
             />
           );
         },
@@ -1462,9 +1476,20 @@ type NumberCellProps = {
   zero: boolean;
   bar: { fill: number; negative: boolean } | undefined;
   change: Change | undefined;
+  /** Characters to reserve for the value and the change; 0 reserves none. */
+  valueSlot: number;
+  changeSlot: number;
 };
 
-function NumberCell({ text, missing, zero, bar, change }: NumberCellProps) {
+function NumberCell({
+  text,
+  missing,
+  zero,
+  bar,
+  change,
+  valueSlot,
+  changeSlot,
+}: NumberCellProps) {
   return (
     <span className="altertable-table-number" data-zero={zero || undefined}>
       {bar && (
@@ -1475,13 +1500,25 @@ function NumberCell({ text, missing, zero, bar, change }: NumberCellProps) {
           />
         </span>
       )}
-      {change && (
-        <span className="altertable-table-change" data-tone={change.tone}>
-          <span className="altertable-sr-only">change </span>
-          {change.text}
+      {(change || changeSlot > 0) && (
+        <span
+          className="altertable-table-change"
+          data-tone={change?.tone}
+          // A percent sign is wider than a digit.
+          style={{ minWidth: `${changeSlot + 1}ch` }}
+        >
+          {change && (
+            <>
+              <span className="altertable-sr-only">change </span>
+              {change.text}
+            </>
+          )}
         </span>
       )}
-      <span className="altertable-table-value">
+      <span
+        className="altertable-table-value"
+        style={valueSlot ? { minWidth: `${valueSlot}ch` } : undefined}
+      >
         {missing ? <Missing /> : text}
       </span>
     </span>

@@ -1428,7 +1428,8 @@ const sessions = Array.from({ length: 1_000 }, (_, index) => ({
   events: (index * 37) % 61,
 }));
 function duration(value: number) {
-  return `${Math.floor(value / 60)}m ${String(value % 60).padStart(2, '0')}s`;
+  const seconds = Math.round(value);
+  return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`;
 }
 
 function TableExamples() {
@@ -1449,14 +1450,18 @@ function TableExamples() {
         description="Bars, changes, totals, categories, and definitions. Right-click a cell, or press Shift+F10, for more."
         span={2}
       >
-        <SearchField
-          label="Find pages"
-          placeholder="Find pages"
-          size="compact"
-          value={find}
-          onChange={setFind}
-          status={find.trim() ? `${found.length} of ${rows.length}` : undefined}
-        />
+        <div style={{ marginBlockEnd: 'var(--atbl-space-sm)' }}>
+          <SearchField
+            label="Find pages"
+            placeholder="Find pages"
+            size="compact"
+            value={find}
+            onChange={setFind}
+            status={
+              find.trim() ? `${found.length} of ${rows.length}` : undefined
+            }
+          />
+        </div>
         <Table
           ariaLabel="Top pages"
           loading={loading}
