@@ -156,6 +156,22 @@ export type {
   BeeswarmTooltipContentProps,
 } from '@altertable/data-app-visualization';
 export {
+  WorldMap,
+  WorldMapTooltipContent,
+  WorldMapZoomControls,
+  useWorldMapZoom,
+} from '@altertable/data-app-visualization';
+export type {
+  WorldMapCountry,
+  WorldMapProjection,
+  WorldMapProps,
+  WorldMapPulse,
+  WorldMapReading,
+  WorldMapTooltipContentProps,
+  WorldMapZoom,
+  WorldMapZoomControlsProps,
+} from '@altertable/data-app-visualization';
+export {
   Heatmap,
   HeatmapTooltipContent,
   ChartFrame,

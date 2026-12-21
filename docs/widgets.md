@@ -39,6 +39,7 @@ root `@altertable/data-app-react` entry.
 | Relate two numeric measures               | `<ScatterChart>` with independent X/Y observations                         |
 | Show a value across two categories        | `<Heatmap>`: weekday by hour, team by week; a calendar is a `<ChartFrame>` |
 | Show a distribution of individual values  | `<BeeswarmChart>` for employee start dates or delivery times               |
+| Show an amount per country                | `<WorldMap>`, flat or as a globe; rank countries with a `<RankedList>`     |
 | Draw a chart no component covers          | `<ChartFrame>` with scales, `<ChartAxis>`, and `<PlotLabel>`               |
 | Follow people toward one goal             | `<FunnelFlow>` with step counts; `exits` lists where people went           |
 | Compare groups across the same steps      | `<FunnelChart>` with a row per step and group                              |

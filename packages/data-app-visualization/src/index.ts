@@ -113,6 +113,22 @@ export type {
   BeeswarmReading,
   BeeswarmTooltipContentProps,
 } from './BeeswarmChart.tsx';
+export {
+  WorldMap,
+  WorldMapTooltipContent,
+  WorldMapZoomControls,
+  useWorldMapZoom,
+} from './WorldMap.tsx';
+export type {
+  WorldMapCountry,
+  WorldMapProjection,
+  WorldMapProps,
+  WorldMapPulse,
+  WorldMapReading,
+  WorldMapTooltipContentProps,
+  WorldMapZoom,
+  WorldMapZoomControlsProps,
+} from './WorldMap.tsx';
 export { useChartCursorGroup } from './use-chart-cursor-group.tsx';
 export type { ChartCursorGroup } from './use-chart-cursor-group.tsx';
 export { ChartLegend } from './ChartLegend.tsx';

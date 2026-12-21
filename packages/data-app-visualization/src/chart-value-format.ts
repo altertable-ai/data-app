@@ -74,3 +74,11 @@ function scaled(formatter: Intl.NumberFormat, value: number, exponent: number) {
     .map((part, i) => part.value + (i === index && value !== 0 ? suffix : ''))
     .join('');
 }
+
+/** A fraction of a total as a percentage, such as "12.5%". */
+export function shareText(share: number) {
+  return numberFormat('en-US', {
+    style: 'percent',
+    maximumFractionDigits: 1,
+  }).format(share);
+}

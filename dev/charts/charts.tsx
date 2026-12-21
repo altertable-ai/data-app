@@ -59,6 +59,11 @@ import {
   DivergingHeatmapExample,
   HeatmapExample,
 } from '@/dev/charts/charts-custom.tsx';
+import { TrafficExample } from '@/dev/charts/charts-world-map-traffic.tsx';
+import {
+  GlobeExample,
+  WorldMapExample,
+} from '@/dev/charts/charts-world-map.tsx';
 import {
   Example,
   ExampleSlot,
@@ -978,6 +983,14 @@ function Charts() {
       >
         <BeeswarmExample />
         <GroupedBeeswarmExample />
+      </ExampleSection>
+      <ExampleSection
+        title="Around the world"
+        description="An amount per country, on a flat map or a globe."
+      >
+        <TrafficExample />
+        <WorldMapExample />
+        <GlobeExample />
       </ExampleSection>
       <ExampleSection
         title="Two categories"

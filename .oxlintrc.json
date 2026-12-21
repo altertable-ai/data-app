@@ -207,6 +207,7 @@
     {
       "files": [
         "packages/data-app-visualization/src/{capture,frame-size,funnel-flow-renderer,table-layout}.ts",
+        "packages/data-app-visualization/src/world-map/renderer.ts",
         "packages/data-app-visualization/src/GradientScroll.tsx"
       ],
       "rules": {

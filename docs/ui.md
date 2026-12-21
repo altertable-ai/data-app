@@ -240,7 +240,8 @@ fill missing periods with zero only where zero is true.
   action cursor when their marks have `itemActions`.
 - **`useChartLink()`**: pass one to charts that inspect, highlight, and zoom
   together, to a `<Table>` whose rows share the chart's categories or days, and
-  to a `<RankedList>` of the same categories. For other content that follows the pointer, read `useChartLinkPosition(link)`: the category or
+  to a `<WorldMap>` and `<RankedList>` of the same countries. For other content
+  that follows the pointer, read `useChartLinkPosition(link)`: the category or
   the time in epoch milliseconds, or `null`. Its second argument points the link
   while no reader does, such as at each step of a replay.
 - **`timeZone`** sets whose hours and days a time axis and its readings follow,
@@ -265,6 +266,15 @@ Each takes `rows`, one per item below, and field names for what it reads.
   `xUnit="days"`, `unit="orders"`, and `group="carrier"`. Crowded dots can
   combine orders from the same carrier. Only single-row dots support
   `itemActions` and custom `menu` entries.
+- **`<WorldMap>`**, a `country`, as its ISO 3166-1 alpha-2 code such as `FR`,
+  and an amount that adds up across countries. Crowded countries share a bubble
+  with their total until people zoom in, so rank averages and rates in a
+  `<RankedList>` instead. `projection="globe"` wraps the map around a globe.
+  `selected` marks the active filter, and `pulses` show what happens right now.
+  To list countries beside the map, pass both one `useChartLink()`, and use the
+  country code as the list's `id`. To show one moment at a time, pass its
+  instant as `daylightAt`, and the largest amount of all moments as `maxValue`.
+  Without WebGL, the map draws as a `<RankedList>` of the same rows.
 - **`<Heatmap>`**, a value at a pair of categories, such as weekday and hour.
   `xOrder` and `yOrder` order them, `xFormat` and `yFormat` write their keys,
   and `midpoint` colors either side of a value. A cell without a row is
@@ -371,10 +381,12 @@ hover, and accessibility. Wrap the exported default to extend it, or return
 | `tooltip` | Chart, Funnel, Retention | the reading, values formatted | `ChartTooltipContent`                                                 |
 | `tooltip` | Pie, Scatter, Heatmap    | the reading, values formatted | `PieTooltipContent`, `ScatterTooltipContent`, `HeatmapTooltipContent` |
 | `tooltip` | Beeswarm                 | reading for one or more rows  | `BeeswarmTooltipContent`                                              |
+| `tooltip` | WorldMap                 | one country, or a crowd       | `WorldMapTooltipContent`                                              |
 | `tooltip` | ChartFrame               | the row                       | its label over its reading                                            |
 | `center`  | Pie                      | `{ totalText, unit, active }` | `PieCenter`                                                           |
 | `toolbar` | Chart                    | `{ zoom, resetZoom }`         | `ChartToolbarContent`                                                 |
 | `card`    | Journey                  | the step, values formatted    | `JourneyCardContent`                                                  |
+| `overlay` | WorldMap                 | nothing                       | `WorldMapZoomControls`, or your own with `useWorldMapZoom()`          |
 
 A Journey `card` renders inside a button, so keep it text.
 

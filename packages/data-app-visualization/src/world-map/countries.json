@@ -1,0 +1,996 @@
+{
+  "AD": { "center": [1.5, 41.2] },
+  "AE": {
+    "center": [54.2, 23.9],
+    "rings": ["g_@cNCA?DOCO?K@MMMKMMCFANH?@JCBHB?FDF?FBBz@IFS"]
+  },
+  "AF": {
+    "center": [66.1, 33.9],
+    "rings": [
+      "ge@iUSFOACIOAIECOQCAGIDE?K?MDE@OEE@EGK?CAAGGGIB@DE@@NGFGCGAMIK@U?CDJ@HBV@TBHFCFAHHHAFDDR?GJJDFJ?JFDDAN@@DN?HJ@NXFJADDHCTB^IQQ@MNA?MFOIIHCEM"
+    ]
+  },
+  "AG": { "center": [-57.1, 18.1] },
+  "AI": { "center": [-62.8, 18.1] },
+  "AL": {
+    "center": [20, 41.1],
+    "rings": ["{KeY@FAFGD?BDB@DFHBA?CJG@GAMAE@C@EGIABEACDC@"]
+  },
+  "AM": {
+    "center": [45, 40.2],
+    "rings": ["gZuX[ACBGBBBIFDDGDI@?LF@FK?CF?DCB?FELEAG"]
+  },
+  "AO": {
+    "center": [17.5, -12.3],
+    "rings": [
+      "eItBELEJCDGJKAGCIBCECIKAACI?@FW??JCF@JAJEF?VCAG?MAG?AD@HCHBFADh@??~@MNKJb@Fn@ALIpA@@?JGLAJBHB@KCQEQAIEQCGKKEIAM?KDEDKBK?CEGDSBMHKACGAE?GA",
+      "wFpBB@DOGGECGFFB@B"
+    ]
+  },
+  "AR": {
+    "center": [-65.1, -35.2],
+    "rings": [
+      "|g@na@P?JEJ?R??m@GHILYJ[D",
+      "rg@xLKLGOW?ABe@`@O@WNSFCFR\\SDU@OAQOCQICIJ?NPJLFTRXXDNBR?RBD@J@HYPBLMF@HPX\\Hf@BTACJBNCHJDTBPGFDARMDIGEJPDNJ@RDHP?NJDLSLSBFPVJJVPFFFETMHH?PCn@AFK?ML?DE@UOGEM@IIOEY@KIC@GHCEGFGBUGCBYCSEQKEDS?QMM?OKS?QDCFa@KU@QEQMSMKDGCE?a@UIES@EOQ"
+    ]
+  },
+  "AS": { "center": [-170.7, -15.5] },
+  "AT": {
+    "center": [14.1, 47.6],
+    "rings": [
+      "sIa]@FJ?CBDJBBP?HDNAZEBERBB@JAH?FCAC?CEAIDAEQ@MCI?EBAA@MEAGIMDKGG?MDIAIB@@"
+    ]
+  },
+  "AU": {
+    "center": [134.4, -25.6],
+    "rings": [
+      "{yAnXSDIAOCK@AVFD@NDELLB?LAJO@MJO?I",
+      "wxArGELMEEFIF@FCPAHE@EP@HELUHMHKF@BKLGRGCGHCCCTMJIFONCNAH@LIN@PBHBP?HBLFRNFFNDHDPFHBLBLADJFT?PFHFJFNGJCAIHBPLPEHAJAREJKBOBIHGRAEIBMHLPBKKAKGI@MNPJDFNNG?KJMHGCCXKL?RIb@@XDTFRARHPDBHDFP?J@PCL@L@JHD?HBHFLAL?RKJC?KIACC?GAM@KHSBK?IFM?EFGBOHOBGIFFQIDEF?IHO@EBEAKCCAI@KGMALGMQEGGOGIAC@OEKACEE?I?UEIIEIIIAG?IMQGPICFIEIIBAMIIEGIC?EG@?CIAICMHKJK?K@BKIOGC@EGKKEI@QC?INEKCKDKFOBEAKDKCG?CAIHDHFFD?AFDHFHADOJODIDMJE?IDCDQDMECKCGAKEO@G?E@KCOAC@ECICK?EGEEHAJC@AFEHAJ"
+    ]
+  },
+  "AW": { "center": [-69.4, 11.8] },
+  "AX": { "center": [20.8, 60.9] },
+  "AZ": {
+    "center": [47.7, 40.3],
+    "rings": [
+      "c[yWEBG??BGJJCHGBG",
+      "s\\wXG?CCKGIHILI@EBN@BNBFDB?HD?JIGIDEF@VL?MHAFEEEHGCCFCBCCCODI?AAHIECE@"
+    ]
+  },
+  "BA": {
+    "center": [17.8, 44.2],
+    "rings": ["{Ja[G?DHIF@FD@B@DB@HPEFGFEFEDGFGCGEBCCI?Q@M?"]
+  },
+  "BB": { "center": [-58, 11.8] },
+  "BD": {
+    "center": [90.3, 23.8],
+    "rings": [
+      "}x@wL?LFCANDI@IBIFKP?AFDJHC@@DAFA@OFMCKJECGKELKGKOFG?ALSBQ?K@HPF?DJIHCKC?"
+    ]
+  },
+  "BE": { "center": [4.6, 50.7], "rings": ["aAa_@M?SCKHKBBLB?@JPIH@LIHGF?BE"] },
+  "BF": {
+    "center": [-1.8, 12.3],
+    "rings": [
+      "v@_ELEH?DDHCBGFC@KEG?EOOAMEEIBGCAEOGCGQGKACBM?@HAFKL?FWD?LDDH@BFD@P?FAFBFA`@?@J"
+    ]
+  },
+  "BG": {
+    "center": [25.2, 42.8],
+    "rings": ["eMsZCFGAOB]?ICUEOFK@JFDLEJPARD?HP@LGNDL?@MHEAC@ACEGEHG@G"]
+  },
+  "BH": { "center": [49.5, 26.5] },
+  "BI": { "center": [29.9, -3.4], "rings": ["iQxA?WDIK@EKK@?FCBAFDBFHDF"] },
+  "BJ": {
+    "center": [2.3, 9.6],
+    "rings": ["u@}BNBDMAm@BC@IDGDEAIEACGIAEEEEE?OH?FCJBFABHLDDBJ?J"]
+  },
+  "BL": { "center": [-60, 18.1] },
+  "BM": {
+    "center": [-64.8, 32.3],
+    "rings": ["ng@eS@?A?@??@A??AA??AA?@??@?A?@@?"]
+  },
+  "BN": { "center": [114.9, 4.7], "rings": ["kfAyAGGQI@F@LF?BD"] },
+  "BO": {
+    "center": [-64.6, -16.7],
+    "rings": [
+      "ff@vLV?FNJMXENPLBF[JUGSJG@MHMKUFOCG@EGI?Q?MCEN_@M?I?EEOGKGYA@LAF@LUPU@GFMBGDK?KD?JCB?HB?EVg@?BJAFKDCJBNBF?JDB?EPIPAb@DHP?JFT"
+    ]
+  },
+  "BR": {
+    "center": [-53.1, -10.8],
+    "rings": [
+      "~b@zQYYUSMGQK?OHKHBCIAK?KFCDBF?@G@QBELEFBRC?[DIEC?KCGCOBKJE@GCKf@?DWC??IBC?KJEJ?FELCFGTATQAM@GAMX@JFNFDDH?L?J@FA?]NJP?FKJ?CIJKFQEC?GKE@ICGAGWMOCAAQ?Iu@?IBKFE?MICC@AGJA?Ke@?GECDCJCCKJOAAEOCGCAGME?CPA@K?MFEC?M@OBECMCUEGG@EI?CB@FEBEFDFBNEJAFKHI?ACE?GCGCI?E?I@ACBCAEG@IAKBGBEEC@CBI?EGGMISG?CHKb@IBALNNEDc@@?ROKWDa@LIHBJWEe@H]?]NYTMDQ?GFEVCJF`@HJZZLVLND@DLAd@D\\@LDFBXRX@RPHBJT?\\FNFTDTNPR@LAJBRBHLHTb@PNLFFRLJDKIIJMNIRKF?RO"
+    ]
+  },
+  "BS": {
+    "center": [-77.9, 24.5],
+    "rings": ["lo@{MD@BKFECKE?GP", "ro@sOTB@GIAM@", "bo@sOBLBAAIHG?A"]
+  },
+  "BT": { "center": [90.5, 27.4], "rings": ["ix@kPGD@LN?NALBPG?CMMIEMBK@"] },
+  "BW": {
+    "center": [23.8, -22.1],
+    "rings": [
+      "_OpJEBEJUTG@?FEJO@KHZLPNDJDFJ@@H@DLBN?HEFAHBBHHDHFL@BEAKJSDA?{@S??eAOA]EGFKGE?KCC?"
+    ]
+  },
+  "BY": {
+    "center": [28, 53.5],
+    "rings": [
+      "uMu`@S?SGEIOG@GKCUGSDCBIASBAHBDKJGB@BMBEBFDNAB@CFEJP@DB?HFAP?DCFBFCL?VCRAL?JDH??GDIKC?GDG"
+    ]
+  },
+  "BZ": {
+    "center": [-88.7, 17.2],
+    "rings": ["tv@cJ@CC?C@EKC??@C@?BBHA@@FA@BHBB@@BDD??U"]
+  },
+  "CA": {
+    "center": [-101.6, 57.7],
+    "rings": [
+      "xf@c\\OBQ?HFF?VGDEGE",
+      "re@u]H?XEPIEAYDUF",
+      "dlAi]H@`@GDGPE@ETCDI?EUBKBQ@GDIHSF",
+      "`b@u^LPMGKDDDQDGESFDLMCAHGLHNF@LCCOBCVPJ?MIRCR?f@?@EKGFCOKS_@MKOEI?BD",
+      "|qAw`@SADTONF?JGDIJE@I?E",
+      "pp@{e@FJFADEAAGEG?",
+      "dr@ef@VHL?BEMG[?",
+      "ft@ah@CHICKDUDWD?HOAMFPD\\EJGRHZHFIX@OICOEQ",
+      "ln@}h@T?BIGIQCOD?F@B",
+      "vz@ej@LDXEN@ZGQEMGSBKBEB",
+      "pw@mj@@R[OWLDLQLUMMQAU[@]@YHAHNJMH@Hd@LZ@TEDHPPDFVLZ@NF@JTBXNRTFN@V]@GRIL[Ce@FSFMHWDUF_@@U@@NERMT]ROEIUH]LK_@GUMKM@MLQVMWUHQD]MEa@DS@QCQDWJEFc@??PEVQBOJ[KSUKGOPYVUVFLYHQJ_@DMDGNMBGDAVLDLF`@DVP`@@j@C\\?R@NLXF\\ZTPOCa@Yg@O]AQHPJETENYHa@CSUALKFVJl@JPFVNLA@Qc@O^?TBLK?[FELBDCNLDNFFFBD?@Db@?^?FBTL@@DFP?R?H@CBAD?@XHTBTHD?DA@C?ACEIKEKBODQRIAC@AD?BC?CB@D?AADA@ENENGPERGPDD?VENBRGRALADABKF??Ff@?bA?bA?z@?z@?z@?z@?R?z@?v@?B?d@SLGb@GJQAKVIBOVM?III?K`@MRULMPIJGJIRDRJNMLGRER??qB?iAe@B_@HS@QGWE]@]G_@EMFMCEIM@_@P[MANWCGEW@_@Fm@F[BSAYHZHc@Bu@AQCSJUIRGKGY?OAOBSJUAa@H_@C]?BKQC_@F?PKOO?ISTKVGAUWMY@SH[TPH",
+      "jfAul@HFm@EYHWIQFOPIGLSQAS@UFKRELa@Hc@H@F^@KFDDb@Ab@ET@d@Dp@Bb@@JIXEP@VOKA_@A[?YCd@Cj@@Z?HGm@G^?`@EOMMGu@K",
+      "h`A{l@PJ\\MEAY?",
+      "tn@ul@?DRAT?TBDATIAGGAm@@",
+      "bu@wl@OLQOs@Ia@T@Je@ESEk@H[FAHe@ESLo@FQFQPb@Ho@J]D]P]?DL`@VVG^SX@@JSJ[HGBKRDLXCp@O[NUJAFt@Gh@KVIEE\\IZI?Dx@BPGMMe@?g@CDEGIWSBGFG\\Ih@EMCTMP?NGHDb@BfAEj@E^ANGSGZ?DSOQSGs@E",
+      "v}@cm@WBc@CEDRH_@FBP`@FPALEp@O?Ei@@TM",
+      "fy@ol@TNTAJO?IIISCi@?e@B\\P",
+      "hjAsk@r@HHGl@KGGMMQMRKcAA[Bq@?SDUFXDn@LXL",
+      "ny@{m@JFZAVCII[CQD",
+      "p|@}n@OF?JHL^@TC?I^?@MU?]E[?",
+      "rbAsn@GFQCS?CHJHbA@p@H\\?BEi@IxABZC[SQEw@Fc@Ja@?ZQQGU@",
+      "dz@eo@UDg@?QFDDWDKB[?[@_@Cg@Aa@@SFEFLBZDXCx@Bh@?^Ar@EFK@IRGh@ATGGG",
+      "rgAoo@@LNFP?d@F^BZCa@Oi@K]?",
+      "ry@mo@H?d@ABCg@?MB",
+      "zcAqo@d@DZEOG[A[B",
+      "pcAcp@VB^??CSCI?",
+      "zz@yo@\\BNCHG?GY@I?WF",
+      "p}@}o@GF^A^El@ASEVC@Gg@@u@F",
+      "ju@yp@WFZDb@Lb@@h@ATIAEOEd@?TEJIMGMESAFCm@AYJa@B_@B",
+      "xi@}r@u@@i@@e@D@Bn@Hp@BPBk@?l@J`@D`@Nf@BLBz@@[@LBOHPD^DHFZDCBa@??Bt@Jr@Ex@B\\Ad@A@Ic@CHMMAs@HXM`@COGc@CEEZGFKu@@O@_@Gl@AdA@b@GNGVEBE]CW?e@C]GW@UDOKYAc@A}@AI@y@Ai@?"
+    ]
+  },
+  "CD": {
+    "center": [23.6, -2.9],
+    "rings": [
+      "gReA?VG@DFFBFHBH@NBF?LDD?JB@@HEH?VCP@HCJKJIVFAXBD@DLEFBV@RCBMFECATNAFIDGNCBIJDNAFIJAH@?EFAF?L@F?B@?WDG@KAKBG?KV?AGH?@BJ@BHBDHCFBJ@FKBEDKDMx@?F@D?F@@ECAAIACGCE@EGI?ADGBKMKGCG?OGSIIKIAEAEAG?KAOCMEIAK?MGIKEODKFO@MBEKAAI@UIGBE?CEGAM@K@GAKNG@ECI@ICEF"
+    ]
+  },
+  "CF": {
+    "center": [20.4, 6.5],
+    "rings": [
+      "qHsCOACEC@CBYGGGIE@GEAS@QIMUIGMAAFKJ?FBFADEDOHIF?DMHGHEJMDCFF@JALAF@BDD?FCTHHA@@DJLCNAJGNEJDFH?LLALAJHHP@E?GHEFK?EHIAE@I?MEC"
+    ]
+  },
+  "CG": {
+    "center": [15.1, -0.8],
+    "rings": [
+      "cG~AFGDBFFNSOKFKEEMAAIIHQ@EIAM@MHKIWDCL@DIAIW@OBODAKIQKIM@M@@JDHBL@N?J@F@D@DJHHHFR?NBFJFJLFC@EH?DF"
+    ]
+  },
+  "CH": {
+    "center": [8.1, 46.8],
+    "rings": ["_Eu\\?B@BGBI??FHBLABFH?BCHFH?HCDGH@?GOK@CI@ECO?CC"]
+  },
+  "CI": {
+    "center": [-5.6, 7.6],
+    "rings": [
+      "x@cBF?LCJ?VBLDRFBAAOAA@GFGDADECG@IAEA?AG@CACGADOBGAECAAAEBM?CEC?EAAFEAGCGBCFIBEEI?MDCZFNBTGP"
+    ]
+  },
+  "CK": { "center": [-159.7, -21.8] },
+  "CL": {
+    "center": [-71.7, -37.3],
+    "rings": [
+      "zi@z_@?l@S?K?DFNDH?JANERAXKRIZWQB[LYFIIEMSG",
+      "ri@lLGZMCADDRTH?`@BDEFLJLRDPAPJTG`@EB?PJR?NLL?PERJDDPBRCXFBCTGFDFIBAFHBAJDXHNAHDLNFATEDM??LGJo@@QBP?FBPFBPF@VGTMVIFMEKHK@a@GSUO\\EQOEa@WFIi@LEDXJCE[Ee@IKDS@UGAK_@M_@I]D]EO@WKYCe@Ei@Ek@@_@B]ICEIILALKFFR"
+    ]
+  },
+  "CM": {
+    "center": [12.6, 5.7],
+    "rings": [
+      "eGm@@?J@JAH?`@?COFKHCBIBA?EEMGQEAKIGAKHKGAGEGAIKGCMCCAKEKOOAEACFG?EEAGLAJ@LKPJ?D@FABHIHIBAFEL@DHRDB?LAH@DIH?DGJID?FAD@JNENC"
+    ]
+  },
+  "CN": {
+    "center": [103.9, 36.6],
+    "rings": [
+      "}cAuJNHNE@QIGUEK?CFFF",
+      "ynAc^a@FWLGP]?QG_@EHPFFDTLRVCPDEPBVH??HJKFJ\\FAHP?FELLTHNLZDNFRDIIBGOKJINDVLJJR@HHKJOB?HOBUMQFM?AJZBHJPHHLSHGRKPMN?NJBCJKDBNBNJ@LRNZPVZPZNT@JHFEJFZHRBFTH?DMEGZEF@TCFGAKPCHGNJR@N?HBHBATH?@C?GNBFANGEOJCBSTBAWSO?O?OHCDKJ?TAGGHMLHNEVLPLN@FCJALCHDLL@OJBTAVCNGNCDIJCRKNEFBZMRKBUM@?IFIAOTW^GDOLGBEBKAGJCF@BQEEBCSIMCSBGMYAEG_@ICC@KMEPa@e@GKCMc@g@DIIASO?OMGACLQH[FMNFVEFWB[@WJKBIPIJW?g@BYCSB]JW?IDUI_@G]?WGMIME@GFGKKI@UBSI]GMMME]AO@AEPMNGNFRCJBBGMSIOWF[K?IQSIG?IHEOIWA[A]DOFMREFGL"
+    ]
+  },
+  "CO": {
+    "center": [-73.1, 3.9],
+    "rings": [
+      "bn@BFEHED@NADGB?RK@EGA@IEEIAGKGIFECKBQCCBQFIAIG@CEDKACK@MMGA?GCOKIK?ACO@OIGEGGG?EDBDLBBHFDDD@NDHI@AHEB?F@FABC@CDYAK@MPGAM?KAGBBHBF@LCLED?BHHGBCDERBBBKBEFDd@??JK@@FBAHB?LGDCJ?HHt@HIDAMSNGJ?FAHBNAJSFEDILG"
+    ]
+  },
+  "CR": {
+    "center": [-84.2, 10],
+    "rings": [
+      "zr@cDHCBEAA?EDCFCDA@EDCADBBBCFA@C?EAGBACCAAMBCAE@CBE@CCEHGFIFF@?FCBB@AB@B"
+    ]
+  },
+  "CU": {
+    "center": [-79, 21.6],
+    "rings": [
+      "lr@oMQ@O?QDGFSAEBQJKHE?KB@DO?MF@BLBJ?LA\\@MIFEJ?FEBKJ?PCDCXCFCGCRALHF?BDF@HAKECGGCICOA"
+    ]
+  },
+  "CV": { "center": [-24.2, 16] },
+  "CW": { "center": [-68.1, 13.9] },
+  "CY": {
+    "center": [33, 34.9],
+    "rings": ["mS}TA?AEO?QELHA@@?B@B??A@AB?D@", "gT}T?@RFHABGG?C?EAC?A@?@C?CA"]
+  },
+  "CZ": {
+    "center": [15.3, 49.8],
+    "rings": [
+      "sIk]HCH@LEF?JFLEJGHC@IBEOCECOCCCE@GAIDM@?DIBCEM@?FO?IHD?BBB?@DB??@F@F?"
+    ]
+  },
+  "DE": {
+    "center": [10.3, 51.1],
+    "rings": [
+      "eEka@?FUB@FUCIEUFIDEJDBEFEH@FGJF@DABBNBDBNBCDAHIBKFFHD@AL@@DCH?LBPA@DHED@TEBBN?AMIMZCHE?GBCCMBUK?CEEQBGCCO?CBMIBG@KOB"
+    ]
+  },
+  "DJ": { "center": [42.5, 11.8], "rings": ["}Y}FCD?FJDGBDJBCD@HA@E?CEIGGG?"] },
+  "DK": {
+    "center": [9.3, 56.2],
+    "rings": ["}Fwa@JNTK@G]E", "yEib@BFDANLEHJBNCFI?SCECEQAGCOE@HBDAD"]
+  },
+  "DM": { "center": [-58.4, 16] },
+  "DO": {
+    "center": [-70.5, 18.9],
+    "rings": ["xk@iKACO?KDC?CDK?@DI?IFFFHCF?F?@BF?BCD@FLDC?C?EBECCAG"]
+  },
+  "DZ": {
+    "center": [2.6, 28.2],
+    "rings": [
+      "oFuMbAd@x@f@ZFT@@KFCJCDIbAk@`Ak@jAo@?C?A?U_@OSAQEEIWGAMIAIGYCCGDCDS@KFMSIUCKGSEa@C_@AIBSGS?GBM?BHCPDNJJANOJ?BMFGb@EPAFBPAFBJAJFFKL?HGHICOH"
+    ]
+  },
+  "EC": {
+    "center": [-78.4, -1.5],
+    "rings": [
+      "dq@bAIMBIFHJICC@QECCKGM@GKCKGSJC?EFO@EAIDGDCLDLTRVFLP@JJHFIFCF@@EEE"
+    ]
+  },
+  "EE": {
+    "center": [25.8, 58.6],
+    "rings": ["eNcc@AKD@LE@KYEYASBUAABLJEPFDN?PEFC"]
+  },
+  "EG": {
+    "center": [29.8, 26.5],
+    "rings": [
+      "yTmQDFBNBHDBDGHGL]@@GTKRO^GHEJQTB@?LWPCBnA?lA?nA??iA?eADOEMBGGIY?SDSDG@OEGEQAMBEHCGODO?IC"
+    ]
+  },
+  "EH": {
+    "center": [-12.1, 24.3],
+    "rings": ["nD}O?KA??@?B?\\`A?Ap@R@BHC\\lA?DDAGk@ACGGGE[[UIWEAEOOAG@I?EC"]
+  },
+  "ER": {
+    "center": [38.7, 15.4],
+    "rings": ["oYyFFGFKFEDEPGL?BCJBJIDNVC@GI]AMEEMAIKKVEPIH[PIJKJEDIDDB"]
+  },
+  "ES": {
+    "center": [-3.6, 40.3],
+    "rings": [
+      "rDeY?MFG[MW@[?UBOA_@@GFc@FGCUHWC?JPLXB@DJJFNGJJFBLLBLLX?R?JFFFHADGDIRC?EEGCEFEEKFKGAAIAA?OIEDIJ?@@J?DIFB"
+    ]
+  },
+  "ET": {
+    "center": [39.6, 8.7],
+    "rings": [
+      "uVkHKHKCCBM?QFEDGDGJGFFFDH?BADI@EACBBDEJGHGD_AVQ?v@z@X?PLL@BDL?FGPHDFLABAD?D?VOL?FG?IHCJUFCBGHIJAEKI?CE?QESGEAGIOKIGSAOWB"
+    ]
+  },
+  "FI": {
+    "center": [26.2, 64.5],
+    "rings": [
+      "{Pej@BL_@LPNUTLPQLFJ]LFHPJh@Xb@@b@D^DJKRECSFQGKQKm@UMC@GZIDG@]\\MZIKEWJYASDSIIM]GYF"
+    ]
+  },
+  "FJ": {
+    "center": [178, -17.8],
+    "rings": ["onBxIED@JL@HA@IGEG@", "coBnILB@GICE?KE?H", "loBhI@@?ICA"]
+  },
+  "FK": { "center": [-59.4, -51.7], "rings": ["fe@j_@WKQDKGOFDFZDFGPH"] },
+  "FM": { "center": [159.3, 7.6] },
+  "FO": { "center": [-6.9, 60.9] },
+  "FR": {
+    "center": [2.3, 46.6],
+    "rings": [
+      "_EkYFNFCDMCEMG",
+      "gAo^MHIAQHC@EAID[BHL@LDBHAABNJ?FIAEF?DEFFDELIB@FPJd@E\\D@JVBTIFBb@GFGIKCg@RUNI\\G@MYCa@DDWQHm@OEOQCCDG?"
+    ]
+  },
+  "GA": {
+    "center": [11.7, -0.6],
+    "rings": ["}EnARSLQJS?ECEEOCMEA]??WI?K@KAA?@HEHMAEBHVIJAL@LDHPAHI@HL@DDGJ"]
+  },
+  "GB": {
+    "center": [-2.7, 53.9],
+    "rings": [
+      "pBca@HLNCJ?CIBIQA",
+      "z@sc@TRSAU?BNPPS@A@QVM@KVEFWB@JHDEHNHZ?`@DHCJHPALDJC]SQC^CDGUEJICM]@CKLKVCDEGGDEJH?SHIESOOO?"
+    ]
+  },
+  "GD": { "center": [-60.9, 11.8] },
+  "GE": {
+    "center": [43.5, 42.2],
+    "rings": ["_Y}XAIBKJGJADEACOB]B[HA@KASBEFKBDBIH@@H?NEBBZ@RI"]
+  },
+  "GF": {
+    "center": [-53.2, 3.9],
+    "rings": ["z_@q@DFH?BCBADDFCCGAICGFK@MIQGBMBUNAFHR"]
+  },
+  "GG": { "center": [-4.8, 49.7] },
+  "GH": {
+    "center": [-1.2, 7.9],
+    "rings": ["UuB^JJDPDPEAGFQCUGOB[BOAKa@?G@GCG@?DGH?LANCFBPAHCJ"]
+  },
+  "GL": {
+    "center": [-41.5, 74.8],
+    "rings": [
+      "f\\sr@cAKeA?YEeAA_D@}BNd@FjA?jB@IBeAA}@De@EOFTHs@E_BG{@BKFpALHB~@Bm@@VLNJ?VWJ\\@`@De@HCPT?YPj@@WFFDZBZ?YL?Ff@GHD[BYJEN`@BNGVIEJVJu@?[@t@Nt@Nz@FT?RFZRj@LJ@ZBZBPL?LHJ^NGNHNHRZ@\\Qf@?PILS`@WHMBQZQGMLGSW]EGGCOTDJBP@VE@MGIS?g@B`@KPER@NEUQJGNKVUXG?Gt@Kh@At@@n@?VE`@Ks@Eg@ArACl@GAGkAIiAIGGt@EOGeAM]AHIo@C}@C}@?UDs@Io@D[@i@Dn@I"
+    ]
+  },
+  "GM": {
+    "center": [-15.4, 13.5],
+    "rings": ["nIgGAGU?CEE?GDE?GCCDHBF?FCFBB?BB"]
+  },
+  "GN": {
+    "center": [-11.1, 10.4],
+    "rings": [
+      "fDyCD?BFD?BCAGHKB@B?D@?GBEAEBGDEN?D@B@BB@DHFHKFGBADC@I@CDAGIE?ECC?CA@EAA?GI?MDCAAAI@C??DC?EAA?EDG@EEEAEAC?CBADGFBD?DCAA@?DEDB@@DCFENF@@BAB@F"
+    ]
+  },
+  "GQ": { "center": [10.4, 1.6], "rings": ["}DSBCEUa@??V\\?"] },
+  "GR": {
+    "center": [22.6, 39.3],
+    "rings": [
+      "yMiUIDO?O?@BKA@D\\@?CVC",
+      "sO_YDLB@LAH?VBMJH@J?HIBBCJKHFBIHID?HPCEHJ@GPL?NGFOBMFIHI?EGIAEEC?CMAGCI?CCC?M?OEMFQA?I"
+    ]
+  },
+  "GS": { "center": [-36.1, -53.6] },
+  "GT": {
+    "center": [-90.4, 15.7],
+    "rings": [
+      "hw@qGHCJ?HCHG?EAE@CIOW?AEBA@CFCFGI??IQ?S?@N?TE?EBACEBHFHB?BABDDB?ABB@FB"
+    ]
+  },
+  "GU": { "center": [144.7, 13.9] },
+  "GW": {
+    "center": [-15.1, 12],
+    "rings": ["lH{EJIF?BE?CDC@CKAE?EAc@??F@@ADB@B?DBD?"]
+  },
+  "GY": {
+    "center": [-59, 4.8],
+    "rings": [
+      "jd@gDMFKL?HG?KHGDBPJD?B@HGNE?AHMPD?H?FBFBD?@BH?JI@GDKCOEGDGDCAGBCH?LOEC@IMCCADG?G"
+    ]
+  },
+  "HK": { "center": [115.2, 22.3] },
+  "HM": { "center": [72.2, -53.6] },
+  "HN": {
+    "center": [-86.6, 14.8],
+    "rings": [
+      "pu@cGBEDAAGBABAFB?CDADCDAEE@C?CICIGA?CCE?A@A?I?I?EAAAE?E@C?CAI@A@EBEBG@EDF?@@FBB?B@BABA@?BB@BDDB@@BDCBBB?D?AHB?@D"
+    ]
+  },
+  "HR": {
+    "center": [16.6, 45],
+    "rings": [
+      "wJu[EFEDFDFCL?PAH?BBDCBFGFEFGDGDGFQD@BREJGPENMCAHG?GJADFDE?GM?CAE@G??CGAAGOEE@MFQB"
+    ]
+  },
+  "HT": {
+    "center": [-72.7, 18.9],
+    "rings": ["vl@mKK?QBAH@FBBCD?DLCF@LAFBJEAGSBM@GEHG?GJA"]
+  },
+  "HU": {
+    "center": [19.4, 47.2],
+    "rings": ["cIi\\EKBCK?AGIBG@OAACG?ICA@GAEEE?UDCAIBADJBHLJLNBJANDD@PCLGDABE"]
+  },
+  "ID": {
+    "center": [114, -0.3],
+    "rings": [
+      "mjAjEF@XMQCIDGD",
+      "wlAhEND@CAEGKSGAB?D",
+      "uhA`DGDKACFTBL@J?GIIA",
+      "ykA`D@H\\DZA?GOCKDM?",
+      "{bAfCe@@EGc@FGL]BWJTFTIP@TAPCVGLAFBb@GBIP?MSW@ODG@",
+      "esAzBHL@OCECGCD",
+      "onAdADDLCBGSA",
+      "qpA|@ENNIN?J?L?CKY?",
+      "yrAVE^UJOUUKQ?QFMDUB?`A?~@PORCBDX?GOMEDUHOd@QN?\\SDHF@BG?GNIUEM?@E\\?FKPCFI[CIE_@F",
+      "gmA[NRLBRC^?PBBLQPKGc@G?HHCFJPFSXBDQV?JJDFEIORFBEAGLKASLDAV?ZJBFEEQBSF?DMGMAMI_@CGQMODW@W?SM",
+      "moAU@NHA@LGHD@FKDYCOEGAJK@",
+      "uhAc@UPV@DL?PPL@RF\\@ETFFKLAHEVFFIL?NA@YHEHO@QAQKMALMHMCK@KIIAQDOCI[GGGUU?QBJPMP",
+      "caAtBT?NQXOFKNOHMN[NQDOFOPMHONKRU@IK@_@BQPMLKFQTU?OLKNMHFNKFG?ALGHM@ILBV"
+    ]
+  },
+  "IE": { "center": [-8, 53.2], "rings": ["zBu`@CLNPb@JZAOUHS[OMGCHBHK?"] },
+  "IL": {
+    "center": [35, 31.5],
+    "rings": ["iUmSBDDABJC@BB@BIA?FH^Ja@EE@AEICMAEG?ACC??F@B"]
+  },
+  "IM": { "center": [-4.9, 54.1] },
+  "IN": {
+    "center": [79.6, 22.9],
+    "rings": [
+      "so@eUUV@NGH?HLACTSJ[LJHFPSFQHYH[BKHM@WBQ?AGBKAIKCAN?BQFMCO@O?AMFEOAQMWMODMIILFFU@AFDB?JLCXLAJJN?HHNNC?TBDAFHDJ_@B?BJHIEKG?IQJAP?RC@MF?NGFJMJJDBFKDBJGLAN@FL?VB?NHHZLVVLJRL?FHDPDH@DNCXANFP?`@J@FNEDPDFJFDPQH[FSDIHQDYBKP[Fe@DY?WBSZJLAXWGGDETQKMk@?BOHI@OLGUUW@SUMSQS?MQKNIFKFQIG_@BUC"
+    ]
+  },
+  "IO": { "center": [73.3, -7.1] },
+  "IQ": {
+    "center": [43.8, 33],
+    "rings": [
+      "k[oUMDAJJFBLMRWHIN@LE??HKJJALALRd@Av@g@\\MVEFWk@SGW@OICIKICU@GDIC"
+    ]
+  },
+  "IR": {
+    "center": [54.3, 32.5],
+    "rings": [
+      "u`@gVQCMKM@GCM@UHO@WPM?ANFXDLIBHHGN?LO@ALPPIHGJQFAPGBAFZJFTd@ETCTAFYHAN@RHVEROREJQNYH@LEDFJK?ID?AMHOVILSCMKG@KLEJWJOCEDUMECFIFKBGAWMGAEDFHKHE?ELQBMH]B]E"
+    ]
+  },
+  "IS": {
+    "center": [-18.8, 65.1],
+    "rings": ["`Hqh@BLULXLx@LPBXAv@GSGj@Ic@C?Eh@CKM_@A]L]KYD_@I"]
+  },
+  "IT": {
+    "center": [12.2, 43.5],
+    "rings": [
+      "uH{VDNADBHNGHAZICIU@UA",
+      "wDwXKL@XH?FDFE?WBKI@",
+      "wFg\\[D@HCFNANDAH@DEHQHINUNO?EDDBQDMDQHABBFJINAHJOF@HH@HNF@?ECKCCFIDIFCDGJCHGLANGPMLIDSHANGHBHFH@AGHCDMGEDG?EIBI?IGCBI?CGM@IC?GK@CASC"
+    ]
+  },
+  "JE": { "center": [-1.6, 49.7] },
+  "JM": { "center": [-77.3, 18.1], "rings": ["no@qJM@IBCDL?DBJCHEAEG?"] },
+  "JO": {
+    "center": [36.8, 31.2],
+    "rings": ["eUgSCEUFg@UGVBBf@HSRDBBDN@BFFDTC@AI_@?GAE"]
+  },
+  "JP": {
+    "center": [136.9, 36],
+    "rings": [
+      "csAiTCDJJFEHBDJJE?IIKKBGI",
+      "cwAeVFNCHHLXFb@@ZTLE?Ob@BTHV?SNL^JHHGCQJEFMSEIKSIMMg@EUBSc@MH]SIGMWBWGKUCIZ?NPR",
+      "}xAsZMBMGCTZDPR^MHTT?BSIMUAE[EOUT"
+    ]
+  },
+  "KE": {
+    "center": [37.8, 0.6],
+    "rings": [
+      "sXPKNLFDFD@BLDFBJFFZS@KfAg@BC?SEGIMEMFW@IHKKKMMIB?HGFM?WNE?E?C@M@EGQIGFM?PT"
+    ]
+  },
+  "KG": {
+    "center": [74.6, 41.5],
+    "rings": [
+      "kk@mYCGKAa@DAKKC[FGAa@?[@IFMBBB^HDFX@FLRCLBRHCBDDd@@XER@AKSBGEO@YOVILDNGQM"
+    ]
+  },
+  "KH": {
+    "center": [104.9, 12.7],
+    "rings": ["u_AsEFKHSDWMOYCQ@OFIMQFCL@V`@LGJR@PF"]
+  },
+  "KI": { "center": [-157.5, 1.3] },
+  "KM": { "center": [42.4, -11.3] },
+  "KN": { "center": [-64, 16] },
+  "KP": {
+    "center": [127.2, 40.1],
+    "rings": [
+      "spAoYCBFAFFDD?LHBBBFDJBHB?H@@G@IH@BF@L?FHH??@HC@@D@@CB?DCEGCC@AEK@CJAFCOMUIMMGDQ?@I]GGK"
+    ]
+  },
+  "KR": {
+    "center": [127.8, 36.4],
+    "rings": ["eoAcWQVEJ?VFHPBNFP@@ICOHSOCLO?AI?GIM?GA"]
+  },
+  "KW": { "center": [47.6, 29.3], "rings": ["_]wQCH@BELL@BIPAMS"] },
+  "KY": { "center": [-81.7, 20.2] },
+  "KZ": {
+    "center": [67.3, 48.2],
+    "rings": [
+      "kk@mYJBXLHLD?DGXABOH?ASVM`@?VBPQPG\\MBAr@JAhAH?LMLEVBFD@CEGBGVEFQJE?ES@?MQCO@CQBMR@NCVFPBHCAIJKN?NMIOBCMUUJAMi@U]?k@LWFUG_@AWJEE[?EI^MQGBESELMGEkAGICq@GQGc@BETSEYF@HS?q@SFDYNk@p@KIYJ]EIBIJMBGFYAKJNLN?@RHHf@ELb@JBd@FQ`@LDAJLCHGZA`@?F@ZGJB@J`@EJ@"
+    ]
+  },
+  "LA": {
+    "center": [103.8, 18.4],
+    "rings": [
+      "w`A}GEGAQNO@SLONABDJ@DCRJ@QEUL?@KFECGQKABI?@UICKNGPW?GPJDDDWJOVMPMLELBRPGHL"
+    ]
+  },
+  "LB": { "center": [35.9, 33.9], "rings": ["kUySB?@BF?GOIMG?CFHF"] },
+  "LC": { "center": [-59.6, 13.9] },
+  "LI": { "center": [6.3, 47.6] },
+  "LK": { "center": [80.7, 7.7], "rings": ["cr@uCBRFDPBFOB[G_@MHIL"] },
+  "LR": {
+    "center": [-9.4, 6.4],
+    "rings": ["xCwAD?RGPOPIJMCEAEGIIIC?CAIJ@FCBE?CGE?@DAHBFEDE@GFAF@@"]
+  },
+  "LS": { "center": [28.2, -29.6], "rings": ["cQbQEDDFBFH@BDF@LMIMKEGE"] },
+  "LT": {
+    "center": [23.9, 55.3],
+    "rings": ["eM}`@?EAEHARCBOUEa@?SAABI@SHAFNFDHRFR?DE"]
+  },
+  "LU": { "center": [6, 49.8], "rings": ["wBi^CB?FD@BAAK"] },
+  "LV": {
+    "center": [24.8, 56.8],
+    "rings": ["eL_b@?OIKQGONO?COQCGBQDO?IDAFEJTFJBRIHA@CR@`@?"]
+  },
+  "LY": {
+    "center": [18, 27],
+    "rings": [
+      "iHiMNFHI^IFKNIHBFI?IJMGG@KCK@GCQ@GDQICAI@GKGEEIEAMWDGAOBYFIPQB[FUHICIIDOEGOIKA[BEFG?EBS@EDFHCFDLEN?dA?hA?f@T?@FnAe@lAe@"
+    ]
+  },
+  "MA": {
+    "center": [-8.4, 29.9],
+    "rings": [
+      "fBkUKHSASBG?GLAJEREBBFXBHFH@@LVFDHPDR@^N?T@??JJ?DBH?FAN@DND@HVZTDZFFBFj@@?IGEEI?EEMKMEAEK?IGMKEMS?AIEQAOMIEOOBYGOAKKKSIOGMSEM"
+    ]
+  },
+  "MC": { "center": [6.2, 43.3] },
+  "MD": {
+    "center": [28.4, 47.2],
+    "rings": ["sOc]ECKAODG@GD?DEBCFEB@BC@B@JA@AB@?@BFBDD@@GAI@GHKFGDE"]
+  },
+  "ME": {
+    "center": [19.3, 42.8],
+    "rings": ["kKqY@CFHADBADEFCACAIECCAE@ABG@EB?@BB"]
+  },
+  "MF": { "center": [-61.6, 20.2] },
+  "MG": {
+    "center": [46.7, -19.4],
+    "rings": [
+      "}]xFEFELAVEF@HBDDKBDCN@FDB@PFTHZJd@FZFTNDPFJENEBI@QFO?MAOIA?GIMAMDGBM?QEIAMI?KCGCG?KKOKEI@GG@IMAKEI"
+    ]
+  },
+  "MH": { "center": [170.6, 7.6] },
+  "MK": {
+    "center": [21.7, 41.6],
+    "rings": ["{KeYA@AEKAC?EAI?IDALB?BBH?FBL@FE@G"]
+  },
+  "ML": {
+    "center": [-3.5, 17.3],
+    "rings": [
+      "rFcHGCAKG?KDKCG?ACqA?CMBAHuAHwA_@?aAj@cAj@EHKBGBAJUA?l@JL@JPBX@FDJ@L?BCJ@PFBFNF@DFBHCDD@LNN?DDFAJFBD@@GD@B?BDL?DC@@DE?E@AB@?ECEFG@EBCB?D@D@DDFADE@?D@B??E?G@EDEBK"
+    ]
+  },
+  "MM": {
+    "center": [96.5, 21],
+    "rings": [
+      "e}@sKHFL@HTFBINKNGJFPDBCHMNAH?HGPJPFT@OEMFKAUFIDWBYFOLHTLJAJCEYBQNWCEJCLO@OGB?MIE@GCE?UOBIO?IKO@KYMMB?KEC@GK?EJIB?N?NRN@VUCCRKBDNOFG@OC?FPJBF"
+    ]
+  },
+  "MN": {
+    "center": [102.9, 46.8],
+    "rings": [
+      "{u@y]SCe@O]IQDS?MHS?]DQMFKUSUFQ@WBCN[FQCYAS@SHKHQ?YBQEYA]MK@IDWAHNLRCFKCSBOGOFQL@DNA\\@LDLL\\FRHTCHAJJGFAFLDLHVF\\?^FTHHEV?\\KRCXBf@CV?HKHQJCVKZAVCDGGWLOZGPI"
+    ]
+  },
+  "MO": { "center": [112.3, 22.3] },
+  "MP": { "center": [146.6, 16] },
+  "MR": {
+    "center": [-10.3, 20.2],
+    "rings": [
+      "rFcHJMJMLEHEH?HBHAFF?KCICQBS@IAIBIJGEEmA?B]CISA@q@aA??]kAn@^?IvAItAC@BLpA?@BF?JBJEF?@J"
+    ]
+  },
+  "MS": { "center": [-61.2, 16] },
+  "MT": { "center": [14.4, 35.9], "rings": ["cHmU@@@??A?AA@", "}GoU@??AA??@"] },
+  "MU": { "center": [57.3, -19.7] },
+  "MV": { "center": [74.6, 3.4] },
+  "MW": {
+    "center": [34.2, -13.2],
+    "rings": ["sTdFDNEXE?GDGLAXHBDLJK@MCI?GFCD@JIHEEQEGBOCOCEDOFIQBCDGH"]
+  },
+  "MX": {
+    "center": [-102.6, 23.9],
+    "rings": [
+      "t{@eOFPBL@Z@HCHEHCNMLCJGHUBGHQEMAOCKCKGEK?OCEMEUCO?K?EB?HJHBLC@BHBLDCB?B?DJBAB?ABR?P??HH?GFGBABC@@DV?HNAB@D?DVUHENEJ@NDH@LCLCPINATIPGBEJAREFGTKHKBIEA@ECE?EDI@GDIPSRMHMPG@CAKHEJIBMJ?JKFI@EHMFOAGNGD@JE@FAHALGFMLCDA?CFA?CJEDEDKHEREFEH?HI?GHGF?BHF@?DKJKNIHCAOBIHELI@BBELCJKAAG@GG?ILMJEFKFKFOFQUAYA@B]Hm@Lg@?O??Ia@?GFIDKHEHCHKDODKOO?MFILGJKJCLEFODMD"
+    ]
+  },
+  "MY": {
+    "center": [114.7, 3.5],
+    "rings": [
+      "e~@{BAHKAEGE@KJGJ?L@HADAJGDEP?DL@POVO@IJK@QFIAMBICA",
+      "ciAyALFPCT?FTFFHZNBPEH@JHJALBLI@MMDOCCOGCWCMOIKIHCEG?AMAGMMIOG?IHAFKDQD@FL?"
+    ]
+  },
+  "MZ": {
+    "center": [35.5, -17.2],
+    "rings": [
+      "sTdFMAWDEAM?EEK?UGOKCH@RCN?^CHDLFLJJRFTHTTF@LNFB@LINCH?DC?@R@FCB@FHFNDVJFDAFC@@HL?@GBI?EAUBMH[SWEMCAAKBEAMAM?YHEFADCFCP??G@M{@OKHEAGB?FBHALKJEMIC@YFMFED?DY"
+    ]
+  },
+  "NA": {
+    "center": [17.2, -22.1],
+    "rings": [
+      "eIzPLOFMBSDMD]?W@KFGHOJWBMNQ@OICKCM@KFA?qAAMHo@@c@GOCM@GB?@JBD?JFFG\\DN@?dAR??z@?hAPHH?LAFABGFE"
+    ]
+  },
+  "NC": { "center": [165.5, -21.3], "rings": ["sfBdLOJIHFBHELGLKJMBEI?IFID"] },
+  "NE": {
+    "center": [9.3, 17.3],
+    "rings": [
+      "k@mF?MVE?GJM@GAIKAGEYAQCAKKM?m@[Gy@g@cAe@_@HIHOGC^GD?DGDBFFh@@XVPHXIF?JK@@FD@?DB?LUB?NJNEHADBJAJFH@VIHBH?FGRGRBDB@HDF@PNID?"
+    ]
+  },
+  "NF": { "center": [169, -30.2] },
+  "NG": {
+    "center": [8, 9.5],
+    "rings": [
+      "iD_BRFFAFDNAHKFMLML?P??_@?KCKEEIM@CCGBK?GAQEGAIECSCSFGFI?ICWHIAKGK@ECI@ODOKC?MTC?GF@B@DNNDJ@JBBBLJF@HDF@FJFJIF@JHD@FP"
+    ]
+  },
+  "NI": {
+    "center": [-85, 12.8],
+    "rings": [
+      "pt@}EFEFGBEHGHGACCBAAE?AEC?@IE?C?CCEBACCAEEACCCA?C@C@CAC?GCAAG?@@@BAFBD@F@HAB?H@@@F?DBBADABBBDABCDAB@LC"
+    ]
+  },
+  "NL": { "center": [5.5, 52.3], "rings": ["yBm`@O?CFDPBDJ?CTJCJIRBL?IEQ]"] },
+  "NO": {
+    "center": [14.2, 64.5],
+    "rings": [
+      "sPok@}@LXDUJ`@FN@GMXG\\FHLRHREX@VKJDJ?@Ld@CDJP?LLRT\\ZEFDFRALRAXKHDVNLHHJKf@VZBXIFUDm@QKu@Qe@Se@[o@e@_@Ow@Wk@I_@@]Oe@?",
+      "mNuo@j@Hb@EMCJGi@CGF",
+      "mJyp@_ALp@FHNPBHNV?h@KQE\\Ef@QNOw@EID[?GE]A",
+      "{Ngq@g@D\\Jx@@x@CBCZATG}@E[BSE"
+    ]
+  },
+  "NP": {
+    "center": [84, 28.2],
+    "rings": ["av@mP@HCJ@FP?VCLAJIZCXIPIRGGQKIGCODSJKBEHOBOFWB"]
+  },
+  "NR": { "center": [167.3, -0.8] },
+  "NU": { "center": [-169, -19.7] },
+  "NZ": {
+    "center": [170.5, -44],
+    "rings": [
+      "ckBpXCFOGCF?HDFLNHFGHN?NDDLJRNHHBP?JETABEIOYSKCOEOKKIIMEECIMI",
+      "clBrUMRAMGDCNODK@KGI@BPDJNADDAH@BFHHLNF@EFAIODKTGAGMEAO?KFM?CHGLQHMG?KHMD"
+    ]
+  },
+  "OM": {
+    "center": [56.1, 20.6],
+    "rings": [
+      "yc@eLFLHABD@HAJ@BH?JD@HBBJ?FD?FHBJ?JDH?DKNa@{@SMg@HM?GEG?GICBCAKI?GLKDMBK@IJEDEB?BFJ@D",
+      "gb@eO@BBGEEA@"
+    ]
+  },
+  "PA": {
+    "center": [-80.1, 8.5],
+    "rings": [
+      "to@oCDEBKCCBABEHEH@BDFDB?@BIJD@@@H@BK@BDABGFADAF?@B@AACAC@CCABC?GGAEF?BG?A?EBIAGCKCEEK?@@K@GBGDEB@BEJBDFA"
+    ]
+  },
+  "PE": {
+    "center": [-74.4, -9.2],
+    "rings": [
+      "nj@~IDHHBRI@Gd@Sb@UNMFOAENYRc@Pg@FIFMLMLGEGHSEMOKAFDDADGAGBGHKIAKMQWGUSEMBMEAMFEHGDKRO@ICG@K?OFLRE@IHP?@@NBVL@FBFAHJD?FDBGPKJBHK?GJQ?OK?\\G@KAO^BD?L?PFHADBFGN"
+    ]
+  },
+  "PF": { "center": [-149.8, -17.6] },
+  "PG": {
+    "center": [144.3, -6.6],
+    "rings": [
+      "m`BfCD@FGHKBOCAADEDGJID",
+      "_~AlBH@BBHDJBH?NEJEAEQBIACIA?AHK?EGIE@KKACB?J",
+      "_{ArCQJKTK??FMBDBUF@DL@BEPARCNKHKJOXINDJDANNDHATA?_A?aAa@Le@JMHIHCJ_@JEHP@",
+      "u~AxADDBKBGFEJILECCKDEBGBGHGD"
+    ]
+  },
+  "PH": {
+    "center": [121.5, 15.8],
+    "rings": [
+      "_nAgDAJ?JDPFSFHENDFVKDMEIJGDFHALJBEGOKEKGEHOECIM?@OOHAH",
+      "olAmEFDDLDDJMCECEAKK?BJOQ",
+      "aiAyDXPIMMKKMISCNLJ",
+      "ekAmFKDK??FHHJD?I?I",
+      "mmAsFEVNE?DEJHD?MDABKK@?GJOQ@",
+      "}jAeGBPHIHOQ@",
+      "yjAqJKDEEAD@FELBNJFBNCNK@GAYH@JEB@HNIFKBFLKPBHEAGECDE@FHKBG?SGFA_@EQ"
+    ]
+  },
+  "PK": {
+    "center": [69.4, 30],
+    "rings": [
+      "_n@eVMFEN_@FPNTB^CHFGPGJOHPJ?LPRLRRTVATTMFANIHCNj@?JLNCDOLMd@B^?Z@GU[K@GFC@QPGFKHI_@HUCIBEEK@YGAOIKO?AEOAE@GE?KGKKEFKS?EE@GII@IBGIGUCWAIC"
+    ]
+  },
+  "PL": {
+    "center": [19.3, 52.1],
+    "rings": [
+      "kH}^FKAGDIDGECDKME_@GWGSBADS?W@c@?I@ED?FEF?FJBEH?FIP@DH@PNEHBARGLBHAJBHGFB?AHIN??GLABDHC?ELA"
+    ]
+  },
+  "PM": { "center": [-57, 47.6] },
+  "PN": { "center": [-127.2, -23.9] },
+  "PR": { "center": [-66.5, 18.2], "rings": ["lh@qJI@CBBBN?J@?IAA"] },
+  "PS": { "center": [35.3, 31.9], "rings": ["eUgS?J@DH@ACCCBACK"] },
+  "PT": {
+    "center": [-8.1, 39.6],
+    "rings": [
+      "rDeYECGCEHK?AAK?EHHD?N@@@HF@GJDJGDBDDF?DFDHCH@CO@KHABEAMGG?GCK?GBE"
+    ]
+  },
+  "PW": { "center": [134, 7.6] },
+  "PY": {
+    "center": [-58.4, -23.2],
+    "rings": [
+      "df@zLGU?KIQc@EQ@QH?DEH?ZSBGCMDCDAPAFG?ECGB?J@JBHBPPNN@TARES]BGRGVONA"
+    ]
+  },
+  "QA": { "center": [51.2, 25.3], "rings": ["w^oN@MEIEAED?JBJD?"] },
+  "RO": {
+    "center": [24.9, 45.9],
+    "rings": [
+      "eM}\\GCM@K?IDECMAECG?E@EDGFIJAF@HAFIBGCIB?DHBDABVJANGTDHB\\?NCF@BGBCCCBAFBHE@GJC@EJGOCKMIM"
+    ]
+  },
+  "RS": {
+    "center": [20.8, 44.2],
+    "rings": [
+      "aLk[KBAFIDGCC@BBCBDBAFIFFDBDA@@BH?D@@ACAAEB?BC@?BC@?BCB@@DB@?ADCFA@CDAEAAGHGEIF?GEDEDGOEK@KF"
+    ]
+  },
+  "RU": {
+    "center": [99.2, 61.7],
+    "rings": [
+      "wxAu^U`@\\EJZQT?LNKJLBOAS@UCMA[JQA[QIFGICCLGR@P",
+      "eM}`@b@?VACI[ESBI@@D",
+      "jlBsh@MDDOu@Bg@PRH^@@PFBP?NEXEBIRAV@HECGVBIHJF?oAq@Ns@R",
+      "ooBgk@T?BEYG",
+      "tnBik@X@?MAAQ?[D@B",
+      "wxAwl@\\?h@A@AQGYA[F",
+      "e}A}m@TF^Ad@GEEc@B",
+      "uyAgn@NNhA?^Bf@MIKYCu@?",
+      "}b@ek@J@~@CDGb@E@ISC@Kg@OPAo@QDIm@IaAMaAAa@Gg@AMFLDfAHz@F|@R\\R^PCP",
+      "{aAco@CHSCy@?k@HOFBHTDr@HNDWB]BQCILIE_@C_ABCHsA@AMi@@_@?_@JIJJFWN_@FSS_@Fa@Ee@FMEa@@NQ[GsDJQJs@NoACg@@OF@NWD[Cc@Ac@Be@Ac@PWENMIG}@Di@Ay@H[F?nAXHXAQHKNIDAFDDb@Cv@LP@\\L\\LFFZMr@NHGPHZCDLVRAFUB@ZR@FNGF`@JFT\\BDTZPFMF]Jk@I[QK?G_@Ec@Wa@Sc@OO]V@JPr@TNYr@Fp@^OLj@B\\@?M\\CXHz@A`AD~@d@lAn@_@@IJSBKIU@[TAPNR@VF^\\ZFLXVZTJJZJJ?JIZL@FBC?II?CWDQQEWBMSEUGGIQ^DPF\\?FQVM`@GFQFMDGLSNG\\EZ@V@NHID?HHFPR?HZJVGV@HEJA\\LX@PDXCP?JIRIRAX@PBZGBOVCPATGTRGJPL\\ER?LIR?PE\\Hd@NRBF@JKX@FGLCHKHC\\DXKJHj@q@XOGEp@RR?AIXGRDDUb@CPFp@FHBjAFFDMLRDCDPF_@LDHZ?DDVK^@TFVGj@M\\?h@T@LTKLTCBHNOLO?KJ@HIBHJPBRRQP@LUVJFBBF?LKDAJCDGRCJ@@AZI\\CNC@BXQVGNIMCOOHG[G?EPBAGIEQACEBKGI?E\\EJ?JINBVG?CFGNA@EECJIT@DABBF?DKBGCAO@GEDCLCACFCJKCE@IRCH@BCREDK@GHEGEDQMK@CUIRIi@YQKGI\\MGKPMMQTUQO^MCMOAa@GSEa@Ju@BkAVOF?LTH^DxAOLB_@LAH?RYDODAIJIMEo@JOEJMm@SQ@QDKMNKIKLKw@DIJV@?JMD_@CCKi@IeAQO@RJW@MEe@A]GUJWKTKKGy@F[DgATMIRI@EVAGGJO?Ec@QMQMCu@BCJRNMDELBZUJHLd@ZU@GEUEEIQIJIGMTABIOSXOc@MBMIAIJFRU@HMa@Gi@?c@HPO@Sc@Eo@@i@ANKWKU?g@Is@CECu@AOBk@Ie@?CISGo@Ga@DZD",
+      "u`A}o@pBFe@YOAM?s@J",
+      "}^iq@X@P@@@VBTCKGl@?g@C]?CDKEQA]B",
+      "m}@ip@h@@v@C`@GNMXCs@Mi@Eg@Jm@P"
+    ]
+  },
+  "RW": { "center": [29.9, -2], "rings": ["_RTGJ?JD@JADJJAAICA?KEEC@"] },
+  "SA": {
+    "center": [44.5, 24.1],
+    "rings": [
+      "wYeIBIDE?GHEJQDOLMFALS@MAKJUHGHCDK?CDIDCFOJOHMH?CI?GCGUBGECGOACEECRSg@ICCWD]Lw@f@e@@Q@CHMAGPIBCFMF?F@FADEDCDABEBE?CF?BGR{@HCCILLf@z@Rx@FPFLTHBDGD@RABAT?D@FEDHAF"
+    ]
+  },
+  "SB": {
+    "center": [159.1, -7.9],
+    "rings": [
+      "idBpEEDL?FKKB",
+      "qcBdEF?LABCAGMBEB",
+      "adB~DBBLQBKE?GN",
+      "}bBdD?BNGHEFGCAGDOF",
+      "maBpCB@FCFG?CKF"
+    ]
+  },
+  "SC": { "center": [54.9, -5] },
+  "SD": {
+    "center": [29.9, 16],
+    "rings": [
+      "gT}DB??I@EHG@MAOH??BJ?CDAJHJHLJ@NKFB@DHB?BR?BCL?D@DAHIBEL@DHDPDBD@@ADE@ECG?GJK@G?EFE?KBEF?AGEG@GEEBCEKGOQ@@oAAGU??g@oA?mA?oA?ERBBARGVGBIFHJL@DD@LH\\AF@NFRJHHN@FFDDR"
+    ]
+  },
+  "SE": {
+    "center": [16.6, 62.8],
+    "rings": [
+      "{Lah@RLCJ^Nf@PLZMLSHPTTDF`@HPVAJNV?DQNUN]IIOMEWJI@YMSS@EGDG][SUMMQ?EKe@BAMK?[H]LA\\EF",
+      "uI{b@A@NT?G",
+      "cKgc@JD?DC?D@?@B@BBB?AC@CAA@AKGE?AAE?",
+      "_L{f@E?@@B@@?AA?A"
+    ]
+  },
+  "SG": { "center": [104.1, 1.3] },
+  "SH": { "center": [-14.1, -7.1] },
+  "SI": {
+    "center": [14.9, 46.1],
+    "rings": ["sGa\\O@IEQ?CCC@CDND@FF@?BF?DAB@L?CABG"]
+  },
+  "SK": {
+    "center": [19.5, 48.7],
+    "rings": [
+      "yJ}]?@GCIFKCI@MCSFDDBFB@TED?DDF@@AHBF?@BN@FAHC@GAAACG?GA?AC?AEC?CC"
+    ]
+  },
+  "SL": {
+    "center": [-11.8, 8.5],
+    "rings": ["bFgCDALGHIBG@MIGAECCCAEAO?EDCF@DCD?FEAHHFH@D"]
+  },
+  "SM": { "center": [12.4, 43.3] },
+  "SN": {
+    "center": [-14.5, 14.4],
+    "rings": [
+      "lIoGFOHEGCIMCIGGI@ICI?IDMDKLKLAJCJEDAD?FB?HA@@B@LEH?b@?D@D?J@@OQ@CCC?GCGBG?ICBEFBD?FED?BD"
+    ]
+  },
+  "SO": {
+    "center": [45.7, 4.8],
+    "rings": [
+      "q]}DFLLNP?~@WFEFIDKCEEKGBCFGHI?SESAQEIAGCI??F?R",
+      "a^gFKAGEG??D@H?JBDBTHTJXP\\PTTXRP\\PRNTVBHBDJO?iAQUCEMAQMY?w@{@MOGM?I?S?GG?"
+    ]
+  },
+  "SR": {
+    "center": [-55.9, 4.1],
+    "rings": ["tb@wBWBACO?SBHPALGJBF@HBFJCH@FA@DCB@BHALQ@ID?FOAI?CKE"]
+  },
+  "SS": {
+    "center": [30.2, 7.3],
+    "rings": [
+      "gT}D?NBDH?DJK@IHCFGBKTLLJJJFL?NBLCFDNMDGHBHADBFAJOBGLEDKFILI?EHGLGEAECEQEIMACDIHE@EAM?CBS??CICAEGCOJKAIMIK@KBEK??CI?@NALIFAD?H"
+    ]
+  },
+  "ST": { "center": [7, -0.8] },
+  "SV": {
+    "center": [-88.9, 13.7],
+    "rings": ["zu@kG@DJADAHCH?DC?CGCCA@CC?E@EBE@?BGCC@C@"]
+  },
+  "SX": { "center": [-66.9, 16] },
+  "SY": {
+    "center": [38.5, 35],
+    "rings": ["gW{Sf@TTGAC?GEIIGBGF?@OCGECEE?IGBUEIBO?WGI?UAHJHBANFV"]
+  },
+  "SZ": { "center": [31.4, -26.5], "rings": ["aStOBHJ@JK?ECGAEE?I@CH"] },
+  "TC": { "center": [-72, 22.3] },
+  "TD": {
+    "center": [18.6, 15.3],
+    "rings": [
+      "aHaGAGJA?KHGIYWQAYGi@CGFE?EFEB_@SImAd@oAd@AnAPAFNDJCBDDAFDF@FG?CD?JGD?DL@HFLTPHRAD@AFHDFFXFBCBABDN@AEDM@GHCHICIG@EAK?JQAM@K"
+    ]
+  },
+  "TF": { "center": [69.5, -49.3], "rings": ["aj@j]MDQBABDF^@?KCG"] },
+  "TG": {
+    "center": [1, 8.4],
+    "rings": ["e@yBNBDGBK@ICQBG@O?MFI?EQ?@HEDEFAHCB@l@"]
+  },
+  "TH": {
+    "center": [101, 15],
+    "rings": [
+      "c_AsFPGP?COP?@TH\\DN?NM?GPCPIHKBIHDFJ@@INGB@FEBIHKHIBJ@KAKEQGUKQFQ?I@ILOBIECGQFKJOHOGCIUMAIGKCGDAJM?DTAPSKEBKACEO@MNARON@PDFPAXBLN"
+    ]
+  },
+  "TJ": {
+    "center": [71, 38.6],
+    "rings": [
+      "kk@cXFDRC@JSAYDe@ACPGAKB@FCJT?JALHF@FBFGAODAAEHCFF@FB@J?DFDANDDAKUBMNCEIO@IKEK[EBHAD"
+    ]
+  },
+  "TL": { "center": [126, -8.8], "rings": ["cmApDACOEM?GAE@DDTFND?E"] },
+  "TM": {
+    "center": [59.3, 39.1],
+    "rings": [
+      "ge@iU@OL?VQNATILAFBLALJPBBMCUNEEML?CQSDOGLKDINB@NDMGEWCMDMLI?U?BIQGOK[JANGBSAGBIRULMHSHYF?JD?HE@FPBBNHDN@BHN@"
+    ]
+  },
+  "TN": {
+    "center": [9.5, 34.2],
+    "rings": ["}D}QFc@LG?CNK@OKKEOBQCIUGM@?HOGABHH?HEB@PLHCHK?CHGB@LHDDDJFAF@H"]
+  },
+  "TO": { "center": [-174, -21.8] },
+  "TR": {
+    "center": [35.4, 39],
+    "rings": [
+      "aVyX[FWCQ@WISASHCF@FMDGDLDETBDKNHBFETAHBT@H?VFN?HCTDFC?HDDDBDIGGJ@PCLJ\\@NITABFLBRKT?JSLIIOJIUQ]AGMe@@WKWEa@?",
+      "_PmXNHFGACCAEMHCSEQ@AFQDBBV@"
+    ]
+  },
+  "TT": { "center": [-61.3, 10.4], "rings": ["pe@wEKAC??NP@@ACE"] },
+  "TV": { "center": [179.3, -9.2] },
+  "TW": { "center": [121, 23.7], "rings": ["ckAgNJ^HNHO@OKQOOID"] },
+  "TZ": {
+    "center": [34.8, -6.3],
+    "rings": [
+      "eTPCBgAf@AJ[RHVAJKDADDJAD@HEJGRGBNJTFJ?DDL?D@VEL@DYFIBEPCJEJAFCHEHWJKBKAIBQI?EGGIEC@GBC?GEA?KFKGAU?"
+    ]
+  },
+  "UA": {
+    "center": [31.4, 49],
+    "rings": [
+      "{Rq_@G?CCE@UAKHDBADO@GF?BWFOCKHK?]D?DFHCJBDP@HD@FN@JDR@ND?JIDSABFTBXHJCCGREACSGDC^C?GR@DJNLHCFBHCEACECG?ACAA@K@CABAACDCBGDC?EFEFANEJ@DBF?DBL@DBHEJ?LAFB@EHCCGEEC@DIQOIAAEHQI?KEM?S@WBM?GBGCEBQ?G@?IEC"
+    ]
+  },
+  "UG": {
+    "center": [32.4, 1.3],
+    "rings": ["}RRT?F@JDBA?MCGAOCIGIGCEGFA?WGEMBOCM?KGIJAHGVDLHLDF?R"]
+  },
+  "US": {
+    "center": [-99.1, 39.5],
+    "rings": [
+      "d`B}JBBBC?CBGAAAC?C?AA@G@C@A@EFFD",
+      "p`B{KD?BC@AAAE@E@",
+      "~`BgL?@H??A",
+      "paBiL@?D?BC?AEAA?",
+      "pbBwLB@DCA?AAC?",
+      "fz@{]CJE@M@S@SFOCWDE?QESFQDOFODADE@@@E?CA?BCBE?A@@BSHEPCNDJHJBD?@ABE@E?UIUCYI?A@EBCIAS?Q?EGAAUMGC_@?c@?AEE?GCGGEOOMEBMCGD?ZMJADRHTDRDHJBB?JEHG?@EEB@DJ@H?NBF?J@ND]CEBZDL??CDDE@BLLN@EB?DECHCB?FDFHN@AEKHG@QBHCJLAMD?PE@ADCRLNRDLJH?HF@DTLJHFJBLCLENIL?HGT?L?FDJD@HA@GFEHOHOBGEMDINOFCRHBAHIJCT@PAN@F@CD?FCBB@FAFBL?LKP@LCJ@PBPNRFHHDF?LAHCDF@LENEDGBMJKFKHMLGN?JNNEJEBIDIJIHEFG`@??HN?f@?l@M\\IACX@T@BIJKHA@EJADCRABC@KRSN[?CHELQBOHICO?QDOGQAQAQB[DODIAC]FIPEEBODOw@?{@?S?{@?{@?{@?{@?cA?cA?g@??G",
+      "r~Aub@RFHEBIQEKCK@ID",
+      "nfBmd@J@JALESCO@",
+      "hjB{f@KBKAODS@@@LBNCFCP@BA",
+      "|_Bmk@OFGCa@@@B_@BSAi@De@@O@YC]DUB?hA?pBS?SDMFOLSKSEKHKFQHMLSTa@L?JHHJGPEDQVOJQPA^?VEh@SPCb@GZ@d@IVGTBCLJ@TBPDTBBIISUEDEXJLJZLMHPNTFRDDF\\HDHVFL?PBRFPD`@D@CUGQEUKWAIG[KCCOGAMKKVDDCJFJIDDFIRFJ?@KCEJGXBPIJC@KLGGKOIEIOAM@OGO?MEBGHCMGJ?TBDDLE\\BZEFGXK[Gk@IO?@Hi@?NKVGLIRGZGKIc@?WIEISGSAe@IQ@]K"
+    ]
+  },
+  "UY": {
+    "center": [-56, -32.8],
+    "rings": ["~b@zQKASNG?SJOHKLHHEJFJTJNCH@PIL@JKAKCE?SCS"]
+  },
+  "UZ": {
+    "center": [63.2, 41.7],
+    "rings": [
+      "qh@kV?KXGRILITMHSFCR@FC@OZKNJPFCHT?@iAs@KC@]LQFQPWCa@?WL@RI?CNY@EFE?IMYMKCE@PLOFMEWHXNNAF?@ECIZDDJHJNADHOBCLJTLE"
+    ]
+  },
+  "VA": { "center": [13.8, 41.2] },
+  "VC": { "center": [-62.4, 13.9] },
+  "VE": {
+    "center": [-66.2, 7.2],
+    "rings": [
+      "pk@kF@DH@EF?JHHGNG?EOFE?OWG@GGGELM@MH?DQ@UAIFO@KE?CWAW?NDEHO?OHANI?GBNJ?FEFB@LBAHDBMNADFFTDLBDBNCLAB?GD?LAJQ@?BLD@FFBNB@DN@JKDSBEFCII?CDEBMAMCGCIFCJ@L?F@LQJAX@BEBA@CAG?GDC@IHAEIAOEEGECI"
+    ]
+  },
+  "VG": { "center": [-64.5, 20.2] },
+  "VI": { "center": [-65.7, 18.1] },
+  "VN": {
+    "center": [106.3, 16.7],
+    "rings": [
+      "qbAoLZPNPBLMTSXQJKNGd@@`@NLVJNPVPFKEMNKQGSAFKa@MAWBMCSDMLMLQNWVKEEKEFQV?FQJOICO?SAOKIFQB@JGF"
+    ]
+  },
+  "VU": {
+    "center": [166.9, -15.2],
+    "rings": ["{gBhID@DG?E", "mgBhHCNDAB@BE?O"]
+  },
+  "WF": { "center": [-177.3, -13.4] },
+  "WS": { "center": [-171.6, -13.4] },
+  "XK": {
+    "center": [20.9, 42.6],
+    "rings": ["_LiY@D@A@EBABECCCAAECACBA?CBA?CBC?@DB@A@B?"]
+  },
+  "YE": {
+    "center": [47.5, 15.9],
+    "rings": [
+      "e`@mILDBH?DRF^HPLH@DAHFLBN@D?BDD?@DH?D@L?DKAKBEBMDGCA@GAC?GGG@GEIGDEAU?C@S@EAEFICMUQGy@GO`@"
+    ]
+  },
+  "ZA": {
+    "center": [25.1, -29],
+    "rings": [
+      "uRhQB@FHDHHLVTLJLFTFH@@BJAHBTCJ@F?TFN@JFH?FEDAHG?@BCAKFMEC?MJSHONYIIGDCFG@M@I?QI?iAE@KR@JCDMAIGIECIICG@IDO?MCAEAIKAEGEKQO[MG?IBGAI@IZCL@T?DHAD?@DBF?DKJKACIM?BN@NDH",
+      "cQbQHGFDJDHLMLGACEIACGEG"
+    ]
+  },
+  "ZM": {
+    "center": [27.7, -13.4],
+    "rings": [
+      "oSvDGHENBDBNCNDFDPIDz@NALN@JF@FD@PNJJD@DCTAB??AFCLANBJKLO?_Ai@?@ECGBIAI@EG@?DIAK@GHO@KECHOBEFGHO@@UDBLGBCASCWDGEMEAYCG@IDGBK@"
+    ]
+  },
+  "ZW": {
+    "center": [29.8, -18.9],
+    "rings": [
+      "oR|LHAF@HCF?JINADK?GFATUDKDCDOU@EBEAKKQOEAAGKGOA?FQ?GBEBG@ID?X@L@LCD@JB@DL"
+    ]
+  }
+}

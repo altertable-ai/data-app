@@ -26,9 +26,9 @@ import { Chart } from '@altertable/data-app-visualization';
 ```
 
 Every chart and data list lives here: `Chart`, `PieChart`, `ScatterChart`,
-`Breakdown`, `Heatmap`, `RankedList`, `FunnelFlow`, `FunnelChart`,
-`RetentionChart`, `JourneyChart`, and `ChartFrame` for drawings no component
-covers. `@altertable/data-app-react` draws none of its own.
+`Breakdown`, `BeeswarmChart`, `Heatmap`, `WorldMap`, `RankedList`,
+`FunnelFlow`, `FunnelChart`, `RetentionChart`, `JourneyChart`, and `ChartFrame`
+for drawings no component covers. `@altertable/data-app-react` draws none of its own.
 
 Data apps get these charts from `@altertable/data-app-react/ui`, with
 warnings reported as app diagnostics. Other hosts can receive warnings with
@@ -41,7 +41,7 @@ container with a positive width. The default mode is `interactive`.
 
 Set `mode="static"` to expand journeys, legends and ranked lists, remove
 internal scrolling and edge fades, and disable motion. This also draws
-still funnel canvases below the viewport. The mode works independently
+still funnel and map canvases below the viewport. The mode works independently
 of `onReady`.
 
 ```tsx

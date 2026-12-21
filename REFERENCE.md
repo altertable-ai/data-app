@@ -116,7 +116,7 @@ AppIcon (function, @altertable/data-app-react/ui): (options: AppIconProps): Func
 AppIcon.options.name: AppIconName
 AppIcon.options.size?: string | number
 AppIcon.options.…: plus props inherited from lucide-react, React
-AppIconName (type, @altertable/data-app-react/ui): = 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'columns' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | 'export' | 'filters' | 'goal' | 'hiddenColumns' | 'hide' | 'info' | 'inspect' | 'lightTheme' | 'live' | 'loading' | 'moreActions' | 'next' | 'nextMonth' | 'openDetails' | 'previous' | 'previousMonth' | 'refresh' | 'reset' | 'search' | 'show' | 'sortAscending' | 'sortDescending' | 'sql' | 'stop' | 'table' | 'trendDown' | 'trendFlat' | 'trendUp' | 'wrap'
+AppIconName (type, @altertable/data-app-react/ui): = 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'columns' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | 'export' | 'filters' | 'goal' | 'hiddenColumns' | 'hide' | 'info' | 'inspect' | 'lightTheme' | 'live' | 'loading' | 'moreActions' | 'next' | 'nextMonth' | 'openDetails' | 'previous' | 'previousMonth' | 'refresh' | 'reset' | 'search' | 'show' | 'sortAscending' | 'sortDescending' | 'sql' | 'stop' | 'table' | 'trendDown' | 'trendFlat' | 'trendUp' | 'wrap' | 'zoomIn' | 'zoomOut' | 'zoomToFit'
 AppIconProps (type, @altertable/data-app-react/ui): = props listed as AppIcon.options.*
 AreaChart (component, @altertable/data-app-react/ui): <Row extends AreaChartItem>(props: AreaChartProps<Row>) — Deprecated: Use `<Chart>` with `mark: 'area'`, which reads rows directly and draws several series, comparisons, and callouts. One measure filled to zero over items with times, or over item labels.
 AreaChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
@@ -2284,6 +2284,7 @@ useDateFormatting.options.timeZone?: string
 useDetailNavigation (hook, @altertable/data-app-react): (): DetailNavigation — Resolve a detail target from an interaction. The destination validates input before fetching.
 useSvgId (hook, @altertable/data-app-react/ui): (): string — Stable React ID for SVG definitions and their URL references; safe with identifier prefixes.
 useViewTab (hook, @altertable/data-app-react/ui): <View extends string>(views: readonly View[], fallback: View): [View, (key: string | number) => void] — Keep a page-level tab in `?_view=`; reserve `?_tab=` for the inspect sheet.
+useWorldMapZoom (hook, @altertable/data-app-react/ui): (): WorldMapZoom — Zooms the `WorldMap` whose `overlay` the component is in, for controls of your own. `<WorldMapZoomControls />` covers the usual ones.
 ViewSource (type, @altertable/data-app-react): <Data, Input> — A view's displayed data and input, or its loading state; widgets and bindings read it.
 ViewSource.loading: true [variant 1 of 2]
 ViewSource.loading?: false [variant 2 of 2]
@@ -2342,4 +2343,62 @@ WidgetStatus.message?: string [variants 2, 3 of 3]
 WidgetStatus.kind: 'error' [variant 3 of 3]
 WidgetStatus.onRetry?: (() => void) [variant 3 of 3]
 WithFilterInput (type, @altertable/data-app/contract): <Filters, Input> = keyof Filters extends never ? Input : FilterInput<Filters> & Input — The full input of an operation with its own fields and optional filters.
+WorldMap (component, @altertable/data-app-react/ui): <Row>(props: WorldMapProps<Row>) — Shows an amount per country as bubbles on a world map or a globe. Crowded countries share a bubble until people zoom in or press it.
+WorldMap.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
+WorldMap.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
+WorldMap.ariaLabel: string
+WorldMap.rows: readonly Row[] — One row per country.
+WorldMap.country: RowField<Row, string | null | undefined> — The country's ISO 3166-1 alpha-2 code, such as "FR". Rows without a known code are skipped and reported.
+WorldMap.label?: RowField<Row, string> — Names the country. Defaults to its English name.
+WorldMap.value: RowField<Row, number> — A nonnegative amount that adds up across countries, such as visitors: crowded countries draw as one bubble with their total. Rank averages and rates in a `RankedList` instead.
+WorldMap.unit: ChartUnit — What the values count, such as "visitors".
+WorldMap.valueFormat?: ChartValueFormat
+WorldMap.projection?: WorldMapProjection — Lays the world flat, or wraps it around a globe that people can turn. Default: 'flat'.
+WorldMap.maxValue?: number — The value of a full-size bubble, to keep one scale as the rows change, such as while replaying days. Defaults to the largest value.
+WorldMap.selected?: RowField<Row, boolean> — Countries that read as chosen, such as the active filter; the others recede.
+WorldMap.link?: ChartLink — Lights the country that linked charts point at by its code, such as the row of a `RankedList` whose `id` is the code, and brings it into view once the reader rests there.
+WorldMap.inView?: string | null — The code of a country to bring into view: the globe turns to it, and a zoomed map slides to it. Defaults to the first selected one.
+WorldMap.daylightAt?: Date | null — Shades where it is night at this moment.
+WorldMap.pulses?: readonly WorldMapPulse[] — What is happening right now, such as visitors as they arrive. Each one pulses in its country for as long as it is listed.
+WorldMap.color?: string — The color of the values, as a CSS color.
+WorldMap.height?: number | 'fill' | ((width: number) => number) — The drawing's height in pixels, a function of its width, or `fill` for the height of its parent, such as a full-screen panel. Defaults to half its width, within limits.
+WorldMap.itemActions?: ItemActions<Row> — Actions for a country. A sole action, or the one marked `primary`, runs on press.
+WorldMap.menu?: ((row: Row) => MenuSections) — More entries for a country's menu, after its actions and before copying.
+WorldMap.tooltip?: ((reading: WorldMapReading<Row>) => ReactNode) — Draws the tooltip for a country or a crowd of them; the map places it. Render `<WorldMapTooltipContent reading={reading} />` inside to extend it.
+WorldMap.overlay?: ReactNode — Laid over the map. Defaults to `<WorldMapZoomControls />` in its corner; render it inside to add to it.
+WorldMap.className?: string
+WorldMapCountry (type, @altertable/data-app-react/ui): <Row> — One country, with its values formatted.
+WorldMapCountry.label: string
+WorldMapCountry.value: number
+WorldMapCountry.text: string — The value with its unit, such as "5,400 visitors".
+WorldMapCountry.share: number — The fraction of every row's total, from 0 to 1.
+WorldMapCountry.shareText: string — The share as a percentage, such as "54%".
+WorldMapCountry.row: Row
+WorldMapCountry.country: string — Its ISO 3166-1 alpha-2 code.
+WorldMapProjection (type, @altertable/data-app-react/ui): = 'flat' | 'globe'
+WorldMapProps (type, @altertable/data-app-react/ui): <Row> = props listed as WorldMap.*
+WorldMapPulse (type, @altertable/data-app-react/ui): Something happening now in a country, such as a visitor who just arrived.
+WorldMapPulse.id: string — A stable key, which also places the pulse near the country's middle.
+WorldMapPulse.country: string — Its ISO 3166-1 alpha-2 code.
+WorldMapReading (type, @altertable/data-app-react/ui): <Row> — What a tooltip reads: one country, or several drawn as one bubble because they are too close to tell apart until the map zooms in.
+WorldMapReading.label: string
+WorldMapReading.value: number
+WorldMapReading.text: string — The value with its unit, such as "5,400 visitors".
+WorldMapReading.share: number — The fraction of every row's total, from 0 to 1.
+WorldMapReading.shareText: string — The share as a percentage, such as "54%".
+WorldMapReading.kind: 'rows' [variant 1 of 2]
+WorldMapReading.countries: readonly WorldMapCountry<Row>[] [variant 1 of 2] — Largest first.
+WorldMapReading.row: Row [variant 2 of 2]
+WorldMapReading.country: string [variant 2 of 2] — Its ISO 3166-1 alpha-2 code.
+WorldMapReading.kind: 'row' [variant 2 of 2]
+WorldMapTooltipContent (component, @altertable/data-app-react/ui): (props: WorldMapTooltipContentProps) — The map's own tooltip content, for custom tooltips that add to it.
+WorldMapTooltipContent.reading: WorldMapReading<unknown>
+WorldMapTooltipContentProps (type, @altertable/data-app-react/ui): = props listed as WorldMapTooltipContent.*
+WorldMapZoom (type, @altertable/data-app-react/ui)
+WorldMapZoom.limit: 'max' | 'min' | null — `min` shows the whole world, `max` is as close as the map gets, and `null` is in between.
+WorldMapZoom.change: (change: 'fit' | 'in' | 'out') => void — Zooms a step `in` or `out`, or shows everything again with `fit`.
+WorldMapZoomControls (component, @altertable/data-app-react/ui): (props: WorldMapZoomControlsProps) — Zooms the `WorldMap` whose `overlay` it is in, from its bottom corner.
+WorldMapZoomControls.children?: ReactNode — More controls for the map, after the zoom buttons.
+WorldMapZoomControls.className?: string
+WorldMapZoomControlsProps (type, @altertable/data-app-react/ui): = props listed as WorldMapZoomControls.*
 ```

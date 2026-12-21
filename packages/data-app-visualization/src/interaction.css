@@ -25,7 +25,8 @@
   .altertable-pie-chart,
   .altertable-ranked-list,
   .altertable-retention-chart,
-  .altertable-scatter-chart
+  .altertable-scatter-chart,
+  .altertable-world-map
 ) {
   cursor: default;
 }

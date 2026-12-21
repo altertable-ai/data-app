@@ -172,7 +172,7 @@ export function formatterFor(
 }
 
 /** Compact thousands and up, so plot labels stay short; functions own their text. */
-function shortFormatterFor(
+export function shortFormatterFor(
   format: ChartValueFormat | undefined,
   full: (value: number) => string
 ): (value: number) => string {

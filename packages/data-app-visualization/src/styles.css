@@ -13,6 +13,7 @@
 @import './Table.css' layer(atbl.components);
 @import './Breakdown.css' layer(atbl.components);
 @import './FunnelFlow.css' layer(atbl.components);
+@import './WorldMap.css' layer(atbl.components);
 
 [data-atbl-visualization-mode] {
   display: contents;
