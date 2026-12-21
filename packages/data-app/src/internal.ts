@@ -133,5 +133,5 @@ export {
   type WidgetCaptureRenderState,
 } from './core/widget-capture.ts';
 
-export { appUrlKeys } from './core/app-url-keys.ts';
+export { APP_URL_KEY_PREFIX, appUrlKeys } from './core/app-url-keys.ts';
 export { hostHasLogger, getDataAppLogger } from './client/iframe.ts';
