@@ -7,7 +7,7 @@ import {
 import { KEY_SEPARATOR } from '@altertable/data-app/internal';
 import { useRef, useState } from 'react';
 
-import { useAnnotationDrafts } from '@/dev/playground/useAnnotationDrafts';
+import { useAnnotationDrafts } from '@/dev/playground/use-annotation-drafts';
 
 if (typeof document !== 'undefined') injectDataAppAnnotationStyles();
 

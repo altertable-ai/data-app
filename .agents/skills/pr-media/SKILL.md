@@ -17,12 +17,12 @@ Use the comparison only when the same steps run on both sides and the difference
 
 ## Fixture data only
 
-Anyone with an attachment URL can view the file, even on a private repository, and an upload cannot be undone. Capture only pages that render fixture data: those the preview commands below serve, with `--mock` for `dev:app`. Never capture a customer app or a workspace with real data. When a page with fixture data cannot show the state, add the state to a gallery case or fixture first.
+Anyone with an attachment URL can view the file, even on a private repository, and an upload cannot be undone. Capture only pages that render fixture data: those the preview commands below serve, with `--mock` for `dev:app`. Never capture a customer app or a workspace with real data. When a page with fixture data cannot show the state, add the state to a dev site first.
 
 ## Workflow
 
 1. **Plan.** From the diff, list the components, states, and interactions a reviewer needs, and pick each one's media from the table above. Cover both themes and a narrow width when the change differs there ([`ui-change`](../data-app-mode/playbooks/ui-change.md)).
-2. **Serve.** Run the [preview command](../../../CONTRIBUTING.md#preview-a-change) for what changed, or reuse one already running from this checkout. The component catalog is `/?_view=widgets` on `dev:components`.
+2. **Serve.** Run the [preview command](../../../CONTRIBUTING.md#preview-a-change) for what changed, or reuse one already running from this checkout. On `dev:components`, `/?_view=widgets` shows one example of each widget.
 3. **Capture.** Run once per page or state from the repository root, naming each file after what it shows:
 
    ```sh

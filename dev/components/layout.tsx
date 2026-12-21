@@ -18,7 +18,7 @@ import { DataSectionBoundary as DataSection } from '@/packages/data-app-react/sr
 import { DataWidget } from '@/packages/data-app-react/src/ui/DataWidget.tsx';
 
 const dataApp = defineDataApp({
-  title: 'Layout contract',
+  title: 'Layout',
   description: 'Explore responsive layouts and loading states.',
   scope: { organization: 'demo', environment: 'test' },
   appearance: { density: 'comfortable', theme: 'light' },

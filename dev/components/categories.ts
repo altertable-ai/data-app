@@ -1,4 +1,4 @@
-export const galleryCategories = [
+export const categories = [
   {
     id: 'overview',
     label: 'Overview',
@@ -73,12 +73,12 @@ export const galleryCategories = [
   },
 ] as const;
 
-export type GalleryCategory = (typeof galleryCategories)[number]['id'];
+export type Category = (typeof categories)[number]['id'];
 
-export const gallerySections: Record<
+export const sections: Record<
   string,
   {
-    category: GalleryCategory;
+    category: Category;
     description: string;
     frame: string;
   }

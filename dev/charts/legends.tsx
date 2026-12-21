@@ -71,7 +71,7 @@ function Example({ name, description, children, span = 1 }: ExampleProps) {
   );
 }
 
-// Keep large-series rendering cases out of the public gallery.
+// Keep large-series rendering cases out of the main Charts page.
 createRoot(document.getElementById('root')!).render(
   <Stack>
     <Button onClick={() => applyAppearance({ theme: 'dark' })}>

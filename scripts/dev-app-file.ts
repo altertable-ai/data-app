@@ -1,4 +1,4 @@
-import { checkoutRoot } from '@/scripts/dev-resolve';
+import { checkoutRoot } from '@/scripts/dev-app-environment';
 
 /** Preview a single-file app in the SDK's host, bundled with this checkout. */
 export async function previewFile(

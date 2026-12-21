@@ -58,11 +58,8 @@ import { KEY_SEPARATOR } from '@altertable/data-app/internal';
 import { type DataView } from '@altertable/data-app/internal';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
+import { sections, type Category } from '@/dev/components/categories';
 import { FilterControlsPreview } from '@/dev/components/filter-controls';
-import {
-  gallerySections,
-  type GalleryCategory,
-} from '@/dev/components/gallery-catalog';
 import {
   CaseStatusContext,
   caseMetrics,
@@ -70,7 +67,7 @@ import {
   loadingMetricContent,
   loadingTableContent,
   stableMetricContent,
-} from '@/dev/components/gallery-data';
+} from '@/dev/components/sample-data';
 import { AppFooter } from '@/packages/data-app-react/src/ui/AppFooter.tsx';
 import { AppHeader } from '@/packages/data-app-react/src/ui/AppHeader.tsx';
 import { AppScope } from '@/packages/data-app-react/src/ui/AppScope.tsx';
@@ -85,7 +82,7 @@ import { StatusPanel } from '@/packages/data-app-react/src/ui/StatusPanel.tsx';
 import { WidgetDisclosure } from '@/packages/data-app-react/src/ui/WidgetDisclosure.tsx';
 import { WidgetViewTabs } from '@/packages/data-app-react/src/ui/WidgetViewTabs.tsx';
 
-import '@/dev/components/gallery.css';
+import '@/dev/components/components.css';
 
 const disabledDateDefault: DateTimeRange = {
   from: new Date('2026-09-01T00:00:00Z'),
@@ -114,12 +111,12 @@ const empty = {
 };
 const evidence = {
   id: 'transition',
-  queryNames: ['gallery-trend'] as [string],
+  queryNames: ['activity-trend'] as [string],
 };
 const glossary = {
   term: 'Activity',
   definition: 'Recorded events, including measured zero values.',
-  queryNames: ['gallery-trend'],
+  queryNames: ['activity-trend'],
 };
 const context = {
   description: 'Inspectable fixture data.',
@@ -127,10 +124,10 @@ const context = {
 };
 const queries = [
   {
-    name: 'gallery-trend',
+    name: 'activity-trend',
     statement:
       'SELECT day, count(*) AS events\nFROM events\nGROUP BY day ORDER BY day',
-    queryId: 'gallery-query',
+    queryId: 'activity-trend-query',
   },
 ];
 const period = {
@@ -140,7 +137,7 @@ const period = {
   timeZone: 'UTC',
 } as const;
 const FrameContext = createContext('content');
-const CategoryContext = createContext<GalleryCategory>('overview');
+const CategoryContext = createContext<Category>('overview');
 
 type CaseProps = {
   title: string;
@@ -153,9 +150,9 @@ function Case({ title, note, widget = false, children }: CaseProps) {
   const frame = use(FrameContext);
 
   return (
-    <article className="gallery-case">
+    <article>
       <Stack gap="md">
-        <Stack className="gallery-copy" gap="sm">
+        <Stack className="example-copy" gap="sm">
           <h3>{title.charAt(0).toUpperCase() + title.slice(1)}</h3>
           {note && <p>{note}</p>}
         </Stack>
@@ -177,13 +174,13 @@ type SectionProps = {
 
 function Section({ id, title, children }: SectionProps) {
   const category = use(CategoryContext);
-  const section = gallerySections[id]!;
+  const section = sections[id]!;
   if (section.category !== category) return null;
   const fullWidth = section.frame === 'page' || section.frame === 'icons';
   return (
     <section id={id} aria-label={title}>
       <Stack>
-        <Stack className="gallery-copy" gap="sm">
+        <Stack className="example-copy" gap="sm">
           <h2>{title}</h2>
           <p>{section.description}</p>
         </Stack>
@@ -200,9 +197,9 @@ function Section({ id, title, children }: SectionProps) {
   );
 }
 
-type GalleryCasesProps = { category: GalleryCategory };
+type CasesProps = { category: Category };
 
-export function GalleryCases({ category }: GalleryCasesProps) {
+export function Cases({ category }: CasesProps) {
   const [search, setSearch] = useState('');
   const [single, setSingle] = useState('http');
   const [multi, setMulti] = useState<string[]>(['http', 'postgres']);
@@ -496,7 +493,7 @@ export function GalleryCases({ category }: GalleryCasesProps) {
       <Section id="dates" title="Dates, periods and freshness">
         <Case title="Datetime range and comparison">
           <DateTimeRangePicker
-            label="Gallery datetime range"
+            label="Example datetime range"
             value={dateTimeRange}
             onChange={setDateTimeRange}
             comparison={{
@@ -909,7 +906,7 @@ export function GalleryCases({ category }: GalleryCasesProps) {
             </GlossaryDefinition>
             <GlossaryExplanation entry={glossary} queries={queries} />
             <AboutData
-              id="gallery-query-inspection"
+              id="query-inspection"
               title="Query inspection"
               shortcut={false}
               dataContext={context}
@@ -918,7 +915,7 @@ export function GalleryCases({ category }: GalleryCasesProps) {
               Inspect glossary and SQL
             </AboutData>
             <AboutData
-              id="gallery-empty-inspection"
+              id="empty-inspection"
               title="Empty inspection"
               shortcut={false}
               dataContext={{
@@ -972,7 +969,7 @@ export function GalleryCases({ category }: GalleryCasesProps) {
         </Case>
         <Case title="Standalone tabs">
           <Tabs>
-            <TabList aria-label="Gallery tabs">
+            <TabList aria-label="Example tabs">
               <Tab id="first">First</Tab>
               <Tab id="second">Second</Tab>
             </TabList>

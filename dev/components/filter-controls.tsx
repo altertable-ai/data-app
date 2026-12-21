@@ -34,7 +34,7 @@ const options = [
   { id: 'revenue', label: 'Revenue' },
 ];
 const countryFilter = dimensionFilter<string>({
-  key: 'gallery-country',
+  key: 'country',
   label: 'Country',
   valueType: 'string',
   selectionMode: 'multiple',
@@ -48,19 +48,19 @@ const countryFilter = dimensionFilter<string>({
 });
 
 const amountFilter = numberFilter({
-  key: 'gallery-amount',
+  key: 'amount',
   label: 'Order amount',
   min: 0,
 });
 const exactAmountFilter = numberFilter({
-  key: 'gallery-exact',
+  key: 'exact',
   label: 'Order value',
 });
 const rangeAmountFilter = numberFilter({
-  key: 'gallery-range',
+  key: 'range',
   label: 'Order value range',
 });
-const activeFilter = booleanFilter({ key: 'gallery-active', label: 'Active' });
+const activeFilter = booleanFilter({ key: 'active', label: 'Active' });
 
 /** Local controlled examples: every callback updates the visible value directly. */
 export function FilterControlsPreview() {

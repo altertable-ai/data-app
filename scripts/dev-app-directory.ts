@@ -14,7 +14,7 @@ import {
   type TsConfigJson,
 } from 'get-tsconfig';
 
-import { checkoutRoot } from '@/scripts/dev-resolve';
+import { checkoutRoot } from '@/scripts/dev-app-environment';
 import { packages } from '@/scripts/packages';
 
 type ImportPaths = Record<string, string[]>;
@@ -54,7 +54,7 @@ export async function previewDirectory(
   const appPlugins = (config.serve.static.plugins ?? []).map(path =>
     Bun.resolveSync(path, directory)
   );
-  const configDirectory = mkdtempSync(join(tmpdir(), 'data-app-dev-dir-'));
+  const configDirectory = mkdtempSync(join(tmpdir(), 'data-app-dev-app-'));
   const tsconfig = join(configDirectory, 'tsconfig.json');
 
   writeFileSync(tsconfig, JSON.stringify(previewConfig));

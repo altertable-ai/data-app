@@ -9,7 +9,7 @@ bun run build          # Build every package and regenerate REFERENCE.md
 bun run test <file>    # Focused tests; build first, because tests consume built packages
 bun run check          # Final verification for package changes
 bun run lint:skills    # Check skill links, line budgets, and (lint: ...) tags
-bun run perf           # Measure the heavy-charts workload; --output and --baseline compare builds
+bun run perf           # Measure the heavy charts page; --output and --baseline compare builds
 bash scripts/install-test-browser.sh  # Once, for browser tests
 ```
 

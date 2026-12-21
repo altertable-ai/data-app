@@ -126,7 +126,7 @@ function Example({ name, description, children, span = 1 }: ExampleProps) {
 }
 
 /** One ready example per composable data display, inside the shared visualization frame. */
-export function GalleryBasics() {
+export function Widgets() {
   return (
     <Stack>
       <section aria-label="Charts">

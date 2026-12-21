@@ -1,6 +1,6 @@
-import legends from '@/dev/charts/chart-legends.html';
 import charts from '@/dev/charts/charts.html';
-import heavyCharts from '@/dev/charts/heavy-charts.html';
+import heavyCharts from '@/dev/charts/heavy.html';
+import legends from '@/dev/charts/legends.html';
 import { serveSite } from '@/dev/serve-site';
 
 serveSite({

@@ -24,8 +24,8 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 
-import { Example } from '@/dev/charts/chart-gallery.tsx';
 import { useLoading } from '@/dev/charts/chart-variants.tsx';
+import { Example } from '@/dev/charts/examples.tsx';
 
 export function HeatmapExample() {
   const loading = useLoading();
@@ -586,7 +586,7 @@ function CommandMenu({ request }: CommandMenuProps) {
       open
       ref={panel}
       aria-label={label}
-      className="gallery-command-menu"
+      className="command-menu"
       style={{ left: point.x, top: point.y }}
     >
       <input

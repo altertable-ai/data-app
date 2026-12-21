@@ -32,12 +32,8 @@ import { getDataAppNavigation } from '@altertable/data-app/client';
 import { resolveDataView } from '@altertable/data-app/internal';
 import { useEffect, useState } from 'react';
 
-import { GalleryBasics } from '@/dev/components/gallery-basics';
-import { GalleryCases } from '@/dev/components/gallery-cases';
-import {
-  galleryCategories,
-  gallerySections,
-} from '@/dev/components/gallery-catalog';
+import { Cases } from '@/dev/components/cases';
+import { categories, sections } from '@/dev/components/categories';
 import {
   activityView,
   dataApp,
@@ -46,7 +42,8 @@ import {
   workspaceActivity,
   workspaceRows,
   workspacesView,
-} from '@/dev/components/gallery-data';
+} from '@/dev/components/sample-data';
+import { Widgets } from '@/dev/components/widgets';
 import { bindDataset } from '@/packages/data-app-react/src/bindings.ts';
 import { defineDataContent } from '@/packages/data-app-react/src/content.ts';
 import { ControlBar } from '@/packages/data-app-react/src/ui/ControlBar.tsx';
@@ -59,11 +56,11 @@ const options = [
   { id: 'other', label: 'Other' },
 ];
 const recordsEvidence: WidgetEvidence = {
-  id: 'gallery-records',
+  id: 'workspace-records',
   glossaryIds: ['activation'],
-  queryNames: ['gallery-records'],
+  queryNames: ['workspace-records'],
 };
-const views = galleryCategories.map(category => category.id);
+const views = categories.map(category => category.id);
 
 const narrativeRows = bindDataset({
   name: 'Activity for this selection',
@@ -75,13 +72,13 @@ const narrativeRows = bindDataset({
     count: { value: row => row.count },
     region: { value: row => row.region },
   },
-  evidence: { id: 'text-activity', queryNames: ['gallery-trend'] },
+  evidence: { id: 'text-activity', queryNames: ['activity-trend'] },
 });
 const narrative = defineDataContent<{ count: number }, { region: string }>(
   result => (
     <DataWidget
       title="Activity for this selection"
-      evidence={{ id: 'text-activity', queryNames: ['gallery-trend'] }}
+      evidence={{ id: 'text-activity', queryNames: ['activity-trend'] }}
       reading={narrativeRows.read(result)}
       isEmpty={() => false}
       emptyFallback={{ title: 'No activity' }}
@@ -125,7 +122,7 @@ function TextExamples() {
   return (
     <section id="text" aria-label="Text widgets">
       <Stack>
-        <Stack className="gallery-copy" gap="sm">
+        <Stack className="example-copy" gap="sm">
           <h2>Text widgets</h2>
           <p>
             TextWidget uses the standard widget frame. TextContent provides the
@@ -231,7 +228,7 @@ function QuickControls() {
   return (
     <section id="controls" aria-label="Control states">
       <Stack>
-        <Stack className="gallery-copy" gap="sm">
+        <Stack className="example-copy" gap="sm">
           <h2>Find and filter records</h2>
           <p>
             Search a dataset, include archived records, and choose sources. Open
@@ -254,11 +251,7 @@ function QuickControls() {
             onChange={setChecked}
           />
         </ControlBar>
-        <SearchField
-          label="Search gallery records"
-          value={query}
-          onChange={setQuery}
-        />
+        <SearchField label="Search records" value={query} onChange={setQuery} />
         <ControlBar aria-label="Demo controls">
           <ChoicePicker
             selectionMode="multiple"
@@ -444,7 +437,7 @@ function Overview() {
   );
 }
 
-function Gallery() {
+function Components() {
   const [view, setView] = useViewTab(views, 'overview');
 
   useEffect(() => {
@@ -456,7 +449,7 @@ function Gallery() {
           ? 'filters'
           : id === 'widgets'
             ? 'overview'
-            : gallerySections[id]?.category;
+            : sections[id]?.category;
       if (category) {
         writeSearch({ view: category }, 'replace');
         requestAnimationFrame(() =>
@@ -491,23 +484,19 @@ function Gallery() {
       view={activityView}
       description="Explore the patterns behind useful data apps. Start with a working dashboard, then try the controls, displays, and states that fit your use case."
     >
-      <Tabs
-        data-testid="gallery-tabs"
-        selectedKey={view}
-        onSelectionChange={selectCategory}
-      >
-        <TabList aria-label="Gallery categories">
-          {galleryCategories.map(category => (
+      <Tabs selectedKey={view} onSelectionChange={selectCategory}>
+        <TabList aria-label="Component categories">
+          {categories.map(category => (
             <Tab key={category.id} id={category.id}>
               {category.label}
             </Tab>
           ))}
         </TabList>
         <TabPanels>
-          {galleryCategories.map(category => (
+          {categories.map(category => (
             <TabPanel key={category.id} id={category.id} shouldForceMount>
               <Stack>
-                <Stack className="gallery-copy" gap="sm">
+                <Stack className="example-copy" gap="sm">
                   <h2>{category.title}</h2>
                   <p>{category.description}</p>
                   <p>
@@ -517,12 +506,12 @@ function Gallery() {
                 {category.id === 'overview' ? (
                   <Overview />
                 ) : category.id === 'widgets' ? (
-                  <GalleryBasics />
+                  <Widgets />
                 ) : (
                   <Stack>
                     {category.id === 'filters' && <QuickControls />}
                     {category.id === 'evidence' && <TextExamples />}
-                    <GalleryCases category={category.id} />
+                    <Cases category={category.id} />
                   </Stack>
                 )}
               </Stack>
@@ -535,4 +524,4 @@ function Gallery() {
 }
 
 injectDataAppStyles();
-mountDataApp({ app: dataApp, component: Gallery });
+mountDataApp({ app: dataApp, component: Components });

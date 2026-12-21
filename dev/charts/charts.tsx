@@ -26,12 +26,6 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import {
-  Example,
-  ExampleSlot,
-  Gallery,
-  GallerySection,
-} from '@/dev/charts/chart-gallery.tsx';
-import {
   useLoading,
   useRows,
   WithVariants,
@@ -57,6 +51,12 @@ import {
   DivergingHeatmapExample,
   HeatmapExample,
 } from '@/dev/charts/charts-custom.tsx';
+import {
+  Example,
+  ExampleSlot,
+  Examples,
+  ExampleSection,
+} from '@/dev/charts/examples.tsx';
 
 // Every chart variant on one page. The controls above the charts switch theme,
 // radius, palette, data, and width, and keep the combination in the URL.
@@ -553,8 +553,8 @@ function Charts() {
   const operations = useChartLink();
   const [zoom, setZoom] = useState<ChartRange | null>(null);
   return (
-    <Gallery>
-      <GallerySection
+    <Examples>
+      <ExampleSection
         title="Trends over time"
         description="How a measure moves over time: lines, areas, and bars on a time axis."
       >
@@ -791,8 +791,8 @@ function Charts() {
             ]}
           />
         </Example>
-      </GallerySection>
-      <GallerySection
+      </ExampleSection>
+      <ExampleSection
         title="Compare categories"
         description="Which categories lead, ranked or plotted along a value axis."
       >
@@ -880,8 +880,8 @@ function Charts() {
             ]}
           />
         </Example>
-      </GallerySection>
-      <GallerySection
+      </ExampleSection>
+      <ExampleSection
         title="Parts of a whole"
         description="How a total splits into its parts."
       >
@@ -932,8 +932,8 @@ function Charts() {
             ]}
           />
         </Example>
-      </GallerySection>
-      <GallerySection
+      </ExampleSection>
+      <ExampleSection
         title="Relationships"
         description="How two measures move together."
       >
@@ -963,15 +963,15 @@ function Charts() {
             y="y"
           />
         </Example>
-      </GallerySection>
-      <GallerySection
+      </ExampleSection>
+      <ExampleSection
         title="Two categories"
         description="A value at each pair of two categories, such as weekday by hour."
       >
         <HeatmapExample />
         <DivergingHeatmapExample />
-      </GallerySection>
-      <GallerySection
+      </ExampleSection>
+      <ExampleSection
         title="Funnels, retention, and journeys"
         description="How people move through steps and come back."
       >
@@ -1026,8 +1026,8 @@ function Charts() {
             outcome="outcome"
           />
         </Example>
-      </GallerySection>
-      <GallerySection
+      </ExampleSection>
+      <ExampleSection
         title="Linked charts"
         description="Charts that share a hover and a zoom."
       >
@@ -1070,14 +1070,14 @@ function Charts() {
             ]}
           />
         </Example>
-      </GallerySection>
-      <GallerySection
+      </ExampleSection>
+      <ExampleSection
         title="Dashboards"
         description="Several charts composed into one view."
       >
         <WebAnalytics />
-      </GallerySection>
-      <GallerySection
+      </ExampleSection>
+      <ExampleSection
         title="Tooltips, menus, and slots"
         description="Replace a chart's tooltip, menu, toolbar, or center with your own content."
       >
@@ -1226,8 +1226,8 @@ function Charts() {
             )}
           />
         </Example>
-      </GallerySection>
-      <GallerySection
+      </ExampleSection>
+      <ExampleSection
         title="Build a chart no component covers"
         description="Charts drawn with ChartFrame, scales, ChartAxis, and PlotLabel. All but the bullet chart were written by an agent that read only the authoring docs."
       >
@@ -1272,8 +1272,8 @@ function Charts() {
         >
           <AgentOnCall />
         </ExampleSlot>
-      </GallerySection>
-      <GallerySection
+      </ExampleSection>
+      <ExampleSection
         title="Deprecated"
         description="Earlier components that now render with Chart. Use Chart for new work."
       >
@@ -1365,13 +1365,13 @@ function Charts() {
             }))}
           />
         </Example>
-      </GallerySection>
-    </Gallery>
+      </ExampleSection>
+    </Examples>
   );
 }
 
 createRoot(document.getElementById('root')!).render(
-  // Keep the gallery off the window edges, narrower on phones.
+  // Keep the page off the window edges, narrower on phones.
   <main
     style={{
       padding:

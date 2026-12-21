@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util';
 
 import { chromium, type CDPSession, type Page } from 'playwright';
 
-import heavyCharts from '@/dev/charts/heavy-charts.html';
+import heavyCharts from '@/dev/charts/heavy.html';
 import {
   formatSummary,
   summarize,

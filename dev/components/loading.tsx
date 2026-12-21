@@ -17,7 +17,7 @@ import { createDataClient } from '@altertable/data-app/client';
 import type { QueryResult } from '@altertable/data-app/contract';
 // A real SDK app with an injected dummy lakehouse. No account or credentials needed.
 const dataApp = defineDataApp({
-  title: 'Widget loading lab',
+  title: 'Loading',
   description:
     'Dummy store data · independent requests with different response times.',
   scope: { organization: 'demo', environment: 'loading-lab' },

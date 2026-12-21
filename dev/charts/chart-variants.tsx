@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from 'react';
 
-/** Every display setting the gallery can switch, kept in the URL so a combination
+/** Every display setting the page can switch, kept in the URL so a combination
  * can be shared, reloaded, or opened by an agent. */
 const controls = {
   theme: ['light', 'dark', 'system'],
@@ -119,7 +119,7 @@ export function useLoading() {
   return use(VariantsContext).data === 'loading';
 }
 
-/** The gallery with its controls above it. */
+/** The page with its controls above it. */
 export function WithVariants({ children }: WithVariantsProps) {
   const [variants, setVariants] = useState(readVariants);
   useEffect(() => {
@@ -175,7 +175,7 @@ export function WithVariants({ children }: WithVariantsProps) {
   }
   return (
     <VariantsContext value={variants}>
-      {/* The SDK's own filter controls, so the gallery dogfoods them too. On a
+      {/* The SDK's own filter controls, so the page dogfoods them too. On a
           phone they move into the SDK's sheet, behind one button. */}
       {narrow ? (
         <div style={stickyBar}>

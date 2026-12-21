@@ -2,7 +2,7 @@
 
 Apps render whatever data authors query. Optimize for heavy results on slow devices.
 
-1. Start from `bun run perf`: it serves `dev/charts/heavy-charts.tsx`, slows the CPU 4×, and reports medians for loading, a hover sweep, and the element count. For a cost the page does not reach, extend it or add a sibling fixture with realistic heavy data.
+1. Start from `bun run perf`: it serves `dev/charts/heavy.tsx`, slows the CPU 4×, and reports medians for loading, a hover sweep, and the element count. For a cost the page does not reach, extend it or add a sibling fixture with realistic heavy data.
 2. Measure before changing anything: `bun run perf --output before.json`. Keep the numbers, and use the same options for every run.
 3. Profile and name the costs, largest first. Costs found in the SDK before:
    - work per sample: a dot, hit target, or tooltip for every point;

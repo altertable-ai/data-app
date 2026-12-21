@@ -49,20 +49,20 @@ const days = [
 ] as const;
 
 export const dataApp = defineDataApp({
-  title: 'Data app gallery',
+  title: 'Components',
   description:
     'Explore data app components and presentation patterns with sample data.',
   scope: { organization: 'Demo workspace', environment: 'Sample data' },
   appearance: { theme: 'light' },
-  // The sample SQL documents the fixture rows; the gallery answers it in the page.
+  // The sample SQL documents the fixture rows; the page answers it itself.
   queries: {
-    'gallery-trend': {
+    'activity-trend': {
       statement:
         "SELECT * FROM (VALUES ('Monday', 12), ('Tuesday', 0), ('Wednesday', 8)) AS sample_activity(day, events)",
       params: {},
       projections: { day: { type: 'string' }, events: { type: 'number' } },
     },
-    'gallery-records': {
+    'workspace-records': {
       statement: `SELECT * FROM (VALUES ${workspaceRows.map(row => `('${row.name}', '${row.source}', ${row.events})`).join(',\n  ')}) AS sample_workspaces(workspace, source, events)`,
       params: {},
       projections: {
@@ -96,7 +96,7 @@ const { defineView } = createDataHooks(
       activity: dataApp.defineOperation({
         policy: { maxQueryRows: 10 },
         async run({ query }) {
-          const { rows } = await query('gallery-trend');
+          const { rows } = await query('activity-trend');
           return rows.map(row => ({
             id: row.day.toLowerCase(),
             label: row.day,
@@ -107,7 +107,7 @@ const { defineView } = createDataHooks(
       workspaces: dataApp.defineOperation({
         policy: { maxQueryRows: 100 },
         async run({ query }) {
-          const { rows } = await query('gallery-records');
+          const { rows } = await query('workspace-records');
           const records = rows.map((row, id) => ({
             id,
             name: row.workspace,
@@ -151,7 +151,7 @@ const { defineView } = createDataHooks(
     },
     lakehouse: {
       async queryAllById(queryId) {
-        return queryId === 'gallery-trend'
+        return queryId === 'activity-trend'
           ? {
               columns: [{ name: 'day' }, { name: 'events' }],
               rows: days.map(day => [...day]),
@@ -181,13 +181,13 @@ const dataContext = createDataContext(dataApp.queryNames)({
       term: 'Recorded events',
       definition:
         'Events recorded during the sample period. A value of zero means no events were recorded that day.',
-      queryNames: ['gallery-trend'],
+      queryNames: ['activity-trend'],
     },
     activation: {
       term: 'Workspace activation',
       definition:
         'Share of the 23 tracked workspaces with at least one recorded event in the sample period: 2 ÷ 23.',
-      queryNames: ['gallery-records'],
+      queryNames: ['workspace-records'],
     },
   },
 });
@@ -201,7 +201,7 @@ export const weeklyActivity = activityView.dataset({
   name: 'Weekly activity',
   rowKey: row => row.id,
   columns: { label: { label: 'Day' }, value: { label: 'Events' } },
-  evidence: { id: 'gallery-trend', glossaryIds: ['activity'] },
+  evidence: { id: 'activity-trend', glossaryIds: ['activity'] },
 });
 
 export const workspacesView = defineView({
@@ -217,7 +217,7 @@ export const workspaceActivity = workspacesView.dataset({
     source: {},
     events: { format: { kind: 'count' } },
   },
-  evidence: { id: 'gallery-records', glossaryIds: ['activation'] },
+  evidence: { id: 'workspace-records', glossaryIds: ['activation'] },
   emptyFallback: { title: 'No matching records' },
 });
 const recordedEvents = workspacesView.metric(

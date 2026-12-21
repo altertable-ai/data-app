@@ -6,16 +6,16 @@ import {
 } from '@altertable/data-app-react/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 
-/** The chart gallery's layout: a contents list beside sections of examples,
+/** The Charts page's layout: a contents list beside sections of examples,
  * each named by the question its charts answer. */
-type GalleryProps = { children: ReactNode };
+type ExamplesProps = { children: ReactNode };
 
-export function Gallery({ children }: GalleryProps) {
+export function Examples({ children }: ExamplesProps) {
   return (
-    <div className="gallery">
-      <style>{galleryStyles}</style>
-      <GalleryContents />
-      <div className="gallery-sections">{children}</div>
+    <div className="examples">
+      <style>{exampleStyles}</style>
+      <ContentsList />
+      <div className="example-sections">{children}</div>
     </div>
   );
 }
@@ -25,26 +25,26 @@ type Contents = { id: string; title: string; entries: Entry[] }[];
 
 /** Lists every section and example on the page, filtered as you type, and
  * marks the section in view. Read from the page, so it never drifts. */
-function GalleryContents() {
+function ContentsList() {
   const [contents, setContents] = useState<Contents>([]);
   const [query, setQuery] = useState('');
   const [current, setCurrent] = useState<string>();
   useEffect(() => {
     const sections = [
-      ...document.querySelectorAll<HTMLElement>('[data-gallery-section]'),
+      ...document.querySelectorAll<HTMLElement>('[data-example-section]'),
     ];
     // Read once the examples are on the page.
     const frame = requestAnimationFrame(() =>
       setContents(
         sections.map(section => ({
           id: section.id,
-          title: section.dataset.gallerySection ?? '',
+          title: section.dataset.exampleSection ?? '',
           entries: [
-            ...section.querySelectorAll<HTMLElement>('[data-gallery-example]'),
+            ...section.querySelectorAll<HTMLElement>('[data-example]'),
           ].map(example => ({
             id: example.id,
-            title: example.dataset.galleryExample ?? '',
-            component: example.dataset.galleryComponent ?? '',
+            title: example.dataset.example ?? '',
+            component: example.dataset.exampleComponent ?? '',
           })),
         }))
       )
@@ -61,7 +61,7 @@ function GalleryContents() {
     const bar = document.querySelector('[aria-label="Display variants"]');
     const resize = new ResizeObserver(() =>
       document.documentElement.style.setProperty(
-        '--gallery-bar',
+        '--display-bar',
         `${bar?.getBoundingClientRect().height ?? 0}px`
       )
     );
@@ -88,7 +88,7 @@ function GalleryContents() {
     history.replaceState(null, '', `${location.search}#${id}`);
   }
   return (
-    <nav className="gallery-contents" aria-label="Charts">
+    <nav className="example-contents" aria-label="Charts">
       <SearchField
         label="Find a chart or component"
         placeholder="Find a chart"
@@ -107,7 +107,7 @@ function GalleryContents() {
             <a
               href={`#${section.id}`}
               aria-current={current === section.id ? 'true' : undefined}
-              className="gallery-contents-section"
+              className="example-contents-section"
             >
               {section.title}
             </a>
@@ -131,7 +131,7 @@ function GalleryContents() {
   );
 }
 
-type GallerySectionProps = {
+type ExampleSectionProps = {
   title: string;
   /** What the section's charts are for, in one sentence. */
   description: string;
@@ -139,21 +139,21 @@ type GallerySectionProps = {
 };
 
 /** A group of examples that answer one kind of question. */
-export function GallerySection({
+export function ExampleSection({
   title,
   description,
   children,
-}: GallerySectionProps) {
+}: ExampleSectionProps) {
   const id = slug(title);
   return (
     <section
       id={id}
-      data-gallery-section={title}
-      className="gallery-section"
+      data-example-section={title}
+      className="example-section"
       aria-labelledby={`${id}-heading`}
     >
       <SectionHeading id={`${id}-heading`}>{title}</SectionHeading>
-      <p className="gallery-section-description">{description}</p>
+      <p className="example-section-description">{description}</p>
       <Grid columns={2} minItemWidth="wide">
         {children}
       </Grid>
@@ -185,7 +185,7 @@ export function Example({
         headingLevel={3}
         description={
           <>
-            <code className="gallery-component">{component}</code>
+            <code className="example-component">{component}</code>
             {description}
           </>
         }
@@ -214,9 +214,9 @@ export function ExampleSlot({
     <GridItem
       span={span}
       id={slug(title)}
-      data-gallery-example={title}
-      data-gallery-component={component}
-      className="gallery-example"
+      data-example={title}
+      data-example-component={component}
+      className="example"
     >
       {children}
     </GridItem>
@@ -230,22 +230,22 @@ function slug(text: string) {
     .replace(/^-|-$/g, '');
 }
 
-const galleryStyles = `
-.gallery {
+const exampleStyles = `
+.examples {
   display: grid;
   gap: var(--atbl-space-xl);
 }
 @media (min-width: 1100px) {
-  .gallery { grid-template-columns: 220px minmax(0, 1fr); }
-  .gallery-contents {
+  .examples { grid-template-columns: 220px minmax(0, 1fr); }
+  .example-contents {
     position: sticky;
-    top: calc(var(--gallery-bar, 0px) + var(--atbl-space-md));
-    max-height: calc(100vh - var(--gallery-bar, 0px) - var(--atbl-space-xl));
+    top: calc(var(--display-bar, 0px) + var(--atbl-space-md));
+    max-height: calc(100vh - var(--display-bar, 0px) - var(--atbl-space-xl));
     overflow-y: auto;
     overscroll-behavior: contain;
   }
 }
-.gallery-contents {
+.example-contents {
   align-self: start;
   display: grid;
   /* One column as wide as the sidebar: the search field's natural width
@@ -255,13 +255,13 @@ const galleryStyles = `
   font-size: var(--atbl-type-meta-size);
   line-height: 1.35;
 }
-.gallery-contents ol { margin: 0; padding: 0; list-style: none; }
-.gallery-contents > ol {
+.example-contents ol { margin: 0; padding: 0; list-style: none; }
+.example-contents > ol {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--atbl-space-md);
 }
-.gallery-contents a {
+.example-contents a {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -274,10 +274,10 @@ const galleryStyles = `
   text-decoration: none;
   text-wrap: pretty;
 }
-.gallery-contents a:hover { background: var(--atbl-subtle); color: var(--atbl-text); }
+.example-contents a:hover { background: var(--atbl-subtle); color: var(--atbl-text); }
 /* Section names lead their entries as quiet small caps, so the entries carry
    the weight a reader scans for. */
-.gallery-contents a.gallery-contents-section {
+.example-contents a.example-contents-section {
   min-height: 0;
   padding-block: 0 2px;
   color: var(--atbl-text);
@@ -287,12 +287,12 @@ const galleryStyles = `
   text-transform: uppercase;
   text-wrap: balance;
 }
-.gallery-contents a.gallery-contents-section:hover { background: none; }
-.gallery-contents a[aria-current] { color: var(--atbl-text); }
-.gallery-contents a.gallery-contents-section[aria-current] {
+.example-contents a.example-contents-section:hover { background: none; }
+.example-contents a[aria-current] { color: var(--atbl-text); }
+.example-contents a.example-contents-section[aria-current] {
   color: var(--atbl-accent, var(--atbl-text));
 }
-.gallery-contents code {
+.example-contents code {
   flex: none;
   margin-inline-start: auto;
   line-height: 1;
@@ -300,14 +300,14 @@ const galleryStyles = `
   font-size: 0.6875rem;
   opacity: 0.7;
 }
-.gallery-contents p { margin: 0; color: var(--atbl-muted); }
-.gallery-sections { display: grid; gap: var(--atbl-space-xl); min-width: 0; }
-.gallery-section, .gallery-example {
-  scroll-margin-top: calc(var(--gallery-bar, 0px) + var(--atbl-space-md));
+.example-contents p { margin: 0; color: var(--atbl-muted); }
+.example-sections { display: grid; gap: var(--atbl-space-xl); min-width: 0; }
+.example-section, .example {
+  scroll-margin-top: calc(var(--display-bar, 0px) + var(--atbl-space-md));
 }
-.gallery-section { display: grid; gap: var(--atbl-space-sm); }
-.gallery-section-description { margin: 0; color: var(--atbl-muted); }
-.gallery-component {
+.example-section { display: grid; gap: var(--atbl-space-sm); }
+.example-section-description { margin: 0; color: var(--atbl-muted); }
+.example-component {
   margin-right: var(--atbl-space-xs);
   padding: 1px 5px;
   border-radius: 4px;
@@ -315,7 +315,7 @@ const galleryStyles = `
   color: var(--atbl-text);
   font-size: 0.92em;
 }
-.gallery-command-menu {
+.command-menu {
   position: fixed;
   z-index: 10;
   margin: 0;
@@ -330,7 +330,7 @@ const galleryStyles = `
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
   font-size: var(--atbl-type-meta-size);
 }
-.gallery-command-menu input {
+.command-menu input {
   min-height: 32px;
   padding: 0 8px;
   border: 0;
@@ -340,8 +340,8 @@ const galleryStyles = `
   font: inherit;
   outline: none;
 }
-.gallery-command-menu ul { margin: 0; padding: 0; list-style: none; }
-.gallery-command-menu button {
+.command-menu ul { margin: 0; padding: 0; list-style: none; }
+.command-menu button {
   display: flex;
   justify-content: space-between;
   width: 100%;
@@ -354,14 +354,14 @@ const galleryStyles = `
   font: inherit;
   text-align: left;
 }
-.gallery-command-menu button:hover,
-.gallery-command-menu button:focus-visible { background: var(--atbl-subtle); }
-.gallery-command-menu button[data-destructive] { color: var(--atbl-danger); }
-.gallery-command-menu kbd { color: var(--atbl-muted); font: inherit; }
+.command-menu button:hover,
+.command-menu button:focus-visible { background: var(--atbl-subtle); }
+.command-menu button[data-destructive] { color: var(--atbl-danger); }
+.command-menu kbd { color: var(--atbl-muted); font: inherit; }
 @media (max-width: 1099px) {
-  .gallery-contents > ol { display: flex; flex-wrap: wrap; gap: var(--atbl-space-xs); }
-  .gallery-contents > ol > li > ol { display: none; }
-  .gallery-contents > ol > li > a.gallery-contents-section {
+  .example-contents > ol { display: flex; flex-wrap: wrap; gap: var(--atbl-space-xs); }
+  .example-contents > ol > li > ol { display: none; }
+  .example-contents > ol > li > a.example-contents-section {
     padding: 4px 10px;
     border: 1px solid var(--atbl-border);
     border-radius: 999px;

@@ -10,7 +10,7 @@ A change to the contract between apps, hosts, and the backend reaches several of
 | Host bridge         | `core/messages.ts`, `packages/data-app-embed`                                        | The frontend host and embedding hosts      | `docs/embed.md`, `docs/react-embed.md`, frontend host follow-up |
 | Local serving       | `packages/data-app-bun`                                                              | Local apps and previews                    | The same behavior as hosted apps                                |
 | Hosted runtime      | `packages/data-app-worker`, `packages/data-app-runtime`                              | Hosted apps and bundles                    | `docs/worker.md`, `docs/embed.md#shared-runtime`                |
-| UI                  | `packages/data-app-react/src/ui`, `packages/data-app-visualization/src`, CSS, tokens | Every rendered app                         | [`sdk-ui`](../sdk-ui/SKILL.md), gallery, screenshots            |
+| UI                  | `packages/data-app-react/src/ui`, `packages/data-app-visualization/src`, CSS, tokens | Every rendered app                         | [`sdk-ui`](../sdk-ui/SKILL.md), dev sites, screenshots          |
 | Starters            | `packages/data-app-examples/templates`                                               | New apps                                   | `bun run check:starter`                                         |
 | Upgrades            | `packages/data-app-upgrade`                                                          | Existing apps on older versions            | A migration for every breaking change                           |
 
