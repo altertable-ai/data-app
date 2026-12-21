@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util';
 
 import { chromium, type CDPSession, type Page } from 'playwright';
 
+import heavyCharts from '@/dev/charts/heavy-charts.html';
 import {
   formatSummary,
   summarize,
@@ -22,7 +23,6 @@ const { values: options } = parseArgs({
 });
 const runs = Number(options.runs);
 const cpuSlowdown = Number(options.cpu);
-const port = 27618;
 const charts = [
   ...[1, 2, 3, 4].map(index => `Hourly requests ${index}`),
   ...[1, 2, 3, 4].map(index => `Hourly jobs ${index}`),
@@ -32,23 +32,15 @@ const charts = [
 const sweptCharts = ['Hourly requests 1', 'Hourly jobs 1'];
 const movesPerChart = 40;
 
-async function startServer() {
-  const server = Bun.spawn([process.execPath, 'dev/server.ts'], {
-    env: { ...process.env, DATA_APP_GALLERY_PORT: String(port) },
-    stdout: 'ignore',
-    stderr: 'inherit',
+/** Serve the workload alone, minified and with production React. */
+function serveWorkload() {
+  process.env.NODE_ENV = 'production';
+  return Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    development: false,
+    routes: { '/': heavyCharts },
   });
-  const url = `http://127.0.0.1:${port}/heavy-charts`;
-  for (let attempt = 0; attempt < 120; attempt++) {
-    const ready = await fetch(url).then(
-      response => response.ok,
-      () => false
-    );
-    if (ready) return { server, url };
-    await Bun.sleep(500);
-  }
-  server.kill();
-  throw new Error(`${url} did not respond; run \`bun run setup\` first.`);
 }
 
 async function mainThreadTotals(session: CDPSession) {
@@ -122,8 +114,8 @@ async function measure(page: Page, url: string): Promise<PerfRun> {
   };
 }
 
-const started = options.url ? undefined : await startServer();
-const url = options.url ?? started?.url ?? '';
+const server = options.url ? undefined : serveWorkload();
+const url = options.url ?? server!.url.href;
 const browser = await chromium.launch();
 const results: PerfRun[] = [];
 try {
@@ -141,7 +133,7 @@ try {
   }
 } finally {
   await browser.close();
-  started?.server.kill();
+  await server?.stop(true);
 }
 
 const summary = summarize(results);

@@ -9,7 +9,10 @@ bun run build          # Build every package and regenerate REFERENCE.md
 bun run test <file>    # Focused tests; build first, because tests consume built packages
 bun run check          # Final verification for package changes
 bun run lint:skills    # Check skill links, line budgets, and (lint: ...) tags
-bun run dev:gallery    # Preview starters and fixtures on port 27418; needs Docker
+bun run dev:components # Preview components, controls, and states
+bun run dev:charts     # Preview charts
+bun run dev:playground # Preview an app in its host; needs Docker
+bun run dev:app <path> # Preview one app; --mock queries sample data in Docker
 bun run perf           # Measure the heavy-charts workload; --output and --baseline compare builds
 bash scripts/install-test-browser.sh  # Once, for browser tests
 ```
@@ -19,7 +22,7 @@ stale packages, and prints, but does not run, fixes that change anything outside
 the checkout.
 
 Docker must be running for the SQL-backed business-evidence browser tests. They
-start an isolated Altertable mock using the same pinned image as the gallery.
+start an isolated Altertable mock using the same pinned image as the playground.
 
 ## Workflow
 
@@ -66,7 +69,8 @@ bun run dev
 `dev` builds and watches every package, including declarations and embedded CSS.
 Failed builds retain the last successful output. Consumers share one watcher per
 checkout; Ctrl-C detaches a consumer and the last consumer stops the watcher.
-Stop all consumers before production builds, the gallery, or package checks.
+Dev sites are consumers too. Stop all consumers before production builds or
+package checks.
 
 Prefer the consuming project's local SDK launcher when available. For manual Bun
 linking, run this from the consumer, replacing the checkout path:
@@ -91,15 +95,23 @@ a nonzero status; rerun the command to reconnect.
 
 ## Preview UI changes
 
-For SDK UI work, `bun run dev:gallery` starts the example gallery at
-`http://127.0.0.1:27418/gallery`, `/playground`, the `/cost-dashboard` example, and a
-Docker-backed mock API.
-Package and fixture edits reload. Restart after changing `dev/server.ts`; add
-`?delay=2000` to inspect loading states.
+Each command opens one site and prints its pages. Each site keeps its fixtures in
+its own `dev/` folder and imports none from another site or from `tests/`.
 
-Use `bun run dev:file <path>` for a single-file app or `bun run dev:dir <path>`
-for an app directory with `src/server.ts`. These previews use built packages and
-a real lakehouse: configure server-only `ALTERTABLE_LAKEHOUSE_USERNAME` and
+| Command                  | Shows                                     | Port    | Data                |
+| ------------------------ | ----------------------------------------- | ------- | ------------------- |
+| `bun run dev:components` | Components, layout, loading, style stress | `27418` | Fixtures            |
+| `bun run dev:charts`     | Charts, legends, the `perf` workload      | `27428` | Fixtures            |
+| `bun run dev:playground` | An app in its host, content sizing        | `27438` | Sample data, Docker |
+| `bun run dev:app <path>` | One app, by file or directory             | `25937` | Your lakehouse      |
+
+Set `PORT` to use another port. Package and fixture edits reload; restart after
+changing a site's `server.ts`. Add `?delay=2000` to a playground page to inspect
+loading states.
+
+`dev:app` takes a single-file app or a local app directory with `src/server.ts`,
+which chooses its own port. With `--mock`, it queries sample data in Docker.
+Otherwise configure server-only `ALTERTABLE_LAKEHOUSE_USERNAME` and
 `ALTERTABLE_LAKEHOUSE_PASSWORD`, or the CLI proxy's `ALTERTABLE_DATA_PROXY_URL`
 and `ALTERTABLE_DATA_PROXY_TOKEN`. Use `ALTERTABLE_API_BASE` for another endpoint.
 

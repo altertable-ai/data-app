@@ -73,7 +73,7 @@ async function waitForOutput(
 }
 
 async function startFile(entry: string, env: Record<string, string> = {}) {
-  const command = run(['run', 'dev:file', entry], {
+  const command = run(['run', 'dev:app', entry], {
     PORT: '0',
     ALTERTABLE_LAKEHOUSE_USERNAME: 'fixture',
     ALTERTABLE_LAKEHOUSE_PASSWORD: 'fixture',
@@ -97,17 +97,17 @@ function readReloads(url: string) {
   return events;
 }
 
-test('dev:file refuses to start without a data app file', async () => {
-  const missing = run(['run', 'dev:file']);
-  const absent = run(['run', 'dev:file', '/private/tmp/no-such-app.tsx']);
+test('dev:app refuses to start without a data app file', async () => {
+  const missing = run(['run', 'dev:app']);
+  const absent = run(['run', 'dev:app', '/private/tmp/no-such-app.tsx']);
 
   expect(await missing.exited).not.toBe(0);
   expect(await absent.exited).not.toBe(0);
-  expect(missing.output()).toContain('bun run dev:file <path>');
+  expect(missing.output()).toContain('bun run dev:app <path>');
   expect(absent.output()).toContain('/private/tmp/no-such-app.tsx');
 });
 
-test('dev:file bundles an app outside the checkout and runs a registered query', async () => {
+test('dev:app bundles an app outside the checkout and runs a registered query', async () => {
   const directory = await temporaryDirectory();
   const entry = join(directory, 'index.tsx');
   await writeFile(
@@ -173,7 +173,7 @@ console.log(dataApp.title);
 });
 
 test.each(['external', 'checkout'])(
-  'dev:file rebuilds when an app or its imports change (%s)',
+  'dev:app rebuilds when an app or its imports change (%s)',
   async location => {
     const directory = await temporaryDirectory(
       location === 'checkout' ? process.cwd() : tmpdir()
@@ -213,7 +213,7 @@ test.each(['external', 'checkout'])(
   }
 );
 
-test('dev:file uses checkout packages while published previews use the app installation', async () => {
+test('dev:app uses checkout packages while published previews use the app installation', async () => {
   const directory = await temporaryDirectory();
   const entry = join(directory, 'index.tsx');
   for (const [name, exports] of [
@@ -272,7 +272,7 @@ console.log('Published preview',preview.url.href);`,
   expect(installedBundle).toContain('Conflicting installed package');
 });
 
-test('dev:file reports unresolved imports and recovers when the missing file is created', async () => {
+test('dev:app reports unresolved imports and recovers when the missing file is created', async () => {
   const directory = await temporaryDirectory();
   const entry = join(directory, 'index.tsx');
   await writeFile(entry, "document.title = 'valid';\n");
@@ -299,7 +299,7 @@ test('dev:file reports unresolved imports and recovers when the missing file is 
   });
 });
 
-test('dev:file starts from a broken app and recovers once it builds', async () => {
+test('dev:app starts from a broken app and recovers once it builds', async () => {
   const directory = await temporaryDirectory();
   const entry = join(directory, 'index.tsx');
   await writeFile(entry, 'const = ;\n');
@@ -317,7 +317,7 @@ test('dev:file starts from a broken app and recovers once it builds', async () =
 });
 
 test.each(['syntax error', 'missing file', 'missing directory'] as const)(
-  'dev:file recovers from an initial %s outside the entry directory',
+  'dev:app recovers from an initial %s outside the entry directory',
   async failure => {
     const directory = await temporaryDirectory();
     await mkdir(join(directory, 'app'));
@@ -349,7 +349,7 @@ test.each(['syntax error', 'missing file', 'missing directory'] as const)(
 );
 
 test.each(['direct', 'inherited'] as const)(
-  'dev:file recovers when a missing import uses %s tsconfig paths',
+  'dev:app recovers when a missing import uses %s tsconfig paths',
   async configType => {
     const directory = await temporaryDirectory();
     await mkdir(join(directory, 'app'));
@@ -393,7 +393,7 @@ test.each(['direct', 'inherited'] as const)(
   }
 );
 
-test('dev:file catches up after an edit missed during a reload disconnection', async () => {
+test('dev:app catches up after an edit missed during a reload disconnection', async () => {
   const directory = await temporaryDirectory();
   const entry = join(directory, 'index.tsx');
   function appSource(label: string) {
@@ -480,7 +480,7 @@ mountDataApp({ app, component: App });
   }
 });
 
-test('dev:file handles registered-query body limits and downloads exported blobs through its host', async () => {
+test('dev:app handles registered-query body limits and downloads exported blobs through its host', async () => {
   const directory = await temporaryDirectory();
   const entry = join(directory, 'index.tsx');
   await writeFile(
@@ -537,7 +537,7 @@ mountDataApp({ app, component: App });
   }
 });
 
-test('dev:file queries the lakehouse with CLI credential names and reports its target', async () => {
+test('dev:app queries the lakehouse with CLI credential names and reports its target', async () => {
   const directory = await temporaryDirectory();
   const entry = join(directory, 'index.tsx');
   await writeFile(
@@ -586,9 +586,9 @@ document.title = 'credentials';
   expect(server.output()).not.toContain(apiBase);
 });
 
-test.each(['dev:file', 'dev:dir'])(
-  '%s refuses to start without lakehouse credentials',
-  async command => {
+test.each(['file', 'directory'])(
+  'dev:app refuses to start a %s without lakehouse credentials',
+  async kind => {
     const directory = await temporaryDirectory();
     const entry = join(directory, 'index.tsx');
     await writeFile(entry, "document.title = 'offline';\n");
@@ -598,7 +598,7 @@ test.each(['dev:file', 'dev:dir'])(
       "throw new Error('Server must not start');\n"
     );
     const server = run(
-      ['run', command, command === 'dev:file' ? entry : directory],
+      ['run', 'dev:app', kind === 'file' ? entry : directory],
       {
         ALTERTABLE_DATA_PROXY_URL: '',
         ALTERTABLE_DATA_PROXY_TOKEN: '',
@@ -617,16 +617,15 @@ test.each(['dev:file', 'dev:dir'])(
   }
 );
 
-test('dev:dir refuses a directory without a local server', async () => {
+test('dev:app refuses a directory without a local server', async () => {
   const directory = await temporaryDirectory();
-  const command = run(['run', 'dev:dir', directory]);
+  const command = run(['run', 'dev:app', directory]);
 
   expect(await command.exited).not.toBe(0);
   expect(command.output()).toContain(join(directory, 'src/server.ts'));
-  expect(command.output()).toContain('dev:file');
 });
 
-test('dev:dir serves an uninstalled local app with this checkout and restarts it on edits', async () => {
+test('dev:app serves an uninstalled local app with this checkout and restarts it on edits', async () => {
   const directory = await temporaryDirectory();
   for (const path of ['src', 'app.ts', 'package.json', 'tsconfig.json'])
     await cp(
@@ -665,7 +664,7 @@ test('dev:dir serves an uninstalled local app with this checkout and restarts it
     join(directory, 'bunfig.toml'),
     'preload = ["./setup.ts"]\n[serve.static]\nplugins = []\n'
   );
-  const command = run(['run', 'dev:dir', directory], {
+  const command = run(['run', 'dev:app', directory], {
     PORT: '0',
     ALTERTABLE_LAKEHOUSE_USERNAME: 'fixture',
     ALTERTABLE_LAKEHOUSE_PASSWORD: 'fixture',
@@ -707,7 +706,7 @@ test('dev:dir serves an uninstalled local app with this checkout and restarts it
   expect(command.child.exitCode).toBeNull();
 });
 
-test('dev:file replaces the rendered iframe and preserves URL filters after edits', async () => {
+test('dev:app replaces the rendered iframe and preserves URL filters after edits', async () => {
   const directory = await temporaryDirectory();
   const entry = join(directory, 'index.tsx');
   const label = join(directory, 'label.ts');
@@ -772,7 +771,7 @@ mountDataApp({ app, component: App });
   }
 });
 
-test('dev:file offers observed app errors to copy, with a selectable fallback', async () => {
+test('dev:app offers observed app errors to copy, with a selectable fallback', async () => {
   const directory = await temporaryDirectory();
   const entry = join(directory, 'index.tsx');
   await writeFile(
@@ -845,7 +844,7 @@ mountDataApp({ app, component: App });
   }
 });
 
-test('dev:file rejects SDK-only SQL syntax before registering a query', async () => {
+test('dev:app rejects SDK-only SQL syntax before registering a query', async () => {
   const directory = await temporaryDirectory();
   const file = join(directory, 'index.tsx');
   await writeFile(

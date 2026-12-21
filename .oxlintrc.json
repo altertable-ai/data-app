@@ -227,6 +227,78 @@
       }
     },
     {
+      "files": ["dev/components/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["./**", "../**", ".", ".."],
+                "message": "Use repository-root @/ imports instead of relative imports."
+              },
+              {
+                "group": [
+                  "@/dev/charts/**",
+                  "@/dev/playground/**",
+                  "@/tests/**"
+                ],
+                "message": "Each dev site owns its fixtures. Share helpers from dev/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["dev/charts/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["./**", "../**", ".", ".."],
+                "message": "Use repository-root @/ imports instead of relative imports."
+              },
+              {
+                "group": [
+                  "@/dev/components/**",
+                  "@/dev/playground/**",
+                  "@/tests/**"
+                ],
+                "message": "Each dev site owns its fixtures. Share helpers from dev/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["dev/playground/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["./**", "../**", ".", ".."],
+                "message": "Use repository-root @/ imports instead of relative imports."
+              },
+              {
+                "group": [
+                  "@/dev/components/**",
+                  "@/dev/charts/**",
+                  "@/tests/**"
+                ],
+                "message": "Each dev site owns its fixtures. Share helpers from dev/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["tests/**"],
       "rules": {
         "no-restricted-imports": [

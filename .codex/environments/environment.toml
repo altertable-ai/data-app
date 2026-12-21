@@ -14,14 +14,24 @@ icon = "test"
 command = "bun run doctor"
 
 [[actions]]
-name = "Dev"
+name = "Watch packages"
 icon = "run"
 command = "bun run dev"
 
 [[actions]]
-name = "Preview gallery"
+name = "Components"
 icon = "run"
-command = "bun run dev:gallery"
+command = "bun run dev:components"
+
+[[actions]]
+name = "Charts"
+icon = "run"
+command = "bun run dev:charts"
+
+[[actions]]
+name = "Playground"
+icon = "run"
+command = "bun run dev:playground"
 
 [[actions]]
 name = "Check"
