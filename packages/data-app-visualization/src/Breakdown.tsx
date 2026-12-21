@@ -109,19 +109,17 @@ export function Breakdown<Row>({
       label: nodeText(item.label) || item.id,
       reading: `${withCount(item.value)}, ${formatPercent(share(item.value))} of ${withCount(total)}`,
     }),
-    table: () =>
-      [
-        'Part\tValue\tShare',
-        ...items.map(
-          item =>
-            `${nodeText(item.label) || item.id}\t${format(item.value)}\t${formatPercent(share(item.value))}`
-        ),
-        ...(remainder > 0
-          ? [
-              `${remainderLabel}\t${format(remainder)}\t${formatPercent(share(remainder))}`,
-            ]
-          : []),
-      ].join('\n'),
+    table: () => [
+      ['Part', 'Value', 'Share'],
+      ...items.map(item => [
+        nodeText(item.label) || item.id,
+        format(item.value),
+        formatPercent(share(item.value)),
+      ]),
+      ...(remainder > 0
+        ? [[remainderLabel, format(remainder), formatPercent(share(remainder))]]
+        : []),
+    ],
   });
   const placeholder = loading || items.length === 0;
   const parts = [

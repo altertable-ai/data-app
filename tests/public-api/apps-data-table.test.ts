@@ -234,6 +234,20 @@ test('a link drops filters and sorts its table cannot show', async ({
     .toEqual(['plan']);
 });
 
+test('a link cannot hide the first column, and later edits drop the attempt', async ({
+  page,
+}) => {
+  await page.goto('/data-table?_columns.accounts=-name,-plan');
+  await expect.poll(() => bodyRowCount(page)).toBe(12);
+  expect(await page.getByRole('columnheader', { name: 'Name' }).count()).toBe(
+    1
+  );
+  await chooseColumnAction(page, 'Seats', 'Hide column');
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get('_columns.accounts'))
+    .toBe('-plan,-seats');
+});
+
 test('the tab stop stays on its column as others hide', async ({ page }) => {
   await page.goto('/data-table');
   await expect.poll(() => bodyRowCount(page)).toBe(12);
@@ -399,6 +413,28 @@ test('the grid moves by arrow keys and offers each cell a menu', async ({
   expect(
     await page.getByRole('list', { name: 'Column filters' }).innerText()
   ).toContain('Plan Growth');
+});
+
+test('copied data keeps one cell per value when values hold tabs or line breaks', async ({
+  page,
+}) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/data-table?multiline&rows=2');
+  await expect.poll(() => bodyRowCount(page)).toBe(2);
+  await page.getByRole('gridcell', { name: 'Growth' }).click({
+    button: 'right',
+  });
+  await page.getByRole('menuitem', { name: 'Copy data' }).click();
+  await expect
+    .poll(async () => {
+      const text = await page.evaluate(() => navigator.clipboard.readText());
+      return text.split('\n').map(line => line.split('\t').slice(0, 2));
+    })
+    .toEqual([
+      ['Name', 'Plan'],
+      ['Account 1', 'Enterprise'],
+      ['Account 2', 'Growth'],
+    ]);
 });
 
 test('headers resize with Shift and an arrow key, and reset from their menu', async ({

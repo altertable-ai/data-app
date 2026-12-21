@@ -115,11 +115,10 @@ export function RankedList<Row>({
         ? withUnit(format(value(row)), value(row), unit)
         : `${headings?.value ?? 'Value'}: ${format(value(row))}`,
     }),
-    table: () =>
-      [
-        `${headings?.label ?? 'Label'}\t${headings?.value ?? 'Value'}`,
-        ...rows.map(row => `${nameOf(row)}\t${format(value(row))}`),
-      ].join('\n'),
+    table: () => [
+      [headings?.label ?? 'Label', headings?.value ?? 'Value'],
+      ...rows.map(row => [nameOf(row), format(value(row))]),
+    ],
   });
   const values = rows.map(value);
   const max = Math.max(0, ...values);

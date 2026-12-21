@@ -497,14 +497,14 @@ export function Table<Row>({
   const menuHost = useMenu();
   const { copy, status: copyStatus } = useCopy();
 
-  function tableText() {
+  function tableCells() {
     return [
-      prepared.map(column => column.label).join('\t'),
+      prepared.map(column => column.label),
       ...order.map(index => {
         const row = rows[index] as Row;
-        return prepared.map(column => column.text(row)).join('\t');
+        return prepared.map(column => column.text(row));
       }),
-    ].join('\n');
+    ];
   }
   function rowSummary(row: Row) {
     return prepared
@@ -525,7 +525,7 @@ export function Table<Row>({
         label: value || label,
         summary: `${ariaLabel} · ${label}\n${rowSummary(row)}`,
         summaryDetail: 'Every column',
-        table: tableText,
+        table: tableCells,
       }),
     ]);
     menuHost.open({

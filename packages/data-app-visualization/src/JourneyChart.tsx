@@ -426,18 +426,15 @@ function JourneyFlow({
       label: step.label,
       reading: `Step ${step.depth}: ${reading(step)}`,
     }),
-    table: () =>
-      [
-        ['Step', 'Event', unitFor(unit), 'Share'],
-        ...graph.nodes.map(node => [
-          String(node.depth + 1),
-          node.label,
-          String(node.count),
-          percent(node.count),
-        ]),
-      ]
-        .map(cells => cells.join('\t'))
-        .join('\n'),
+    table: () => [
+      ['Step', 'Event', unitFor(unit), 'Share'],
+      ...graph.nodes.map(node => [
+        String(node.depth + 1),
+        node.label,
+        String(node.count),
+        percent(node.count),
+      ]),
+    ],
   });
   function renderNode(node: JourneyNode, style: CSSProperties) {
     return (

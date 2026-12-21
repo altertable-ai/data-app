@@ -164,16 +164,10 @@ export function ChartFrame<Row>({
     itemActions,
     menu,
     describe: item => ({ label: label(item), reading: reading(item) }),
-    table: () =>
-      [
-        ['Label', 'Values'],
-        ...items.map(item => [
-          label(item),
-          reading(item).replaceAll('\n', '; '),
-        ]),
-      ]
-        .map(cells => cells.join('\t'))
-        .join('\n'),
+    table: () => [
+      ['Label', 'Values'],
+      ...items.map(item => [label(item), reading(item).replaceAll('\n', '; ')]),
+    ],
   });
   const move = useMemo(() => navigation(items, cell), [items, cell]);
   const [focused, setFocused] = useState<number | null>(null);

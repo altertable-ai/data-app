@@ -90,11 +90,10 @@ export function FunnelFlow<Step>({
     itemActions,
     menu: menuEntries,
     describe: step => ({ label: nameOf(step), reading: reachedText(step) }),
-    table: () =>
-      [
-        'Step\tReached',
-        ...steps.map(step => `${nameOf(step)}\t${reachedText(step)}`),
-      ].join('\n'),
+    table: () => [
+      ['Step', 'Reached'],
+      ...steps.map(step => [nameOf(step), reachedText(step)]),
+    ],
   });
   const goal = counts.at(-1) ?? 0;
   const width = Math.max(columns, steps.length);

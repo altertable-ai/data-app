@@ -144,17 +144,14 @@ export function ScatterChart<Row>({
       label: item.label,
       reading: `${xLabel}: ${withUnit(formatX(item.x), item.x, xUnit)}\n${yLabel}: ${withUnit(formatY(item.y), item.y, yUnit)}`,
     }),
-    table: () =>
+    table: () => [
       [
-        [
-          'Label',
-          `${xLabel} (${unitFor(xUnit)})`,
-          `${yLabel} (${unitFor(yUnit)})`,
-        ],
-        ...items.map(item => [item.label, String(item.x), String(item.y)]),
-      ]
-        .map(cells => cells.join('\t'))
-        .join('\n'),
+        'Label',
+        `${xLabel} (${unitFor(xUnit)})`,
+        `${yLabel} (${unitFor(yUnit)})`,
+      ],
+      ...items.map(item => [item.label, String(item.x), String(item.y)]),
+    ],
   });
   const xScale = scale(items.map(item => item.x));
   const yScale = scale(items.map(item => item.y));

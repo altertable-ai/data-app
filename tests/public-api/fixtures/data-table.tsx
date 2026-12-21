@@ -27,7 +27,8 @@ const plans = ['Enterprise', 'Growth', 'Starter'] as const;
 const count = Number(params.get('rows') ?? 12);
 const accounts = Array.from({ length: count }, (_, index) => ({
   id: `account-${index}`,
-  name: `Account ${index + 1}`,
+  // `?multiline` names hold a tab and a line break.
+  name: `Account${params.has('multiline') ? '\t\n' : ' '}${index + 1}`,
   // Every seventh account has no plan yet.
   plan: index % 7 === 6 ? null : plans[index % plans.length]!,
   seats: (index * 37) % 101,

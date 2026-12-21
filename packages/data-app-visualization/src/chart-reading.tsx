@@ -124,8 +124,7 @@ export function readingText(chart: string, reading: ChartReading<unknown>) {
   return [`${chart} · ${reading.label}`, ...lines].join('\n');
 }
 
-/** The samples in view as tab-separated values, which spreadsheets and docs paste
- * as a table. Values stay unformatted so they remain numbers. */
+/** The samples in view as rows of cells under a header row, for "Copy data". Values stay unformatted so they remain numbers. */
 export function chartTable<Row>(
   data: ChartData<Row>,
   hidden: ReadonlySet<string>,
@@ -153,9 +152,7 @@ export function chartTable<Row>(
       }),
     ];
   });
-  return [header, ...rows]
-    .map(row => row.map(value => value.replaceAll(/[\t\n]/g, ' ')).join('\t'))
-    .join('\n');
+  return [header, ...rows];
 }
 
 function cell(value: number | undefined) {

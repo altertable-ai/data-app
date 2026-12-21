@@ -149,17 +149,14 @@ export function PieChart<Row>({
     itemActions: itemActions && (slice => itemActions(slice.row)),
     menu: menu && (slice => menu(slice.row)),
     describe: slice => ({ label: slice.label, reading: reading(slice) }),
-    table: () =>
-      [
-        ['Label', unitFor(unit), 'Share'],
-        ...slices.map(slice => [
-          slice.label,
-          String(slice.value),
-          percent(slice.share),
-        ]),
-      ]
-        .map(cells => cells.join('\t'))
-        .join('\n'),
+    table: () => [
+      ['Label', unitFor(unit), 'Share'],
+      ...slices.map(slice => [
+        slice.label,
+        String(slice.value),
+        percent(slice.share),
+      ]),
+    ],
   });
   const activeId = plotOpen && previewId ? previewId : legendId;
   const active = slices.find(slice => slice.id === activeId);

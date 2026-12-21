@@ -166,16 +166,18 @@ function isFilter(value: unknown): value is TableColumnFilter {
   return false;
 }
 
+/** The first column names each row and always shows, so a link cannot set it. */
 function parseColumns(
   value: string | null,
   columns: readonly UrlColumn[]
 ): TableColumnVisibility {
   if (!value) return {};
+  const optional = columns.slice(1);
   return Object.fromEntries(
     value
       .split(',')
       .filter(item => /^[+-]./.test(item))
       .map(item => [item.slice(1), item.startsWith('+')] as const)
-      .filter(([column]) => columns.some(({ id }) => id === column))
+      .filter(([column]) => optional.some(({ id }) => id === column))
   );
 }
