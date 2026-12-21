@@ -331,9 +331,13 @@ export function useMenu({
         opening.current = false;
         if (trackVisible) setVisible(false);
         showRef.current?.(null);
+        origin?.removeAttribute('aria-expanded');
         origin?.focus({ preventScroll: true });
       }
       closeRef.current = onClose;
+      // Set here because the owner does not render as its menu opens.
+      if (origin?.getAttribute('aria-haspopup') === 'menu')
+        origin.setAttribute('aria-expanded', 'true');
       showRef.current?.({ ...menu, sections, onClose });
     },
     [trackVisible]

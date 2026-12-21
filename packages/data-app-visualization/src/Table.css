@@ -233,7 +233,6 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  max-width: 100%;
   /* Overflow the text line instead of making the header row taller. */
   height: 1lh;
   margin: 0 calc(-1 * var(--atbl-internal-table-pill-inset));
@@ -268,7 +267,7 @@
   max-width: none;
   min-width: 0;
 }
-.altertable-table-header-button:hover {
+.altertable-table-header-button:is(:hover, [aria-expanded='true']) {
   background: var(--atbl-subtle);
   color: var(--atbl-text);
 }
@@ -291,8 +290,12 @@
   opacity: 0;
   transition: opacity 120ms ease;
 }
-.altertable-table-header-button:hover .altertable-table-header-chevron,
-.altertable-table-header-button:focus-visible .altertable-table-header-chevron {
+.altertable-table-header-button:is(
+    :hover,
+    :focus-visible,
+    [aria-expanded='true']
+  )
+  .altertable-table-header-chevron {
   opacity: 1;
 }
 @media (hover: none) {
@@ -382,10 +385,17 @@
   z-index: 4;
   overflow: visible;
 }
-/* Resized columns keep their width and cut long values short. */
+/* Resized columns keep their width and cut long values short. Only then may a
+   header shrink: a button with a relative width counts for nothing when columns
+   are sized, so a narrow table would cut its label short. */
 .altertable-table[data-resized] .altertable-table-grid tr > * {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.altertable-table[data-resized]
+  .altertable-table-column-header
+  > .altertable-table-header-button {
+  max-width: 100%;
 }
 
 .altertable-table-actions {

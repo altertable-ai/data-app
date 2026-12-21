@@ -598,11 +598,16 @@ test('a header opens the same menu from a click, a right-click, and the keyboard
   await page.goto('/data-table');
   await expect.poll(() => bodyRowCount(page)).toBe(12);
   const menu = page.getByRole('menu', { name: 'Seats' });
+  const header = page.locator('button[aria-haspopup="menu"]', {
+    hasText: 'Seats',
+  });
   async function entries() {
     await expect.poll(() => menu.count()).toBe(1);
+    expect(await header.getAttribute('aria-expanded')).toBe('true');
     const labels = await menu.getByRole('menuitem').allInnerTexts();
     await page.keyboard.press('Escape');
     await expect.poll(() => menu.count()).toBe(0);
+    expect(await header.getAttribute('aria-expanded')).toBe(null);
     await expect.poll(() => focused(page)).toBe('Seats');
     return labels;
   }
@@ -615,6 +620,25 @@ test('a header opens the same menu from a click, a right-click, and the keyboard
   expect(await entries()).toEqual(clicked);
   await page.keyboard.press('Shift+F10');
   expect(await entries()).toEqual(clicked);
+});
+
+test('a narrow table scrolls rather than cutting its headers short', async ({
+  mobilePage: page,
+}) => {
+  await page.goto('/data-table');
+  await expect.poll(() => bodyRowCount(page)).toBe(12);
+  // Values narrower than their headers, so the headers size the columns.
+  await page.addStyleTag({ content: 'tbody * { font-size: 4px !important; }' });
+  const cut = await table(page)
+    .getByRole('columnheader')
+    .getByRole('button')
+    .evaluateAll(buttons =>
+      buttons
+        .map(button => button.firstElementChild!)
+        .filter(label => label.scrollWidth > label.clientWidth)
+        .map(label => label.textContent)
+    );
+  expect(cut).toEqual([]);
 });
 
 test('hidden columns come back from any header', async ({ page }) => {
