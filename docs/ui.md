@@ -240,6 +240,9 @@ fill missing periods with zero only where zero is true.
   action cursor when their marks have `itemActions`.
 - **`useChartLink()`**: pass one to charts that inspect, highlight, and zoom
   together, and to a `<Table>` whose rows share the chart's categories or days.
+- **`timeZone`** sets whose hours and days a time axis and its readings follow,
+  UTC by default. Pass it when `x` holds instants. Leave it out for buckets from
+  an SDK date range, which already carry the reporting zone's clock.
 - **Controlled state**: to keep zoom or hidden series, such as in the URL,
   pass `zoom` with `onZoomChange`, or `hiddenSeries` with
   `onHiddenSeriesChange`.
@@ -431,7 +434,7 @@ accessible name. Its child draws inside an `<svg>` of the frame's size;
   `<Chart>` does; `areaPath(high, low)` fills a range between two lines.
 - **Axes**: `<ChartAxis>` labels a scale. `at` is the plot's edge on that
   `side`, `grid` the gridline length, and `format` gets a number, a band key,
-  or a `Date`. A time axis picks round dates in UTC and skips labels that
+  or a `Date`. A time axis picks round dates in the scale's `timeZone` and skips labels that
   would overlap. Leave room: the widest left label's `measure` plus 8, half
   the first and last bottom labels on each side, and about 28 pixels below.
 - **Text**: write it with `<PlotLabel>`, which stays readable over marks and

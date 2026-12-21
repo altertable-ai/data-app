@@ -162,8 +162,9 @@ BeeswarmChart.empty?: ReactNode — What to say when there is no data, such as w
 BeeswarmChart.ariaLabel: string
 BeeswarmChart.rows: readonly Row[] — One row per observation, before grouping or counting.
 BeeswarmChart.label: RowField<Row, string> — The row name for tooltips and menus. Blank names are skipped and reported.
-BeeswarmChart.x: RowField<Row, number | Date> — The first usable Date or finite number sets a UTC time or numeric axis. Invalid values and values of the other type are skipped and reported.
+BeeswarmChart.x: RowField<Row, number | Date> — The first usable Date or finite number sets a time or numeric axis. Invalid values and values of the other type are skipped and reported.
 BeeswarmChart.xLabel: string — Names `x` in readings, such as "Joined" or "Duration".
+BeeswarmChart.timeZone?: string — The zone whose hours and days a time axis follows. Defaults to UTC.
 BeeswarmChart.xUnit?: ChartUnit — Names number values of `x`, such as `ms`, in readings. Dates need none.
 BeeswarmChart.xFormat?: ChartValueFormat — Formats numeric ticks and readings. `xUnit` adds the unit to readings.
 BeeswarmChart.unit: ChartUnit — What one row is, such as `{ one: 'person', other: 'people' }`. A dot that stands for several rows reads as a count of it, such as "4 people".
@@ -228,6 +229,7 @@ Chart.rows: readonly Row[] — Rows to plot. Time charts sort them by time; cate
 Chart.x: RowField<Row, ChartXValue> — Each row's place on the horizontal axis: a `Date` or ISO date string draws a time axis, any other string a category. Repeated or blank values are skipped.
 Chart.xFormat?: ((value: ChartXValue) => string) — Labels x values on the axis, such as "Week 2" for offset 2, and categories and numbers in readings. Times receive a `Date`; their readings keep the full date and time.
 Chart.categorical?: boolean — Keeps every x value a category, in row order, even dates and numbers: for date-like labels whose spacing should not follow elapsed time.
+Chart.timeZone?: string — The zone whose hours and days a time axis and its readings follow, for x values that are instants. Defaults to UTC.
 Chart.series: readonly [ChartSeries<Row>, ...ChartSeries<Row>[]] — Measures to draw, in legend and palette order.
 Chart.valueFormat?: ChartValueFormat — Formats values on the axis, tooltip, and callouts.
 Chart.comparisonLabel?: string — Names the period that series' `previous` values come from.
@@ -1853,6 +1855,7 @@ scaleLinear.options.tickCount?: number — About how many ticks to aim for. Defa
 scaleTime (function, @altertable/data-app-react/ui): (options: TimeScaleOptions): TimeScale — Times to pixels, for marks placed in time, such as a timeline.
 scaleTime.options.domain: readonly [number | Date, number | Date] — The first and last time, as dates or epoch milliseconds.
 scaleTime.options.range: readonly [number, number]
+scaleTime.options.timeZone?: string — The zone whose hours and days its `<ChartAxis>` labels. Defaults to UTC.
 ScatterChart (component, @altertable/data-app-react/ui): <Row>(props: ScatterChartProps<Row>) — Independent finite X/Y observations on linear axes that include zero. Negative and constant coordinates are supported.
 ScatterChart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
 ScatterChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
@@ -2239,7 +2242,7 @@ TextWidget.…: plus props inherited from React
 TextWidgetProps (type, @altertable/data-app-react): <Data, Input, Row> = props listed as TextWidget.*
 Theme (type, @altertable/data-app/appearance): = 'dark' | 'light' — Appearance configured by app authors.
 ThemePreference (type, @altertable/data-app/appearance): = 'system' | Theme
-TimeScale (type, @altertable/data-app-react/ui): = ((value: number | Date) => number) & { readonly kind: 'time'; readonly domain: readonly [number, number]; readonly range: readonly [number, number]; } — Maps a time to a pixel position. `<ChartAxis>` labels it with round dates.
+TimeScale (type, @altertable/data-app-react/ui): = ((value: number | Date) => number) & { readonly kind: 'time'; readonly timeZone: string; readonly domain: readonly [number, number]; readonly range: readonly [number, number]; } — Maps a time to a pixel position. `<ChartAxis>` labels it with round dates.
 TimeScaleOptions (type, @altertable/data-app-react/ui): = props listed as scaleTime.options.*
 Tooltip (component, @altertable/data-app-react, @altertable/data-app-react/ui): (props: TooltipProps) — Supplemental, non-interactive description for one already labeled control. Supply a single child that forwards aria-describedby to its focusable DOM element.
 Tooltip.content: ReactNode

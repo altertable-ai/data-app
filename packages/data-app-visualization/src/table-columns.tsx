@@ -17,6 +17,7 @@ import {
   type TableCellValue,
   type TableColumnKind,
 } from './table-values.ts';
+import { fromZoneClock } from './time-zone.ts';
 
 type TableColumnBase<Row> = {
   /** Stable and unique within the table. A number column whose ID matches a linked
@@ -277,7 +278,7 @@ export function prepareColumns<Row>(
           if (value === null || value === undefined) return undefined;
           const time =
             typeof value === 'string' && calendarDay.test(value)
-              ? Date.parse(`${value}T00:00:00Z`)
+              ? fromZoneClock(Date.parse(`${value}T00:00:00Z`), timeZone)
               : new Date(value).getTime();
           return Number.isFinite(time) ? time : undefined;
         },

@@ -102,6 +102,9 @@ export type ChartProps<Row> = {
   /** Keeps every x value a category, in row order, even dates and numbers:
    * for date-like labels whose spacing should not follow elapsed time. */
   categorical?: boolean;
+  /** The zone whose hours and days a time axis and its readings follow, for x
+   * values that are instants. Defaults to UTC. */
+  timeZone?: string;
   /** Measures to draw, in legend and palette order. */
   series: readonly [ChartSeries<Row>, ...ChartSeries<Row>[]];
   /** Formats values on the axis, tooltip, and callouts. */
@@ -180,6 +183,7 @@ export function Chart<Row>({
   x,
   xFormat,
   categorical,
+  timeZone,
   series,
   valueFormat,
   comparisonLabel = 'Previous period',
@@ -213,8 +217,16 @@ export function Chart<Row>({
 
   const built = useMemo(
     () =>
-      buildChartData({ rows, x, xFormat, categorical, series, valueFormat }),
-    [rows, x, xFormat, categorical, series, valueFormat]
+      buildChartData({
+        rows,
+        x,
+        xFormat,
+        categorical,
+        timeZone,
+        series,
+        valueFormat,
+      }),
+    [rows, x, xFormat, categorical, timeZone, series, valueFormat]
   );
   useDataWarning(
     ariaLabel,

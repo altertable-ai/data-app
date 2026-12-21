@@ -11,6 +11,7 @@ import { axisValueFormatter, compactValue } from './chart-value-format.ts';
 import { chartPaletteColor } from './chartColor.ts';
 import { fieldReader, type RowField } from './row-field.ts';
 import { tickStep } from './tick-step.ts';
+import { fromZoneClock, toZoneClock } from './time-zone.ts';
 
 /** How a chart formats values: a metric format, or a function for other units. */
 export type ChartValueFormat = MetricFormat | ((value: number) => string);
@@ -83,6 +84,8 @@ export type ChartInput<Row> = {
   xFormat?: (value: ChartXValue) => string;
   /** Keeps every x value a category, in row order, even dates and numbers. */
   categorical?: boolean;
+  /** The zone whose hours and days a time axis follows. Defaults to UTC. */
+  timeZone?: string;
   series: readonly ChartSeries<Row>[];
   valueFormat?: ChartValueFormat;
 };
@@ -130,8 +133,10 @@ export type ChartData<Row> = {
   rows: readonly Row[];
   /** Epoch milliseconds on time charts, numbers on linear charts, category names otherwise. */
   keys: readonly (number | string)[];
-  /** Smallest gap between samples: milliseconds on time charts, a day for one sample. */
+  /** Smallest gap between samples: milliseconds on time charts, a day for one
+   * sample. Days count 24 hours, even where the zone's clock changes. */
   interval: number;
+  timeZone: string;
   /** The author's label for a key, or null to label keys automatically. */
   xLabel: ((key: number | string) => string) | null;
   series: readonly SeriesData[];
@@ -142,14 +147,17 @@ export type ChartData<Row> = {
 const day = 86_400_000;
 const calendarDate = /^\d{4}-\d{2}-\d{2}$/;
 
-function toTime(value: ChartXValue): number | null {
+/** A calendar date starts at midnight in the chart's zone. */
+function toTime(value: ChartXValue, timeZone: string): number | null {
   if (typeof value === 'number') return null;
   if (value instanceof Date) {
     const time = value.getTime();
     return Number.isFinite(time) ? time : null;
   }
-  if (calendarDate.test(value))
-    return parseDateTime(`${value}T00:00:00Z`)?.getTime() ?? null;
+  if (calendarDate.test(value)) {
+    const midnight = parseDateTime(`${value}T00:00:00Z`);
+    return midnight && fromZoneClock(midnight.getTime(), timeZone);
+  }
   return /^\d{4}-\d{2}-\d{2}T/.test(value)
     ? (parseDateTime(value)?.getTime() ?? null)
     : null;
@@ -184,6 +192,7 @@ function categoryOf(value: ChartXValue) {
 /** Parse rows into columns in one pass per series. Times sort ascending;
  * categories keep the order the rows give. */
 export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
+  const { timeZone = 'UTC' } = input;
   const x = fieldReader(input.x);
   const xs = input.categorical
     ? input.rows.map(row => categoryOf(x(row)))
@@ -192,7 +201,7 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
     ? 'category'
     : xs.length > 0 && xs.every(value => typeof value === 'number')
       ? 'linear'
-      : xs.length > 0 && xs.every(value => toTime(value) != null)
+      : xs.length > 0 && xs.every(value => toTime(value, timeZone) != null)
         ? 'time'
         : 'category';
   const times: (number | null)[] =
@@ -201,7 +210,7 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
           typeof value === 'number' && Number.isFinite(value) ? value : null
         )
       : scale === 'time'
-        ? xs.map(toTime)
+        ? xs.map(value => toTime(value, timeZone))
         : [];
   const seen = new Set<number | string>();
   const order: number[] = [];
@@ -224,12 +233,16 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
     scale !== 'category' ? (times[index] ?? 0) : String(xs[index])
   );
   let interval = Infinity;
-  if (scale !== 'category')
-    for (let index = 1; index < keys.length; index++)
-      interval = Math.min(
-        interval,
-        (keys[index] as number) - (keys[index - 1] as number)
-      );
+  if (scale !== 'category') {
+    const places = (keys as readonly number[]).map(key =>
+      scale === 'time' ? toZoneClock(key, timeZone) : key
+    );
+    for (let index = 1; index < places.length; index++) {
+      const gap = (places[index] ?? NaN) - (places[index - 1] ?? NaN);
+      // The hour that a clock repeats as it turns back leaves no gap.
+      if (gap > 0) interval = Math.min(interval, gap);
+    }
+  }
   if (!Number.isFinite(interval)) interval = scale === 'time' ? day : 1;
   const { xFormat } = input;
   const xLabel = xFormat
@@ -296,6 +309,7 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
     rows,
     keys,
     interval,
+    timeZone,
     xLabel,
     series: stackSeries(series, noneHidden),
     skipped: input.rows.length - rows.length,
@@ -662,7 +676,7 @@ export function layoutChart<Row>(
 
   const xTicks = fitTickLabels(
     data.scale === 'time' && domain
-      ? timeAxisTicks(domain, plot, measure, data.interval, data.xLabel)
+      ? timeAxisTicks(domain, plot, measure, data)
       : sampleTicks(data, x, start, end, measure),
     size.width,
     measure
@@ -1076,14 +1090,14 @@ function advance(time: number, size: number) {
 export function dateTicks(
   domain: readonly [number, number],
   width: number,
-  measure: ChartTextMeasure
+  measure: ChartTextMeasure,
+  timeZone: string
 ) {
   return timeAxisTicks(
     domain,
     { left: 0, right: width, top: 0, bottom: 0 },
     measure,
-    0,
-    null
+    { interval: 0, xLabel: null, timeZone }
   ).map(tick => ({
     position: tick.x,
     time: Math.round(domain[0] + (tick.x / width) * (domain[1] - domain[0])),
@@ -1091,27 +1105,37 @@ export function dateTicks(
   }));
 }
 
+type TimeAxis = Pick<ChartData<unknown>, 'interval' | 'xLabel' | 'timeZone'>;
+
+/** Steps follow the zone's clock, and ticks sit at the instants it shows them. */
 function timeAxisTicks(
   domain: readonly [number, number],
   plot: PlotRect,
   measure: ChartTextMeasure,
-  interval: number,
-  xLabel: ChartData<unknown>['xLabel']
+  axis: TimeAxis
 ): Omit<XTick, 'labelX'>[] {
   const [low, high] = domain;
+  const { interval, xLabel, timeZone } = axis;
+  const lastClock = toZoneClock(high, timeZone);
   const width = plot.right - plot.left;
   for (const step of timeSteps) {
     // Month and year steps are nominal 30-day months: a year of data spans 365 days.
     if (step.size < interval * 0.95) continue;
+    const clocks: number[] = [];
     const times: number[] = [];
     for (
-      let time = step.next(low);
-      time <= high && times.length < 400;
-      time = advance(time, step.size)
-    )
+      let clock = step.next(toZoneClock(low, timeZone));
+      clock <= lastClock && clocks.length < 400;
+      clock = advance(clock, step.size)
+    ) {
+      const time = fromZoneClock(clock, timeZone);
+      // An hour that the clock skips has no place on the axis.
+      if (step.size < day && toZoneClock(time, timeZone) !== clock) continue;
+      clocks.push(clock);
       times.push(time);
+    }
     if (times.length === 0) continue;
-    const labels = xLabel ? times.map(xLabel) : labelTimes(times, step.size);
+    const labels = xLabel ? times.map(xLabel) : labelTimes(clocks, step.size);
     // Neighbors share the space between them, so one wide label, such as a
     // tick naming its year, does not push every tick apart.
     const widths = labels.map(measure);
@@ -1124,7 +1148,7 @@ function timeAxisTicks(
     const spacing = (step.size / (high - low)) * width;
     if (spacing < crowded + 16 && step !== timeSteps.at(-1)) continue;
     // One tick cannot show a range: name where it starts and ends instead.
-    if (times.length < 2) return rangeEnds(low, high, plot, interval, xLabel);
+    if (times.length < 2) return rangeEnds(low, high, plot, axis);
     return times.map((time, index) => ({
       x: plot.left + ((time - low) / (high - low)) * width,
       label: labels[index] ?? '',
@@ -1138,16 +1162,18 @@ function rangeEnds(
   low: number,
   high: number,
   plot: PlotRect,
-  interval: number,
-  xLabel: ChartData<unknown>['xLabel']
+  { interval, xLabel, timeZone }: TimeAxis
 ): Omit<XTick, 'labelX'>[] {
   // Across days, name the days inside the range, not a bar's padded edge.
   const daily = high - low >= day;
+  const [first, last] = [low, high].map(time =>
+    toZoneClock(time, timeZone)
+  ) as [number, number];
   const ends = daily
-    ? [Math.ceil(low / day) * day, Math.floor(high / day) * day]
-    : [low, high];
+    ? [Math.ceil(first / day) * day, Math.floor(last / day) * day]
+    : [first, last];
   const labels = xLabel
-    ? ends.map(xLabel)
+    ? ends.map(clock => xLabel(fromZoneClock(clock, timeZone)))
     : labelTimes(ends, daily ? day : interval);
   // A range inside one day or bucket names it once, at the start.
   if (labels[0] === labels[1])
@@ -1202,12 +1228,18 @@ export function sampleLabel<Row>(data: ChartData<Row>, index: number): string {
   if (data.xLabel && data.scale !== 'time') return data.xLabel(key);
   if (typeof key === 'string') return key;
   if (data.scale === 'linear') return formatNumber(key);
-  return exactTimeLabel(key, data.interval % day === 0 && key % day === 0);
+  const clock = toZoneClock(key, data.timeZone);
+  return clockLabel(clock, data.interval % day === 0 && clock % day === 0);
 }
 
-/** A time as a reading gives it, in UTC: the date alone for a whole day, else
- * the date and the time to the precision the value carries. */
-export function exactTimeLabel(time: number, wholeDay: boolean): string {
+/** A time as a reading gives it: the date alone for a whole day, else the date
+ * and the time to the precision the value carries. */
+export function exactTimeLabel(time: number, timeZone: string): string {
+  const clock = toZoneClock(time, timeZone);
+  return clockLabel(clock, clock % day === 0);
+}
+
+function clockLabel(time: number, wholeDay: boolean): string {
   if (wholeDay)
     return formatUtc(time, {
       weekday: 'short',
