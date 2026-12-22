@@ -209,18 +209,25 @@
   }
 }
 
-/* Totals close the table and stay in view while long tables scroll. */
 .altertable-table-totals > th,
 .altertable-table-totals > td {
-  position: sticky;
-  inset-block-end: 0;
-  z-index: 2;
   border-top: 1px solid var(--atbl-border);
   border-bottom: 0;
   color: var(--atbl-text);
   font-weight: var(--atbl-type-label-weight);
 }
-.altertable-table-scroll .altertable-table-totals > :first-child {
+/* Totals stay in view only while the table scrolls in its frame. In a static page
+   they would stick to the viewport, over the rows. */
+.altertable-table-scroll[data-scroll='vertical']
+  .altertable-table-totals
+  > :is(th, td) {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 2;
+}
+.altertable-table-scroll[data-scroll='vertical']
+  .altertable-table-totals
+  > :first-child {
   z-index: 3;
 }
 .altertable-table-total-kind {
