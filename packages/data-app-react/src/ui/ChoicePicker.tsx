@@ -1,11 +1,15 @@
 import { Skeleton } from '@altertable/data-app-visualization';
-import { GradientScroll } from '@altertable/data-app-visualization/internal';
-import { PressButton as Button } from '@altertable/data-app-visualization/internal';
-import { useAuthoringWarning } from '@altertable/data-app-visualization/internal';
-import { PopoverSurface } from '@altertable/data-app-visualization/internal';
-import { SelectionMark } from '@altertable/data-app-visualization/internal';
-import { assertAuthoring } from '@altertable/data-app/internal';
-import type { ChoiceOption } from '@altertable/data-app/internal';
+import {
+  GradientScroll,
+  PressButton as Button,
+  useAuthoringWarning,
+  PopoverSurface,
+  SelectionMark,
+} from '@altertable/data-app-visualization/internal';
+import {
+  assertAuthoring,
+  type ChoiceOption,
+} from '@altertable/data-app/internal';
 import { useEffect, useId, useRef, useState, type ComponentRef } from 'react';
 import {
   Dialog,

@@ -1,11 +1,11 @@
-import { GradientScroll } from '@altertable/data-app-visualization/internal';
 import {
+  GradientScroll,
   Button,
   PressButton,
+  AppIcon,
+  PopoverSurface,
+  Tooltip,
 } from '@altertable/data-app-visualization/internal';
-import { AppIcon } from '@altertable/data-app-visualization/internal';
-import { PopoverSurface } from '@altertable/data-app-visualization/internal';
-import { Tooltip } from '@altertable/data-app-visualization/internal';
 import {
   Children,
   Fragment,

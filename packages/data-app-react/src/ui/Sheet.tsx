@@ -1,8 +1,10 @@
-import { GradientScroll } from '@altertable/data-app-visualization/internal';
-import { Button } from '@altertable/data-app-visualization/internal';
-import { classNames } from '@altertable/data-app-visualization/internal';
-import { AppIcon } from '@altertable/data-app-visualization/internal';
-import { PopoverContainerContext } from '@altertable/data-app-visualization/internal';
+import {
+  GradientScroll,
+  Button,
+  classNames,
+  AppIcon,
+  PopoverContainerContext,
+} from '@altertable/data-app-visualization/internal';
 import { useMergeRefs } from '@floating-ui/react';
 import {
   type ComponentRef,

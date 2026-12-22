@@ -1,3 +1,5 @@
+import { getCalleeName } from './rules.lib.mjs';
+
 const SEED_PROP_PATTERN = /^(initial|default)[A-Z]/;
 const COMPARISON_OPERATORS = new Set(['===', '!==', '==', '!=']);
 
@@ -26,16 +28,6 @@ function collectPropNames(param) {
     );
   }
   return new Map();
-}
-
-function isUseStateCall(node) {
-  const callee = node.callee;
-  return (
-    (callee.type === 'Identifier' && callee.name === 'useState') ||
-    (callee.type === 'MemberExpression' &&
-      callee.property.type === 'Identifier' &&
-      callee.property.name === 'useState')
-  );
 }
 
 function getStateBinding(useStateCall) {
@@ -205,7 +197,7 @@ export const rule = {
           });
         }
 
-        if (!isUseStateCall(node)) return;
+        if (getCalleeName(node) !== 'useState') return;
         const { value, setter } = getStateBinding(node);
         if (value) component.stateValues.add(value);
 

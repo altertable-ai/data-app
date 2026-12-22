@@ -1,8 +1,8 @@
-import { GradientScroll } from '@altertable/data-app-visualization/internal';
-import { PressButton } from '@altertable/data-app-visualization/internal';
-import { PopoverSurface } from '@altertable/data-app-visualization/internal';
-import { SelectionMark } from '@altertable/data-app-visualization/internal';
 import {
+  GradientScroll,
+  PressButton,
+  PopoverSurface,
+  SelectionMark,
   isActiveFilter,
   type ColumnSummary,
   type DistinctValue,

@@ -1,6 +1,8 @@
-import { Button } from '@altertable/data-app-visualization/internal';
-import { AppIcon } from '@altertable/data-app-visualization/internal';
-import { Tooltip } from '@altertable/data-app-visualization/internal';
+import {
+  Button,
+  AppIcon,
+  Tooltip,
+} from '@altertable/data-app-visualization/internal';
 import { createContext } from 'react';
 
 import { ShimmerText } from './ShimmerText.tsx';

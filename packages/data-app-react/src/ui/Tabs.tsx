@@ -1,5 +1,7 @@
-import { classNames } from '@altertable/data-app-visualization/internal';
-import { useScrollFade } from '@altertable/data-app-visualization/internal';
+import {
+  classNames,
+  useScrollFade,
+} from '@altertable/data-app-visualization/internal';
 import { appUrlKeys } from '@altertable/data-app/internal';
 import { useMergeRefs } from '@floating-ui/react';
 import {

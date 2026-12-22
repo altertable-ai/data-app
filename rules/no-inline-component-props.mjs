@@ -1,3 +1,5 @@
+import { getCalleeName } from './rules.lib.mjs';
+
 const COMPONENT_NAME_PATTERN = /^[A-Z][A-Za-z0-9]*$/;
 const COMPONENT_WRAPPERS = new Set(['memo', 'forwardRef']);
 const STATEMENT_LISTS = new Set([
@@ -15,23 +17,9 @@ function isFunctionNode(node) {
   );
 }
 
-function getCalleeName(callee) {
-  if (callee.type === 'Identifier') return callee.name;
-  if (
-    callee.type === 'MemberExpression' &&
-    callee.property.type === 'Identifier'
-  ) {
-    return callee.property.name;
-  }
-  return null;
-}
-
 function unwrapComponentFunction(node) {
   if (isFunctionNode(node)) return node;
-  if (
-    node?.type === 'CallExpression' &&
-    COMPONENT_WRAPPERS.has(getCalleeName(node.callee))
-  ) {
+  if (COMPONENT_WRAPPERS.has(getCalleeName(node))) {
     return unwrapComponentFunction(node.arguments[0]);
   }
   return null;

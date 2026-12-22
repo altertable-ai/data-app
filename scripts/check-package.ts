@@ -30,24 +30,27 @@ async function run(command: string[], cwd = temporary) {
   return stdout;
 }
 
+/** Evaluate an ES module with the packages installed in `cwd`. */
+function evaluate(source: string, cwd: string, ...args: string[]) {
+  return run(['node', '--input-type=module', '-e', source, ...args], cwd);
+}
+
+const npmInstall = [
+  'npm',
+  'install',
+  '--ignore-scripts',
+  '--no-audit',
+  '--no-fund',
+  '--package-lock=false',
+];
+
 async function install(directory: string, dependencies: string[]) {
   await mkdir(directory, { recursive: true });
   await writeFile(
     join(directory, 'package.json'),
     JSON.stringify({ private: true, type: 'module' })
   );
-  await run(
-    [
-      'npm',
-      'install',
-      '--ignore-scripts',
-      '--no-audit',
-      '--no-fund',
-      '--package-lock=false',
-      ...dependencies,
-    ],
-    directory
-  );
+  await run([...npmInstall, ...dependencies], directory);
   const tree = JSON.parse(
     await run(['npm', 'ls', '--all', '--json'], directory)
   );
@@ -391,12 +394,8 @@ verifyManifestConsumer();
   for (const runtime of ['node', 'bun'])
     await run([runtime, manifestBundle], manifestOnly);
   // Hoisting must preserve the root compiler while the extractor owns TS5.
-  await run(
-    [
-      'node',
-      '--input-type=module',
-      '-e',
-      `
+  await evaluate(
+    `
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const root = createRequire(${JSON.stringify(join(root, 'package.json'))});
@@ -406,7 +405,6 @@ for (const name of ['data-app', 'data-app-react', 'data-app-bun', 'data-app-embe
   assert.equal(local('typescript/package.json').version, name === 'data-app-manifest' ? '5.9.3' : ${JSON.stringify(workspace.devDependencies.typescript)});
 }
 `,
-    ],
     root
   );
   console.log(
@@ -420,18 +418,13 @@ for (const name of ['data-app', 'data-app-react', 'data-app-bun', 'data-app-embe
     `export { dataAppExamples, getExampleDirectory, copyExample, type DataAppExampleId } from '@altertable/data-app-examples';`
   );
   const catalog = JSON.parse(
-    await run(
-      [
-        'node',
-        '--input-type=module',
-        '-e',
-        `
+    await evaluate(
+      `
 import assert from 'node:assert/strict';
 import { dataAppExamples, getExampleDirectory } from '@altertable/data-app-examples';
 assert.throws(() => getExampleDirectory('../escape'), /Unknown data app example/);
 console.log(JSON.stringify(dataAppExamples.map(example => ({...example, directory: getExampleDirectory(example.id)}))));
 `,
-      ],
       examples
     )
   ) as { id: string; mode: string; directory: string }[];
@@ -449,12 +442,8 @@ console.log(JSON.stringify(dataAppExamples.map(example => ({...example, director
   const localExample = catalog.find(example => example.mode === 'local');
   assert(localExample);
   const local = join(temporary, 'local-starter');
-  await run(
-    [
-      'node',
-      '--input-type=module',
-      '-e',
-      `
+  await evaluate(
+    `
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
@@ -488,19 +477,13 @@ await assert.rejects(copyExample('starter-local-data-app', destination), /exist/
 assert.equal(await readFile(join(destination, 'sentinel'), 'utf8'), 'keep me');
 await assert.rejects(copyExample('../escape', process.argv[1]), /Unknown data app example/);
 `,
-      local,
-    ],
-    examples
+    examples,
+    local
   );
   // Exercise a copied project against this release's tarballs, outside workspace hoisting.
   await run(
     [
-      'npm',
-      'install',
-      '--ignore-scripts',
-      '--no-audit',
-      '--no-fund',
-      '--package-lock=false',
+      ...npmInstall,
       '--no-save',
       archive(''),
       archive('-react'),
@@ -514,17 +497,12 @@ await assert.rejects(copyExample('../escape', process.argv[1]), /Unknown data ap
   const base = join(temporary, 'base');
   const baseNames = await install(base, [archive('')]);
   excludes(baseNames, [...uiDependencies, 'react', 'react-dom', '@types/bun']);
-  await run(
-    [
-      'node',
-      '--input-type=module',
-      '-e',
-      `
+  await evaluate(
+    `
     import { defineDataApp } from '@altertable/data-app';
     import { createDataClient } from '@altertable/data-app/client';
     if ([defineDataApp, createDataClient].some(value => typeof value !== 'function')) throw new Error('Portable exports unavailable');
   `,
-    ],
     base
   );
   await typecheck(
@@ -542,13 +520,8 @@ export { createDataClient } from '@altertable/data-app/client';
     'react',
     'react-dom',
   ]);
-  await run(
-    [
-      'node',
-      '--input-type=module',
-      '-e',
-      `import { attachDataAppBridge } from '@altertable/data-app-embed'; if (typeof attachDataAppBridge !== 'function') throw new Error('Embed unavailable');`,
-    ],
+  await evaluate(
+    `import { attachDataAppBridge } from '@altertable/data-app-embed'; if (typeof attachDataAppBridge !== 'function') throw new Error('Embed unavailable');`,
     embedOnly
   );
   await typecheck(embedOnly, `export * from '@altertable/data-app-embed';`);
@@ -557,13 +530,8 @@ export { createDataClient } from '@altertable/data-app/client';
     await install(reactHost, [archive(''), archive('-embed'), 'react@19.2.0']),
     [...uiDependencies, 'react-dom']
   );
-  await run(
-    [
-      'node',
-      '--input-type=module',
-      '-e',
-      `import { DataAppBridge } from '@altertable/data-app-embed/react'; if (typeof DataAppBridge !== 'function') throw new Error('React embed unavailable');`,
-    ],
+  await evaluate(
+    `import { DataAppBridge } from '@altertable/data-app-embed/react'; if (typeof DataAppBridge !== 'function') throw new Error('React embed unavailable');`,
     reactHost
   );
   // Other React hosts take the charts without data app clients or React bindings.
@@ -665,13 +633,8 @@ if (typeof localLakehouse !== 'function' || typeof serveAppFile !== 'function') 
   const workerOnly = join(temporary, 'worker-only');
   const workerNames = await install(workerOnly, [archive('-worker')]);
   assert.deepEqual([...workerNames], ['@altertable/data-app-worker']);
-  await run(
-    [
-      'node',
-      '--input-type=module',
-      '-e',
-      `import worker from '@altertable/data-app-worker'; if (typeof worker.fetch !== 'function') throw new Error('Worker unavailable');`,
-    ],
+  await evaluate(
+    `import worker from '@altertable/data-app-worker'; if (typeof worker.fetch !== 'function') throw new Error('Worker unavailable');`,
     workerOnly
   );
   await typecheck(
@@ -686,17 +649,12 @@ if (typeof localLakehouse !== 'function' || typeof serveAppFile !== 'function') 
     '@altertable/data-app',
     '@altertable/data-app-react',
   ]);
-  await run(
-    [
-      'node',
-      '--input-type=module',
-      '-e',
-      `import { dataAppBundleOptions, dataAppRuntimeVersion } from '@altertable/data-app-runtime/bundler';
+  await evaluate(
+    `import { dataAppBundleOptions, dataAppRuntimeVersion } from '@altertable/data-app-runtime/bundler';
 import { dataAppRuntimePlugin } from '@altertable/data-app-runtime/esbuild';
 if (!dataAppBundleOptions.banner) throw new Error('Runtime bundle options unavailable');
 if (dataAppRuntimeVersion !== ${JSON.stringify(workspace.version)}) throw new Error('Runtime version differs');
 if (typeof dataAppRuntimePlugin !== 'function') throw new Error('Runtime plugin unavailable');`,
-    ],
     runtimeOnly
   );
   await typecheck(

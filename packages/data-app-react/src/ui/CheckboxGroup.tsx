@@ -1,5 +1,7 @@
-import { classNames } from '@altertable/data-app-visualization/internal';
-import { useAuthoringWarning } from '@altertable/data-app-visualization/internal';
+import {
+  classNames,
+  useAuthoringWarning,
+} from '@altertable/data-app-visualization/internal';
 import { type ComponentProps } from 'react';
 
 import { CheckboxGroupContext } from './Checkbox.tsx';

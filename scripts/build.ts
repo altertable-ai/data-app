@@ -82,17 +82,13 @@ async function inline(entrypoint: string, define: Record<string, string> = {}) {
 }
 
 async function bundleStyles(entrypoint: string) {
-  const result = await bundle({
+  const { outputs } = await bundle({
     entrypoints: [entrypoint],
     target: 'browser',
     minify: !development,
   });
-  const stylesheet = result.outputs.find(output =>
-    output.path.endsWith('.css')
-  );
-  if (!stylesheet) {
-    throw new Error(`Missing stylesheet: ${entrypoint}`);
-  }
+  const stylesheet = outputs.find(output => output.path.endsWith('.css'));
+  if (!stylesheet) throw new Error(`Missing stylesheet: ${entrypoint}`);
   return stylesheet.text();
 }
 
@@ -196,7 +192,6 @@ for (const { directory, manifest } of packages) {
     target.import.endsWith('.css')
   )) {
     const name = target.import.slice('./dist/'.length);
-    await mkdir(outdir, { recursive: true });
     await Bun.write(
       resolve(outdir, name),
       await bundleStyles(resolve(directory, 'src', name))
@@ -285,7 +280,7 @@ for (const { directory, manifest } of packages) {
     for (const [subpath, target] of Object.entries(
       manifest.exports as Record<string, { import: string; types?: string }>
     )) {
-      const name = manifest.name + (subpath === '.' ? '' : subpath.slice(1));
+      const name = manifest.name + subpath.slice(1);
       aliases[name] = resolve(outdir, target.import.slice('./dist/'.length));
       if (target.types)
         declarationPaths[name] = [

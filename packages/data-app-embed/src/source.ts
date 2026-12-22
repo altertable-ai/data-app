@@ -65,7 +65,7 @@ export function attachDataAppSource({
 
   function status(value: DataAppStatus) {
     if (value === 'connecting') failed = false;
-    if (failed && value !== 'connecting') return;
+    if (failed) return;
     clearTimeout(timer);
     if (value === 'connecting' || value === 'connected')
       timer = setTimeout(() => {

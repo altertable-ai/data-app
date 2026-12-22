@@ -36,7 +36,7 @@
     "check:links:external": "remark . --ext md --rc-path .remarkrc-external.json --frail --no-stdout",
     "check:styles": "bun run scripts/check-app-styles.ts",
     "check:boundaries": "bun run scripts/check-boundaries.ts",
-    "check:reference": "bun run scripts/build-reference.ts --check",
+    "check:reference": "git --no-pager diff --exit-code -- REFERENCE.md",
     "test:watch": "vitest",
     "knip": "knip"
   },

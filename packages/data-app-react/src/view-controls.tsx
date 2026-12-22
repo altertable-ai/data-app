@@ -1,25 +1,20 @@
-import type { DateTimeRangeSelection } from '@altertable/data-app/contract';
-import type {
-  NumberFilter,
-  NumberSelection,
-  BooleanSelection,
-} from '@altertable/data-app/contract';
 import {
   parseFacetOptions,
+  type DateTimeRangeSelection,
+  type NumberFilter,
+  type NumberSelection,
+  type BooleanSelection,
   type DimensionSelection,
 } from '@altertable/data-app/contract';
 import {
   referenceStep,
   resolveFilterInput,
-  type FilterInput,
-} from '@altertable/data-app/internal';
-import { facetSource, type FacetFilter } from '@altertable/data-app/internal';
-import {
+  facetSource,
   dimensionSource,
+  type FilterInput,
+  type FacetFilter,
   type SourceDimensionFilter,
-} from '@altertable/data-app/internal';
-import type { AppFilter } from '@altertable/data-app/internal';
-import {
+  type AppFilter,
   type DimensionSelectionFilter,
   type DimensionValue,
 } from '@altertable/data-app/internal';

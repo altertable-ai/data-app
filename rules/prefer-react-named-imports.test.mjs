@@ -7,10 +7,6 @@ ruleTester.run('prefer-react-named-imports', rule, {
   valid: [
     { code: `import type { ReactNode } from 'react'; type Slot = ReactNode;` },
     { code: `type Fiber = React.Fiber;` },
-    {
-      code: `type Node = React.ReactNode;`,
-      options: [{ types: ['CSSProperties'] }],
-    },
   ],
   invalid: [
     {

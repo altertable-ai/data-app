@@ -44,12 +44,10 @@ import { packages } from '@/scripts/packages';
 
 // Generates REFERENCE.md from the emitted declarations: one line per public
 // authoring export and one per prop or option, resolved by the TypeScript checker.
-// Runs in `bun run build` after declarations; `--check` compares the staged
-// file without writing.
+// Runs in `bun run build` after declarations.
 
 const root = process.cwd();
 const output = join(root, 'REFERENCE.md');
-const check = process.argv.includes('--check');
 const maxDocLength = 200;
 const maxTypeLength = 300;
 const minCollapsedRun = 8;
@@ -895,14 +893,5 @@ if (failures.length)
     `REFERENCE.md generation failed:\n${failures.map(failure => `- ${failure}`).join('\n')}`
   );
 
-if (check) {
-  // The build rewrites the working copy, so compare with the staged file.
-  const staged = Bun.spawnSync(['git', 'show', ':REFERENCE.md'], { cwd: root });
-  if (staged.exitCode !== 0 || staged.stdout.toString() !== reference)
-    throw new Error(
-      'REFERENCE.md is stale. Run `bun run build` and commit REFERENCE.md.'
-    );
-} else {
-  await writeFile(output, reference);
-  await writeFile(join(root, 'packages/data-app/REFERENCE.md'), reference);
-}
+await writeFile(output, reference);
+await writeFile(join(root, 'packages/data-app/REFERENCE.md'), reference);

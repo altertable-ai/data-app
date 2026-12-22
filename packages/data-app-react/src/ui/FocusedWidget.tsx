@@ -1,11 +1,11 @@
 import { appDiagnostics } from '@altertable/data-app/client';
-import { isInvariantError } from '@altertable/data-app/internal';
 import {
+  isInvariantError,
   readWidgetId,
   reportWidgetCapture,
   readWidgetCaptureRequest,
-  type WidgetCaptureRenderState,
   appUrlKeys,
+  type WidgetCaptureRenderState,
 } from '@altertable/data-app/internal';
 import {
   Component,

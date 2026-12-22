@@ -1,9 +1,9 @@
 import {
   Button,
+  AppIcon,
+  Tooltip,
   type ButtonProps,
 } from '@altertable/data-app-visualization/internal';
-import { AppIcon } from '@altertable/data-app-visualization/internal';
-import { Tooltip } from '@altertable/data-app-visualization/internal';
 import { type DisclosedQuery } from '@altertable/data-app/contract';
 import { assertAuthoring } from '@altertable/data-app/internal';
 import { useMergeRefs } from '@floating-ui/react';

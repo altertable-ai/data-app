@@ -1,5 +1,7 @@
-import { classNames } from '@altertable/data-app-visualization/internal';
-import { TooltipProvider } from '@altertable/data-app-visualization/internal';
+import {
+  classNames,
+  TooltipProvider,
+} from '@altertable/data-app-visualization/internal';
 import { type ReactNode, type ComponentProps } from 'react';
 
 import { AppFooter } from './AppFooter.tsx';

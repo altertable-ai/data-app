@@ -2,8 +2,8 @@ import { VisualizationProvider } from '@altertable/data-app-visualization';
 import {
   getDataAppTransport,
   getDataAppNavigation,
+  appDiagnostics,
 } from '@altertable/data-app/client';
-import { appDiagnostics } from '@altertable/data-app/client';
 import {
   dataAppTitle,
   type DataAppDefinition,

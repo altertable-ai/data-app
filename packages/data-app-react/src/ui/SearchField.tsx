@@ -1,6 +1,8 @@
-import { Button } from '@altertable/data-app-visualization/internal';
-import { classNames } from '@altertable/data-app-visualization/internal';
-import { AppIcon } from '@altertable/data-app-visualization/internal';
+import {
+  Button,
+  classNames,
+  AppIcon,
+} from '@altertable/data-app-visualization/internal';
 import { useMergeRefs } from '@floating-ui/react';
 import {
   useEffect,

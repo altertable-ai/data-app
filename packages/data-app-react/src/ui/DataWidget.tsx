@@ -1,10 +1,10 @@
-import { Button } from '@altertable/data-app-visualization/internal';
-import { classNames } from '@altertable/data-app-visualization/internal';
 import {
+  Button,
+  classNames,
   HiddenItemsContext,
   useHiddenItemCount,
+  AppIcon,
 } from '@altertable/data-app-visualization/internal';
-import { AppIcon } from '@altertable/data-app-visualization/internal';
 import {
   appDiagnostics,
   getDataAppTransport,
@@ -26,8 +26,7 @@ import {
 } from 'react';
 
 import { getAnnotationProps } from '../annotations/getAnnotationProps.ts';
-import type { InspectionRecords } from './AboutData.tsx';
-import { AboutData } from './AboutData.tsx';
+import { AboutData, type InspectionRecords } from './AboutData.tsx';
 import { ContentSkeletonBody } from './ContentSkeleton.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { InspectionVisual } from './InspectionProvider.tsx';

@@ -1,3 +1,5 @@
+import { FUNCTION_TYPES } from './rules.lib.mjs';
+
 const CACHE_FILE_PATH = 'packages/data-app/src/core/intl-cache.ts';
 
 // Each formatter the cache shares, and the helper that returns it.
@@ -5,12 +7,6 @@ const CACHED_FORMATTERS = new Map([
   ['DateTimeFormat', 'dateTimeFormat'],
   ['NumberFormat', 'numberFormat'],
   ['RelativeTimeFormat', 'relativeTimeFormat'],
-]);
-
-const FUNCTION_TYPES = new Set([
-  'ArrowFunctionExpression',
-  'FunctionDeclaration',
-  'FunctionExpression',
 ]);
 
 function getFormatterName(callee) {

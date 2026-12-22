@@ -1,6 +1,8 @@
-import { classNames } from '@altertable/data-app-visualization/internal';
-import { AppIcon } from '@altertable/data-app-visualization/internal';
-import { PopoverSurface } from '@altertable/data-app-visualization/internal';
+import {
+  classNames,
+  AppIcon,
+  PopoverSurface,
+} from '@altertable/data-app-visualization/internal';
 import { type ComponentProps } from 'react';
 import {
   Button as AriaButton,

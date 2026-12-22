@@ -1,8 +1,4 @@
-const FUNCTION_TYPES = new Set([
-  'FunctionDeclaration',
-  'FunctionExpression',
-  'ArrowFunctionExpression',
-]);
+import { FUNCTION_TYPES } from './rules.lib.mjs';
 
 function functionName(node) {
   if (node.id?.type === 'Identifier') return node.id.name;

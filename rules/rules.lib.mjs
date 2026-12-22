@@ -76,3 +76,20 @@ export function getReferenceName(nameNode) {
 
   return { namespace: namespaceNode.name, name: nameIdentifier.name };
 }
+
+export const FUNCTION_TYPES = new Set([
+  'ArrowFunctionExpression',
+  'FunctionDeclaration',
+  'FunctionExpression',
+]);
+
+/** The called name in `name()` or `namespace.name()`, or null for other nodes. */
+export function getCalleeName(node) {
+  if (node?.type !== 'CallExpression') return null;
+  const { callee } = node;
+  if (callee.type === 'Identifier') return callee.name;
+  return callee.type === 'MemberExpression' &&
+    callee.property.type === 'Identifier'
+    ? callee.property.name
+    : null;
+}

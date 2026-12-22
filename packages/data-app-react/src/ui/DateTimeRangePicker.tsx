@@ -1,7 +1,9 @@
-import { Button } from '@altertable/data-app-visualization/internal';
-import { classNames } from '@altertable/data-app-visualization/internal';
-import { AppIcon } from '@altertable/data-app-visualization/internal';
-import { PopoverSurface } from '@altertable/data-app-visualization/internal';
+import {
+  Button,
+  classNames,
+  AppIcon,
+  PopoverSurface,
+} from '@altertable/data-app-visualization/internal';
 /* eslint-disable jsx-a11y/prefer-tag-over-role -- The editable combobox owns a custom listbox and calendar popup, not a native select. */
 import {
   parseDateTimeBound,

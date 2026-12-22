@@ -1,9 +1,10 @@
 import type { DateTimeRangeInput } from '@altertable/data-app/contract';
-import type { DateFormat } from '@altertable/data-app/format';
-import type { MetricFormat } from '@altertable/data-app/format';
-import type { DisplayedSnapshot } from '@altertable/data-app/internal';
-import type { MetricValues } from '@altertable/data-app/internal';
-import { assertAuthoring } from '@altertable/data-app/internal';
+import type { DateFormat, MetricFormat } from '@altertable/data-app/format';
+import {
+  assertAuthoring,
+  type DisplayedSnapshot,
+  type MetricValues,
+} from '@altertable/data-app/internal';
 import { createElement, type ReactNode } from 'react';
 
 import {
@@ -12,8 +13,12 @@ import {
   type ExplorationActions,
   type ActionDeclaration,
 } from './actions.ts';
-import { parseDetailInput, type DetailNavigation } from './details.tsx';
-import { DetailRecords, DetailView } from './details.tsx';
+import {
+  parseDetailInput,
+  DetailRecords,
+  DetailView,
+  type DetailNavigation,
+} from './details.tsx';
 import { assertSourceOwner } from './source-owner.ts';
 import type {
   CsvCell,

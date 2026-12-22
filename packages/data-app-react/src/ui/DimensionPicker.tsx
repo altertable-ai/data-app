@@ -5,11 +5,11 @@ import type {
   DimensionSelection,
 } from '@altertable/data-app/contract';
 import { formatNumber } from '@altertable/data-app/format';
-import type {
-  DimensionValue,
-  DimensionSelectionFilter,
+import {
+  dimensionMemberKey,
+  type DimensionValue,
+  type DimensionSelectionFilter,
 } from '@altertable/data-app/internal';
-import { dimensionMemberKey } from '@altertable/data-app/internal';
 
 import { useDateFormatting } from '../date-formatting.ts';
 import { ChoicePicker, type ChoiceOption } from './ChoicePicker.tsx';

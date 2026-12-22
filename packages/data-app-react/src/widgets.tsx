@@ -5,9 +5,9 @@ import {
 } from '@altertable/data-app-visualization';
 import {
   ExplorationActionControl,
+  ChartRangeContext,
   type ItemActions,
 } from '@altertable/data-app-visualization/internal';
-import { ChartRangeContext } from '@altertable/data-app-visualization/internal';
 import { formatMetric } from '@altertable/data-app/format';
 import type { DataReading, MetricValues } from '@altertable/data-app/internal';
 import {
@@ -17,8 +17,8 @@ import {
   useRef,
   useState,
   type ComponentRef,
+  type ReactNode,
 } from 'react';
-import type { ReactNode } from 'react';
 
 import { resolveActions, type ExplorationActions } from './actions.ts';
 import {

@@ -1,5 +1,8 @@
-import type { DataClient } from '@altertable/data-app/client';
-import type { InputOf, OutputOf } from '@altertable/data-app/client';
+import type {
+  DataClient,
+  InputOf,
+  OutputOf,
+} from '@altertable/data-app/client';
 import type { DataOperations } from '@altertable/data-app/contract';
 import {
   combineOperationFilters,

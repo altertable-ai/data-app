@@ -1,12 +1,12 @@
-import { AppIcon } from '@altertable/data-app-visualization/internal';
 import {
+  AppIcon,
   MenuTrigger,
   MenuButton,
   MenuPopover,
   Menu,
   MenuItem,
+  Tooltip,
 } from '@altertable/data-app-visualization/internal';
-import { Tooltip } from '@altertable/data-app-visualization/internal';
 import { useState } from 'react';
 
 import {
