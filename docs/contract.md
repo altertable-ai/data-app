@@ -70,9 +70,9 @@ const operations = dataApp.defineOperations({
   assertions; clients and views infer its type. It must be JSON-serializable.
 - **Limits**: `policy.maxQueryRows` is a positive integer up to 10,000. It also
   caps each `query()` that passes no `limit` of its own.
-- **Protected parameters**: host `queryParams` supply values callers cannot
-  override; other values come from `query()` arguments or defaults. The host
-  enforces data access.
+- **Parameters**: values come from `query()` arguments or declared defaults.
+  Operations run in the browser, so readers can change any value. Never rely on
+  a parameter to restrict data; the host enforces data access.
 
 ## Declare query projections
 

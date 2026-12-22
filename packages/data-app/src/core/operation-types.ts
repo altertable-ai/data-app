@@ -61,6 +61,8 @@ export type OperationContext = {
   /** Runs only the operation's registered `queries`. */
   lakehouse: HostedLakehouse;
   signal: AbortSignal;
+  /** @deprecated No host supplies these. Operations run in the browser, so a
+   * parameter cannot restrict data; the host enforces data access. */
   queryParams?: QueryParameters;
 };
 

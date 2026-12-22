@@ -114,7 +114,7 @@ export type DataAppDefinition<
  * Statements use DuckDB SQL and bound parameters without SDK-only SQL syntax.
  * Declare each parameter's type and optional defaultValue.
  * Values are scalars or declared datetime ranges, never SQL fragments or identifiers.
- * Host queryParams supply protected values; callers cannot override them.
+ * Readers can change any value the browser sends; the host enforces data access.
  */
 export function defineDataApp<const Queries extends QueryDefinitions>(
   config: DataAppConfig<Queries> & { queries: CheckedQueries<Queries> }
