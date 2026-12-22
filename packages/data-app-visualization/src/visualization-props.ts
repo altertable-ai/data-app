@@ -41,9 +41,10 @@ type Cell<Key extends keyof CheckedRow> =
         : CheckedRow[Key] extends readonly string[]
           ? readonly string[]
           : Key extends Column<'value' | 'moment'>
-            ? | CheckedRow[Key]
-              | Date
-              | (Key extends Column<'moment'> ? number : never)
+            ?
+                | CheckedRow[Key]
+                | Date
+                | (Key extends Column<'moment'> ? number : never)
             : CheckedRow[Key];
 
 // Column names become row keys or accessors. Other values keep their JSON
