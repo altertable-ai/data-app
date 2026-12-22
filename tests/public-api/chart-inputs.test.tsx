@@ -663,5 +663,5 @@ test('a color legend marks its midpoint only inside its values', () => {
     );
   }
   expect(legend([-10, 10])).toContain('inset-inline-start:50%');
-  expect(legend([2, 10])).not.toContain('left:');
+  expect(legend([2, 10])).not.toContain('inset-inline-start:');
 });
