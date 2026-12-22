@@ -13,8 +13,9 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { SubmenuTrigger } from 'react-aria-components';
+import { I18nProvider, SubmenuTrigger, useLocale } from 'react-aria-components';
 
+import { isRightToLeft } from './direction.ts';
 import { AppIcon } from './icons.ts';
 import {
   Menu,
@@ -114,8 +115,15 @@ export function ActionMenu({ label, sections, anchor, onClose }: MenuRequest) {
     () => (element ? { current: element } : point),
     [element]
   );
+  const [rtl] = useState(() =>
+    isRightToLeft(
+      anchor instanceof Element
+        ? anchor
+        : document.elementFromPoint(anchor.x, anchor.y)
+    )
+  );
   return (
-    <>
+    <MenuDirection rtl={rtl}>
       {!(anchor instanceof Element) && (
         <span
           ref={point}
@@ -136,8 +144,22 @@ export function ActionMenu({ label, sections, anchor, onClose }: MenuRequest) {
       >
         <MenuEntries label={label} sections={sections} onClose={onClose} />
       </MenuPopover>
-    </>
+    </MenuDirection>
   );
+}
+
+type MenuDirectionProps = { rtl: boolean; children: ReactNode };
+
+/** React Aria takes a menu's side and arrow keys from the locale. Where the page
+ * runs the other way, the same locale in a script of that direction keeps its
+ * words and turns the menu. */
+function MenuDirection({ rtl, children }: MenuDirectionProps) {
+  const { locale, direction } = useLocale();
+  const turned =
+    (direction === 'rtl') === rtl
+      ? locale
+      : new Intl.Locale(locale, { script: rtl ? 'Arab' : 'Latn' }).toString();
+  return <I18nProvider locale={turned}>{children}</I18nProvider>;
 }
 
 type MenuEntriesProps = {

@@ -20,6 +20,10 @@
   width: 100%;
   height: var(--atbl-funnel-band);
 }
+/* The canvas draws steps from the left. */
+.altertable-funnel-flow-canvas:dir(rtl) {
+  transform: scaleX(-1);
+}
 .altertable-funnel-flow ol {
   position: relative;
   display: grid;
@@ -36,7 +40,8 @@
   scroll-snap-align: start;
 }
 .altertable-funnel-step + .altertable-funnel-step {
-  border-left: 1px dashed color-mix(in oklab, var(--atbl-text) 20%, transparent);
+  border-inline-start: 1px dashed
+    color-mix(in oklab, var(--atbl-text) 20%, transparent);
 }
 .altertable-funnel-step-header {
   display: grid;
@@ -180,20 +185,24 @@ figure.altertable-funnel-flow {
   .altertable-funnel-step + .altertable-funnel-step {
     border-top: 1px dashed
       color-mix(in oklab, var(--atbl-text) 20%, transparent);
-    border-left: 0;
+    border-inline-start: 0;
   }
   .altertable-funnel-step-header {
     height: auto;
   }
   .altertable-funnel-step-flow {
+    --atbl-internal-funnel-end: right;
     height: 10px;
     margin-block: var(--atbl-space-sm);
     border-radius: 999px;
     background: linear-gradient(
-      to right,
+      to var(--atbl-internal-funnel-end),
       var(--atbl-funnel-tone) var(--atbl-internal-funnel-reach, 0%),
       color-mix(in oklab, var(--atbl-funnel-tone) 14%, transparent) 0
     );
+  }
+  .altertable-funnel-step-flow:dir(rtl) {
+    --atbl-internal-funnel-end: left;
   }
 }
 

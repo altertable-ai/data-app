@@ -1,0 +1,124 @@
+/* Right-to-left pages. Lists, legends, tables, and flows mirror through logical
+   properties beside their own styles. The rules here cover what does not follow
+   from those: plots, and text whose direction is its own. Matching `:dir()`
+   follows the page's `dir` even where a plot sets `direction` for itself. */
+
+/* A plot keeps its axes where they are in every language, so its coordinates,
+   text anchors, and arrow keys agree. */
+.altertable-chart-svg,
+.altertable-chart-frame-custom-svg,
+.altertable-chart-sample-label,
+.altertable-chart-axis-titles,
+.altertable-chart-placeholder,
+.altertable-chart-frame-custom-placeholder,
+.altertable-scatter-axis-title,
+.altertable-scatter-axes,
+.altertable-scatter-placeholder {
+  direction: ltr;
+}
+
+/* Names and formatted values take the direction of their own text: "-5%",
+   "/pricing", and "1,000 users" read in order beside right-to-left words. */
+:is(.altertable-chart-svg, .altertable-chart-frame-custom-svg):dir(rtl) text,
+.altertable-chart-sample-label:dir(rtl) > span,
+.altertable-chart-axis-titles:dir(rtl) > span,
+.altertable-scatter-axis-title:dir(rtl),
+:is(.altertable-scatter-x-tick, .altertable-scatter-y-tick):dir(rtl),
+.altertable-pie-center:dir(rtl) :is(strong, span),
+.altertable-placeholder-message:dir(rtl) > * {
+  unicode-bidi: plaintext;
+}
+.altertable-chart-axis-titles[data-side='top']:dir(rtl) > :first-child {
+  text-align: left;
+}
+.altertable-chart-axis-titles:dir(rtl) > :last-child:not(:first-child) {
+  text-align: right;
+}
+.altertable-scatter-axis-title:not(.altertable-scatter-x-title):dir(rtl) {
+  text-align: left;
+}
+
+/* Beside other content, the text still starts from the right. */
+:is(
+  .altertable-chart-key-label,
+  .altertable-chart-legend-label,
+  .altertable-chart-legend-overflow,
+  .altertable-chart-tooltip-title,
+  .altertable-chart-tooltip-label,
+  .altertable-chart-tooltip-detail,
+  .altertable-chart-tooltip-previous > span,
+  .altertable-chart-tooltip-hint,
+  .altertable-chart-tooltip-more,
+  .altertable-tooltip-content[data-variant='hint'],
+  .altertable-tooltip-content[data-variant='chart'] > :is(strong, span),
+  .altertable-color-legend-label,
+  .altertable-color-legend-value,
+  .altertable-breakdown-summary > *,
+  .altertable-breakdown-label,
+  .altertable-ranked-label:not(:has(> :is(svg, img, span > svg))),
+  .altertable-ranked-more,
+  .altertable-funnel-path bdi,
+  .altertable-funnel-summary,
+  .altertable-funnel-step-label,
+  .altertable-funnel-step-count,
+  .altertable-funnel-step-share,
+  .altertable-funnel-exits-heading:not(:has(> *)),
+  .altertable-funnel-exits-heading > *,
+  .altertable-journey-stage,
+  .altertable-journey-label > span,
+  .altertable-menu-label,
+  .altertable-menu-detail,
+  .altertable-table-category,
+  .altertable-table-header-label,
+  .altertable-table-pagination span
+):dir(rtl) {
+  unicode-bidi: plaintext;
+  text-align: right;
+}
+:is(
+  .altertable-chart-tooltip-rows:not([data-single])
+    .altertable-chart-tooltip-value,
+  .altertable-pie-value,
+  .altertable-pie-share,
+  .altertable-breakdown-value,
+  .altertable-breakdown-share,
+  .altertable-ranked-detail,
+  .altertable-ranked-change,
+  .altertable-ranked-value,
+  .altertable-table-value,
+  .altertable-table-change
+):dir(rtl) {
+  unicode-bidi: plaintext;
+  text-align: left;
+}
+.altertable-chart-tooltip-rows[data-single]
+  .altertable-chart-tooltip-value:dir(rtl) {
+  unicode-bidi: plaintext;
+  text-align: right;
+}
+
+/* A cell of only text; one an app draws lays its own parts out. */
+.altertable-table-grid:dir(rtl)
+  :is(tbody, tfoot)
+  tr
+  > *:not(
+    :has(> :not(mark, .altertable-sr-only, .altertable-table-total-kind))
+  ) {
+  unicode-bidi: plaintext;
+  text-align: right;
+}
+.altertable-table-grid:dir(rtl)
+  :is(tbody, tfoot)
+  tr
+  > :is([data-type='number'], [data-type='datetime']:not(:first-child)) {
+  text-align: left;
+}
+
+/* Icons that point along the reading direction. */
+.altertable-funnel-path-arrow:dir(rtl) {
+  display: inline-block;
+}
+.altertable-funnel-path-arrow:dir(rtl),
+.altertable-table-pagination-controls:dir(rtl) svg {
+  scale: -1 1;
+}

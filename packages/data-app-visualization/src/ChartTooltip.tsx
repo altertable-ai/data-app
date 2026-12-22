@@ -26,6 +26,7 @@ import {
 } from 'react';
 
 import { classNames } from './classNames.ts';
+import { followDirection } from './direction.ts';
 import { useOutsidePointerDown } from './outside-pointer.ts';
 import { type TooltipProps } from './Tooltip.tsx';
 import { TooltipSurface } from './TooltipSurface.tsx';
@@ -292,7 +293,13 @@ export function ChartTooltip({
   }
 
   const triggerRef = useMergeRefs([refs.setReference, ref, attachTrigger]);
-  const floatingRef = useMergeRefs([refs.setFloating]);
+  const floatingRef = useCallback(
+    (element: ComponentRef<'span'> | null) => {
+      followDirection(element, refs.domReference);
+      refs.setFloating(element);
+    },
+    [refs]
+  );
 
   return (
     <>

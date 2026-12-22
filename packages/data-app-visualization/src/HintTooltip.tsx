@@ -28,6 +28,7 @@ import {
 } from 'react';
 
 import { classNames } from './classNames.ts';
+import { followDirection } from './direction.ts';
 import { type TooltipProps, type TooltipTiming } from './Tooltip.tsx';
 import { TooltipSurface } from './TooltipSurface.tsx';
 
@@ -124,6 +125,7 @@ export function HintTooltip({
   const triggerRef = useMergeRefs([setTrigger, ref]);
   const setFloating = useCallback(
     (element: ComponentRef<'span'> | null) => {
+      followDirection(element, refs.domReference);
       refs.setFloating(element);
     },
     [refs]

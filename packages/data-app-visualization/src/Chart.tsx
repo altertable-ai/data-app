@@ -76,6 +76,7 @@ import {
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
 import { useAuthoringWarning, useDataWarning } from './data-warnings.ts';
+import { followDirection } from './direction.ts';
 import {
   actionSections,
   type ItemActions,
@@ -1810,11 +1811,12 @@ function ChartTooltip<Row>({
   // Stable, so React does not detach and reattach the tooltip on every render.
   const showInTopLayer = useCallback(
     (element: ComponentRef<'span'> | null) => {
+      followDirection(element, frame);
       setFloating(element);
       if (element?.isConnected && !element.matches(':popover-open'))
         element.showPopover();
     },
-    [setFloating]
+    [setFloating, frame]
   );
   return (
     <FloatingPortal>

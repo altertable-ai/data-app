@@ -864,14 +864,14 @@ export function ColorLegend({
       <span
         className="altertable-color-legend-ramp"
         style={{
-          background: `linear-gradient(to right, ${stops.join(', ')})`,
+          background: `linear-gradient(to var(--atbl-internal-ramp-end), ${stops.join(', ')})`,
         }}
         aria-hidden="true"
       >
         {middle !== undefined && scale.midpoint !== undefined && (
           <span
             className="altertable-color-legend-midpoint"
-            style={{ left: `${middle * 100}%` }}
+            style={{ insetInlineStart: `${middle * 100}%` }}
             title={format(scale.midpoint)}
           />
         )}

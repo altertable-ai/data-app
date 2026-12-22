@@ -183,7 +183,7 @@ export function FunnelFlow<Step>({
                       <span>
                         {index === biggest ? 'Biggest drop-off' : 'Drop-off'}
                       </span>
-                      {share(lost[index] ?? 0, reached)}
+                      <bdi>{share(lost[index] ?? 0, reached)}</bdi>
                       <strong>{format(lost[index] ?? 0)}</strong>
                     </p>
                   )}
