@@ -72,6 +72,7 @@ export function FunnelFlow<Step>({
     return nodeText(label(step)) || id(step);
   }
   function reachedText(step: Step) {
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- Raw query rows can hold a null count.
     const reached = count(step) ?? 0;
     return unit ? withUnit(format(reached), reached, unit) : format(reached);
   }
