@@ -17,7 +17,7 @@ import {
   sampleElement,
   sampleProps,
 } from './chart-sample-window.tsx';
-import { unitFor, withUnit } from './chart-unit.ts';
+import { unitFor, withUnit, type ChartUnit } from './chart-unit.ts';
 import { ChartLegend } from './ChartLegend.tsx';
 import { ChartTooltip } from './ChartTooltip.tsx';
 import { classNames } from './classNames.ts';
@@ -61,6 +61,12 @@ function formatTick(value: number) {
     notation: 'compact',
     maximumFractionDigits: 1,
   }).format(value);
+}
+
+/** An axis name with its unit, such as "Traffic (visits)". */
+function axisTitle(label: string, unit: ChartUnit | undefined) {
+  const name = unitFor(unit);
+  return name ? `${label} (${name})` : label;
 }
 
 /** Round ticks from zero past every value, so no point sits on the edge. */
@@ -148,8 +154,8 @@ export function ScatterChart<Row>({
     table: () => [
       [
         'Label',
-        `${xLabel} (${unitFor(xUnit)})`,
-        `${yLabel} (${unitFor(yUnit)})`,
+        axisTitle(xLabel, xUnit),
+        axisTitle(yLabel, yUnit),
         ...(colors.size ? ['Group'] : []),
       ],
       ...items.map(item => [
@@ -214,8 +220,7 @@ export function ScatterChart<Row>({
             </ChartLegend>
           )}
           <p className="altertable-scatter-axis-title">
-            {yLabel}
-            {unitFor(yUnit) && ` (${unitFor(yUnit)})`}
+            {axisTitle(yLabel, yUnit)}
           </p>
           <div className="altertable-scatter-axes">
             {yScale.ticks.map(value => (
@@ -323,8 +328,7 @@ export function ScatterChart<Row>({
             </div>
           </div>
           <p className="altertable-scatter-axis-title altertable-scatter-x-title">
-            {xLabel}
-            {unitFor(xUnit) && ` (${unitFor(xUnit)})`}
+            {axisTitle(xLabel, xUnit)}
           </p>
         </>
       )}

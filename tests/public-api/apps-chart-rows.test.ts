@@ -1,8 +1,8 @@
-import type { Locator, Page } from 'playwright';
+import type { Page } from 'playwright';
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
-import { paints, readChartImage } from '@/tests/public-api/chart-image';
+import { barLengths } from '@/tests/public-api/chart-image';
 
 function figure(page: Page, name: string) {
   return page.getByRole('figure', { name, exact: true });
@@ -10,23 +10,6 @@ function figure(page: Page, name: string) {
 
 /** The color the measured fixtures give their bars. */
 const barColor = 0x8040c0;
-
-/** The painted length of each bar in a horizontal chart, from top to bottom. */
-async function barLengths(chart: Locator) {
-  const image = await readChartImage(chart.locator('svg.altertable-chart-svg'));
-  const lengths: number[] = [];
-  let inside = false;
-  for (let y = 0; y < image.height; y++) {
-    const row = image.pixels.slice(y * image.width, (y + 1) * image.width);
-    const length = row.filter(pixel => paints(pixel, barColor)).length;
-    if (length > 4) {
-      if (!inside) lengths.push(0);
-      lengths.push(Math.max(lengths.pop()!, length));
-    }
-    inside = length > 4;
-  }
-  return lengths;
-}
 
 function expectProportional(
   lengths: readonly number[],
@@ -50,8 +33,13 @@ test('bars that turn into rows for long names keep lengths proportional to their
   await plans
     .getByText('Education and nonprofit discount', { exact: true })
     .waitFor();
-  await expect.poll(async () => (await barLengths(plans)).length).toBe(4);
-  expectProportional(await barLengths(plans), [182, 96.5, 41.2, 12.8]);
+  await expect
+    .poll(async () => (await barLengths(plans, barColor)).length)
+    .toBe(4);
+  expectProportional(
+    await barLengths(plans, barColor),
+    [182, 96.5, 41.2, 12.8]
+  );
 });
 
 test('bars with negative values turn into rows for long names too', async ({
@@ -60,7 +48,7 @@ test('bars with negative values turn into rows for long names too', async ({
   await page.goto('/charts?rows');
   const changes = figure(page, 'Change by page');
   await changes.locator('svg.altertable-chart-svg').waitFor();
-  expectProportional(await barLengths(changes), [200, 20, 50, 100]);
+  expectProportional(await barLengths(changes, barColor), [200, 20, 50, 100]);
 });
 
 test('vertical bars stay columns and label the categories that fit', async ({
@@ -98,7 +86,7 @@ test('horizontal bars read, move, and act by row', async ({ page }) => {
   const teams = figure(page, 'Tickets by team');
   const support = teams.getByRole('button', { name: /^Support: 200/ });
   await support.waitFor();
-  expectProportional(await barLengths(teams), [200, 100, 25]);
+  expectProportional(await barLengths(teams, barColor), [200, 100, 25]);
   // A row without actions keeps its name.
   await expect
     .poll(() => teams.getByText('Mobile', { exact: true }).isVisible())

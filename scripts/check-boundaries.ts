@@ -170,8 +170,9 @@ const appEntries = packages
   // Backends parse specs and render pages outside the shared React runtime.
   .filter(
     name =>
-      name !== '@altertable/data-app-visualization/spec' &&
-      name !== '@altertable/data-app-visualization/html'
+      !/^@altertable\/data-app-visualization\/(?:spec|vega-lite|html)$/.test(
+        name
+      )
   );
 assert.deepEqual(
   RUNTIME_MODULES.filter(name => name.startsWith('@altertable/')).sort(),

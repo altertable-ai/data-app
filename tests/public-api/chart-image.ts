@@ -43,6 +43,23 @@ export function paints(pixel: number, color: number, background = 0xffffff) {
   return least >= 0.5 && Math.max(...coverage) - least <= 0.05;
 }
 
+/** The painted length of each bar in a horizontal chart, from top to bottom. */
+export async function barLengths(chart: Locator, color: number) {
+  const image = await readChartImage(chart.locator('svg.altertable-chart-svg'));
+  const lengths: number[] = [];
+  let inside = false;
+  for (let y = 0; y < image.height; y++) {
+    const row = image.pixels.slice(y * image.width, (y + 1) * image.width);
+    const length = row.filter(pixel => paints(pixel, color)).length;
+    if (length > 4) {
+      if (!inside) lengths.push(0);
+      lengths.push(Math.max(lengths.pop()!, length));
+    }
+    inside = length > 4;
+  }
+  return lengths;
+}
+
 /** The color covering most of the image: the surface behind the chart. */
 export function backgroundOf(pixels: readonly number[]) {
   const counts = new Map<number, number>();

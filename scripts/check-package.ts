@@ -585,7 +585,8 @@ export { createDataClient } from '@altertable/data-app/client';
     visualizationOnly,
     `export { Chart, Visualization, VisualizationProvider, ActionMenu } from '@altertable/data-app-visualization';
      export { parseVisualizationSpec, parseVisualization, type VisualizationSpec } from '@altertable/data-app-visualization/spec';
-     export { renderVisualizationHtml } from '@altertable/data-app-visualization/html';`
+     export { renderVisualizationHtml } from '@altertable/data-app-visualization/html';
+     export { parseVegaLiteSpec, parseVegaLite, type VegaLiteSpec } from '@altertable/data-app-visualization/vega-lite';`
   );
   const authoring = join(temporary, 'react-authoring');
   const authoringNames = await install(authoring, [

@@ -55,6 +55,7 @@ export type PieCenterState<Row> = {
   total: number;
   /** The total, formatted. */
   totalText: string;
+  /** What the total counts, or empty without a unit. */
   unit: string;
   /** The part the reader points at, or null. */
   active: PieReading<Row> | null;
@@ -138,7 +139,7 @@ export function PieChart<Row>({
     menu: menu && (slice => menu(slice.row)),
     describe: slice => ({ label: slice.label, reading: reading(slice) }),
     table: () => [
-      ['Label', unitFor(unit), 'Share'],
+      ['Label', unitFor(unit) || 'Value', 'Share'],
       ...slices.map(slice => [
         slice.label,
         String(slice.value),
@@ -294,7 +295,7 @@ export function PieChart<Row>({
                     <strong className="altertable-pie-value">
                       {formatValue(slice.value)}
                       <span className="altertable-sr-only">
-                        {' '}
+                        {unit && ' '}
                         {unitFor(unit)},
                       </span>
                     </strong>
@@ -334,10 +335,11 @@ export function PieCenter({
   unit,
   active,
 }: PieCenterState<unknown>) {
+  const caption = active ? active.label : unit;
   return (
     <p>
       <strong>{active ? active.shareText : totalText}</strong>
-      <span>{active ? active.label : unit}</span>
+      {caption && <span>{caption}</span>}
     </p>
   );
 }

@@ -19,10 +19,12 @@ import {
 } from '@altertable/data-app-react/ui';
 import { Visualization } from '@altertable/data-app-visualization';
 import { parseVisualization } from '@altertable/data-app-visualization/spec';
+import { parseVegaLite } from '@altertable/data-app-visualization/vega-lite';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { StaticCharts } from '@/tests/public-api/fixtures/static-charts';
+import { vegaLiteSpecs } from '@/tests/public-api/fixtures/vega-lite-specs';
 import { specs } from '@/tests/public-api/fixtures/visualization-specs';
 
 injectDataAppStyles();
@@ -460,6 +462,9 @@ const examples = new Map([
   ['?wide', StaticCharts],
   ['?specs', SpecExample],
   ['?rows', RowsExample],
+  ['?stacked', StackedAreas],
+  ['?vega-lite', VegaLiteExample],
+  ['?vega-lite-static', StaticVegaLiteExample],
 ]);
 const Charts = examples.get(location.search) ?? Example;
 createRoot(document.getElementById('root')!).render(<Charts />);
@@ -680,6 +685,100 @@ function Returns() {
 }
 // The bundler may rename the function; the warning reads this name.
 Returns.displayName = 'Returns';
+
+type StackRow = { x: number; low: number; middle: number | null; top: number };
+
+const stacks: Record<string, StackRow[]> = {
+  'Sharp changes': [25, 25, 0, 25, 3, 60, 58, 4].map((low, x) => ({
+    x,
+    low,
+    middle: 40 - ((x * 17) % 31),
+    top: 10 + ((x * 23) % 37),
+  })),
+  // The middle series skips two samples, so the top one rests on the lowest.
+  'Middle gap': [25, 25, 0, 40, 3, 60, 8, 30].map((low, x) => ({
+    x,
+    low,
+    middle: x === 3 || x === 4 ? null : 20,
+    top: 15,
+  })),
+  // More samples than pixels, so each curve keeps its own.
+  Dense: Array.from({ length: 5000 }, (_, x) => ({
+    x,
+    low: 40 + 30 * Math.sin(x / 200) + ((x * 37) % 11),
+    middle: 30 + ((x * 53) % 17),
+    top: 20 + ((x * 29) % 13),
+  })),
+  // Samples that turn negative stack downward instead.
+  'Mixed signs': [20, 24, -12, -20, 18, 30, 6, 22].map((low, x) => ({
+    x,
+    low,
+    middle: 15,
+    top: 10,
+  })),
+};
+
+function StackedAreas() {
+  return (
+    <VisualizationProvider mode="static">
+      {Object.entries(stacks).map(([name, rows]) => (
+        <Chart
+          key={name}
+          ariaLabel={name}
+          rows={rows}
+          x={row => row.x}
+          series={[
+            {
+              id: 'low',
+              label: 'Low',
+              mark: 'area',
+              stack: 'all',
+              value: row => row.low,
+            },
+            {
+              id: 'middle',
+              label: 'Middle',
+              mark: 'area',
+              stack: 'all',
+              value: row => row.middle,
+            },
+            {
+              id: 'top',
+              label: 'Top',
+              mark: 'area',
+              stack: 'all',
+              value: row => row.top,
+            },
+          ]}
+        />
+      ))}
+    </VisualizationProvider>
+  );
+}
+
+function VegaLiteExample() {
+  return (
+    <>
+      {Object.entries(vegaLiteSpecs).map(([title, example]) => (
+        <Visualization
+          key={title}
+          {...parseVegaLite(example)}
+          ariaLabel={title}
+        />
+      ))}
+    </>
+  );
+}
+
+function StaticVegaLiteExample() {
+  const [ready, setReady] = useState(false);
+  return (
+    <VisualizationProvider mode="static" onReady={() => setReady(true)}>
+      <VegaLiteExample />
+      {ready && <output>Ready</output>}
+    </VisualizationProvider>
+  );
+}
 
 function SpecExample() {
   return (

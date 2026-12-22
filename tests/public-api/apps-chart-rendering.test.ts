@@ -3,7 +3,11 @@ import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
 import { openChartExamples } from '@/tests/public-api/chart-examples';
-import { paints, readChartImage } from '@/tests/public-api/chart-image';
+import {
+  barLengths,
+  paints,
+  readChartImage,
+} from '@/tests/public-api/chart-image';
 
 test('ten named series and Other resolve to distinct colors in both themes', async ({
   page,
@@ -811,4 +815,141 @@ test('static JSON visualizations draw together below the viewport before capture
     'Jan 5, 2026, 11:00',
   ])
     expect(snapshot.text).toContain(label);
+});
+
+test('Vega-Lite specs draw proportional bars, honest gaps and no invented units', async ({
+  page,
+}) => {
+  for (const query of ['?vega-lite', '?vega-lite-static']) {
+    await page.goto(`/charts${query}`);
+    await page.addStyleTag({
+      content: ':root { --atbl-input-chart-1: #8040c0 }',
+    });
+    if (query.endsWith('static'))
+      await page.getByText('Ready', { exact: true }).waitFor();
+    // Bar lengths as percentages of the longest, in the first chart color below.
+    async function lengths(name: string) {
+      const bars = await barLengths(
+        page.getByRole('figure', { name, exact: true }),
+        0x8040c0
+      );
+      return bars.map(bar => Math.round((bar / Math.max(...bars)) * 100));
+    }
+    await expect.poll(() => lengths('Horizontal bars')).toEqual([100, 25, 10]);
+    await expect
+      .poll(() =>
+        page.getByRole('figure', { name: 'Stacked rows' }).innerText()
+      )
+      .toMatch(
+        /2026 Q1[\s\S]*2026 Q4[\s\S]*Plan[\s\S]*Free[\s\S]*Pro[\s\S]*Team[\s\S]*Revenue/
+      );
+    await expect
+      .poll(() =>
+        page.getByRole('figure', { name: 'Grouped points' }).innerText()
+      )
+      .toMatch(/APAC[\s\S]*EMEA/);
+    // Columns too narrow for their names become rows of the same proportions.
+    await page.setViewportSize({ width: 360, height: 800 });
+    await expect.poll(() => lengths('Missing total')).toEqual([100, 25]);
+    // Free skips a month, so its line has two pieces and its area has one.
+    function pieces(name: string) {
+      return page
+        .getByRole('group', { name, exact: true })
+        .or(page.getByRole('figure', { name, exact: true }))
+        .locator('path')
+        .evaluateAll(paths =>
+          Math.max(
+            ...paths.map(
+              path => path.getAttribute('d')?.match(/M/g)?.length ?? 0
+            )
+          )
+        );
+    }
+    await expect.poll(() => pieces('Lines')).toBe(2);
+    await expect
+      .poll(() => page.getByRole('figure', { name: 'Lines' }).innerText())
+      .toMatch(/Orders placed[\s\S]*Order month/);
+    // Bins run along x at any width, because their order means something.
+    await expect
+      .poll(() => page.getByRole('figure', { name: 'Histogram' }).innerText())
+      .toMatch(/Requests[\s\S]*50–100[\s\S]*Duration/);
+    await expect.poll(() => pieces('Stacked areas')).toBe(1);
+    const scatter = page.getByRole('figure', { name: 'Scatter' });
+    await expect.poll(() => scatter.innerText()).toMatch(/Duration[^(]*Size$/);
+    await expect
+      .poll(() =>
+        scatter
+          .getByRole('button', { name: /^Request 1:/ })
+          .getAttribute('aria-label')
+      )
+      .toBe('Request 1: Size 200, Duration 480');
+    const donut = page.getByRole('figure', { name: 'Donut' });
+    await expect
+      .poll(() => donut.getByRole('button').first().textContent())
+      .toMatch(/^Free[\d,]+,\d/);
+  }
+});
+
+test('stacked areas share one edge, without slivers or overlaps', async ({
+  page,
+}) => {
+  await page.goto('/charts?stacked');
+  /** The worst error in pixels between each pair of samples: background showing
+   * between the lowest and highest fill, or fills that cover each other. */
+  function seams(name: string, intervals: number) {
+    return page
+      .getByRole('figure', { name, exact: true })
+      .locator('.altertable-chart-area')
+      .evaluateAll((elements, intervals) => {
+        const areas = elements as SVGPathElement[];
+        const box = areas[0]!.getBBox();
+        const height = areas[0]!.ownerSVGElement!.clientHeight;
+        const step = 0.25;
+        return Array.from({ length: intervals }, (_, interval) => {
+          let worst = 0;
+          for (let part = 1; part < 6; part++) {
+            const x = box.x + ((interval + part / 6) * box.width) / intervals;
+            const covered: number[] = [];
+            for (let y = 0; y < height; y += step)
+              covered.push(
+                areas.filter(area => area.isPointInFill(new DOMPoint(x, y)))
+                  .length
+              );
+            const drawn = covered.slice(
+              covered.findIndex(count => count > 0),
+              covered.findLastIndex(count => count > 0) + 1
+            );
+            worst = Math.max(
+              worst,
+              drawn.filter(count => count !== 1).length * step
+            );
+          }
+          return worst;
+        });
+      }, intervals);
+  }
+  await page
+    .getByRole('figure', { name: 'Mixed signs' })
+    .locator('.altertable-chart-area')
+    .nth(2)
+    .waitFor();
+  // A scan line can land on each of the two shared edges.
+  const edges = 0.5;
+  for (const [name, intervals, open] of [
+    ['Sharp changes', 7, []],
+    // The middle area ends before its gap, which leaves these two open.
+    ['Middle gap', 7, [2, 4]],
+    ['Dense', 5, []],
+    // The lowest area crosses zero here, away from the ones above.
+    ['Mixed signs', 7, [1, 3]],
+  ] as const) {
+    const errors = await seams(name, intervals);
+    const closed = errors.filter(
+      (_, interval) => !(open as readonly number[]).includes(interval)
+    );
+    expect(
+      Math.max(...closed),
+      `${name}: ${errors.join(' ')}`
+    ).toBeLessThanOrEqual(edges);
+  }
 });

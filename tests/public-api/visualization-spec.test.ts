@@ -481,7 +481,7 @@ test('a JSON Schema describes the shape the parser accepts', () => {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     additionalProperties: false,
     description: expect.stringContaining('One row per part.'),
-    required: ['type', 'id', 'label', 'value', 'unit'],
+    required: ['type', 'id', 'label', 'value'],
     properties: {
       type: { const: 'pie' },
       value: {

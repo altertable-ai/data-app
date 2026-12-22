@@ -1250,6 +1250,8 @@ Heatmap.valueFormat?: ChartValueFormat — How to write the values. Defaults to 
 Heatmap.x: RowField<Row, string> — The cell's column, as shown under the grid.
 Heatmap.y: RowField<Row, string> — The cell's row, as shown beside the grid.
 Heatmap.value: RowField<Row, number | null | undefined> — The cell's value. A null or absent cell reads as missing, not as zero.
+Heatmap.xLabel?: string — Names what the columns are, under the grid.
+Heatmap.yLabel?: string — Names what the rows are, above the grid.
 Heatmap.valueLabel: string — Names what the values measure, above the color scale.
 Heatmap.unit?: ChartUnit — What the values count, such as "visitors" or `{ one: 'page', other: 'pages' }`.
 Heatmap.xOrder?: readonly string[] — Every `x` value in display order. Defaults to the order of the rows.
@@ -1663,7 +1665,7 @@ PeriodSummaryProps (type, @altertable/data-app-react): = props listed as PeriodS
 PieCenter (component, @altertable/data-app-react/ui): (props: PieCenterState<unknown>) — The pie's own center: the total at rest, and the share of the part the reader points at, which its highlighted legend row reads in full.
 PieCenter.total: number
 PieCenter.totalText: string — The total, formatted.
-PieCenter.unit: string
+PieCenter.unit: string — What the total counts, or empty without a unit.
 PieCenter.active: PieReading<unknown> | null — The part the reader points at, or null.
 PieCenterState (type, @altertable/data-app-react/ui): <Row> = props listed as PieCenter.*
 PieChart (component, @altertable/data-app-react/ui): <Row>(props: PieChartProps<Row>) — Nonnegative, mutually exclusive parts; shares use the sum of supplied items. Include Other to represent the whole. Zero values remain in the legend; all-zero data shows an empty circle.
@@ -1674,7 +1676,7 @@ PieChart.valueFormat?: ChartValueFormat — How to write the values. Defaults to
 PieChart.id: RowField<Row, string> — Identifies the part. Unique per row.
 PieChart.label: RowField<Row, string> — The part's name, as shown in the legend.
 PieChart.value: RowField<Row, number> — The part's amount. Shares are computed from the sum of all rows.
-PieChart.unit: ChartUnit — What the values count, such as "visits".
+PieChart.unit?: ChartUnit — What the values count, such as "visits".
 PieChart.showLegend?: boolean — Set to false to hide the legend.
 PieChart.rows: readonly Row[] — Rows to draw, in display order except on time axes.
 PieChart.ariaLabel: string
@@ -1884,8 +1886,8 @@ ScatterChart.y: RowField<Row, number> — The measure on the vertical axis.
 ScatterChart.xLabel: string — Names what `x` measures, such as "Orders".
 ScatterChart.yLabel: string — Names what `y` measures, such as "Spend".
 ScatterChart.group?: RowField<Row, string> — The item's category, which sets its color.
-ScatterChart.xUnit: ChartUnit — The unit of `x`, such as "orders".
-ScatterChart.yUnit: ChartUnit — The unit of `y`, such as "USD".
+ScatterChart.xUnit?: ChartUnit — The unit of `x`, such as "orders".
+ScatterChart.yUnit?: ChartUnit — The unit of `y`, such as "USD".
 ScatterChart.xFormat?: ChartValueFormat — How to write `x` values, without their unit.
 ScatterChart.yFormat?: ChartValueFormat — How to write `y` values, without their unit.
 ScatterChart.rows: readonly Row[] — Rows to draw, in display order except on time axes.

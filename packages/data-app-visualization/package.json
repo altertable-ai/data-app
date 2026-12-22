@@ -54,6 +54,10 @@
       "import": "./dist/visualizations/*.json",
       "default": "./dist/visualizations/*.json"
     },
+    "./vega-lite": {
+      "types": "./dist/types/vega-lite.d.ts",
+      "import": "./dist/vega-lite.js"
+    },
     "./internal": {
       "types": "./dist/types/internal.d.ts",
       "import": "./dist/internal.js"

@@ -383,7 +383,7 @@ const visualizations = [
         /** The part's amount. Shares are computed from the sum of all rows. */
         value: prop(field('amount')),
         /** What the values count, such as "visits". */
-        unit: prop(unit),
+        unit: optional(unit),
         /** Set to false to hide the legend. */
         showLegend: optional(v.boolean()),
       })
@@ -440,9 +440,9 @@ const visualizations = [
         /** The item's category, which sets its color. */
         group: optional(field('category')),
         /** The unit of `x`, such as "orders". */
-        xUnit: prop(unit),
+        xUnit: optional(unit),
         /** The unit of `y`, such as "USD". */
-        yUnit: prop(unit),
+        yUnit: optional(unit),
         /** How to write `x` values, without their unit. */
         xFormat: optional(format),
         /** How to write `y` values, without their unit. */
@@ -483,6 +483,10 @@ const visualizations = [
         y: prop(field('text')),
         /** The cell's value. A null or absent cell reads as missing, not as zero. */
         value: prop(field('measure')),
+        /** Names what the columns are, under the grid. */
+        xLabel: optional(name),
+        /** Names what the rows are, above the grid. */
+        yLabel: optional(name),
         /** Names what the values measure, above the color scale. */
         valueLabel: prop(name),
         /** What the values count, such as "visitors" or

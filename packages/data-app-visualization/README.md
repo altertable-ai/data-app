@@ -83,20 +83,20 @@ directly. It performs both checks and requires nonempty rows. Both parsers
 throw a Valibot error on invalid input. Keep the title, query and data
 outside the spec. The table lists required fields in addition to `type`.
 
-| Type          | Required spec fields                                          |
-| ------------- | ------------------------------------------------------------- |
-| `chart`       | `x`, `series` (lines, bars, areas or a combination)           |
-| `ranked-list` | `id`, `label`, `value`                                        |
-| `pie`         | `id`, `label`, `value`, `unit`                                |
-| `beeswarm`    | `label`, `x`, `xLabel`, `unit`                                |
-| `scatter`     | `id`, `label`, `x`, `y`, `xLabel`, `yLabel`, `xUnit`, `yUnit` |
-| `breakdown`   | `id`, `label`, `value`, `total`                               |
-| `heatmap`     | `x`, `y`, `value`, `valueLabel`                               |
-| `funnel-flow` | `id`, `label`, `value`                                        |
-| `funnel`      | `id`, `value`, `unit`                                         |
-| `retention`   | `group`, `cohortSize`, `offset`, `rate`, `retained`, `unit`   |
-| `journey`     | `path`, `count`, `unit`                                       |
-| `table`       | `id`, `columns` (each with `id`, `label` and `value`)         |
+| Type          | Required spec fields                                        |
+| ------------- | ----------------------------------------------------------- |
+| `chart`       | `x`, `series` (lines, bars, areas or a combination)         |
+| `ranked-list` | `id`, `label`, `value`                                      |
+| `pie`         | `id`, `label`, `value`                                      |
+| `beeswarm`    | `label`, `x`, `xLabel`, `unit`                              |
+| `scatter`     | `id`, `label`, `x`, `y`, `xLabel`, `yLabel`                 |
+| `breakdown`   | `id`, `label`, `value`, `total`                             |
+| `heatmap`     | `x`, `y`, `value`, `valueLabel`                             |
+| `funnel-flow` | `id`, `label`, `value`                                      |
+| `funnel`      | `id`, `value`, `unit`                                       |
+| `retention`   | `group`, `cohortSize`, `offset`, `rate`, `retained`, `unit` |
+| `journey`     | `path`, `count`, `unit`                                     |
+| `table`       | `id`, `columns` (each with `id`, `label` and `value`)       |
 
 For `chart`, give each series a unique ID. A series with `partOf` shares
 the legend entry of another series, which must have no `partOf` of its own.
@@ -161,6 +161,52 @@ names. A validator given all of them checks a spec of any type through the index
 The build derives them from the parser's definitions, so they cannot drift.
 Still parse the answer: checks across fields, such as unique series IDs, and
 against columns have no JSON Schema equivalent.
+
+### Accept Vega-Lite
+
+The React-free `/vega-lite` entry draws common Vega-Lite specs with these
+charts. It does not load Vega. Save the Vega-Lite spec itself and parse it
+again for each result, because its series and categories come from the rows.
+
+```tsx
+import {
+  parseVegaLite,
+  parseVegaLiteSpec,
+} from '@altertable/data-app-visualization/vega-lite';
+
+// Before running the query. `ignored` lists the styling the SDK replaces.
+const { spec, ignored } = parseVegaLiteSpec(input);
+
+// Once the query returns rows. Show an empty state when it returns none.
+const visualization = parseVegaLite({ spec, rows });
+<Visualization {...visualization} ariaLabel="Revenue by plan" />;
+```
+
+This is a subset of Vega-Lite, not its whole grammar:
+
+| Part         | Drawn                                                                                                                 | Declined                                                                                                    |
+| ------------ | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Marks        | `line`, `area`, `bar`, `arc`, `rect`, `point`, `circle`, and `rule` at a constant `y`                                 | `text`, `tick`, `trail`, `square`, `image`, `geoshape`, `boxplot`, `errorbar`, `errorband`, and other rules |
+| Channels     | `x`, `y`, `color`, `xOffset`, `yOffset`, `theta`, and `tooltip` to name a point                                       | `size`, `shape`, `opacity` and `detail` by a field, `x2`, `y2`, `text`, `order`, `href`, and maps           |
+| Composition  | One view, or `layer`, with up to two `y` scales                                                                       | `facet`, `row`, `column`, `repeat`, `concat`, `hconcat`, `vconcat`, and nested layers                       |
+| Aggregates   | `count`, `sum`, `mean`, `average`, `median`, `min`, `max`                                                             | The rest, such as `distinct`, `stdev` and `q1`                                                              |
+| Time units   | `year`, `yearquarter`, `yearmonth`, `yearmonthdate`, `yearmonthdatehours`, `quarter`, `month`, `day`, `date`, `hours` | The rest, such as `week` and `minutes`                                                                      |
+| Bins         | `x` of vertical bars, with `maxbins` or `step`                                                                        | Other channels and options                                                                                  |
+| Scales       | Linear, time, and category                                                                                            | `log`, `pow`, `sqrt`, `symlog`, color thresholds, and an axis `domain`                                      |
+| Stacking     | Stacked, layered, or side by side                                                                                     | `normalize` and `center`                                                                                    |
+| Data         | The rows the host passes, with dates read as UTC                                                                      | `data.url`, `data.values`, and every `transform`: compute them in SQL                                       |
+| Interactions | The SDK's own tooltips, zoom and legend                                                                               | `params`, selections and conditions                                                                         |
+
+Titles of the `x` and `y` axes are drawn. Colors, fonts, sizes, and other styling
+come from the SDK: `ignored` lists each one the spec sets. Nothing is dropped
+without being listed.
+
+Some valid combinations have no matching chart either, such as points placed over
+time.
+
+Both parsers throw an error for anything declined. Its message has one line per
+problem, with the path in the spec and usually a fix, so an agent can correct its
+own output.
 
 ### Add a visualization
 

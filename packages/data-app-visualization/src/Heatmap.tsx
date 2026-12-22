@@ -59,6 +59,8 @@ export function Heatmap<Row>({
   x: xField,
   y: yField,
   value: valueField,
+  xLabel,
+  yLabel,
   valueLabel,
   unit,
   valueFormat,
@@ -132,12 +134,17 @@ export function Heatmap<Row>({
         empty={empty}
         shape="cells"
         legend={
-          <ColorLegend
-            scale={color}
-            valueFormat={format}
-            label={valueLabel}
-            missing={complete ? undefined : 'No data'}
-          />
+          <>
+            <ColorLegend
+              scale={color}
+              valueFormat={format}
+              label={valueLabel}
+              missing={complete ? undefined : 'No data'}
+            />
+            {yLabel && (
+              <div className="altertable-chart-axis-labels">{yLabel}</div>
+            )}
+          </>
         }
         cell={grid}
         // Rows as tall as columns are wide, within bounds, so cells stay square
@@ -239,6 +246,7 @@ export function Heatmap<Row>({
           );
         }}
       </ChartFrame>
+      {xLabel && <div className="altertable-chart-x-label">{xLabel}</div>}
     </div>
   );
 }
