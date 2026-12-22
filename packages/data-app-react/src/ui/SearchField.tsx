@@ -12,6 +12,7 @@ import {
 } from 'react';
 
 import { SearchInput } from './SearchInput.tsx';
+import { hasOpenLayer } from './shortcuts.ts';
 
 export type SearchFieldProps = {
   label: string;
@@ -85,15 +86,7 @@ export function SearchField({
       )
         return;
       if (
-        document.querySelector('dialog:modal') ||
-        Array.from(
-          document.querySelectorAll(
-            '[role="dialog"], [role="listbox"], [role="menu"]'
-          )
-        ).some(element => element.getClientRects().length > 0)
-      )
-        return;
-      if (
+        hasOpenLayer(document) ||
         !input ||
         input.disabled ||
         input.getAttribute('aria-disabled') === 'true' ||
@@ -149,7 +142,6 @@ export function SearchField({
             size={size}
             loading={busy}
             id={inputId}
-            type="search"
             value={value}
             placeholder={placeholder ?? 'Search'}
             enterKeyHint="search"
@@ -159,10 +151,6 @@ export function SearchField({
                 .filter(Boolean)
                 .join(' ') || undefined
             }
-            className={classNames(
-              'altertable-search-input',
-              inputProps?.className
-            )}
             onBlur={event => {
               returnFocusRef.current = null;
               inputProps?.onBlur?.(event);

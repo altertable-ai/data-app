@@ -171,7 +171,7 @@ export function searchFilter({
 }
 
 /** Validate labeled choices before controls or URL state consume them. */
-export function validateChoiceOptions(options: readonly ChoiceOption[]) {
+function validateChoiceOptions(options: readonly ChoiceOption[]) {
   assertAuthoring(
     options.length > 0 &&
       options.every(option => !!option.id.trim() && !!option.label.trim()) &&

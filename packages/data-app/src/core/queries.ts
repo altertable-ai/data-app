@@ -378,7 +378,7 @@ export function snapshotQueries<const Queries extends QueryDefinitions>(
 }
 
 /** Decode each returned cell once, matching aliases independently of result order. */
-export function decodeQueryResult<Projections extends QueryProjections>(
+function decodeQueryResult<Projections extends QueryProjections>(
   /** The lakehouse adapter's response, untrusted until decoded here. */
   result: unknown,
   projections: Projections

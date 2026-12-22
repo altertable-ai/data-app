@@ -72,16 +72,11 @@
       var(--atbl-control-padding-inline) * 5 / 6
   );
 }
-.altertable-search-input-spinner {
-  animation: altertable-search-input-spin 900ms linear infinite;
-}
-@keyframes altertable-search-input-spin {
-  to {
-    transform: rotate(360deg);
-  }
+.altertable-spinner {
+  animation: altertable-spin 900ms linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .altertable-search-input-spinner {
+  .altertable-spinner {
     animation: altertable-busy-pulse 1.2s ease-in-out infinite alternate;
   }
 }

@@ -210,7 +210,6 @@ export function Cases({ category }: CasesProps) {
   const [uncached, setUncached] = useState<'error' | 'loading' | 'ready'>(
     'error'
   );
-  const [notice, setNotice] = useState(false);
   const [cycle, setCycle] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [dateTimeRange, setDateTimeRange] = useState<DateTimeRange>({
@@ -961,19 +960,8 @@ export function Cases({ category }: CasesProps) {
             />
           </ControlBar>
         </Case>
-        <Case title="Page notice and delayed request feedback">
-          <Button onClick={() => setNotice(!notice)}>
-            {notice ? 'Hide page notice' : 'Show page notice'}
-          </Button>
-          <DataViewToast
-            view={dataView}
-            notice={
-              notice
-                ? 'A page-level notice keeps the content in place.'
-                : undefined
-            }
-            onRetry={() => setRequest('ready')}
-          />
+        <Case title="Delayed request feedback">
+          <DataViewToast view={dataView} onRetry={() => setRequest('ready')} />
         </Case>
         <Case title="Footer with custom attribution">
           <AppFooter attribution={<span>Fixture attribution</span>}>

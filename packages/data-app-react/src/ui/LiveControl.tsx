@@ -75,7 +75,7 @@ export function LiveControl({
           data-atbl-control="action"
           aria-label={`Live update frequency: ${frequency}`}
         >
-          <SelectValue className="altertable-visually-hidden" />
+          <SelectValue className="altertable-sr-only" />
           <AppIcon name="disclosure" size={14} />
         </AriaButton>
         <PopoverSurface

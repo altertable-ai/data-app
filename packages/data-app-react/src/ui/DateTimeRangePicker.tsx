@@ -118,8 +118,8 @@ const examples = {
 };
 function resolvedLabel(
   value: DateTimeRange | null,
-  policy?: DateTimeRangePolicy,
-  options: DateFormatOptions = {}
+  policy: DateTimeRangePolicy | undefined,
+  locale: string
 ) {
   if (!value) return '';
   try {
@@ -127,7 +127,7 @@ function resolvedLabel(
       ? policy.resolve(value)
       : resolveDateTimeRange(value);
     return from
-      ? `${formatDateTimeRangeInputDate(from, options.locale ?? 'en-US')} – ${formatDateTimeRangeInputDate(to, options.locale ?? 'en-US')}`
+      ? `${formatDateTimeRangeInputDate(from, locale)} – ${formatDateTimeRangeInputDate(to, locale)}`
       : '';
   } catch {
     // A UTC-only preview may be inverted even when valid in the reporting zone.
@@ -416,7 +416,7 @@ export function DateTimeRangePicker({
     const bounds = trigger.current?.getBoundingClientRect();
     dispatch({
       type: 'open',
-      draft: resolvedLabel(value, policy, dateFormatting),
+      draft: resolvedLabel(value, policy, dateFormatting.locale),
       helpSide:
         bounds && bounds.left >= 280
           ? 'left'
@@ -710,15 +710,6 @@ export function DateTimeRangePicker({
               event.stopPropagation();
               if (status === 'calendar') back();
               else close(true);
-            }
-            if (
-              event.key === 'Tab' &&
-              event.shiftKey &&
-              event.target instanceof HTMLButtonElement &&
-              event.target.getAttribute('role') === 'checkbox'
-            ) {
-              event.preventDefault();
-              input.current?.focus();
             }
           }}
         >

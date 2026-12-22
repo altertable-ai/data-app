@@ -30,7 +30,7 @@ function duration(
 
 function label(
   period: ReportingPeriod,
-  options: DateTimeFormatOptions = {}
+  options: DateTimeFormatOptions
 ): string {
   if (period.kind === 'rolling') return `Last ${duration(period)}`;
 
@@ -56,7 +56,7 @@ function comparisonLabel(
 
 function reportingPeriodText(
   period: ReportingPeriod,
-  options: DateTimeFormatOptions = {}
+  options: DateTimeFormatOptions
 ): string {
   if (period.kind === 'calendar')
     return `${label(period, options)} in ${period.timeZone}`;

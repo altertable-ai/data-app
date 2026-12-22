@@ -37,7 +37,6 @@ export function useCsvExport(csv: CsvExportSource | undefined) {
   const errorToast =
     status === 'error' && csv ? (
       <Toast
-        state="error"
         position="top"
         onRetry={() =>
           void download(csv.tables.find(table => table.name === retryTableName))

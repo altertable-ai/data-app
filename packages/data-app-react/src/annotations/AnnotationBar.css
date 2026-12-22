@@ -190,16 +190,11 @@
   .altertable-annotation-bar-send-label {
   visibility: hidden;
 }
-.altertable-annotation-bar-spinner {
+.altertable-altertable-spinner {
   position: absolute;
   inset: 0;
   margin: auto;
-  animation: annotation-bar-spin 900ms linear infinite;
-}
-@keyframes annotation-bar-spin {
-  to {
-    rotate: 360deg;
-  }
+  animation: altertable-spin 900ms linear infinite;
 }
 .altertable-annotation-discard-description {
   margin: 0;
@@ -210,7 +205,7 @@
   color: var(--atbl-danger);
 }
 @media (prefers-reduced-motion: reduce) {
-  .altertable-annotation-bar-spinner {
+  .altertable-altertable-spinner {
     animation: altertable-busy-pulse 1.2s ease-in-out infinite alternate;
   }
 }
