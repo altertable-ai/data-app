@@ -238,7 +238,9 @@ function absoluteBoundary(
   if (!date || components.isCertain('hour')) return date;
   date.setUTCHours(0, 0, 0, 0);
   if (!end) return date;
+  // "3 months ago" is a day; only a named month such as "May" is a period.
   const namesMonth =
+    !components.tags().has('result/relativeDate') &&
     components.isCertain('month') &&
     !components.isCertain('day') &&
     !components.isCertain('weekday');

@@ -72,7 +72,7 @@ export function FunnelFlow<Step>({
     return nodeText(label(step)) || id(step);
   }
   function reachedText(step: Step) {
-    const reached = count(step);
+    const reached = count(step) ?? 0;
     return unit ? withUnit(format(reached), reached, unit) : format(reached);
   }
   const menu = useItemMenu<Step>({

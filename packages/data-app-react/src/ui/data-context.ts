@@ -106,7 +106,12 @@ export function createDataContext<const Names extends Record<string, string>>(
         queryName !== undefined,
         `Evidence ${id} needs a glossary entry or query name.`
       );
-      return { id, queryNames: [queryName, ...otherQueryNames] };
+      // An explicit empty list says no glossary term applies; omitting it lists them all.
+      return {
+        id,
+        glossaryIds: input.glossaryIds && [],
+        queryNames: [queryName, ...otherQueryNames],
+      };
     }
 
     function metric(definition: {

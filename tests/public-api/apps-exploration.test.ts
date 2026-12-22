@@ -147,6 +147,12 @@ test('selected-label failures are visible and retry recovers the picker and summ
   await expect
     .poll(() => page.getByRole('alert').allTextContents())
     .toContain('Couldn’t load valuesTry again');
+  // The popover is narrow, so the button sits below the message.
+  const message = await page.getByText('Couldn’t load values').boundingBox();
+  const retry = await page
+    .getByRole('button', { name: 'Try again', exact: true })
+    .boundingBox();
+  expect(retry!.y).toBeGreaterThanOrEqual(message!.y + message!.height);
   await page.evaluate(() => {
     document.body.dataset.retryLabels = 'true';
   });

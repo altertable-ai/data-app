@@ -273,7 +273,8 @@ export function defineOperation(
     queryNames,
     async run(context, input) {
       function queryFrom(lakehouse: HostedLakehouse) {
-        return (
+        // Async, so an unknown name rejects like any other failed query.
+        return async (
           name: string,
           values: Parameters<typeof resolveQueryParameters>[1] = {},
           options?: { limit?: number }

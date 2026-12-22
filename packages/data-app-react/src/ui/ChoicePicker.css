@@ -130,7 +130,13 @@
 }
 
 .altertable-choice-picker-dialog > .altertable-request-hint {
-  margin: 4px 10px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: auto;
+  margin: 12px 10px 4px;
+  text-align: center;
 }
 .altertable-choice-picker-skeletons {
   display: grid;
@@ -139,15 +145,4 @@
 }
 .altertable-choice-picker-skeletons > span {
   height: 24px;
-}
-
-.altertable-choice-picker-dialog
-  > .altertable-request-hint[data-state='error'] {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  height: auto;
-  margin: 12px 10px 4px;
-  text-align: center;
 }

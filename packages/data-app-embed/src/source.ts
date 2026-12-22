@@ -37,6 +37,9 @@ export function attachDataAppSource({
 }: DataAppSourceOptions): DataAppHost {
   const host = iframe.ownerDocument.defaultView;
   if (!host) throw new Error('The iframe requires a host window.');
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- Untyped hosts can pass a bundle that has not loaded yet.
+  if (source.type === 'bundle' && source.javascript === undefined)
+    throw new Error('A bundle source needs JavaScript.');
   const url = new URL(
     source.type === 'url'
       ? source.url

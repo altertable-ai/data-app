@@ -206,10 +206,14 @@ export function dateTimeRangeFilter<
       return false;
     }
   }
-  assertAuthoring(
-    valid(initial),
-    `Date filter ${key} has a default outside its source coverage.`
-  );
+  try {
+    parseSelection(initial);
+  } catch (error) {
+    assertAuthoring(
+      false,
+      `Date filter ${key} has an invalid default. ${error instanceof Error ? error.message : ''}`
+    );
+  }
   /** The URL records the comparison only when it differs from the default. */
   function comparisonParam(selection: DateTimeRangeSelection) {
     if (!comparable) return {};

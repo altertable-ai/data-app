@@ -4,12 +4,12 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import { changeOf, type Change } from './change.ts';
 import { formatterFor } from './chart-model.ts';
+import { calendarDay } from './chart-time.ts';
 import { withUnit } from './chart-unit.ts';
 import { chartColor } from './chartColor.ts';
 import { nodeText } from './node-text.ts';
 import { fieldReader, type RowField } from './row-field.ts';
 import {
-  calendarDay,
   textKey,
   type TableCellValue,
   type TableColumnKind,

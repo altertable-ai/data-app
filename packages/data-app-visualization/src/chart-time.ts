@@ -1,6 +1,7 @@
 import { parseDateTime } from '@altertable/data-app/format';
 
-import { calendarDay } from './table-values.ts';
+/** A calendar date as `YYYY-MM-DD`, which has no instant. */
+export const calendarDay = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Epoch milliseconds of an ISO date string, or null for any other text. Without a
  * zone it reads as UTC, as lakehouse `DATE` and `TIMESTAMP` values are. */

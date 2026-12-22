@@ -159,6 +159,11 @@ test('authoring a view rejects invalid datasets and unregistered evidence', () =
       },
     },
   });
+  // An empty list says no term applies; leaving it out lists every term.
+  expect(
+    context.evidence({ id: 'rows', queryNames: ['rows'], glossaryIds: [] })
+      .glossaryIds
+  ).toEqual([]);
   const hooks = createDataHooks(
     createDataClient({
       operations: {

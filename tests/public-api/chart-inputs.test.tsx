@@ -414,6 +414,24 @@ test('a unit with singular and plural forms fits each count', () => {
   expect(text).not.toContain('1 people');
 });
 
+test('a funnel step without a count reads as zero in its actions', () => {
+  const steps: { id: string; label: string; value: number }[] = JSON.parse(
+    '[{"id":"visit","label":"Visit","value":3},{"id":"signup","label":"Signup","value":null}]'
+  );
+  const html = renderToStaticMarkup(
+    <FunnelFlow
+      ariaLabel="Signup"
+      rows={steps}
+      id="id"
+      label="label"
+      value="value"
+      valueFormat={value => value.toFixed(1)}
+      itemActions={step => [{ id: 'open', label: step.label, onSelect() {} }]}
+    />
+  );
+  expect(html).toContain('0.0');
+});
+
 test('a loading funnel outlines the bars it will draw', () => {
   const html = renderToStaticMarkup(
     <FunnelChart

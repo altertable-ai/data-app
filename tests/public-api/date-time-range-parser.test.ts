@@ -110,6 +110,19 @@ describe('parseDateTimeRangeInput', () => {
     }
   );
 
+  it('ends a counted month offset on that day, not at the end of its month', () => {
+    const result = parseDateTimeRangeInput('6 months ago to 3 months ago', {
+      now: new Date('2026-06-17T00:00:00Z'),
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      range: {
+        from: new Date('2025-12-17T00:00:00Z'),
+        to: new Date('2026-03-18T00:00:00Z'),
+      },
+    });
+  });
+
   it('uses UTC reference fields to infer the current year', () => {
     const result = parseDateTimeRangeInput('Jan', {
       now: new Date('2026-01-01T02:00:00Z'),

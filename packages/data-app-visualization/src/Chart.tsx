@@ -500,6 +500,8 @@ export function Chart<Row>({
     }
   }
   function onPointerMove(event: PointerEvent<ComponentRef<'div'>>) {
+    // The press ended outside the chart, which never saw its release.
+    if (event.buttons === 0) pointer.current = null;
     if (!layout || isControl(event)) return;
     const at = alongSamples(event);
     const press = pointer.current;
@@ -727,8 +729,6 @@ export function Chart<Row>({
         }}
         onPointerLeave={event => {
           if (event.pointerType !== 'mouse') return;
-          // A drag holds the pointer, so leaving ends any other press.
-          pointer.current = null;
           clear();
         }}
         onClickCapture={event => {
