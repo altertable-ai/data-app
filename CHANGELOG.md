@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.85.0](https://github.com/altertable-ai/data-app/compare/v0.84.0...v0.85.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* draw data tables that read like the charts beside them ([#244](https://github.com/altertable-ai/data-app/issues/244))
+* remove story mode from data apps and embedded hosts ([#239](https://github.com/altertable-ai/data-app/issues/239))
+* draw every data app chart with one engine in @altertable/data-app-visualization ([#235](https://github.com/altertable-ai/data-app/issues/235))
+
+### Features
+
+* draw data tables that read like the charts beside them ([#244](https://github.com/altertable-ai/data-app/issues/244)) ([985a4c9](https://github.com/altertable-ai/data-app/commit/985a4c955be2c79ad12ee1b1e759ac5c90d4936b))
+* draw every data app chart with one engine in @altertable/data-app-visualization ([#235](https://github.com/altertable-ai/data-app/issues/235)) ([8041bc2](https://github.com/altertable-ai/data-app/commit/8041bc25036d117d6d48b38e7797c7d18eeec2da))
+* label daily chart axes by day, with months at the ends and where they change ([#232](https://github.com/altertable-ai/data-app/issues/232)) ([aeda4cf](https://github.com/altertable-ai/data-app/commit/aeda4cf0158b36fcc613f5165b6a5abe6f9cd679))
+* lay out data apps for wide screens with more columns and taller charts ([#233](https://github.com/altertable-ai/data-app/issues/233)) ([112d3a5](https://github.com/altertable-ai/data-app/commit/112d3a5889fdd728bc5e9f4698cf05aa60e501fb))
+* remove story mode from data apps and embedded hosts ([#239](https://github.com/altertable-ai/data-app/issues/239)) ([21dc138](https://github.com/altertable-ai/data-app/commit/21dc1383cc3c5abb0632f2521e73f54131084ceb))
+* show every record along a time or a number with BeeswarmChart ([#240](https://github.com/altertable-ai/data-app/issues/240)) ([d777842](https://github.com/altertable-ai/data-app/commit/d777842aecb5706a57f07256f76459a115a59900))
+* **visualization:** add static rendering and signal capture readiness ([#242](https://github.com/altertable-ai/data-app/issues/242)) ([d956831](https://github.com/altertable-ai/data-app/commit/d9568310dc06f3fa9636661a3764fa56d2cc24f7))
+* **visualization:** define charts and render from React or JSON ([#245](https://github.com/altertable-ai/data-app/issues/245)) ([f4699a2](https://github.com/altertable-ai/data-app/commit/f4699a2f4cf7e9d7cb9863e4d3cd0803a66f96be))
+* **visualization:** draw horizontal bars, grouped series, and JSON tables ([#251](https://github.com/altertable-ai/data-app/issues/251)) ([3633f57](https://github.com/altertable-ai/data-app/commit/3633f572a64e12f80e6713099d953422c90ebe2b))
+* **visualization:** render results as HTML and ship JSON Schemas ([#255](https://github.com/altertable-ai/data-app/issues/255)) ([5aebd4b](https://github.com/altertable-ai/data-app/commit/5aebd4be1044e6cc212876dbd823a40f4dda4580))
+
+
+### Bug Fixes
+
+* measure daily chart axes when results arrive ([#234](https://github.com/altertable-ai/data-app/issues/234)) ([0849519](https://github.com/altertable-ai/data-app/commit/08495191197c38753eef4e88b6be8cdc9b1d5cb6))
+* skip chart items with null IDs or labels instead of crashing ([#229](https://github.com/altertable-ai/data-app/issues/229)) ([2dc796c](https://github.com/altertable-ai/data-app/commit/2dc796cc7b71911bc222d3988669e5b898ead4d8))
+
+
+### Performance Improvements
+
+* **charts:** speed up hover and rendering in dense beeswarms ([#247](https://github.com/altertable-ai/data-app/issues/247)) ([81a09ce](https://github.com/altertable-ai/data-app/commit/81a09ceca3ec2b5e975a9d4bd64e00a080bf6a74))
+
 ## [0.84.0](https://github.com/altertable-ai/data-app/compare/v0.83.0...v0.84.0) (2026-12-10)
 
 
