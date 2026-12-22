@@ -5,7 +5,7 @@
   "ignores": ["CHANGELOG.md", ".github/pull_request_template.md"],
   "config": {
     "default": true,
-    // Oxfmt owns whitespace, wrapping, and marker styles.
+    // `bun fmt` owns whitespace, wrapping, and marker styles.
     "MD004": false,
     "MD007": false,
     "MD009": false,
