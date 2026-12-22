@@ -890,6 +890,61 @@ test('Vega-Lite specs draw proportional bars, honest gaps and no invented units'
   }
 });
 
+test('Vega-Lite box plots, timelines and small multiples can be read by pointer and keyboard', async ({
+  page,
+}) => {
+  await page.goto('/charts?vega-lite');
+  function figure(name: string) {
+    return page.getByRole('figure', { name, exact: true });
+  }
+  const tooltip = page.getByRole('tooltip');
+  // The median line covers the middle of the box, and must not hide it.
+  const box = figure('Box plot').getByRole('button', {
+    name: /^Tier 1:.*Median/,
+  });
+  await box.hover();
+  await expect.poll(() => tooltip.innerText()).toContain('Upper quartile');
+
+  const tasks = figure('Timeline').getByRole('button');
+  await expect.poll(() => tasks.count()).toBe(2);
+  const [design, build] = [
+    await tasks.nth(0).boundingBox(),
+    await tasks.nth(1).boundingBox(),
+  ];
+  expect(build!.width / design!.width).toBeCloseTo(2, 1);
+  // Touching bars give up half a pixel each, so they stay apart.
+  const gap = build!.x - (design!.x + design!.width);
+  expect(Math.abs(gap)).toBeLessThanOrEqual(1.5);
+  await tasks.nth(0).focus();
+  await page.keyboard.press('ArrowRight');
+  const focused = page.locator(':focus');
+  await expect
+    .poll(() => focused.getAttribute('aria-label'))
+    .toMatch(/^Build: .*Jan 11, 2026.*End: Jan 31, 2026/);
+
+  // Each view keeps its title and fits, wrapping on a narrow page.
+  const views = figure('Small multiples').locator('.altertable-plot-title');
+  await expect
+    .poll(() => views.allTextContents())
+    .toEqual(['Free', 'Pro', 'Team']);
+  function tops() {
+    return views.evaluateAll(
+      titles =>
+        new Set(
+          titles.map(title => Math.round(title.getBoundingClientRect().y))
+        ).size
+    );
+  }
+  await expect.poll(tops).toBe(1);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect.poll(tops).toBeGreaterThan(1);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    )
+  ).toBeLessThanOrEqual(0);
+});
+
 test('stacked areas share one edge, without slivers or overlaps', async ({
   page,
 }) => {

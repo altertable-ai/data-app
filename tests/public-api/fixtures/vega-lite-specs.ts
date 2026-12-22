@@ -135,4 +135,39 @@ export const vegaLiteSpecs = {
       },
     },
   },
+  'Box plot': {
+    rows: requests.map((row, index) => ({ ...row, tier: `Tier ${index % 3}` })),
+    spec: {
+      mark: 'boxplot',
+      encoding: {
+        x: { field: 'tier', type: 'nominal' },
+        y: { field: 'ms', type: 'quantitative', title: 'Duration' },
+      },
+    },
+  },
+  'Small multiples': {
+    rows: orders,
+    spec: {
+      mark: 'line',
+      encoding: {
+        x: { ...x, title: 'Month' },
+        y: { field: 'revenue', type: 'quantitative', title: 'Revenue' },
+        facet: { field: 'plan' },
+      },
+    },
+  },
+  Timeline: {
+    rows: [
+      { task: 'Design', start: '2026-01-01', end: '2026-01-11' },
+      { task: 'Build', start: '2026-01-11', end: '2026-01-31' },
+    ],
+    spec: {
+      mark: 'bar',
+      encoding: {
+        y: { field: 'task', type: 'nominal', sort: null, title: 'Task' },
+        x: { field: 'start', type: 'temporal', title: 'Start' },
+        x2: { field: 'end', title: 'End' },
+      },
+    },
+  },
 };

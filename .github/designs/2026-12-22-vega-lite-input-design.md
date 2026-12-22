@@ -16,7 +16,7 @@ Agents and users already write Vega-Lite. A host should be able to take such a s
 
 ### Non-goals
 
-- Raw Vega specs, facets, concatenation, repeats, box plots, `transform`, selections, and scatter size.
+- Raw Vega specs, maps, selections, and animation.
 - Matching Vega-Lite's appearance.
 - Exporting a `VisualizationSpec` as Vega-Lite.
 - Use inside hosted data apps. Like `/spec`, this entry is for hosts and backends, and is not added to `data-app-runtime`. **(call)**
@@ -152,7 +152,7 @@ Unset or `ascending`, `descending`, `null` for row order, an array, and `x`, `y`
 - An `x` title names the axis. When only one of two value axes has a title, the other takes Vega-Lite's default, because our charts name both or neither. **(call)**
 - Bins and calendar units stay on `x` when their labels do not fit, because rows would hide their order. Other bars may become rows. **(call)**
 - A reference line's label is its `title`, else its formatted value. **(call)**
-- A scatter point's label is the first `tooltip` field, else "Row 12". Other tooltip content is ignored, because the SDK writes readings. **(call)**
+- A scatter point's label is the first `tooltip` field, else "Row 12". A longer `tooltip` list draws a `plot`, whose readings follow the spec. **(call)**
 
 ### Ignored or declined
 
@@ -186,6 +186,15 @@ Horizontal bars, grouped points, and axis titles came from [#251](https://github
 - The exact wording of messages.
 - How the spec is typed, provided the emitted declarations stay independent of Valibot.
 
-## Later, if needed
+## Extension: the rest of the grammar
 
-Add missing chart features in the order real specs are declined for them. Reconsider the Vega fallback only if those remain common.
+Added 2026-12-22, after a decision to draw everything Vega-Lite can describe with our own charts, without a Vega fallback. Where this section and the ones above disagree, this one holds.
+
+- **Two steps.** A spec that fits one of our charts still becomes that chart, as above. Any other is read whole into a tree of views, its rows are transformed and stacked, and the result is a new `plot` visualization.
+- **`plot`.** One row is one drawn mark, with its place, color, size, and reading already worked out. The component only draws, so everything that decides a value is React-free and can be compared with Vega. It uses `ChartFrame`, so tooltips, keyboard, legend, and static mode are the ones other charts have.
+- **Expressions.** Vega expressions are parsed and evaluated by our own small interpreter. It reads only the row and named `params`, calls only a fixed list of functions, and never builds code, so it works without `unsafe-eval`.
+- **Safety.** Colors, links, and images can come from data. Colors are checked, links are limited to `http`, `https`, and relative ones, and images to `https` and inline images.
+- **Limit.** A plot draws at most 20,000 marks, since each is an element with its own reading.
+- **Still declined.** Maps, selections, animation, and data other than the host's rows. Maps need projections and geographic shapes, and selections need shared state between views, so each is a project of its own.
+
+Differences from Vega that are deliberate: the stack order and UTC dates above, repeating time units as ordered categories, gaps where values are missing, evenly spaced samples for density curves, and the SDK's own mark styling.

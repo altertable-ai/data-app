@@ -1,26 +1,27 @@
-import {
-  formatMetric,
-  formatNumber,
-  parseDateTime,
-} from '@altertable/data-app/format';
+import { formatMetric, formatNumber } from '@altertable/data-app/format';
 
+import {
+  categoryText,
+  compareValues,
+  dateIn,
+  numberIn,
+  requireColumns,
+  type Field,
+  type Row,
+} from './vega-lite-data.ts';
+import { dateText, truncate, unitLabel } from './vega-lite-dates.ts';
 import type {
-  Aggregate,
   Discrete,
   Layer,
   Measure,
   Plan,
   Position,
-  TimeUnit,
 } from './vega-lite-plan.ts';
+import { binEdges, measure as reduce } from './vega-lite-transform.ts';
 
-type Row = Record<string, unknown>;
 /** One place on an axis: the value to draw, and what orders it. */
 type Slot = { label: string | number; order: unknown };
 type Shaped = { spec: object; rows: Row[] };
-
-/** Past this, a step is a mistake, and its bins would only stall the host. */
-const mostBins = 1000;
 
 /** Turn a plan and its rows into a visualization spec and the rows it reads. */
 export function shapeRows(plan: Plan, rows: readonly Row[]): Shaped {
@@ -45,41 +46,28 @@ export function shapeRows(plan: Plan, rows: readonly Row[]): Shaped {
 
 /** Name every missing column at once. */
 function checkColumns(plan: Plan, rows: readonly Row[]) {
-  const used: { path: string; field: string | undefined }[] = [];
   switch (plan.kind) {
     case 'chart':
-      used.push(plan.x);
-      for (const { y, color } of plan.layers)
-        used.push(y, ...(color ? [color] : []));
+      requireColumns(
+        [
+          plan.x.field,
+          ...plan.layers.flatMap(({ y, color }) => [y.field, color?.field]),
+        ],
+        rows
+      );
       break;
     case 'heatmap':
-      used.push(plan.x, plan.y, plan.value);
+      requireColumns([plan.x.field, plan.y.field, plan.value.field], rows);
       break;
     case 'scatter':
-      used.push(plan.x, plan.y, {
-        path: 'encoding.tooltip',
-        field: plan.label,
-      });
-      if (plan.group) used.push(plan.group);
+      requireColumns(
+        [plan.x.field, plan.y.field, plan.label, plan.group?.field],
+        rows
+      );
       break;
     default:
-      used.push(plan.label, plan.value);
+      requireColumns([plan.label.field, plan.value.field], rows);
   }
-  const missing = used.filter(
-    ({ field }) =>
-      field !== undefined && !rows.some(row => Object.hasOwn(row, field))
-  );
-  if (missing.length)
-    throw new Error(
-      [
-        ...new Set(
-          missing.map(
-            ({ path, field }) =>
-              `${path}.field: the rows have no column named "${field}".`
-          )
-        ),
-      ].join('\n')
-    );
 }
 
 function shapeChart(
@@ -122,7 +110,7 @@ function shapeChart(
         if (row) row[key] = column[at];
       }
       const label = String(name ?? layer.name ?? layer.y.title);
-      let id = String(name ?? layer.name ?? layer.y.field ?? 'count');
+      let id = String(name ?? layer.name ?? layer.y.field?.name ?? 'count');
       if (ids.has(id)) id = `${id}-${index}`;
       ids.add(id);
       return {
@@ -257,14 +245,17 @@ function shapeScatter(
     const value = readNumber(measure, row);
     if (value === null)
       throw new Error(
-        `${measure.path}: "${measure.field}" has missing values. Filter them in SQL.`
+        `${measure.path}: "${measure.field?.name}" has missing values. Filter them in SQL.`
       );
     return value;
   }
   const groupOf = group && discreteReader(group);
   const points = rows.map((row, index) => ({
     id: String(index),
-    label: label === undefined ? `Row ${index + 1}` : categoryLabel(row[label]),
+    label:
+      label === undefined
+        ? `Row ${index + 1}`
+        : categoryText(label.read(row) ?? null),
     x: coordinate(x, row),
     y: coordinate(y, row),
     group: groupOf && String(groupOf(row).label),
@@ -316,17 +307,16 @@ function aggregateBy(
 ): Groups {
   const groups = new Map<
     string | number,
-    Map<string | number | undefined, (number | null)[]>
+    Map<string | number | undefined, Row[]>
   >();
   for (const row of rows) {
     const slot = slotOf(row).label;
     const series = seriesOf?.(row).label;
     let group = groups.get(slot);
     if (!group) groups.set(slot, (group = new Map()));
-    const values = group.get(series);
-    const value = readNumber(measure, row);
-    if (values) values.push(value);
-    else group.set(series, [value]);
+    const list = group.get(series);
+    if (list) list.push(row);
+    else group.set(series, [row]);
   }
   const reduced: Groups = new Map();
   for (const [slot, group] of groups) {
@@ -334,57 +324,24 @@ function aggregateBy(
     for (const [series, list] of group) {
       if (!measure.aggregate && list.length > 1)
         throw new Error(
-          `${measure.path}: several rows share a mark for "${measure.field}", such as at "${slot}". Add an aggregate, or group in SQL.`
+          `${measure.path}: several rows share a mark for "${measure.field?.name}", such as at "${slot}". Add an aggregate, or group in SQL.`
         );
-      values.set(series, reduce(measure.aggregate, list));
+      const { aggregate: op, field } = measure;
+      const [first = {}] = list;
+      values.set(
+        series,
+        op
+          ? (reduce({ op, field }, list) as number | null)
+          : readNumber(measure, first)
+      );
     }
     reduced.set(slot, values);
   }
   return reduced;
 }
 
-function reduce(
-  aggregate: Aggregate | undefined,
-  list: readonly (number | null)[]
-): number | null {
-  if (aggregate === 'count') return list.length;
-  const values = list.filter(value => value !== null);
-  const [first] = values;
-  if (first === undefined) return null;
-  switch (aggregate) {
-    case undefined:
-      return first;
-    case 'min':
-      return values.reduce((low, value) => Math.min(low, value));
-    case 'max':
-      return values.reduce((high, value) => Math.max(high, value));
-    case 'median': {
-      const sorted = values.toSorted((a, b) => a - b);
-      const middle = (sorted.length - 1) / 2;
-      const [low, high] = [
-        sorted[Math.floor(middle)] ?? first,
-        sorted[Math.ceil(middle)] ?? first,
-      ];
-      return (low + high) / 2;
-    }
-    default: {
-      const sum = values.reduce((total, value) => total + value, 0);
-      return aggregate === 'sum' ? sum : sum / values.length;
-    }
-  }
-}
-
-function readNumber(
-  { field, path }: { field: string | undefined; path: string },
-  row: Row
-): number | null {
-  if (field === undefined) return null;
-  const value = row[field];
-  if (value === null || value === undefined) return null;
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-  throw new Error(
-    `${path}.field: "${field}" holds ${JSON.stringify(value)}, not a number. Cast it in SQL.`
-  );
+function readNumber({ field }: { field: Field | undefined }, row: Row) {
+  return field ? numberIn(field, row) : null;
 }
 
 // Places ----------------------------------------------------------------
@@ -393,12 +350,9 @@ function positionReader(x: Position, rows: readonly Row[]): SlotReader {
   if (x.kind === 'discrete') return discreteReader(x);
   if (x.kind === 'time')
     return row => {
-      const date = readDate(x, row);
-      const iso = (x.unit ? truncate(date, x.unit) : date).toISOString();
-      return {
-        label: iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso,
-        order: iso,
-      };
+      const date = present(x, dateIn(x.field, row));
+      const start = x.unit ? truncate(date, x.unit) : date;
+      return { label: dateText(start), order: start.getTime() };
     };
   if (x.kind === 'number')
     return row => {
@@ -407,22 +361,18 @@ function positionReader(x: Position, rows: readonly Row[]): SlotReader {
     };
   const bins = binsOf(x, rows);
   return row => {
-    const value = present(x, readNumber(x, row));
-    const index = Math.min(
-      bins.count - 1,
-      Math.floor((value - bins.start) / bins.step + 1e-14)
-    );
+    const index = bins.indexOf(present(x, readNumber(x, row)));
     return { label: bins.label(index), order: index };
   };
 }
 
 function present<T>(
-  { field, path }: { field: string; path: string },
+  { field, path }: { field: Field; path: string },
   value: T | null
 ): T {
   if (value === null)
     throw new Error(
-      `${path}.field: "${field}" has missing values. Filter them in SQL.`
+      `${path}.field: "${field.name}" has missing values. Filter them in SQL.`
     );
   return value;
 }
@@ -430,21 +380,14 @@ function present<T>(
 function discreteReader({ field, path, unit }: Discrete): SlotReader {
   if (!unit)
     return row => {
-      const value = row[field] ?? null;
-      return { label: categoryLabel(value), order: value };
+      const value = field.read(row) ?? null;
+      return { label: categoryText(value), order: value };
     };
-  const labels = unitLabels[unit];
+  const write = unitLabel(unit);
   return row => {
-    const date = readDate({ field, path }, row);
-    return { label: labels.text(date), order: labels.order(date) };
+    const start = truncate(present({ field, path }, dateIn(field, row)), unit);
+    return { label: write(start), order: start.getTime() };
   };
-}
-
-/** Charts skip blank names, so a blank category gets one. */
-function categoryLabel(value: unknown): string {
-  const text =
-    typeof value === 'string' ? value : JSON.stringify(value ?? null);
-  return text.trim() ? text : '(blank)';
 }
 
 /** Labels in the order Vega-Lite gives their places. */
@@ -471,16 +414,16 @@ function orderSlots(
     case 'value':
       return labels.toSorted(
         (a, b) =>
-          compare(slots.get(a), slots.get(b)) * (sort.descending ? -1 : 1)
+          compareValues(slots.get(a), slots.get(b)) * (sort.descending ? -1 : 1)
       );
     case 'list': {
       const places = new Map(
-        sort.values.map((value, index) => [categoryLabel(value), index])
+        sort.values.map((value, index) => [categoryText(value), index])
       );
       function place(label: string | number) {
         return places.get(String(label)) ?? Infinity;
       }
-      return labels.toSorted((a, b) => compare(place(a), place(b)));
+      return labels.toSorted((a, b) => compareValues(place(a), place(b)));
     }
     case 'measure': {
       if (!measure) return labels;
@@ -497,19 +440,10 @@ function orderSlots(
         return totals.get(label)?.get(undefined) ?? null;
       }
       return labels.toSorted(
-        (a, b) => compare(total(a), total(b)) * (sort.descending ? -1 : 1)
+        (a, b) => compareValues(total(a), total(b)) * (sort.descending ? -1 : 1)
       );
     }
   }
-}
-
-/** Vega's ascending order: missing values first, then numbers or text by code unit. */
-function compare(a: unknown, b: unknown) {
-  if (a === b) return 0;
-  if (a === null) return -1;
-  if (b === null) return 1;
-  if (typeof a === 'number' && typeof b === 'number') return a - b;
-  return categoryLabel(a) < categoryLabel(b) ? -1 : 1;
 }
 
 // Bins ------------------------------------------------------------------
@@ -521,159 +455,20 @@ function binSlots(x: BinPosition, rows: readonly Row[]) {
   return Array.from({ length: count }, (_, index) => label(index));
 }
 
-/** Vega's bin boundaries: the finest round step that keeps to `maxbins`. */
 function binsOf(x: BinPosition, rows: readonly Row[]) {
-  let min = Infinity;
-  let max = -Infinity;
-  for (const row of rows) {
-    const value = present(x, readNumber(x, row));
-    min = Math.min(min, value);
-    max = Math.max(max, value);
-  }
-  const span = max - min || Math.abs(min) || 1;
-  let step = x.step;
-  if (step === undefined) {
-    const level = Math.ceil(Math.log10(x.maxbins));
-    step = 10 ** (Math.round(Math.log10(span)) - level);
-    while (Math.ceil(span / step) > x.maxbins) step *= 10;
-    for (const divisor of [5, 2])
-      if (span / (step / divisor) <= x.maxbins) step /= divisor;
-  }
-  const digits = Math.max(0, Math.ceil(-Math.log10(step)) + 1);
-  const floor = Math.floor(min / step + 10 ** (-digits - 1)) * step;
-  const start = min < floor ? floor - step : floor;
-  const count = Math.max(1, Math.round(Math.ceil(max / step) - start / step));
-  if (count > mostBins)
-    throw new Error(
-      `${x.path}.bin.step: ${step} makes ${count} bins. Use a larger step.`
-    );
-  const size = step;
+  // A missing value would silently leave a row out of every bar.
+  for (const row of rows) present(x, readNumber(x, row));
+  const { start, step, count, indexOf } = binEdges(x, x.field, rows);
+  const digits = Math.min(100, Math.max(0, Math.ceil(-Math.log10(step)) + 1));
   function edge(index: number) {
-    return formatNumber(start + index * size, {
-      maximumFractionDigits: Math.min(100, digits),
+    return formatNumber(start + index * step, {
+      maximumFractionDigits: digits,
     });
   }
   return {
-    start,
-    step,
     count,
+    indexOf,
     label: (index: number) =>
       `${edge(index)}${start < 0 ? ' to ' : '–'}${edge(index + 1)}`,
   };
 }
-
-// Dates, always in UTC --------------------------------------------------
-
-function readDate({ field, path }: { field: string; path: string }, row: Row) {
-  const value = present({ field, path }, row[field] ?? null);
-  const date =
-    typeof value === 'string'
-      ? parseDateTime(isoText(value))
-      : typeof value === 'number' || value instanceof Date
-        ? parseDateTime(value)
-        : null;
-  if (date) return date;
-  throw new Error(
-    `${path}.field: "${field}" holds ${JSON.stringify(value)}, not a date. Use ISO dates, such as "2026-01-31".`
-  );
-}
-
-/** SQL dates and datetimes as ISO instants; a missing time zone reads as UTC. */
-function isoText(value: string) {
-  const match =
-    /^(\d{4})(?:-(\d{2})(?:-(\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?) ?(Z|[+-]\d{2}(?::?\d{2})?)?)?)?)?$/.exec(
-      value.trim()
-    );
-  if (!match) return value;
-  const [, year, month = '01', day = '01', time = '00:00', zone = 'Z'] = match;
-  const offset =
-    zone === 'Z'
-      ? zone
-      : `${zone.slice(0, 3)}:${zone.slice(3).replace(':', '') || '00'}`;
-  return `${year}-${month}-${day}T${time}${offset}`;
-}
-
-function truncate(date: Date, unit: TimeUnit) {
-  const [year, month] = [date.getUTCFullYear(), date.getUTCMonth()];
-  switch (unit) {
-    case 'year':
-      return new Date(Date.UTC(year, 0));
-    case 'yearquarter':
-      return new Date(Date.UTC(year, month - (month % 3)));
-    case 'yearmonth':
-      return new Date(Date.UTC(year, month));
-    case 'yearmonthdatehours':
-      return new Date(Math.floor(date.getTime() / 3_600_000) * 3_600_000);
-    default:
-      return new Date(Math.floor(date.getTime() / 86_400_000) * 86_400_000);
-  }
-}
-
-const months = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-function pad(value: number) {
-  return String(value).padStart(2, '0');
-}
-
-function dayText(date: Date) {
-  return `${months[date.getUTCMonth()]} ${pad(date.getUTCDate())}, ${date.getUTCFullYear()}`;
-}
-
-function quarterOf(date: Date) {
-  return Math.floor(date.getUTCMonth() / 3) + 1;
-}
-
-/** Category names and calendar order, as Vega-Lite writes them. */
-const unitLabels: Record<
-  TimeUnit,
-  { text: (date: Date) => string; order: (date: Date) => number }
-> = {
-  year: {
-    text: date => String(date.getUTCFullYear()),
-    order: date => date.getUTCFullYear(),
-  },
-  yearquarter: {
-    text: date => `${date.getUTCFullYear()} Q${quarterOf(date)}`,
-    order: date => date.getTime(),
-  },
-  yearmonth: {
-    text: date => `${months[date.getUTCMonth()]} ${date.getUTCFullYear()}`,
-    order: date => date.getTime(),
-  },
-  yearmonthdate: { text: dayText, order: date => date.getTime() },
-  yearmonthdatehours: {
-    text: date => `${dayText(date)} ${pad(date.getUTCHours())}:00`,
-    order: date => date.getTime(),
-  },
-  quarter: { text: date => `Q${quarterOf(date)}`, order: quarterOf },
-  month: {
-    text: date => months[date.getUTCMonth()] ?? '',
-    order: date => date.getUTCMonth(),
-  },
-  day: {
-    text: date => weekdays[date.getUTCDay()] ?? '',
-    order: date => date.getUTCDay(),
-  },
-  date: {
-    text: date => pad(date.getUTCDate()),
-    order: date => date.getUTCDate(),
-  },
-  hours: {
-    text: date => `${pad(date.getUTCHours())}:00`,
-    order: date => date.getUTCHours(),
-  },
-};

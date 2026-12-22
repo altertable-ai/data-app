@@ -8,6 +8,7 @@
 @import './ChartFrame.css' layer(atbl.components);
 @import './PieChart.css' layer(atbl.components);
 @import './ScatterChart.css' layer(atbl.components);
+@import './Plot.css' layer(atbl.components);
 @import './AnalyticsCharts.css' layer(atbl.components);
 @import './RankedList.css' layer(atbl.components);
 @import './Table.css' layer(atbl.components);

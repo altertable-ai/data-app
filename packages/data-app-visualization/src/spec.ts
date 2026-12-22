@@ -8,6 +8,7 @@ import * as v from 'valibot';
 import { chartKeys } from './chart-keys.ts';
 import { parseChartTime } from './chart-time.ts';
 import type { ChartUnit } from './chart-unit.ts';
+import { scaleTypes } from './plot-scale.ts';
 import type { Column, FieldOf } from './row-field.ts';
 
 /** A reusable chart or list. Supply the query's row type to check column names. */
@@ -69,6 +70,9 @@ const cells = {
   href: cell(v.optional(name)),
   value: cell(v.nullish(v.union([v.string(), number, v.boolean()]))),
   moment: cell(v.nullish(v.pipe(v.string(), v.check(isDate)))),
+  place: cell(v.nullish(v.union([number, v.string()]))),
+  setting: cell(v.nullish(number)),
+  note: cell(v.nullish(v.string())),
 };
 
 function isDate(value: string) {
@@ -96,6 +100,9 @@ const contents: Record<keyof typeof cells, string> = {
   href: 'URLs',
   value: 'text, numbers or booleans, or null',
   moment: 'ISO 8601 dates or timestamps, or null',
+  place: 'text or numbers, or null',
+  setting: 'numbers, or null',
+  note: 'text or null',
 };
 
 type Cell<Check> = Check extends ((value: unknown) => value is infer T)
@@ -322,6 +329,109 @@ function repeatedRows(
   const names = columns.map(column => `"${column}"`).join(' and ');
   return `Expected one row per ${names}, but ${repeats} ${repeats === 1 ? 'row repeats' : 'rows repeat'} an earlier one. Aggregate them in the query`;
 }
+
+const plotMarks = [
+  'line',
+  'area',
+  'bar',
+  'point',
+  'rule',
+  'tick',
+  'text',
+  'trail',
+  'arc',
+  'image',
+] as const;
+const plotShapes = [
+  'circle',
+  'square',
+  'cross',
+  'diamond',
+  'triangle-up',
+  'triangle-down',
+  'triangle-right',
+  'triangle-left',
+] as const;
+
+const span: Schema<[number, number]> = v.tuple([number, number]);
+const plotAxisFields = {
+  /** `band` gives each category an equal place; the others place numbers, or
+   * times in epoch milliseconds. */
+  scale: prop(v.picklist(['band', ...scaleTypes])),
+  /** The categories in order, or the first and last value. */
+  domain: prop(v.union([v.array(v.string()), span])),
+  /** Labeled values. Defaults to every category, or to round dates. */
+  ticks: optional(v.array(v.strictObject({ value: label, label: v.string() }))),
+  /** Names what the axis measures. */
+  label: optional(name),
+  /** Draws no axis. */
+  hidden: optional(v.boolean()),
+  /** The power of a `pow` scale. */
+  exponent: optional(number),
+  /** The base of a `log` scale. */
+  base: optional(number),
+  /** Where a `symlog` scale turns from linear to logarithmic. */
+  constant: optional(number),
+};
+interface PlotAxis extends Output<typeof plotAxisFields> {}
+const plotAxis: Schema<PlotAxis> = object(plotAxisFields);
+
+const plotLayerFields = {
+  /** The rows this layer draws: those with this `layer` value. */
+  id: prop(name),
+  mark: prop(v.picklist(plotMarks)),
+  /** The direction bars grow and lines fill. Defaults to `vertical`. */
+  orient: optional(v.picklist(['vertical', 'horizontal'])),
+  /** The value axis at the end of the plot. */
+  axis: prop(axis),
+  /** Which end of a text sits on its place. */
+  anchor: optional(v.picklist(['start', 'end'])),
+  placement: optional(v.picklist(['above', 'below'])),
+};
+interface PlotLayer extends Output<typeof plotLayerFields> {}
+const plotLayer: Schema<PlotLayer> = object(plotLayerFields);
+
+const plotViewFields = {
+  title: optional(name),
+  /** Where the view sits in the grid, from 0. */
+  column: prop(v.pipe(number, v.integer(), v.minValue(0))),
+  row: prop(v.pipe(number, v.integer(), v.minValue(0))),
+  columnSpan: optional(v.pipe(number, v.integer(), v.minValue(1))),
+  rowSpan: optional(v.pipe(number, v.integer(), v.minValue(1))),
+  /** Views without `x` and `y` draw arcs around a center. */
+  x: optional(plotAxis),
+  y: optional(plotAxis),
+  yEnd: optional(plotAxis),
+  layers: prop(v.array(plotLayer)),
+};
+interface PlotView extends Output<typeof plotViewFields> {}
+const plotView: Schema<PlotView> = object(plotViewFields);
+
+const plotKeyFields = {
+  label: optional(name),
+  /** Low to high colors, for numbers. */
+  ramp: optional(
+    v.strictObject({ colors: v.array(name), low: v.string(), high: v.string() })
+  ),
+  items: optional(
+    v.array(
+      object({
+        label: prop(v.string()),
+        color: optional(name),
+        shape: optional(v.picklist(plotShapes)),
+        /** A point's radius, or a line's width. */
+        size: optional(number),
+        /** Draws the entry as a line, in this SVG dash pattern; "" is solid. */
+        dash: optional(v.string()),
+        opacity: optional(number),
+        /** Pointing at the entry picks out the rows with this `group`. */
+        group: optional(v.string()),
+      })
+    )
+  ),
+};
+interface PlotKey extends Output<typeof plotKeyFields> {}
+const plotKey: Schema<PlotKey> = object(plotKeyFields);
 
 // The build copies field comments to the JSON Schema, and the components share
 // them, so write what holds for both agents and React authors.
@@ -638,6 +748,62 @@ const visualizations = [
         pagination: optional(v.strictObject({ pageSize: count })),
         /** Shows only the first rows after sorting, as a preview. */
         limit: optional(count),
+      })
+  ),
+  visualization(
+    'plot',
+    'Marks placed one by one, on scales the spec sets. Use it only for what no other type draws; a Vega-Lite spec is translated into one. One row per mark, with its place, color and size already computed.',
+    null,
+    field =>
+      combine(common, {
+        /** One view, or several that share a page, such as small multiples. */
+        views: prop(v.array(plotView)),
+        /** What the colors, shapes, and sizes mean. */
+        keys: optional(v.array(plotKey)),
+        /** The layer that draws each row. */
+        layer: prop(field('text')),
+        /** Names a mark in its reading. Rows without a name are drawn, but have
+         * no tooltip, as a reference line or a gap in a line. */
+        label: optional(field('detail')),
+        /** A mark's values as text, a line per value. */
+        reading: optional(field('detail')),
+        /** The legend entry a mark belongs to. */
+        group: optional(field('note')),
+        /** Rows with the same path join into one line or area. */
+        path: optional(field('note')),
+        /** A category, a number, or a time in epoch milliseconds. */
+        x: optional(field('place')),
+        y: optional(field('place')),
+        /** Where a mark that covers a range ends. */
+        x2: optional(field('place')),
+        y2: optional(field('place')),
+        /** Where a mark starts in its category's band, from 0 to 1. */
+        xOffset: optional(field('setting')),
+        yOffset: optional(field('setting')),
+        /** How much of the band it takes, from 0 to 1. */
+        xSpan: optional(field('setting')),
+        ySpan: optional(field('setting')),
+        /** An arc's start and end, as shares of the circle. */
+        theta: optional(field('setting')),
+        theta2: optional(field('setting')),
+        /** An arc's inner and outer edge, as shares of the radius. */
+        radius: optional(field('setting')),
+        radius2: optional(field('setting')),
+        /** A CSS color. */
+        color: optional(field('note')),
+        /** A point's radius, a line's width, or a text's size, in pixels. */
+        size: optional(field('setting')),
+        opacity: optional(field('setting')),
+        shape: optional(field('note')),
+        /** An SVG dash pattern, such as "6 4". */
+        dash: optional(field('note')),
+        /** Turns a mark clockwise, in degrees. */
+        angle: optional(field('setting')),
+        text: optional(field('note')),
+        /** An image's address: `https:` or `data:image/`. */
+        image: optional(field('note')),
+        /** Opens from the mark's menu. */
+        href: optional(field('note')),
       })
   ),
 ];

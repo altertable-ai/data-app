@@ -1,0 +1,52 @@
+.altertable-plot-keys {
+  display: grid;
+  gap: var(--atbl-space-xs);
+}
+.altertable-plot-key {
+  display: flex;
+  align-items: baseline;
+  gap: var(--atbl-space-md);
+  min-width: 0;
+}
+.altertable-plot-key > .altertable-chart-legend-container {
+  flex: 1;
+  min-width: 0;
+}
+.altertable-plot-key-label {
+  color: var(--atbl-text);
+  font-size: var(--atbl-type-meta-size);
+  font-weight: var(--atbl-type-label-weight);
+}
+.altertable-plot-key .altertable-chart-legend-marker {
+  align-self: center;
+  overflow: visible;
+}
+/* A view's title reads above its axes, over the axis size. */
+.altertable-plot-title text {
+  fill: var(--atbl-text);
+  font-size: var(--atbl-type-label-size);
+  font-weight: var(--atbl-type-label-weight);
+}
+/* Marks without a reading leave the pointer to the ones below them. */
+.altertable-plot-guide {
+  pointer-events: none;
+}
+.altertable-plot-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* A line's points show where the pointer or the focus is, not all at once. */
+.altertable-plot-stop {
+  opacity: 0;
+  stroke: var(--atbl-surface);
+  stroke-width: 2px;
+}
+.altertable-chart-mark:is(:hover, [data-open], :focus-visible)
+  > .altertable-plot-stop {
+  opacity: 1;
+}
+.altertable-plot-arc {
+  stroke: var(--atbl-surface);
+  stroke-width: 1.5px;
+}

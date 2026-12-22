@@ -3,7 +3,7 @@
    surface past it settles the edge over saturated fills. */
 .altertable-plot-label {
   fill: var(--atbl-text);
-  font-size: var(--atbl-type-label-size);
+  font-size: var(--atbl-internal-plot-label-size, var(--atbl-type-label-size));
   font-weight: var(--atbl-type-label-weight);
   paint-order: stroke fill;
   stroke: var(--atbl-surface);

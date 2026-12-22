@@ -494,7 +494,9 @@ test('x titles name the axis, and nothing a spec sets is dropped unlisted', () =
     mark: 'point',
     encoding: { x: y, y, tooltip: [{ field: 'plan' }, { field: 'size' }] },
   };
-  expect(parseVegaLiteSpec(points).ignored).toEqual(['encoding.tooltip[1]']);
+  // A scatter names its points; a longer tooltip needs a plot to show it all.
+  expect(parseVegaLiteSpec(points).ignored).toEqual([]);
+  expect(parseVegaLite({ spec: points, rows }).spec.type).toBe('plot');
 });
 
 test('a color field groups points in the order Vega gives its legend', async () => {
@@ -620,69 +622,40 @@ test('unsupported features are declined with a path and a way out', () => {
   for (const [spec, message] of [
     [{ ...bar, data: { url: 'a.csv' } }, 'data.url: data comes from the host'],
     [{ ...bar, data: { values: [] } }, 'data.values: data comes from'],
-    [{ ...bar, transform: [] }, 'transform: transforms are not supported'],
-    [{ ...bar, params: [] }, 'params: selections'],
-    [{ facet: x, spec: bar }, 'facet: small multiples'],
-    [{ ...bar, encoding: { x, y, row: x } }, 'encoding.row: small multiples'],
-    [{ ...bar, mark: 'boxplot' }, 'mark: "boxplot" marks are not supported'],
     [
       { $schema: 'https://vega.github.io/schema/vega/v6.json', marks: [] },
       '$schema: this is a Vega spec',
     ],
     [
-      { ...bar, encoding: { x, y: { ...y, scale: { type: 'log' } } } },
-      'encoding.y.scale.type: "log"',
-    ],
-    [
-      { ...bar, encoding: { x, y: { ...y, scale: { domain: [0, 1] } } } },
-      'encoding.y.scale.domain: axes always',
-    ],
-    [
-      { ...bar, encoding: { x, y: { ...y, stack: 'normalize' } } },
-      'encoding.y.stack: "normalize"',
-    ],
-    [
-      { ...bar, encoding: { x, y: { ...y, aggregate: 'stdev' } } },
+      { ...bar, encoding: { x, y: { ...y, aggregate: 'mode' } } },
       'encoding.y.aggregate: expected count',
     ],
     [
-      { ...bar, encoding: { x: { field: 'a.b' }, y } },
-      'encoding.x.field: "a.b" reads nested data',
+      { ...bar, encoding: { x: { field: 'd', timeUnit: 'decade' }, y } },
+      'encoding.x.timeUnit: "decade" is not a Vega-Lite time unit',
     ],
     [
-      { ...bar, encoding: { x: { field: 'd', timeUnit: 'week' }, y } },
-      'encoding.x.timeUnit: expected year',
+      { mark: 'line', encoding: { x } },
+      'encoding.y: "line" marks need this channel',
     ],
-    [
-      { ...bar, encoding: { x, y, color: { field: 'k', condition: {} } } },
-      'encoding.color.condition: conditional',
-    ],
-    [
-      { mark: 'point', encoding: { x: y, y, color: { datum: 'All' } } },
-      'encoding.color: points are colored by a field',
-    ],
-    [{ ...bar, encoding: { x } }, 'encoding.y: "bar" marks need this channel'],
-    [
-      { mark: 'point', encoding: { x: y, y, size: y } },
-      'encoding.size: this channel',
-    ],
-    [
-      {
-        encoding: { x },
-        layer: [
-          { mark: 'bar', encoding: { y } },
-          { mark: 'rule', encoding: { y: { datum: 1 } } },
-        ],
-      },
-      'layer[1].encoding.x: a rule',
-    ],
+    // A layer's constant replaces the position it would inherit.
+    ...(['bar', 'rule'] as const).map(
+      mark =>
+        [
+          {
+            encoding: { x, y },
+            layer: [{ mark: 'bar' }, { mark, encoding: { y: { value: 5 } } }],
+          },
+          'layer[1].encoding.y.value: positions in pixels do not fit',
+        ] as const
+    ),
     [null, 'Expected a Vega-Lite spec object'],
   ] as const)
     expect(() => parseVegaLiteSpec(spec), message).toThrow(message);
   // One error lists every problem, so an agent can fix them together.
   expect(() =>
-    parseVegaLiteSpec({ ...bar, transform: [], data: { url: 'a.csv' } })
-  ).toThrow(/data\.url.*\n.*|transform.*\n.*data\.url/);
+    parseVegaLiteSpec({ ...bar, projection: {}, data: { url: 'a.csv' } })
+  ).toThrow(/data\.url.*\n.*projection|projection.*\n.*data\.url/);
 });
 
 test('data that would mislead is declined in the terms of the spec', () => {
@@ -736,7 +709,58 @@ test('data that would mislead is declined in the terms of the spec', () => {
     }).rows
   ).toEqual([
     { x: 'null', v0_0: 2 },
-    { x: '(blank)', v0_0: 1 },
+    { x: '(blank)\u200b', v0_0: 1 },
     { x: 'true', v0_0: 3 },
   ]);
 });
+
+test.each([
+  ['', '(blank)'],
+  ['', ' '],
+  ['(blank)', '(blank)\u200b'],
+  [null, 'null'],
+  [null, ''],
+  ['Free', 'Pro'],
+])(
+  'categories %j and %j stay as separate as in Vega',
+  async (first, second) => {
+    const category = { field: 'category', type: 'nominal' };
+    const amount = { field: 'amount', aggregate: 'sum', type: 'quantitative' };
+    const team = { field: 'team', type: 'nominal' };
+    const rows = [
+      { team: 'a', category: first, amount: 2 },
+      { team: 'a', category: second, amount: 3 },
+    ];
+    for (const encoding of [
+      { x: category, y: amount },
+      { y: category, x: amount },
+      { x: team, y: amount, color: category },
+      // A channel no chart has draws a plot.
+      { x: category, y: amount, detail: category },
+      { x: team, y: amount, color: category, detail: category },
+    ]) {
+      const spec = { mark: 'bar', encoding };
+      const { marks } = await vega(spec, rows);
+      const drawn = parseVegaLite({ spec, rows });
+      const names = new Set<unknown>();
+      const values = (drawn.rows as Row[]).flatMap(row => {
+        if (drawn.spec.type === 'plot') {
+          names.add('color' in encoding ? row.group : row.x);
+          return Math.abs(Number(row.y) - Number(row.y2));
+        }
+        if (drawn.spec.type !== 'chart' || !Array.isArray(drawn.spec.series))
+          throw new Error('Expected a list of series.');
+        return drawn.spec.series.map(({ value, label }) => {
+          names.add('color' in encoding ? label : row.x);
+          return Number(row[value]);
+        });
+      });
+      // The rows and Vega's marks may come in different orders.
+      expect(values).toHaveLength(marks.length);
+      expect(values).toEqual(
+        expect.arrayContaining(marks.map(datum => datum.sum_amount))
+      );
+      expect(names.size).toBe(marks.length);
+    }
+  }
+);

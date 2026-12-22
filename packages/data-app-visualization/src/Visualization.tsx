@@ -7,6 +7,7 @@ import { FunnelFlow } from './FunnelFlow.tsx';
 import { Heatmap } from './Heatmap.tsx';
 import { JourneyChart } from './JourneyChart.tsx';
 import { PieChart } from './PieChart.tsx';
+import { Plot } from './Plot.tsx';
 import { RankedList } from './RankedList.tsx';
 import { RetentionChart } from './RetentionChart.tsx';
 import { fieldReader } from './row-field.ts';
@@ -37,6 +38,10 @@ export function Visualization<Row>({
           rows={rows}
           ariaLabel={ariaLabel}
         />
+      );
+    case 'plot':
+      return (
+        <Plot spec={spec} fields={spec} rows={rows} ariaLabel={ariaLabel} />
       );
     case 'pie':
       return <PieChart {...spec} rows={rows} ariaLabel={ariaLabel} />;

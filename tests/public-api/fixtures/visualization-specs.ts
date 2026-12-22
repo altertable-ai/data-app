@@ -38,6 +38,53 @@ export const specs = {
     yUnit: 'orders',
     xFormat: { kind: 'count' },
   },
+  plot: {
+    rows: [
+      {
+        layer: 'bars',
+        label: 'Mon',
+        reading: 'Visits: 4',
+        x: 'Mon',
+        y: 4,
+        y2: 0,
+      },
+      {
+        layer: 'bars',
+        label: 'Tue',
+        reading: 'Visits: 7',
+        x: 'Tue',
+        y: 7,
+        y2: 0,
+      },
+      { layer: 'goal', label: null, reading: null, x: null, y: 6, y2: null },
+    ],
+    views: [
+      {
+        column: 0,
+        row: 0,
+        x: { scale: 'band', domain: ['Mon', 'Tue'] },
+        y: {
+          scale: 'linear',
+          domain: [0, 8],
+          ticks: [
+            { value: 0, label: '0' },
+            { value: 8, label: '8' },
+          ],
+          label: 'Visits',
+        },
+        layers: [
+          { id: 'bars', mark: 'bar' },
+          { id: 'goal', mark: 'rule' },
+        ],
+      },
+    ],
+    layer: 'layer',
+    label: 'label',
+    reading: 'reading',
+    x: 'x',
+    y: 'y',
+    y2: 'y2',
+  },
   breakdown: { ...steps, total: 180, remainderLabel: 'Other pages' },
   heatmap: {
     rows,

@@ -164,9 +164,9 @@ against columns have no JSON Schema equivalent.
 
 ### Accept Vega-Lite
 
-The React-free `/vega-lite` entry draws common Vega-Lite specs with these
-charts. It does not load Vega. Save the Vega-Lite spec itself and parse it
-again for each result, because its series and categories come from the rows.
+The React-free `/vega-lite` entry draws Vega-Lite specs with these charts. It does
+not load Vega. Save the Vega-Lite spec itself and parse it again for each result,
+because its series and categories come from the rows.
 
 ```tsx
 import {
@@ -182,29 +182,33 @@ const visualization = parseVegaLite({ spec, rows });
 <Visualization {...visualization} ariaLabel="Revenue by plan" />;
 ```
 
-This is a subset of Vega-Lite, not its whole grammar:
+A spec that matches a chart here, such as lines by plan, becomes that chart. Any
+other becomes a `plot`, which draws one mark per row with the same axes, tooltips,
+and legends.
 
-| Part         | Drawn                                                                                                                 | Declined                                                                                                    |
-| ------------ | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Marks        | `line`, `area`, `bar`, `arc`, `rect`, `point`, `circle`, and `rule` at a constant `y`                                 | `text`, `tick`, `trail`, `square`, `image`, `geoshape`, `boxplot`, `errorbar`, `errorband`, and other rules |
-| Channels     | `x`, `y`, `color`, `xOffset`, `yOffset`, `theta`, and `tooltip` to name a point                                       | `size`, `shape`, `opacity` and `detail` by a field, `x2`, `y2`, `text`, `order`, `href`, and maps           |
-| Composition  | One view, or `layer`, with up to two `y` scales                                                                       | `facet`, `row`, `column`, `repeat`, `concat`, `hconcat`, `vconcat`, and nested layers                       |
-| Aggregates   | `count`, `sum`, `mean`, `average`, `median`, `min`, `max`                                                             | The rest, such as `distinct`, `stdev` and `q1`                                                              |
-| Time units   | `year`, `yearquarter`, `yearmonth`, `yearmonthdate`, `yearmonthdatehours`, `quarter`, `month`, `day`, `date`, `hours` | The rest, such as `week` and `minutes`                                                                      |
-| Bins         | `x` of vertical bars, with `maxbins` or `step`                                                                        | Other channels and options                                                                                  |
-| Scales       | Linear, time, and category                                                                                            | `log`, `pow`, `sqrt`, `symlog`, color thresholds, and an axis `domain`                                      |
-| Stacking     | Stacked, layered, or side by side                                                                                     | `normalize` and `center`                                                                                    |
-| Data         | The rows the host passes, with dates read as UTC                                                                      | `data.url`, `data.values`, and every `transform`: compute them in SQL                                       |
-| Interactions | The SDK's own tooltips, zoom and legend                                                                               | `params`, selections and conditions                                                                         |
+| Part         | Drawn                                                                                                                                     | Not drawn                                                        |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Marks        | Every mark except maps, including `boxplot`, `errorbar`, and `errorband`                                                                  | `geoshape`                                                       |
+| Channels     | Position and offsets, `color`, `size`, `shape`, `opacity`, `strokeDash`, `angle`, `text`, `href`, `url`, `order`, `detail`, and `tooltip` | `latitude`, `longitude`, and `time`                              |
+| Composition  | `layer`, `facet`, `row`, `column`, `repeat`, `concat`, `hconcat`, `vconcat`, and `resolve`                                                |                                                                  |
+| Calculations | Aggregates, time units, bins, stacks, sorts, and conditions on data                                                                       | The `exponential` and `values` aggregates, and `identity` scales |
+| Transforms   | All of them, with Vega expressions over the row and named `params`                                                                        | Expressions that read scales, selections, or geography           |
+| Data         | The rows the host passes, and `lookup` tables written in the spec                                                                         | `data.url`, `data.values`, and `datasets`                        |
+| Interactions | The SDK's own tooltips, zoom, and legend                                                                                                  | Selections and animation                                         |
 
-Titles of the `x` and `y` axes are drawn. Colors, fonts, sizes, and other styling
-come from the SDK: `ignored` lists each one the spec sets. Nothing is dropped
-without being listed.
+Results differ from Vega in a few places on purpose:
 
-Some valid combinations have no matching chart either, such as points placed over
-time.
+- Dates are read and shown in UTC.
+- The first series sits at the bottom of a vertical stack.
+- Repeating time units, such as `month` or `day`, are ordered categories.
+- Lines leave a gap where a value is missing.
+- Fonts, sizes, and named or fixed mark colors come from the SDK. `ignored` lists
+  each setting this replaces. Colors in a `condition` or a `scale: null` field
+  are kept, because they carry meaning.
 
-Both parsers throw an error for anything declined. Its message has one line per
+A plot draws at most 20,000 marks. Aggregate or bin larger results.
+
+Both parsers throw an error for anything not drawn. Its message has one line per
 problem, with the path in the spec and usually a fix, so an agent can correct its
 own output.
 

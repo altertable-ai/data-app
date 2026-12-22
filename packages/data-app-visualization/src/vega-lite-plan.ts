@@ -1,14 +1,10 @@
 import type { MetricFormat } from '@altertable/data-app/format';
 
-/** The part of Vega-Lite the SDK draws. The parser accepts styling beyond these
- * fields and reports it as ignored. */
-export type VegaLiteSpec = {
-  mark?: VegaLiteMark | { type: VegaLiteMark };
-  encoding?: VegaLiteEncoding;
-  layer?: { mark: VegaLiteMark | { type: VegaLiteMark }; encoding?: object }[];
-};
-type VegaLiteMark = (typeof markTypes)[number];
-type VegaLiteEncoding = { [Channel in ChannelName]?: object | null };
+import { fieldOf, type Field } from './vega-lite-data.ts';
+import { isLasting, timeUnitOf, type TimeUnit } from './vega-lite-dates.ts';
+import { isRecord, type Fields } from './vega-lite-report.ts';
+import { aggregates, type Aggregate } from './vega-lite-statistics.ts';
+import { textOf } from './vega-lite-view.ts';
 
 /** What to draw, read from a spec without any rows. */
 export type Plan =
@@ -33,7 +29,7 @@ export type Plan =
       kind: 'scatter';
       x: Measure;
       y: Measure;
-      label: string | undefined;
+      label: Field | undefined;
       group: Discrete | undefined;
     };
 
@@ -53,11 +49,11 @@ type Reference = { value: number; label: string | undefined };
 
 export type Position =
   | Discrete
-  | { kind: 'time'; field: string; path: string; unit: TimeUnit | undefined }
-  | { kind: 'number'; field: string; path: string }
+  | { kind: 'time'; field: Field; path: string; unit: TimeUnit | undefined }
+  | { kind: 'number'; field: Field; path: string }
   | {
       kind: 'bin';
-      field: string;
+      field: Field;
       path: string;
       maxbins: number;
       step?: number;
@@ -65,7 +61,7 @@ export type Position =
 
 export type Discrete = {
   kind: 'discrete';
-  field: string;
+  field: Field;
   path: string;
   title: string;
   unit: TimeUnit | undefined;
@@ -80,13 +76,11 @@ type Sort =
 export type Measure = {
   path: string;
   /** Undefined when counting rows. */
-  field: string | undefined;
+  field: Field | undefined;
   aggregate: Aggregate | undefined;
   title: string;
   format: MetricFormat | undefined;
 };
-export type Aggregate = (typeof aggregates)[number];
-export type TimeUnit = (typeof timeUnits)[number];
 
 const markTypes = [
   'line',
@@ -109,36 +103,6 @@ const channelNames = [
 ] as const;
 type ChannelName = (typeof channelNames)[number];
 const fieldTypes = ['quantitative', 'temporal', 'ordinal', 'nominal'];
-const aggregates = [
-  'count',
-  'sum',
-  'mean',
-  'average',
-  'median',
-  'min',
-  'max',
-] as const;
-/** Units that keep their place in time, then units that repeat. */
-const timeUnits = [
-  'year',
-  'yearquarter',
-  'yearmonth',
-  'yearmonthdate',
-  'yearmonthdatehours',
-  'quarter',
-  'month',
-  'day',
-  'date',
-  'hours',
-] as const;
-const lastingUnits: ReadonlySet<TimeUnit> = new Set([
-  'year',
-  'yearquarter',
-  'yearmonth',
-  'yearmonthdate',
-  'yearmonthdatehours',
-]);
-
 // Presentation the SDK owns. Anything in neither these lists nor the code that
 // reads a property is declined, so new Vega-Lite features never pass silently.
 const viewStyle = new Set([
@@ -208,34 +172,24 @@ const scaleStyle = new Set([
   'zero',
 ]);
 
-type Fields = Record<string, unknown>;
 type Channel = { def: Fields; path: string };
 type Channels = Map<string, Channel>;
 
-export function isRecord(value: unknown): value is Fields {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/** Read a spec into a plan, or throw one error that lists every problem. */
-export function planVegaLite(input: unknown): {
-  spec: VegaLiteSpec;
-  plan: Plan;
-  ignored: string[];
-} {
-  const problems = new Set<string>();
+/** Read a spec that one of the SDK's own charts draws, or undefined for one that
+ * needs a plot. */
+export function planChart(
+  input: Fields
+): { plan: Plan; ignored: Set<string> } | undefined {
+  const reading = { fits: true };
   const ignored = new Set<string>();
-  if (!isRecord(input)) throw new Error('Expected a Vega-Lite spec object.');
   const plan = readView(input);
-  if (!plan || problems.size) throw new Error([...problems].join('\n'));
-  // Planning succeeded, so the supported fields have the shapes the type names.
-  return { spec: input as VegaLiteSpec, plan, ignored: [...ignored] };
+  return plan && reading.fits ? { plan, ignored } : undefined;
 
-  function decline(path: string, reason: string): undefined {
-    problems.add(`${path}: ${reason}`);
-    return undefined;
+  function leave(): undefined {
+    reading.fits = false;
   }
 
-  /** Sort a record's keys into read, ignored, and declined ones. */
+  /** Set styling aside, and leave for anything the caller does not read. */
   function checkKeys(
     value: Fields,
     path: string,
@@ -244,15 +198,14 @@ export function planVegaLite(input: unknown): {
   ) {
     for (const key of Object.keys(value)) {
       if (value[key] === undefined || read.includes(key)) continue;
-      const at = path ? `${path}.${key}` : key;
-      if (style.has(key)) ignored.add(at);
-      else decline(at, hints[key] ?? 'this is not supported.');
+      if (style.has(key)) ignored.add(path ? `${path}.${key}` : key);
+      else leave();
     }
   }
 
   function readView(view: Fields): Plan | undefined {
     if (typeof view.$schema === 'string' && /\/vega\//.test(view.$schema))
-      return decline('$schema', 'this is a Vega spec. Pass Vega-Lite instead.');
+      return leave();
     checkKeys(
       view,
       '',
@@ -260,17 +213,15 @@ export function planVegaLite(input: unknown): {
       viewStyle
     );
     if (view.data !== undefined && view.data !== null) {
-      if (!isRecord(view.data)) decline('data', 'expected an object.');
+      if (!isRecord(view.data)) leave();
       else checkKeys(view.data, 'data', ['name']);
     }
     const parent = readChannels(view.encoding, 'encoding');
     if (view.layer !== undefined) {
-      if (view.mark !== undefined)
-        decline('mark', 'a layered spec sets the mark in each layer.');
+      if (view.mark !== undefined) leave();
       return readLayers(view.layer, parent, view.resolve);
     }
-    if (view.resolve !== undefined)
-      decline('resolve', 'this needs a layered spec.');
+    if (view.resolve !== undefined) leave();
     const mark = readMark(view.mark, 'mark');
     if (!mark) return undefined;
     switch (mark) {
@@ -282,10 +233,7 @@ export function planVegaLite(input: unknown): {
       case 'circle':
         return readScatter(parent);
       case 'rule':
-        return decline(
-          'mark',
-          'a rule needs a layer to share a chart with other marks.'
-        );
+        return leave();
       case 'bar':
       case 'line':
       case 'area':
@@ -309,19 +257,14 @@ export function planVegaLite(input: unknown): {
     if (isRecord(value)) checkKeys(value, path, ['type'], markStyle);
     const mark = markTypes.find(name => name === type);
     if (mark) return mark;
-    return decline(
-      path,
-      type === undefined
-        ? `expected one of ${markTypes.join(', ')}.`
-        : `${JSON.stringify(type)} marks are not supported. Use ${markTypes.join(', ')}.`
-    );
+    return leave();
   }
 
   function readChannels(value: unknown, path: string): Channels {
     const channels: Channels = new Map();
     if (value === undefined) return channels;
     if (!isRecord(value)) {
-      decline(path, 'expected an object.');
+      leave();
       return channels;
     }
     for (const [name, def] of Object.entries(value)) {
@@ -335,15 +278,14 @@ export function planVegaLite(input: unknown): {
         if (Array.isArray(def))
           for (let index = 1; index < def.length; index++)
             ignored.add(`${at}[${index}]`);
-      } else if (!isRecord(def)) decline(at, 'expected an object.');
+      } else if (!isRecord(def)) leave();
       // A constant color, size, or opacity only decorates.
       else if (
         isConstant(def) &&
         !['x', 'y', 'theta', 'xOffset', 'yOffset'].includes(name)
       )
         ignored.add(at);
-      else if (!channelNames.some(known => known === name))
-        decline(at, hints[name] ?? 'this channel is not supported.');
+      else if (!channelNames.some(known => known === name)) leave();
       else channels.set(name, { def, path: at });
     }
     return channels;
@@ -354,15 +296,14 @@ export function planVegaLite(input: unknown): {
     parent: Channels,
     resolve: unknown
   ): Plan | undefined {
-    if (!Array.isArray(value) || !value.length)
-      return decline('layer', 'expected at least one layer.');
+    if (!Array.isArray(value) || !value.length) return leave();
     const layers: Layer[] = [];
     const references: Reference[] = [];
     let x: Position | undefined;
     for (const [index, item] of value.entries()) {
       const path = `layer[${index}]`;
       if (!isRecord(item)) {
-        decline(path, 'expected an object.');
+        leave();
         continue;
       }
       checkKeys(item, path, ['mark', 'encoding'], viewStyle);
@@ -388,38 +329,25 @@ export function planVegaLite(input: unknown): {
       } else if (mark === 'line' || mark === 'area' || mark === 'bar') {
         const read = readLayer(mark, channels);
         if (!read) continue;
-        if (x && !samePosition(x, read.x))
-          decline(
-            read.x.path,
-            'every layer needs the same x field, type and sort.'
-          );
+        if (x && !samePosition(x, read.x)) leave();
         x ??= read.x;
         layers.push(read.layer);
-      } else if (mark)
-        decline(`${path}.mark`, `"${mark}" cannot be layered. Use one view.`);
+      } else if (mark) leave();
     }
     if (resolve !== undefined) readResolve(resolve, layers);
-    if (!x) {
-      if (!problems.size) decline('layer', 'expected a line, area or bar.');
-      return undefined;
-    }
+    if (!x) return leave();
     return { kind: 'chart', horizontal: false, x, layers, references };
   }
 
   function readResolve(value: unknown, layers: Layer[]) {
-    if (!isRecord(value)) return decline('resolve', 'expected an object.');
+    if (!isRecord(value)) return leave();
     checkKeys(value, 'resolve', ['scale'], new Set(['axis', 'legend']));
     if (value.scale === undefined) return undefined;
-    if (!isRecord(value.scale))
-      return decline('resolve.scale', 'expected an object.');
+    if (!isRecord(value.scale)) return leave();
     checkKeys(value.scale, 'resolve.scale', ['y'], new Set(['color']));
     if (value.scale.y !== 'independent') return undefined;
     const second = layers[1];
-    if (!second || layers.length !== 2)
-      return decline(
-        'resolve.scale.y',
-        'independent scales need exactly two layers with data.'
-      );
+    if (!second || layers.length !== 2) return leave();
     second.axis = 'end';
     return undefined;
   }
@@ -432,16 +360,9 @@ export function planVegaLite(input: unknown): {
     const at = `${path}.encoding`;
     for (const name of channels.keys())
       if (name === 'color' || name === 'tooltip') ignored.add(`${at}.${name}`);
-      else if (name !== 'y')
-        decline(
-          `${at}.${name}`,
-          'a rule with this channel draws one mark per row, not a line across. Set it to null in this layer.'
-        );
+      else if (name !== 'y') leave();
     if (!y || typeof y.def.datum !== 'number' || !Number.isFinite(y.def.datum))
-      return decline(
-        `${at}.y`,
-        'a rule needs a constant, such as { "datum": 100 }.'
-      );
+      return leave();
     checkKeys(
       y.def,
       y.path,
@@ -460,8 +381,8 @@ export function planVegaLite(input: unknown): {
       ? (['y', 'x', 'yOffset'] as const)
       : (['x', 'y', 'xOffset'] as const);
     only(channels, [along, across, 'color', beside], mark);
-    const xChannel = need(channels, along, mark);
-    const yChannel = need(channels, across, mark);
+    const xChannel = need(channels, along);
+    const yChannel = need(channels, across);
     const x = xChannel && readPosition(xChannel, mark, across);
     const y = yChannel && readMeasure(yChannel, ['stack']);
     const offset = channels.get(beside);
@@ -477,23 +398,15 @@ export function planVegaLite(input: unknown): {
     const color = repeats ? {} : readColor(colored);
     if (offset) {
       checkKeys(offset.def, offset.path, ['field', 'type'], channelStyle);
-      if (mark !== 'bar')
-        decline(offset.path, 'only bars can sit side by side.');
+      if (mark !== 'bar') leave();
       else if (
         !color.split ||
         offset.def.field !== channels.get('color')?.def.field
       )
-        decline(
-          offset.path,
-          'bars sit side by side by their color field only.'
-        );
+        leave();
     }
     const stack = yChannel?.def.stack;
-    if (stack === 'normalize' || stack === 'center')
-      decline(
-        `${yChannel?.path}.stack`,
-        `"${stack}" is not supported. Compute shares in SQL.`
-      );
+    if (stack === 'normalize' || stack === 'center') leave();
     if (!x || !y) return undefined;
     const layer: Layer = {
       mark,
@@ -526,8 +439,8 @@ export function planVegaLite(input: unknown): {
 
   function readPie(channels: Channels): Plan | undefined {
     only(channels, ['theta', 'color'], 'arc');
-    const theta = need(channels, 'theta', 'arc');
-    const color = need(channels, 'color', 'arc');
+    const theta = need(channels, 'theta');
+    const color = need(channels, 'color');
     const value = theta && readMeasure(theta, ['stack']);
     const label = color && readDiscrete(color);
     if (color) ignoreTitle(color);
@@ -537,9 +450,9 @@ export function planVegaLite(input: unknown): {
   function readHeatmap(channels: Channels): Plan | undefined {
     only(channels, ['x', 'y', 'color'], 'rect');
     const [xChannel, yChannel, color] = [
-      need(channels, 'x', 'rect'),
-      need(channels, 'y', 'rect'),
-      need(channels, 'color', 'rect'),
+      need(channels, 'x'),
+      need(channels, 'y'),
+      need(channels, 'color'),
     ];
     const x = xChannel && readDiscrete(xChannel);
     const y = yChannel && readDiscrete(yChannel);
@@ -560,25 +473,15 @@ export function planVegaLite(input: unknown): {
 
   function readScatter(channels: Channels): Plan | undefined {
     only(channels, ['x', 'y', 'color'], 'point');
+    // Only a plot reads more than the point's name, x, y, and group.
+    if (ignored.has('encoding.tooltip[1]')) leave();
     const tooltip = channels.get('tooltip')?.def.field;
-    const [xChannel, yChannel] = [
-      need(channels, 'x', 'point'),
-      need(channels, 'y', 'point'),
-    ];
+    const [xChannel, yChannel] = [need(channels, 'x'), need(channels, 'y')];
     const x = xChannel && readMeasure(xChannel);
     const y = yChannel && readMeasure(yChannel);
-    for (const measure of [x, y])
-      if (measure?.aggregate)
-        decline(
-          `${measure.path}.aggregate`,
-          'points show raw rows. Aggregate in SQL instead.'
-        );
+    for (const measure of [x, y]) if (measure?.aggregate) leave();
     const color = readColor(channels.get('color'));
-    if (color.name)
-      decline(
-        'encoding.color',
-        'points are colored by a field. Name them in SQL.'
-      );
+    if (color.name) leave();
     const label =
       typeof tooltip === 'string'
         ? readField(tooltip, 'encoding.tooltip.field')
@@ -586,11 +489,8 @@ export function planVegaLite(input: unknown): {
     return x && y && { kind: 'scatter', x, y, label, group: color.split };
   }
 
-  function need(channels: Channels, name: ChannelName, mark: string) {
-    return (
-      channels.get(name) ??
-      decline(`encoding.${name}`, `"${mark}" marks need this channel.`)
-    );
+  function need(channels: Channels, name: ChannelName) {
+    return channels.get(name) ?? leave();
   }
 
   function only(
@@ -602,8 +502,7 @@ export function planVegaLite(input: unknown): {
       // Readings come from the SDK; a scatter names its points with the first field.
       if (name === 'tooltip') {
         if (mark !== 'point') ignored.add(path);
-      } else if (!names.some(known => known === name))
-        decline(path, `"${mark}" marks cannot use this channel.`);
+      } else if (!names.some(known => known === name)) leave();
     }
   }
 
@@ -615,23 +514,18 @@ export function planVegaLite(input: unknown): {
     const { def, path } = channel;
     const type = typeOf(def);
     if (def.bin !== undefined && def.bin !== null && def.bin !== false) {
-      if (mark !== 'bar')
-        return decline(`${path}.bin`, 'only bars can show bins.');
+      if (mark !== 'bar') return leave();
       return readBin(channel);
     }
     const unit = readTimeUnit(channel);
     if (unit === null) return undefined;
-    const lasting = unit !== undefined && lastingUnits.has(unit);
+    const lasting = unit !== undefined && isLasting(unit);
     if ((type === 'temporal' && !unit) || lasting) {
       const field = readContinuous(channel);
       return field ? { kind: 'time', field, path, unit } : undefined;
     }
     if (type === 'quantitative' && !unit) {
-      if (mark === 'bar')
-        return decline(
-          path,
-          'bars over numbers need "bin": true, or the "ordinal" type.'
-        );
+      if (mark === 'bar') return leave();
       const field = readContinuous(channel);
       return field ? { kind: 'number', field, path } : undefined;
     }
@@ -642,7 +536,7 @@ export function planVegaLite(input: unknown): {
   function readContinuous({ def, path }: Channel) {
     checkChannel({ def, path }, ['sort', 'timeUnit', 'bin']);
     if (def.sort !== undefined && def.sort !== null && def.sort !== 'ascending')
-      decline(`${path}.sort`, 'time and number axes always ascend.');
+      leave();
     return readField(def.field, `${path}.field`);
   }
 
@@ -650,19 +544,15 @@ export function planVegaLite(input: unknown): {
     const { def, path } = channel;
     const field = readContinuous(channel);
     const bin = def.bin === true ? {} : def.bin;
-    if (!isRecord(bin))
-      return decline(`${path}.bin`, 'expected true, or maxbins or step.');
+    if (!isRecord(bin)) return leave();
     checkKeys(bin, `${path}.bin`, ['maxbins', 'step']);
     const { maxbins = 10, step } = bin;
     if (typeof maxbins !== 'number' || !(maxbins >= 2) || maxbins > 1000)
-      return decline(
-        `${path}.bin.maxbins`,
-        'expected a number from 2 to 1000.'
-      );
+      return leave();
     if (step === undefined)
       return field ? { kind: 'bin', field, path, maxbins } : undefined;
     if (typeof step !== 'number' || !(step > 0) || !Number.isFinite(step))
-      return decline(`${path}.bin.step`, 'expected a positive number.');
+      return leave();
     return field ? { kind: 'bin', field, path, maxbins, step } : undefined;
   }
 
@@ -672,16 +562,11 @@ export function planVegaLite(input: unknown): {
   ): Discrete | undefined {
     const { def, path } = channel;
     checkChannel(channel, ['sort', 'timeUnit', 'bin']);
-    if (def.bin)
-      return decline(`${path}.bin`, 'only x of a bar can be binned.');
+    if (def.bin) return leave();
     const type = typeOf(def);
     const unit = readTimeUnit(channel);
     if (unit === null) return undefined;
-    if (!unit && type !== 'nominal' && type !== 'ordinal')
-      return decline(
-        path,
-        `expected categories. Set the type to "ordinal"${type === 'temporal' ? ' or add a timeUnit' : ''}.`
-      );
+    if (!unit && type !== 'nominal' && type !== 'ordinal') return leave();
     const field = readField(def.field, `${path}.field`);
     const sort = readSort(channel, unit, measure);
     if (!field) return undefined;
@@ -689,14 +574,14 @@ export function planVegaLite(input: unknown): {
       kind: 'discrete',
       field,
       path,
-      title: titleOf(def, field),
+      title: titleOf(def, field.name),
       unit,
       sort,
     };
   }
 
   function readSort(
-    { def, path }: Channel,
+    { def }: Channel,
     unit: TimeUnit | undefined,
     measure: 'x' | 'y' | undefined
   ): Sort {
@@ -713,10 +598,7 @@ export function planVegaLite(input: unknown): {
     if (Array.isArray(sort) && !unit) return { by: 'list', values: sort };
     if (measure && (sort === measure || sort === `-${measure}`))
       return { by: 'measure', descending: sort !== measure };
-    decline(
-      `${path}.sort`,
-      `expected "ascending", "descending", null${unit ? '' : ', a list of values'}${measure ? `, "${measure}" or "-${measure}"` : ''}.`
-    );
+    leave();
     return { by: 'row' };
   }
 
@@ -732,7 +614,7 @@ export function planVegaLite(input: unknown): {
     checkKeys(def, path, ['datum', 'type', 'title'], channelStyle);
     if (typeof def.datum === 'string' && def.datum.trim())
       return { name: def.datum };
-    decline(`${path}.datum`, 'expected a name for the series.');
+    leave();
     return {};
   }
 
@@ -742,16 +624,11 @@ export function planVegaLite(input: unknown): {
   ): Measure | undefined {
     const { def, path } = channel;
     checkChannel(channel, ['aggregate', 'bin', ...extra]);
-    if (def.bin)
-      return decline(`${path}.bin`, 'only x of a bar can be binned.');
+    if (def.bin) return leave();
     const aggregate = aggregates.find(name => name === def.aggregate);
-    if (def.aggregate !== undefined && !aggregate)
-      return decline(
-        `${path}.aggregate`,
-        `expected ${aggregates.join(', ')}. Compute others in SQL.`
-      );
-    if (typeOf(def) !== 'quantitative')
-      return decline(path, 'expected numbers. Set the type to "quantitative".');
+    if (def.aggregate !== undefined && (!aggregate || isRowOp(aggregate)))
+      return leave();
+    if (typeOf(def) !== 'quantitative') return leave();
     const format = readFormat(channel);
     if (aggregate === 'count')
       return {
@@ -764,8 +641,8 @@ export function planVegaLite(input: unknown): {
     const field = readField(def.field, `${path}.field`);
     if (!field) return undefined;
     const name = aggregate
-      ? `${aggregate.charAt(0).toUpperCase()}${aggregate.slice(1)} of ${field}`
-      : field;
+      ? `${aggregate.charAt(0).toUpperCase()}${aggregate.slice(1)} of ${field.name}`
+      : field.name;
     return { path, field, aggregate, title: titleOf(def, name), format };
   }
 
@@ -781,7 +658,7 @@ export function planVegaLite(input: unknown): {
       ...read,
     ]);
     if (def.type !== undefined && !fieldTypes.some(name => name === def.type))
-      decline(`${path}.type`, `${JSON.stringify(def.type)} is not supported.`);
+      leave();
     const measured = read.includes('aggregate');
     for (const guide of ['axis', 'legend']) {
       const value = def[guide];
@@ -789,11 +666,7 @@ export function planVegaLite(input: unknown): {
       if (!isRecord(value)) continue;
       for (const key of Object.keys(value)) {
         const at = `${path}.${guide}.${key}`;
-        if (key === 'labelExpr')
-          decline(
-            at,
-            'computed labels are not supported. Rename values in SQL.'
-          );
+        if (key === 'labelExpr') leave();
         // Only measures read a number format.
         else if (key !== 'title' && !(key === 'format' && measured))
           ignored.add(at);
@@ -801,7 +674,7 @@ export function planVegaLite(input: unknown): {
     }
     if (def.scale === undefined) return;
     if (!isRecord(def.scale)) {
-      decline(`${path}.scale`, 'expected an object.');
+      leave();
       return;
     }
     const discrete = isDiscrete({ def, path });
@@ -817,23 +690,11 @@ export function planVegaLite(input: unknown): {
     const allowed = discrete
       ? ['ordinal', 'band', 'point']
       : ['linear', 'time', 'utc'];
-    if (type !== undefined && !allowed.some(name => name === type))
-      decline(
-        `${path}.scale.type`,
-        `${JSON.stringify(type)} scales are not supported.`
-      );
+    if (type !== undefined && !allowed.some(name => name === type)) leave();
   }
 
   function readField(value: unknown, path: string) {
-    if (typeof value !== 'string' || !value)
-      return decline(path, 'expected a column name.');
-    // Vega-Lite reads bare dots and brackets as a path into nested data.
-    if (/(?<!\\)[.[\]]/.test(value))
-      return decline(
-        path,
-        `"${value}" reads nested data. Rename the column, or escape it with "\\\\".`
-      );
-    return value.replaceAll(/\\([.[\]])/g, '$1');
+    return (typeof value === 'string' && fieldOf(value, path)) || leave();
   }
 
   /** Null after an unsupported unit, which has been reported. */
@@ -843,14 +704,9 @@ export function planVegaLite(input: unknown): {
     const name = isRecord(timeUnit) ? timeUnit.unit : timeUnit;
     if (isRecord(timeUnit))
       checkKeys(timeUnit, `${path}.timeUnit`, ['unit', 'utc']);
-    const unit = timeUnits.find(
-      known => known === name || `utc${known}` === name
-    );
+    const unit = timeUnitOf(name);
     if (unit) return unit;
-    decline(
-      `${path}.timeUnit`,
-      `expected ${timeUnits.join(', ')}. Truncate others in SQL.`
-    );
+    leave();
     return null;
   }
 
@@ -867,30 +723,6 @@ export function planVegaLite(input: unknown): {
 }
 
 const channelStyle = new Set(['axis', 'legend', 'scale', 'title', 'sort']);
-
-/** What to do instead, for features authors reach for often. */
-const hints: Record<string, string | undefined> = {
-  url: 'data comes from the host. Remove it and pass rows.',
-  values: 'data comes from the host. Remove it and pass rows.',
-  sequence: 'data comes from the host. Remove it and pass rows.',
-  datasets: 'data comes from the host. Remove it and pass rows.',
-  data: 'every layer draws the same rows. Join them in SQL.',
-  transform: 'transforms are not supported. Compute this in SQL.',
-  params: 'selections are not supported. Remove them.',
-  selection: 'selections are not supported. Remove them.',
-  condition: 'conditional values are not supported. Remove them.',
-  impute: 'fill missing values in SQL.',
-  layer: 'nested layers are not supported. List them in one layer.',
-  facet: 'small multiples are not supported. Use one chart per group.',
-  row: 'small multiples are not supported. Use one chart per group.',
-  column: 'small multiples are not supported. Use one chart per group.',
-  repeat: 'repeated views are not supported. Use one spec per chart.',
-  concat: 'combined views are not supported. Use one spec per chart.',
-  hconcat: 'combined views are not supported. Use one spec per chart.',
-  vconcat: 'combined views are not supported. Use one spec per chart.',
-  marks: 'this is a Vega spec. Pass Vega-Lite instead.',
-  domain: 'axes always cover the data. Filter rows in SQL instead.',
-};
 
 /** A channel set to one value, such as a color, instead of a column. */
 function isConstant(def: unknown) {
@@ -914,14 +746,19 @@ function isDiscrete(channel: Channel | undefined) {
 
 function samePosition(a: Position, b: Position) {
   const [left, right] = [a, b].map(position =>
-    JSON.stringify({ ...position, path: '', title: '' })
+    JSON.stringify({
+      ...position,
+      field: position.field.name,
+      path: '',
+      title: '',
+    })
   );
   return left === right;
 }
 
-function textOf(value: unknown) {
-  const text = Array.isArray(value) ? value.join(' ') : value;
-  return typeof text === 'string' && text.trim() ? text : undefined;
+/** Aggregates that find rows instead of a number. */
+function isRowOp(aggregate: Aggregate) {
+  return ['values', 'argmin', 'argmax'].includes(aggregate);
 }
 
 function titleOf(def: Fields, fallback: string) {

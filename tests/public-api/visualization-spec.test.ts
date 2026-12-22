@@ -217,6 +217,7 @@ test('each visualization checks its own columns and options', () => {
     heatmap: { y: 'visits' },
     'funnel-flow': { columns: 1.5 },
     funnel: { group: 'visits' },
+    plot: { size: 'label' },
     retention: { rate: 'active' },
     journey: { path: 'end' },
     table: { pagination: { pageSize: 0 } },

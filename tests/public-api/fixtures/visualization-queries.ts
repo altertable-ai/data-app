@@ -317,4 +317,34 @@ export const visualizationQueries = {
       unit: 'customers',
     },
   },
+  'order-value-ranges': {
+    statement: `
+      SELECT 'range' AS layer, status, 'Middle half of orders' AS reading,
+        quantile_cont(amount / largest, 0.25) AS low,
+        quantile_cont(amount / largest, 0.75) AS high
+      FROM (SELECT *, max(amount) OVER () AS largest FROM demo.orders)
+      GROUP BY ALL ORDER BY status`,
+    spec: {
+      type: 'plot',
+      layer: 'layer',
+      label: 'status',
+      reading: 'reading',
+      x: 'status',
+      y: 'high',
+      y2: 'low',
+      views: [
+        {
+          column: 0,
+          row: 0,
+          x: { scale: 'band', domain: ['paid', 'pending', 'refunded'] },
+          y: {
+            scale: 'linear',
+            domain: [0, 1],
+            label: 'Share of the largest order',
+          },
+          layers: [{ id: 'range', mark: 'bar' }],
+        },
+      ],
+    },
+  },
 } satisfies Record<string, { statement: string; spec: VisualizationSpec }>;
