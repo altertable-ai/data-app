@@ -96,6 +96,7 @@ outside the spec. The table lists required fields in addition to `type`.
 | `funnel`      | `id`, `value`, `unit`                                         |
 | `retention`   | `group`, `cohortSize`, `offset`, `rate`, `retained`, `unit`   |
 | `journey`     | `path`, `count`, `unit`                                       |
+| `world-map`   | `country`, `value`, `unit`                                    |
 | `table`       | `id`, `columns` (each with `id`, `label` and `value`)         |
 
 For `chart`, give each series a unique ID. A series with `partOf` shares
@@ -132,6 +133,12 @@ Set `timeZone` on a `chart` or `beeswarm` to an IANA name, such as
 `Europe/Paris`, to choose whose hours and days a time axis follows. Calendar
 dates start at midnight in that zone. It defaults to UTC.
 
+For `world-map`, use one row per country, with its ISO 3166-1 alpha-2 code in
+capitals, such as `FR`, and an amount that adds up across countries. The parser
+rejects malformed codes. A well-formed code that the map does not know, such as
+`UK` instead of `GB`, is skipped and reported when it draws. Leave out rows
+without a country in the query. `daylightAt` takes an ISO date or timestamp.
+
 For `table`, a column without a `type` is text. Set `type` to `number` for
 `valueFormat`, `bar`, `previous` and `total`, or to `datetime` for ISO dates.
 In static mode a table draws every row, without pages.
@@ -146,8 +153,7 @@ Deprecated React inputs such as `paths` are unavailable in JSON.
 
 Parse once at the host boundary. The host supplies the accessible name,
 title and resource limits. Use the components directly for callbacks,
-computed fields, dates, React content, custom formatters, or a `WorldMap`,
-which has no spec. Importing the
+computed fields, dates, React content or custom formatters. Importing the
 components alone keeps Valibot out of the rendering bundle. The package
 still declares React peers. Valibot validates the input at runtime. The
 public types expose the checked values without importing Valibot.
@@ -227,6 +233,9 @@ If the page crashes, it becomes ready too and leaves the error uncaught.
 another browser, check for page errors before you use the image.
 
 Text uses the fonts installed where the browser runs.
+
+A `world-map` needs WebGL 2, which Gotenberg's Chromium draws in software. A
+browser without it draws a ranked list of the same countries instead.
 
 To capture your own React content instead, use static capture.
 

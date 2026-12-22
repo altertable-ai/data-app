@@ -232,6 +232,19 @@ const maps = (
     <WorldMap
       ariaLabel="Visitors by country"
       rows={countryRows}
+      country={row => row.code}
+      label="name"
+      value="visitors"
+      unit="visitors"
+      valueFormat={value => `${value} people`}
+      selected={['FR'] as const}
+      inView={null}
+      daylightAt={new Date()}
+      height="fill"
+    />
+    <WorldMap
+      ariaLabel="Visitors by country"
+      rows={countryRows}
       // @ts-expect-error A country is named by its code, not by an amount.
       country="visitors"
       value="visitors"
@@ -252,6 +265,13 @@ const ranking = {
   value: 'revenue',
   previous: 'target',
 } satisfies VisualizationSpec<Row>;
+const worldMap = {
+  type: 'world-map',
+  country: 'code',
+  value: 'visitors',
+  unit: 'visitors',
+  daylightAt: '2026-06-21T12:00:00Z',
+} satisfies VisualizationSpec<{ code: string; visitors: number }>;
 const journey = {
   type: 'journey',
   path: 'events',
@@ -268,6 +288,7 @@ const wrong = {
 compileOnly(
   wrong,
   journey,
+  worldMap,
   <Visualization spec={ranking} rows={rows} ariaLabel="Revenue" />,
   <Visualization {...checked} ariaLabel="Sales" />,
   <Visualization

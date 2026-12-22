@@ -15,6 +15,7 @@ import type { VisualizationSpec } from './spec.ts';
 import type { TableColumn } from './table-columns.tsx';
 import { Table } from './Table.tsx';
 import { knownTimeZone } from './time-zone.ts';
+import { WorldMap } from './WorldMap.tsx';
 
 type VisualizationProps<Row> = {
   spec: VisualizationSpec<NoInfer<Row>>;
@@ -98,6 +99,16 @@ export function Visualization<Row>({
           ariaLabel={ariaLabel}
         />
       );
+    case 'world-map':
+      return (
+        <WorldMap
+          {...spec}
+          country={fieldReader<Row, string>(spec.country)}
+          daylightAt={readInstant(spec.daylightAt)}
+          rows={rows}
+          ariaLabel={ariaLabel}
+        />
+      );
     case 'table': {
       const [first, ...others] = spec.columns;
       return (
@@ -144,6 +155,10 @@ function readMoment(value: string | null | undefined) {
   if (!value || value.length === 10) {
     return value;
   }
-  const time = parseChartTime(value);
+  return readInstant(value);
+}
+
+function readInstant(value: string | undefined) {
+  const time = value === undefined ? null : parseChartTime(value);
   return time === null ? null : new Date(time);
 }

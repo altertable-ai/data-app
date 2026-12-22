@@ -9,7 +9,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect } from 'vitest';
 
 import { startSqlMock } from '@/tests/fixtures/sql-mock';
-import { test } from '@/tests/public-api/browser';
+import { test, withoutWebGl } from '@/tests/public-api/browser';
 import { backgroundOf, readImage } from '@/tests/public-api/chart-image';
 import { visualizationQueries } from '@/tests/public-api/fixtures/visualization-queries';
 
@@ -36,6 +36,20 @@ const spec = {
   type: 'chart',
   x: 'day',
   series: [{ id: 'visits', label: 'Visits', value: 'visits', mark: 'bar' }],
+};
+const visitors = {
+  columns: [{ name: 'country' }, { name: 'visitors' }],
+  rows: [
+    ['BR', 500],
+    ['US', 200],
+    ['FR', 50],
+  ],
+};
+const worldMap = {
+  type: 'world-map',
+  country: 'country',
+  value: 'visitors',
+  unit: 'visitors',
 };
 
 test('SQL results become images', async ({ page }) => {
@@ -147,6 +161,63 @@ test('the latest values read beside their lines, clear of each other and the pea
   await draw([{ value: 2900, label: 'Goal' }]);
   expect(await page.getByText('Goal', { exact: true }).count()).toBe(1);
   expect(await page.getByText('3k', { exact: true }).count()).toBe(1);
+});
+
+test('a world map is painted once ready, without its controls', async ({
+  page,
+}) => {
+  const image = await readImage(
+    page,
+    await render(page, visitors, worldMap, { scale: 1 })
+  );
+  // Where places draw, as fractions of the 768px map inside its padding.
+  function colorAt(x: number, y: number) {
+    const column = 16 + Math.round(768 * x);
+    const row = 16 + Math.round(384 * y);
+    const pixel = image.pixels[row * image.width + column]!;
+    return { red: pixel >> 16, blue: pixel & 0xff };
+  }
+  expect(image).toMatchObject({ width: 800, height: 416 });
+  // The bars of the list that stands in for the map are far paler.
+  const brazil = colorAt(0.345, 0.646);
+  expect(brazil.blue - brazil.red).toBeGreaterThan(60);
+  const russia = colorAt(0.75, 0.2);
+  expect(russia.red).toBeLessThan(220);
+  expect(russia.blue - russia.red).toBeLessThan(20);
+
+  await page.setContent(renderVisualizationHtml(visitors, worldMap));
+  await page.waitForFunction('window.__altertableScreenshotReady');
+  await page.getByRole('figure', { name: 'Visualization' }).waitFor();
+  expect(await page.getByRole('group', { name: 'Zoom' }).count()).toBe(0);
+});
+
+test('a world map draws as a globe, and with night where it is night', async ({
+  page,
+}) => {
+  const night = { ...worldMap, daylightAt: '2026-06-21T12:00:00' };
+  const [flat, globe, dark, zoned] = await Promise.all([
+    render(page, visitors, worldMap),
+    render(page, visitors, { ...worldMap, projection: 'globe' }),
+    render(page, visitors, night),
+    render(page, visitors, { ...night, daylightAt: '2026-06-21T14:00+02:00' }),
+  ]);
+  expect(globe.equals(flat)).toBe(false);
+  expect(dark.equals(flat)).toBe(false);
+  expect(zoned.equals(dark)).toBe(true);
+});
+
+test('without WebGL, a world map becomes a list of every country', async ({
+  page,
+}) => {
+  await withoutWebGl(page);
+  await page.goto('about:blank');
+  await page.setContent(renderVisualizationHtml(visitors, worldMap));
+  await page.waitForFunction('window.__altertableScreenshotReady');
+  expect(await page.getByRole('listitem').allTextContents()).toEqual([
+    'Brazil, 500',
+    'United States, 200',
+    'France, 50',
+  ]);
 });
 
 test('content that cannot shrink widens the image', async ({ page }) => {

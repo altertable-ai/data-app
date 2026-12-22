@@ -73,6 +73,25 @@ export const specs = {
     outcome: 'end',
     unit: 'users',
   },
+  'world-map': {
+    rows: [
+      { code: 'BR', name: 'Brasil', visits: 500, active: false },
+      { code: 'US', name: 'USA', visits: 200, active: true },
+      { code: 'FR', name: 'France', visits: 0, active: false },
+    ],
+    country: 'code',
+    label: 'name',
+    value: 'visits',
+    unit: 'visits',
+    valueFormat: { kind: 'count', compact: true },
+    projection: 'globe',
+    maxValue: 1000,
+    selected: 'active',
+    inView: 'JP',
+    daylightAt: '2026-06-21',
+    color: 'teal',
+    height: 300,
+  },
   // More rows than an interactive table draws at once.
   table: {
     rows: Array.from({ length: 250 }, (_, index) => ({

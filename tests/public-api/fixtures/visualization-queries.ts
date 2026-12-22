@@ -107,6 +107,17 @@ export const visualizationQueries = {
       valueFormat: { kind: 'currency', currency: 'USD', compact: true },
     },
   },
+  'customers-by-country': {
+    statement: `
+      SELECT country, count(*) AS customers
+      FROM demo.customers GROUP BY 1 ORDER BY 2 DESC`,
+    spec: {
+      type: 'world-map',
+      country: 'country',
+      value: 'customers',
+      unit: { one: 'customer', other: 'customers' },
+    },
+  },
   'units-by-category': {
     statement: `
       SELECT p.category, sum(i.quantity) AS units

@@ -2369,21 +2369,22 @@ WidgetStatus.onRetry?: (() => void) [variant 3 of 3]
 WithFilterInput (type, @altertable/data-app/contract): <Filters, Input> = keyof Filters extends never ? Input : FilterInput<Filters> & Input — The full input of an operation with its own fields and optional filters.
 WorldMap (component, @altertable/data-app-react/ui): <Row>(props: WorldMapProps<Row>) — Shows an amount per country as bubbles on a world map or a globe. Crowded countries share a bubble until people zoom in or press it.
 WorldMap.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
-WorldMap.ariaLabel: string
-WorldMap.rows: readonly Row[] — One row per country.
-WorldMap.country: RowField<Row, string | null | undefined> — The country's ISO 3166-1 alpha-2 code, such as "FR". Rows without a known code are skipped and reported.
+WorldMap.className?: string — A CSS class, for a page with its own styles.
+WorldMap.valueFormat?: ChartValueFormat — How to write the values. Defaults to plain numbers.
+WorldMap.country: RowField<Row, string | null | undefined> — The country's ISO 3166-1 alpha-2 code, such as "FR", or "GB" for the United Kingdom. Rows without a known code are skipped and reported.
 WorldMap.label?: RowField<Row, string> — Names the country. Defaults to its English name.
-WorldMap.value: RowField<Row, number> — A nonnegative amount that adds up across countries, such as visitors: crowded countries draw as one bubble with their total. Rank averages and rates in a `RankedList` instead.
+WorldMap.value: RowField<Row, number> — A nonnegative amount that adds up across countries, such as visitors: crowded countries draw as one bubble with their total. Rank averages and rates in a ranked list instead.
 WorldMap.unit: ChartUnit — What the values count, such as "visitors".
-WorldMap.valueFormat?: ChartValueFormat
-WorldMap.projection?: WorldMapProjection — Lays the world flat, or wraps it around a globe that people can turn. Default: 'flat'.
-WorldMap.maxValue?: number — The value of a full-size bubble, to keep one scale as the rows change, such as while replaying days. Defaults to the largest value.
+WorldMap.projection?: 'flat' | 'globe' — Lays the world `flat`, or wraps it around a `globe`, which shows one side at a time. Defaults to `flat`.
+WorldMap.maxValue?: number — The value of a full-size bubble, to keep one scale across several maps or as the rows change. Defaults to the largest value.
+WorldMap.inView?: string | null — The code of a country to bring into view: the globe turns to it, and a zoomed map slides to it. Defaults to the first selected country. Without one, a globe opens on the largest value.
+WorldMap.daylightAt?: Date | null — Shades where it is night at this moment.
+WorldMap.color?: string — The color of the values, as a CSS color.
+WorldMap.rows: readonly Row[] — Rows to draw, in display order except on time axes.
+WorldMap.ariaLabel: string
 WorldMap.selected?: readonly string[] | RowField<Row, boolean> — Countries that read as chosen, such as the active filter; the others recede. A list of codes also holds for countries that have no row right now.
 WorldMap.link?: ChartLink — Lights the country that linked charts point at by its code, such as the row of a `RankedList` whose `id` is the code, and brings it into view once the reader rests there.
-WorldMap.inView?: string | null — The code of a country to bring into view: the globe turns to it, and a zoomed map slides to it. Defaults to the first selected one.
-WorldMap.daylightAt?: Date | null — Shades where it is night at this moment.
 WorldMap.pulses?: readonly WorldMapPulse[] — What is happening right now, such as visitors as they arrive. Each one pulses in its country for as long as it is listed.
-WorldMap.color?: string — The color of the values, as a CSS color.
 WorldMap.height?: number | 'fill' | ((width: number) => number) — The drawing's height in pixels, a function of its width, or `fill` for the height of its parent, such as a full-screen panel. Defaults to half its width, within limits.
 WorldMap.itemActions?: ItemActions<Row> — Actions for a country. A sole action, or the one marked `primary`, runs on press.
 WorldMap.menu?: ((row: Row) => MenuSections) — More entries for a country's menu, after its actions and before copying.
@@ -2393,7 +2394,6 @@ WorldMap.tooltipClassName?: string — Styles the tooltip's surface, which float
 WorldMap.overlay?: ReactNode — Laid over the map. Defaults to `<WorldMapZoomControls />` in its corner; render it inside to add to it.
 WorldMap.empty?: ReactNode — What to say when there is no data. Defaults to "No data"; `null` shows the plain world, such as behind something else.
 WorldMap.fallback?: ReactNode — Stands in, under the overlay, for a map the browser can't draw; `null` for nothing. Defaults to a `RankedList` of the rows, without the overlay.
-WorldMap.className?: string
 WorldMapCountry (type, @altertable/data-app-react/ui): <Row> — One country, with its values formatted.
 WorldMapCountry.label: string
 WorldMapCountry.value: number

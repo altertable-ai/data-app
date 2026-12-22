@@ -1,7 +1,7 @@
 import type { Locator, Page } from 'playwright';
 import { expect } from 'vitest';
 
-import { test } from '@/tests/public-api/browser';
+import { test, withoutWebGl } from '@/tests/public-api/browser';
 
 /** Where a place draws on the flat map, as fractions of its width and height. */
 const places = {
@@ -158,18 +158,6 @@ test('a tap names a country without leaving the page stuck on the map', async ({
     })
     .toBe(1);
 });
-
-function withoutWebGl(page: Page) {
-  return page.addInitScript(() => {
-    const canvas = HTMLCanvasElement.prototype;
-    const { value } = Object.getOwnPropertyDescriptor(canvas, 'getContext')!;
-    Object.defineProperty(canvas, 'getContext', {
-      value(this: HTMLCanvasElement, type: string, ...options: unknown[]) {
-        return type === 'webgl2' ? null : value.call(this, type, ...options);
-      },
-    });
-  });
-}
 
 test('without WebGL, a world map lists its countries', async ({ page }) => {
   await withoutWebGl(page);

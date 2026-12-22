@@ -41,6 +41,13 @@ type ReadonlyCell<T> = T extends readonly unknown[] ? Readonly<T> : T;
 const name = v.pipe(v.string(), v.nonEmpty());
 const number = v.pipe(v.number(), v.finite());
 const label = v.union([name, number]);
+const countryCode = v.pipe(
+  v.string(),
+  v.regex(
+    /^[A-Z]{2}$/,
+    'Expected an ISO 3166-1 alpha-2 country code such as "FR"'
+  )
+);
 
 function cell<T>(schema: v.GenericSchema<T, T>) {
   return (value: unknown): value is T => v.is(schema, value);
@@ -66,6 +73,7 @@ const cells = {
   href: cell(v.optional(name)),
   value: cell(v.nullish(v.union([v.string(), number, v.boolean()]))),
   moment: cell(v.nullish(v.pipe(v.string(), v.check(isDate)))),
+  country: cell(countryCode),
 };
 
 function isDate(value: string) {
@@ -93,6 +101,7 @@ const contents: Record<keyof typeof cells, string> = {
   href: 'URLs',
   value: 'text, numbers or booleans, or null',
   moment: 'ISO 8601 dates or timestamps, or null',
+  country: 'ISO 3166-1 alpha-2 country codes in capitals',
 };
 
 type Cell<Check> = Check extends ((value: unknown) => value is infer T)
@@ -136,6 +145,11 @@ const locale = v.optional(
 const timeZone = v.pipe(
   name,
   v.check(isTimeZone, 'Expected an IANA time zone such as "Europe/Paris"')
+);
+const moment = v.pipe(
+  v.string(),
+  v.check(isDate, 'Expected an ISO 8601 date or timestamp'),
+  v.description('An ISO 8601 date or timestamp, read as UTC without a zone.')
 );
 const maximumFractionDigits = v.optional(
   v.pipe(number, v.integer(), v.minValue(0), v.maxValue(100))
@@ -612,6 +626,45 @@ const visualizations = [
         limit: optional(number),
         /** The bar color, as a CSS color. */
         color: optional(name),
+      })
+  ),
+  visualization(
+    'world-map',
+    'An amount per country, as bubbles on a flat map or a globe. Use it to show where visitors, orders or revenue come from; use `ranked-list` to compare countries closely, or for averages and rates. One row per country.',
+    oneRowPer('country'),
+    field =>
+      combine(base, {
+        /** The country's ISO 3166-1 alpha-2 code, such as "FR", or "GB" for the
+         * United Kingdom. Rows without a known code are skipped and reported. */
+        country: prop(field('country')),
+        /** Names the country. Defaults to its English name. */
+        label: optional(field('text')),
+        /** A nonnegative amount that adds up across countries, such as visitors:
+         * crowded countries draw as one bubble with their total. Rank averages and
+         * rates in a ranked list instead. */
+        value: prop(field('amount')),
+        /** What the values count, such as "visitors". */
+        unit: prop(unit),
+        /** Lays the world `flat`, or wraps it around a `globe`, which shows one
+         * side at a time. Defaults to `flat`. */
+        projection: optional(v.picklist(['flat', 'globe'])),
+        /** The value of a full-size bubble, to keep one scale across several maps or
+         * as the rows change. Defaults to the largest value. */
+        maxValue: optional(v.pipe(number, v.gtValue(0))),
+        /** True for countries that read as chosen, such as the active filter; the
+         * others recede. */
+        selected: optional(field('flag')),
+        /** The code of a country to bring into view: the globe turns to it, and a
+         * zoomed map slides to it. Defaults to the first selected country. Without
+         * one, a globe opens on the largest value. */
+        inView: optional(countryCode),
+        /** Shades where it is night at this moment. */
+        daylightAt: optional(moment),
+        /** The color of the values, as a CSS color. */
+        color: optional(name),
+        /** The drawing's height in pixels. Defaults to half its width, within
+         * limits. */
+        height: optional(v.pipe(number, v.gtValue(0))),
       })
   ),
   visualization(

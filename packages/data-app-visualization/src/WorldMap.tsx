@@ -36,11 +36,7 @@ import {
   usePointLink,
   type ChartLink,
 } from './chart-link.ts';
-import {
-  formatterFor,
-  shortFormatterFor,
-  type ChartValueFormat,
-} from './chart-model.ts';
+import { formatterFor, shortFormatterFor } from './chart-model.ts';
 import { unitFor, withUnit, type ChartUnit } from './chart-unit.ts';
 import { shareText } from './chart-value-format.ts';
 import { classNames } from './classNames.ts';
@@ -57,6 +53,7 @@ import { RankedList } from './RankedList.tsx';
 import { fieldReader, type RowField } from './row-field.ts';
 import { Tooltip } from './Tooltip.tsx';
 import { TooltipSurface } from './TooltipSurface.tsx';
+import type { SharedProps, SpecProps } from './visualization-props.ts';
 import { useStaticMode } from './VisualizationProvider.tsx';
 import { getCountries } from './world-map/geography.ts';
 import type {
@@ -67,71 +64,54 @@ import { useWorldMapRenderer } from './world-map/use-renderer.ts';
 
 export type { WorldMapProjection, WorldMapPulse };
 
-export type WorldMapProps<Row> = Omit<DataStateProps, 'empty'> & {
-  ariaLabel: string;
-  /** One row per country. */
-  rows: readonly Row[];
-  /** The country's ISO 3166-1 alpha-2 code, such as "FR". Rows without a known
-   * code are skipped and reported. */
-  country: RowField<Row, string | null | undefined>;
-  /** Names the country. Defaults to its English name. */
-  label?: RowField<Row, string>;
-  /** A nonnegative amount that adds up across countries, such as visitors:
-   * crowded countries draw as one bubble with their total. Rank averages and
-   * rates in a `RankedList` instead. */
-  value: RowField<Row, number>;
-  /** What the values count, such as "visitors". */
-  unit: ChartUnit;
-  valueFormat?: ChartValueFormat;
-  /** Lays the world flat, or wraps it around a globe that people can turn.
-   * @default 'flat' */
-  projection?: WorldMapProjection;
-  /** The value of a full-size bubble, to keep one scale as the rows change,
-   * such as while replaying days. Defaults to the largest value. */
-  maxValue?: number;
-  /** Countries that read as chosen, such as the active filter; the others recede.
-   * A list of codes also holds for countries that have no row right now. */
-  selected?: RowField<Row, boolean> | readonly string[];
-  /** Lights the country that linked charts point at by its code, such as the row
-   * of a `RankedList` whose `id` is the code, and brings it into view once the
-   * reader rests there. Pointing at a country marks it in them. */
-  link?: ChartLink;
-  /** The code of a country to bring into view: the globe turns to it, and a
-   * zoomed map slides to it. Defaults to the first selected one. */
-  inView?: string | null;
-  /** Shades where it is night at this moment. */
-  daylightAt?: Date | null;
-  /** What is happening right now, such as visitors as they arrive. Each one
-   * pulses in its country for as long as it is listed. */
-  pulses?: readonly WorldMapPulse[];
-  /** The color of the values, as a CSS color. */
-  color?: string;
-  /** The drawing's height in pixels, a function of its width, or `fill` for the
-   * height of its parent, such as a full-screen panel. Defaults to half its
-   * width, within limits. */
-  height?: number | ((width: number) => number) | 'fill';
-  /** Actions for a country. A sole action, or the one marked `primary`, runs on press. */
-  itemActions?: ItemActions<Row>;
-  /** More entries for a country's menu, after its actions and before copying. */
-  menu?: (row: Row) => MenuSections;
-  /** Draws a country's menu, in place of the provider's `renderMenu`. */
-  renderMenu?: (row: Row, request: MenuRequest) => ReactNode;
-  /** Draws the tooltip for a country or a crowd of them; the map places it. Render
-   * `<WorldMapTooltipContent reading={reading} />` inside to extend it. */
-  tooltip?: (reading: WorldMapReading<Row>) => ReactNode;
-  /** Styles the tooltip's surface, which floats over the page, outside the map. */
-  tooltipClassName?: string;
-  /** Laid over the map. Defaults to `<WorldMapZoomControls />` in its corner;
-   * render it inside to add to it. */
-  overlay?: ReactNode;
-  /** What to say when there is no data. Defaults to "No data"; `null` shows the
-   * plain world, such as behind something else. */
-  empty?: ReactNode;
-  /** Stands in, under the overlay, for a map the browser can't draw; `null` for
-   * nothing. Defaults to a `RankedList` of the rows, without the overlay. */
-  fallback?: ReactNode;
-  className?: string;
-};
+type WorldMapSpec = SpecProps<'world-map'>;
+
+export type WorldMapProps<Row> = Omit<DataStateProps, 'empty'> &
+  SharedProps<
+    Row,
+    Omit<WorldMapSpec, 'selected' | 'height'>,
+    {
+      country: RowField<Row, string | null | undefined>;
+      inView: string | null;
+      daylightAt: Date | null;
+    }
+  > & {
+    ariaLabel: string;
+    /** Countries that read as chosen, such as the active filter; the others recede.
+     * A list of codes also holds for countries that have no row right now. */
+    selected?: RowField<Row, boolean> | readonly string[];
+    /** Lights the country that linked charts point at by its code, such as the row
+     * of a `RankedList` whose `id` is the code, and brings it into view once the
+     * reader rests there. Pointing at a country marks it in them. */
+    link?: ChartLink;
+    /** What is happening right now, such as visitors as they arrive. Each one
+     * pulses in its country for as long as it is listed. */
+    pulses?: readonly WorldMapPulse[];
+    /** The drawing's height in pixels, a function of its width, or `fill` for the
+     * height of its parent, such as a full-screen panel. Defaults to half its
+     * width, within limits. */
+    height?: WorldMapSpec['height'] | ((width: number) => number) | 'fill';
+    /** Actions for a country. A sole action, or the one marked `primary`, runs on press. */
+    itemActions?: ItemActions<Row>;
+    /** More entries for a country's menu, after its actions and before copying. */
+    menu?: (row: Row) => MenuSections;
+    /** Draws a country's menu, in place of the provider's `renderMenu`. */
+    renderMenu?: (row: Row, request: MenuRequest) => ReactNode;
+    /** Draws the tooltip for a country or a crowd of them; the map places it. Render
+     * `<WorldMapTooltipContent reading={reading} />` inside to extend it. */
+    tooltip?: (reading: WorldMapReading<Row>) => ReactNode;
+    /** Styles the tooltip's surface, which floats over the page, outside the map. */
+    tooltipClassName?: string;
+    /** Laid over the map. Defaults to `<WorldMapZoomControls />` in its corner;
+     * render it inside to add to it. */
+    overlay?: ReactNode;
+    /** What to say when there is no data. Defaults to "No data"; `null` shows the
+     * plain world, such as behind something else. */
+    empty?: ReactNode;
+    /** Stands in, under the overlay, for a map the browser can't draw; `null` for
+     * nothing. Defaults to a `RankedList` of the rows, without the overlay. */
+    fallback?: ReactNode;
+  };
 
 type WorldMapAmount = {
   label: string;
