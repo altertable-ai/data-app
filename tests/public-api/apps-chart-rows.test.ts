@@ -2,17 +2,14 @@ import type { Locator, Page } from 'playwright';
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
-import { readChartImage } from '@/tests/public-api/chart-image';
+import { paints, readChartImage } from '@/tests/public-api/chart-image';
 
 function figure(page: Page, name: string) {
   return page.getByRole('figure', { name, exact: true });
 }
 
-/** Whether a pixel is colored: bars are, while text, lines, and the surface are gray. */
-function isColored(pixel: number) {
-  const channels = [pixel >> 16, (pixel >> 8) & 0xff, pixel & 0xff];
-  return Math.max(...channels) - Math.min(...channels) > 60;
-}
+/** The color the measured fixtures give their bars. */
+const barColor = 0x8040c0;
 
 /** The painted length of each bar in a horizontal chart, from top to bottom. */
 async function barLengths(chart: Locator) {
@@ -21,7 +18,7 @@ async function barLengths(chart: Locator) {
   let inside = false;
   for (let y = 0; y < image.height; y++) {
     const row = image.pixels.slice(y * image.width, (y + 1) * image.width);
-    const length = row.filter(isColored).length;
+    const length = row.filter(pixel => paints(pixel, barColor)).length;
     if (length > 4) {
       if (!inside) lengths.push(0);
       lengths.push(Math.max(lengths.pop()!, length));

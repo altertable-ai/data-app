@@ -302,6 +302,7 @@ function Example() {
             id: 'revenue',
             label: 'Revenue',
             mark: 'bar',
+            color: '#8040c0',
             value: row => row.revenue,
           },
         ]}
@@ -770,7 +771,13 @@ function RowsExample() {
         rows={changes}
         x="page"
         series={[
-          { id: 'change', label: 'Change', mark: 'bar', value: 'change' },
+          {
+            id: 'change',
+            label: 'Change',
+            mark: 'bar',
+            color: '#8040c0',
+            value: 'change',
+          },
         ]}
       />
       <Chart
@@ -804,6 +811,7 @@ function RowsExample() {
             id: 'opened',
             label: 'Opened',
             mark: 'bar',
+            color: '#8040c0',
             value: 'opened',
           },
         ]}
