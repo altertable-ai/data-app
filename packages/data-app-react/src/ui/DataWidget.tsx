@@ -34,6 +34,7 @@ import { LoadingStatus } from './LoadingStatus.tsx';
 import type { EmptyContent, BoundWidgetReading } from './presentation.ts';
 import {
   WidgetStatusControl,
+  DisplayedDataContext,
   WidgetStatusContext,
   type WidgetStatus,
 } from './RequestHint.tsx';
@@ -328,6 +329,8 @@ function RepairButton() {
 type RenderBoundaryProps = {
   name: string;
   identity: string;
+  /** What the content draws; a change retries content that failed. */
+  data: unknown;
   children: ReactNode;
   getDimensions: () => { height: number; width: number };
   mode: 'widget' | 'body' | 'plain';
@@ -335,7 +338,7 @@ type RenderBoundaryProps = {
 };
 type RenderBoundaryState = {
   failed: boolean;
-  children: ReactNode;
+  data: unknown;
   error?: unknown;
 };
 
@@ -345,16 +348,15 @@ class RenderBoundary extends Component<
 > {
   override state: RenderBoundaryState = {
     failed: false,
-    children: this.props.children,
+    data: this.props.data,
   };
-  /** New content, such as other data, may render where the last content failed. */
   static getDerivedStateFromProps(
-    { children }: RenderBoundaryProps,
+    { data }: RenderBoundaryProps,
     state: RenderBoundaryState
   ): RenderBoundaryState | null {
-    return children === state.children
+    return data === state.data
       ? null
-      : { failed: false, children, error: undefined };
+      : { failed: false, data, error: undefined };
   }
   static getDerivedStateFromError(error: unknown) {
     return { failed: true, error };
@@ -454,6 +456,7 @@ function WidgetBoundary({
   shell,
 }: WidgetBoundaryProps) {
   const framed = use(WidgetFrameContext);
+  const data = use(DisplayedDataContext);
   const identity = useId();
   const ref = useRef<ComponentRef<'div'>>(null);
   const dimensions = useRef({ height: 0, width: 0 });
@@ -492,6 +495,7 @@ function WidgetBoundary({
       <RenderBoundary
         name={name}
         identity={identity}
+        data={data}
         getDimensions={() => dimensions.current}
         mode={mode}
         shell={shell}

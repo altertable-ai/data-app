@@ -5,7 +5,7 @@ import {
 import { type DataView } from '@altertable/data-app/internal';
 import { type ReactNode, type ComponentProps } from 'react';
 
-import { WidgetStatusContext } from './RequestHint.tsx';
+import { DisplayedDataContext, WidgetStatusContext } from './RequestHint.tsx';
 import { useDelayedLoading } from './useDelayedLoading.ts';
 
 export type DataBoundaryProps<T, Input = unknown> = {
@@ -59,21 +59,24 @@ export function DataBoundary<T, Input>({
         </div>
       )}
       <WidgetStatusContext value={{ updating, showUpdating }}>
-        <div
-          className="altertable-data-boundary-content"
-          aria-busy={view.kind === 'loading'}
-        >
-          {view.kind === 'loading'
-            ? loadingFallback
-            : view.kind === 'empty'
-              ? emptyFallback
-              : view.kind === 'error'
-                ? error(view.error)
-                : children(
-                    view.data,
-                    view.kind === 'ready' ? view.input : view.displayedInput
-                  )}
-        </div>
+        {/* Around every state, so widgets keep their place as loading ends. */}
+        <DisplayedDataContext value={'data' in view ? view.data : undefined}>
+          <div
+            className="altertable-data-boundary-content"
+            aria-busy={view.kind === 'loading'}
+          >
+            {view.kind === 'loading'
+              ? loadingFallback
+              : view.kind === 'empty'
+                ? emptyFallback
+                : view.kind === 'error'
+                  ? error(view.error)
+                  : children(
+                      view.data,
+                      view.kind === 'ready' ? view.input : view.displayedInput
+                    )}
+          </div>
+        </DisplayedDataContext>
       </WidgetStatusContext>
     </div>
   );

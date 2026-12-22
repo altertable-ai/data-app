@@ -111,8 +111,7 @@ function TextExamples() {
   >('ready');
   const view = resolveDataView({
     requestedInput: { region },
-    current: state === 'ready' ? shown : undefined,
-    previous: state === 'loading' ? undefined : shown,
+    shown: state === 'loading' ? undefined : shown,
     pending: state === 'loading' || state === 'updating',
     error: state === 'failed' ? new Error('Fixture unavailable') : undefined,
     sameInput: (left, right) => left.region === right.region,

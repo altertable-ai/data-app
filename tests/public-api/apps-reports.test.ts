@@ -145,9 +145,12 @@ for (const width of [375, 1280]) {
       .getByRole('button', { name: 'Refresh data', exact: true })
       .click();
     await expect.poll(() => Boolean(respond)).toBe(true);
-    respond!([42]);
     const cards = page.getByLabel('Activity cards');
-    await expect.poll(() => cards.isVisible()).toBe(true);
+    const loadingCards = await cards.elementHandle();
+    respond!([42]);
+    await expect.poll(() => cards.getByText('42').count()).toBe(2);
+    // The same cards fill in, so what a reader focused or opened stays put.
+    expect(await loadingCards!.evaluate(card => card.isConnected)).toBe(true);
     await readable(cards);
     const metrics = cards.getByRole('region', { name: 'Events', exact: true });
     const first = (await metrics.nth(0).boundingBox())!;

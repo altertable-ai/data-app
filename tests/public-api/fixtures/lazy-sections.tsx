@@ -8,6 +8,7 @@ import {
   mountDataApp,
   Stack,
 } from '@altertable/data-app-react';
+import { DataWidget } from '@altertable/data-app-react/ui';
 import {
   searchFilter,
   type DataOperation,
@@ -110,9 +111,23 @@ function RegionResult({ title, region }: RegionResultProps) {
     </output>
   );
 }
+type LettersProps = { count: number };
+
+/** Cannot draw the four letters of `west`. */
+function Letters({ count }: LettersProps) {
+  if (count === 4) throw new Error('Cannot draw four letters');
+  return <p>{count} letters</p>;
+}
 const summaryContent = summaryView.content(
   result =>
-    !result.loading && <RegionResult title="Summary" {...result.input} />
+    !result.loading && (
+      <>
+        <RegionResult title="Summary" {...result.input} />
+        <DataWidget title="Region letters">
+          <Letters count={result.data.count} />
+        </DataWidget>
+      </>
+    )
 );
 const trendContent = trendView.content(
   result => !result.loading && <RegionResult title="Trend" {...result.input} />

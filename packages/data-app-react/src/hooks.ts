@@ -389,7 +389,7 @@ export function createDataHooks<Operations extends DataOperations>(
     const snapshot = response && { data: response.data, input: response.input };
     const view = resolveDataView({
       requestedInput: input,
-      previous: snapshot,
+      shown: snapshot,
       pending: query.isFetching,
       error: query.error instanceof Error ? query.error : undefined,
       sameInput,

@@ -39,8 +39,7 @@ export function displayedSnapshot<Data, Input>(
 /** Keep the requested input separate from the input that produced visible data. */
 export function resolveDataView<Data, Input>({
   requestedInput,
-  current,
-  previous,
+  shown,
   pending,
   error,
   sameInput,
@@ -48,15 +47,13 @@ export function resolveDataView<Data, Input>({
   isEmpty,
 }: {
   requestedInput: Input;
-  current?: DataSnapshot<Data, Input>;
-  previous?: DataSnapshot<Data, Input>;
+  shown?: DataSnapshot<Data, Input>;
   pending: boolean;
   error?: Error;
   sameInput: (a: Input, b: Input) => boolean;
   describe: (input: Input) => string;
   isEmpty: (data: Data) => boolean;
 }): DataView<Data, Input> {
-  const shown = current ?? previous;
   if (!shown) return error ? { kind: 'error', error } : { kind: 'loading' };
   const currentInput = sameInput(shown.input, requestedInput);
   // Empty results have no displayed content to preserve during a request.

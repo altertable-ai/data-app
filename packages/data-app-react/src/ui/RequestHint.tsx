@@ -22,6 +22,9 @@ export const WidgetStatusContext = createContext<
   | undefined
 >(undefined);
 
+/** The data a section shows. A widget that failed to render tries again when it changes. */
+export const DisplayedDataContext = createContext<unknown>(undefined);
+
 type RequestHintProps = { message: string; onRetry?: () => void };
 
 /** A fixed-height failure message with its retry beside it. */

@@ -151,3 +151,33 @@ test('a section view must come from the client whose filter controls <DataApp> r
       'Views inside <DataApp> must come from the same createDataHooks() client, which owns their filter controls.'
     );
 });
+
+test('a widget that failed stays put through a refresh and tries again with new data', async ({
+  page,
+}) => {
+  await page.goto('/lazy-sections?region=west');
+  const widget = page.getByRole('region', {
+    name: 'Region letters',
+    exact: true,
+  });
+  const failure = widget.getByRole('alert');
+  await expect.poll(() => failure.count()).toBe(1);
+  const shown = await failure.elementHandle();
+  // The same data would fail again, so the message keeps its place and focus.
+  await page.getByRole('button', { name: 'Refresh data' }).click();
+  await expect
+    .poll(async () =>
+      (await requestedOperations(page)).filter(name => name === 'summary:west')
+    )
+    .toHaveLength(2);
+  await expect
+    .poll(() => page.getByRole('button', { name: 'Refresh data' }).count())
+    .toBe(1);
+  expect(await shown!.evaluate(element => element.isConnected)).toBe(true);
+
+  const region = page.getByRole('searchbox', { name: 'Region', exact: true });
+  await region.fill('north');
+  await region.press('Enter');
+  await expect.poll(() => widget.getByText('5 letters').count()).toBe(1);
+  expect(await failure.count()).toBe(0);
+});

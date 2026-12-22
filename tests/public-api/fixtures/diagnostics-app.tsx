@@ -118,7 +118,6 @@ function DataWarnings() {
     <main style={{ padding: 24 }}>
       <Button onClick={() => setClean(true)}>Load clean data</Button>
       <Button onClick={() => setBroken(true)}>Break renderer</Button>
-      <Button onClick={() => setBroken(false)}>Load drawable data</Button>
       <DataWidget title="Regional revenue">
         <BarChart items={items} unit="orders" ariaLabel="Revenue by region" />
       </DataWidget>
