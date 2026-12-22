@@ -166,7 +166,8 @@ function linesUnder(
 ) {
   let count = 0;
   for (const at of [box.left, (box.left + box.right) / 2, box.right]) {
-    const next = lowerBound(x, at);
+    // A label at the plot's edge starts or ends right on a sample.
+    const next = Math.min(Math.max(lowerBound(x, at), 1), x.length - 1);
     const from = x[next - 1] ?? NaN;
     const share = (at - from) / ((x[next] ?? NaN) - from);
     for (const { line, y, previous, previousY } of shapes)
