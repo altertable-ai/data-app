@@ -216,22 +216,23 @@ test('a link drops filters and sorts its table cannot show', async ({
     gone: { kind: 'values', values: ['x'] },
     seats: { kind: 'values', values: ['1'] },
     plan: { kind: 'values', values: ['Growth'] },
+    signedUp: { kind: 'days', from: '2026-02-31', to: '2026-02-31' },
   };
   await page.goto(
     `/data-table?_sort.accounts=gone:desc&_filter.accounts=${encodeURIComponent(JSON.stringify(filters))}`
   );
   await expect.poll(() => bodyRowCount(page)).toBe(4);
   const editor = await openFilter(page, 'Plan');
-  await editor.getByText('Enterprise').click();
+  // Choosing a searched value keeps the selection the search hides, once.
+  await editor.getByRole('searchbox').fill('enter');
+  await editor.getByRole('option', { name: /Enterprise/ }).click();
   await expect
     .poll(() =>
-      Object.keys(
-        JSON.parse(
-          new URL(page.url()).searchParams.get('_filter.accounts') ?? '{}'
-        )
+      JSON.parse(
+        new URL(page.url()).searchParams.get('_filter.accounts') ?? '{}'
       )
     )
-    .toEqual(['plan']);
+    .toEqual({ plan: { kind: 'values', values: ['Growth', 'Enterprise'] } });
 });
 
 test('a link cannot hide the first column, and later edits drop the attempt', async ({

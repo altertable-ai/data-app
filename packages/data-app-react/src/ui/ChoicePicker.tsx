@@ -135,29 +135,17 @@ export function ChoicePicker(props: ChoicePickerProps) {
     : labels[0];
   const matches = searchItems(selectedOptions, search.trim(), {
     attributes: [
-      {
-        name: 'label',
-        getter(option) {
-          return option.label;
-        },
-      },
-      {
-        name: 'description',
-        getter(option) {
-          return option.description ?? '';
-        },
-      },
+      { name: 'label', getter: option => option.label },
+      { name: 'description', getter: option => option.description ?? '' },
     ],
   });
   const atLimit = multiple && chosen.length >= maxSelected;
   const canClear = multiple && chosen.length > 0;
-  const feedback = error
-    ? 'Couldn’t load values'
-    : loading
-      ? 'Loading values…'
-      : matches.length
-        ? `${matches.length} ${matches.length === 1 ? 'value' : 'values'}`
-        : (props.emptyMessage ?? 'No matching values');
+  const feedback = loading
+    ? 'Loading values…'
+    : matches.length
+      ? `${matches.length} ${matches.length === 1 ? 'value' : 'values'}`
+      : (props.emptyMessage ?? 'No matching values');
 
   useEffect(() => {
     if (open) searchRef.current?.focus();
@@ -167,7 +155,9 @@ export function ChoicePicker(props: ChoicePickerProps) {
     if (selection === 'all') return;
     const ids = [...selection].map(String);
     if (multiple) {
-      if (ids.length <= maxSelected) props.onChange(ids);
+      // A selection past the limit, such as one from a link, can still shrink.
+      if (ids.length <= maxSelected || ids.length < chosen.length)
+        props.onChange(ids);
     } else {
       const id = ids[0];
       if (id !== undefined) {
@@ -233,7 +223,7 @@ export function ChoicePicker(props: ChoicePickerProps) {
             />
             <output
               id={statusId}
-              className="altertable-choice-picker-status"
+              className="altertable-sr-only"
               aria-live={error ? 'off' : 'polite'}
             >
               {error ? `${matches.length} available values` : feedback}
@@ -307,14 +297,7 @@ export function ChoicePicker(props: ChoicePickerProps) {
               )}
             </GradientScroll>
             {error && (
-              <RequestHint
-                status={{
-                  kind: 'error',
-                  message: 'Couldn’t load values',
-                  onRetry,
-                }}
-                retryLabel="Try again"
-              />
+              <RequestHint message="Couldn’t load values" onRetry={onRetry} />
             )}
             {canClear && (
               <div className="altertable-choice-picker-actions">

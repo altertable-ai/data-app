@@ -6,6 +6,7 @@ import type {
   TableColumnFilter,
   TableFilters,
 } from '@altertable/data-app-visualization/internal';
+import { parseDateTime } from '@altertable/data-app/format';
 import { appUrlKeys } from '@altertable/data-app/internal';
 import { useMemo, useSyncExternalStore } from 'react';
 
@@ -161,7 +162,7 @@ function isFilter(value: unknown): value is TableColumnFilter {
         name === 'kind' ||
         ((name === 'from' || name === 'to') &&
           typeof day === 'string' &&
-          /^\d{4}-\d{2}-\d{2}$/.test(day))
+          parseDateTime(`${day}T00:00:00Z`) !== null)
     );
   return false;
 }

@@ -529,6 +529,21 @@ for (const locale of ['th-TH', 'ar-EG', 'fa-IR']) {
   });
 }
 
+test('date segments edit beside a date that does not exist', async ({
+  page,
+}) => {
+  await page.goto('/datetime');
+  const input = page.getByRole('combobox', { name: 'Date range', exact: true });
+  await input.click();
+  await input.fill('Feb 31, 2026, 16:00 – Jul 2, 2026, 16:00');
+  await input.press('End');
+  await input.press('ArrowLeft');
+  await input.press('ArrowUp');
+  expect(await input.inputValue()).toBe(
+    'Feb 31, 2026, 16:00 – Jul 2, 2026, 16:01'
+  );
+});
+
 test('native caret movement discards the previous datetime segment selection', async ({
   page,
 }) => {

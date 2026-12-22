@@ -9,7 +9,6 @@ type DateTimeRangeSegmentKind = 'month' | 'day' | 'year' | 'hour' | 'minute';
 
 type DateTimeRangeSegment = {
   kind: DateTimeRangeSegmentKind;
-  endpointIndex: number;
   start: number;
   end: number;
 };
@@ -36,13 +35,13 @@ type DateTimeRangeInputEdit = DateTimeRangeInputSelection & {
 
 export function getDateTimeRangeInputSegmentSelection({
   value,
-  locale = 'en-US',
+  locale,
   selectionStart,
   selectionEnd,
   direction,
 }: {
   value: string;
-  locale?: string;
+  locale: string;
   selectionStart: number;
   selectionEnd: number;
   direction: -1 | 1;
@@ -82,39 +81,36 @@ export function getDateTimeRangeInputSegmentSelection({
 
 export function editDateTimeRangeInputSegment({
   value,
-  locale = 'en-US',
+  locale,
   selectionStart,
   selectionEnd,
   direction,
 }: {
   value: string;
-  locale?: string;
+  locale: string;
   selectionStart: number;
   selectionEnd: number;
   direction: -1 | 1;
 }): DateTimeRangeInputEdit | null {
   const endpoints = getDateTimeRangeEndpoints(value, locale);
-  const segment = endpoints
-    .flatMap(endpoint => endpoint.segments)
-    .find(
-      candidate =>
-        candidate.start === selectionStart && candidate.end === selectionEnd
-    );
-  if (!segment) {
-    return null;
+  function isSelected({ start, end }: DateTimeRangeSegment) {
+    return start === selectionStart && end === selectionEnd;
   }
-
-  const endpoint = endpoints.at(segment.endpointIndex);
-  if (!endpoint) {
+  const index = endpoints.findIndex(({ segments }) =>
+    segments.some(isSelected)
+  );
+  const endpoint = endpoints[index];
+  const segment = endpoint?.segments.find(isSelected);
+  if (!endpoint || !segment) {
     return null;
   }
 
   const editedEndpoint = editEndpoint(endpoint, segment.kind, direction);
   const nextEndpointValue = formatEndpoint(editedEndpoint, locale);
   const nextValue = `${value.slice(0, endpoint.start)}${nextEndpointValue}${value.slice(endpoint.end)}`;
-  const nextSegment = getDateTimeRangeEndpoints(nextValue, locale)
-    .at(segment.endpointIndex)
-    ?.segments.find(candidate => candidate.kind === segment.kind);
+  const nextSegment = getDateTimeRangeEndpoints(nextValue, locale)[
+    index
+  ]?.segments.find(candidate => candidate.kind === segment.kind);
 
   if (!nextSegment) {
     return null;
@@ -184,52 +180,41 @@ function getDateTimeRangeEndpoints(
           : '(\\p{Decimal_Number}{1,2})';
     })
     .join('');
-  return [...value.matchAll(new RegExp(pattern, 'dgu'))].flatMap(
-    (match, endpointIndex) => {
-      const values: Partial<Record<DateTimeRangeSegmentKind, string>> = {};
-      const segments: DateTimeRangeSegment[] = [];
-      for (const [index, field] of fields.entries()) {
-        const text = match[index + 1];
-        const indices = match.indices?.[index + 1];
-        // Every field group is required, so a match without one is not an endpoint.
-        if (text === undefined || !indices) return [];
-        values[field] = text;
-        const [start, end] = indices;
-        segments.push(createSegment(field, endpointIndex, start, end - start));
-      }
-      const { month, day, year, hour, minute } = values;
-      // A locale whose sample omits a field cannot describe a full endpoint.
-      if (
-        month === undefined ||
-        day === undefined ||
-        year === undefined ||
-        hour === undefined ||
-        minute === undefined
-      )
-        return [];
-      const endpoint: DateTimeRangeEndpoint = {
-        start: match.index,
-        end: match.index + match[0].length,
-        month: months.indexOf(month),
-        day: parseNumber(day),
-        year: parseNumber(year),
-        hour: parseNumber(hour),
-        minute: parseNumber(minute),
-        segments,
-      };
-      // Reject overflow and partial matches before interpreting localized text as dates.
-      return formatEndpoint(endpoint, locale) === match[0] ? [endpoint] : [];
+  return [...value.matchAll(new RegExp(pattern, 'dgu'))].flatMap(match => {
+    const values: Partial<Record<DateTimeRangeSegmentKind, string>> = {};
+    const segments: DateTimeRangeSegment[] = [];
+    for (const [index, field] of fields.entries()) {
+      const text = match[index + 1];
+      const indices = match.indices?.[index + 1];
+      // Every field group is required, so a match without one is not an endpoint.
+      if (text === undefined || !indices) return [];
+      values[field] = text;
+      const [start, end] = indices;
+      segments.push({ kind: field, start, end });
     }
-  );
-}
-
-function createSegment(
-  kind: DateTimeRangeSegmentKind,
-  endpointIndex: number,
-  start: number,
-  length: number
-): DateTimeRangeSegment {
-  return { kind, endpointIndex, start, end: start + length };
+    const { month, day, year, hour, minute } = values;
+    // A locale whose sample omits a field cannot describe a full endpoint.
+    if (
+      month === undefined ||
+      day === undefined ||
+      year === undefined ||
+      hour === undefined ||
+      minute === undefined
+    )
+      return [];
+    const endpoint: DateTimeRangeEndpoint = {
+      start: match.index,
+      end: match.index + match[0].length,
+      month: months.indexOf(month),
+      day: parseNumber(day),
+      year: parseNumber(year),
+      hour: parseNumber(hour),
+      minute: parseNumber(minute),
+      segments,
+    };
+    // Reject overflow and partial matches before interpreting localized text as dates.
+    return formatEndpoint(endpoint, locale) === match[0] ? [endpoint] : [];
+  });
 }
 
 function editEndpoint(

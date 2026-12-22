@@ -698,17 +698,13 @@ function TableWidgetContent<Row>({
               kind={editedColumn.type ?? 'text'}
               triggerRef={{ current: filterEditor.anchor }}
               placement={editedColumn.type ? 'bottom end' : 'bottom start'}
-              open
-              onOpenChange={open => {
-                if (open) return;
+              onClose={() => {
                 setFilterEditor(null);
                 if (filterEditor.anchor instanceof HTMLElement)
                   filterEditor.anchor.focus();
               }}
               value={filters[editedColumn.id]}
-              summary={() =>
-                summarizeColumn(columnValues(editedColumn), collator)
-              }
+              summary={summarizeColumn(columnValues(editedColumn), collator)}
               onChange={filter => setColumnFilter(editedColumn.id, filter)}
             />
           )}

@@ -32,6 +32,7 @@ import { useDateFormatting } from '../date-formatting.ts';
 import { DateTimeRangeCalendar } from './DateTimeRangeCalendar.tsx';
 import { NumberRangeField } from './NumberField.tsx';
 import { SearchInput } from './SearchInput.tsx';
+import { searchItems } from './searchItems.ts';
 
 const MAX_LISTED_VALUES = 100;
 const EMPTY_VALUE_LABEL = '(Empty)';
@@ -42,11 +43,9 @@ export type ColumnFilterPopoverProps = {
   /** The column header's button, which the popover opens beside. */
   triggerRef: RefObject<Element | null>;
   placement: 'bottom start' | 'bottom end';
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onClose: () => void;
   value: TableColumnFilter | undefined;
-  /** Read only when the editor opens. */
-  summary: () => ColumnSummary;
+  summary: ColumnSummary;
   onChange: (filter: TableColumnFilter | undefined) => void;
 };
 /** Edits one column's filter: values, a number range, or a range of days. */
@@ -55,19 +54,19 @@ export function ColumnFilterPopover({
   kind,
   triggerRef,
   placement,
-  open,
-  onOpenChange,
+  onClose,
   value,
   summary,
   onChange,
 }: ColumnFilterPopoverProps) {
   const active = isActiveFilter(value);
-  const details = open ? summary() : undefined;
   return (
     <PopoverSurface
       triggerRef={triggerRef}
-      isOpen={open}
-      onOpenChange={onOpenChange}
+      isOpen
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
       className={
         kind === 'text'
           ? 'altertable-choice-picker-popover'
@@ -83,10 +82,10 @@ export function ColumnFilterPopover({
             : 'altertable-number-filter-dialog'
         }
       >
-        {details?.kind === 'text' ? (
+        {summary.kind === 'text' ? (
           <ValuesFilterEditor
             label={label}
-            options={details.values}
+            options={summary.values}
             selected={value?.kind === 'values' ? value.values : []}
             onChange={next =>
               onChange(
@@ -97,11 +96,11 @@ export function ColumnFilterPopover({
         ) : (
           <div className="altertable-number-filter-editor altertable-table-filter-editor">
             <h3>{label}</h3>
-            {details?.kind === 'datetime' ? (
+            {summary.kind === 'datetime' ? (
               <DayRangeCalendar
                 label={label}
-                firstDay={details.firstDay}
-                lastDay={details.lastDay}
+                firstDay={summary.firstDay}
+                lastDay={summary.lastDay}
                 value={value?.kind === 'days' ? value : {}}
                 onChange={({ from, to }) =>
                   onChange({ kind: 'days', from, to })
@@ -129,7 +128,7 @@ export function ColumnFilterPopover({
               size="compact"
               onPress={() => {
                 onChange(undefined);
-                onOpenChange(false);
+                onClose();
               }}
             >
               Clear filter
@@ -159,18 +158,15 @@ function ValuesFilterEditor({
   const statusId = useId();
   useEffect(() => searchRef.current?.focus(), []);
 
-  const query = search.trim().toLocaleLowerCase();
   const known = new Set(options.map(option => option.key));
   // Keep selections that the current rows no longer contain, so they can be cleared.
   const all = [
     ...options,
     ...selected.filter(key => !known.has(key)).map(key => ({ key, count: 0 })),
   ];
-  const matches = query
-    ? all.filter(option =>
-        valueLabel(option.key).toLocaleLowerCase().includes(query)
-      )
-    : all;
+  const matches = searchItems(all, search, {
+    attributes: [{ name: 'label', getter: ({ key }) => valueLabel(key) }],
+  });
   const listed = matches.slice(0, MAX_LISTED_VALUES);
   const status =
     matches.length > listed.length
@@ -179,12 +175,8 @@ function ValuesFilterEditor({
 
   function select(selection: Selection) {
     if (selection === 'all') return;
-    const visible = new Set(listed.map(option => option.key));
-    // Selections hidden by the search stay selected.
-    onChange([
-      ...selected.filter(key => !visible.has(key)),
-      ...[...selection].map(String),
-    ]);
+    // Selections hidden by the search are part of `selection`, so they stay selected.
+    onChange([...selection].map(String));
   }
 
   return (
@@ -204,18 +196,14 @@ function ValuesFilterEditor({
           listRef.current?.focus();
         }}
       />
-      <output
-        id={statusId}
-        className="altertable-choice-picker-status"
-        aria-live="polite"
-      >
+      <output id={statusId} className="altertable-sr-only" aria-live="polite">
         {status}
       </output>
       <GradientScroll className="altertable-choice-picker-options">
         {listed.length > 0 ? (
           <ListBox
             ref={listRef}
-            items={listed.map(option => ({ ...option, id: option.key }))}
+            items={listed.map(({ item }) => ({ ...item, id: item.key }))}
             aria-label={`${label} values`}
             aria-describedby={statusId}
             selectionMode="multiple"

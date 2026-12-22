@@ -39,7 +39,11 @@ const inputStyle = {
 } satisfies DataAppStyle;
 function App() {
   const [country, setCountry] = useState('uk');
-  const [countries, setCountries] = useState<string[]>(['fr']);
+  const [countries, setCountries] = useState<string[]>(
+    new URLSearchParams(location.search).has('over-limit')
+      ? ['all', 'fr', 'uk']
+      : ['fr']
+  );
   const [sort, setSort] = useState('highest');
   const [actions, setActions] = useState(0);
   const [currency, setCurrency] = useState('eur');
@@ -60,7 +64,7 @@ function App() {
       <ChoicePicker
         selectionMode="multiple"
         label="Countries"
-        options={options.slice(1)}
+        options={countries.includes('all') ? options : options.slice(1)}
         values={countries}
         onChange={setCountries}
         maxSelected={2}

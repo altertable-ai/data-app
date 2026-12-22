@@ -62,14 +62,6 @@
   > svg {
   opacity: 1;
 }
-.altertable-choice-picker-status {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 .altertable-choice-picker-options {
   max-height: min(320px, 60dvh);
   scroll-padding-block: 8px;
