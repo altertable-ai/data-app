@@ -7,20 +7,26 @@ const placeholderCurve =
 // Heights that read as a chart without suggesting a trend.
 const placeholderBars = [46, 62, 54, 72, 58, 80, 66, 52, 70, 60, 76, 64];
 
-type PlotShapeProps = { mark: ChartMark };
+type PlotShapeProps = { mark: ChartMark; horizontal?: boolean };
 
 /** A plot's gridlines and marks, without values. */
-export function PlotShape({ mark }: PlotShapeProps) {
+export function PlotShape({ mark, horizontal = false }: PlotShapeProps) {
   return (
-    <div className="altertable-chart-placeholder" data-mark={mark}>
+    <div
+      className="altertable-chart-placeholder"
+      data-mark={mark}
+      data-horizontal={horizontal || undefined}
+    >
       {mark === 'bar' ? (
-        placeholderBars.map((height, index) => (
-          <span
-            key={index}
-            className="altertable-placeholder-shape"
-            style={{ height: `${height}%` }}
-          />
-        ))
+        (horizontal ? placeholderBars.slice(0, 6) : placeholderBars).map(
+          (height, index) => (
+            <span
+              key={index}
+              className="altertable-placeholder-shape"
+              style={{ [horizontal ? 'width' : 'height']: `${height}%` }}
+            />
+          )
+        )
       ) : (
         <svg viewBox="0 0 100 100" preserveAspectRatio="none">
           <path

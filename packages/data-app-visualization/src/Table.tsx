@@ -76,6 +76,7 @@ import {
   type TableSortDirection,
 } from './table-values.ts';
 import { Tooltip } from './Tooltip.tsx';
+import { useStaticMode } from './VisualizationProvider.tsx';
 
 export type {
   TableCellState,
@@ -201,7 +202,7 @@ export function Table<Row>({
   defaultColumnVisibility,
   columnVisibility: columnVisibilityProp,
   onColumnVisibilityChange,
-  pagination = false,
+  pagination: suppliedPagination = false,
   limit,
   page: pageProp,
   onPageChange,
@@ -217,6 +218,9 @@ export function Table<Row>({
   ref,
   className,
 }: TableProps<Row>) {
+  // A capture cannot turn pages or scroll, so it shows every row.
+  const staticMode = useStaticMode();
+  const pagination = staticMode ? false : suppliedPagination;
   const readId = useMemo(() => fieldReader(idField), [idField]);
   const rows = useShownItems(ariaLabel, 'rows', suppliedRows, (row, unique) => {
     const key = readId(row);
@@ -349,7 +353,8 @@ export function Table<Row>({
   const hasActions = !!itemActions && (loading || someRowHasActions);
   const cellCount = prepared.length + (hasActions ? 1 : 0);
   const hasTotals = prepared.some(column => column.total !== undefined);
-  const scrolling = !pageSize && shown.length > SCROLL_AFTER_ROWS;
+  const scrolling =
+    !staticMode && !pageSize && shown.length > SCROLL_AFTER_ROWS;
 
   const tableRef = useRef<ComponentRef<'table'>>(null);
   const setTableRef = useCallback(
@@ -360,7 +365,10 @@ export function Table<Row>({
     },
     [ref]
   );
-  const rowWindow = useRowWindow(tableRef, loading ? 0 : shown.length);
+  const rowWindow = useRowWindow(
+    tableRef,
+    loading || staticMode ? 0 : shown.length
+  );
   useHeaderInset(tableRef, scrolling);
   const scrollGuard = useScrollGuard(scrolling);
   const edges = useHorizontalEdges(tableRef);

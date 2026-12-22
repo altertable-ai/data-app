@@ -26,7 +26,7 @@ import { Chart } from '@altertable/data-app-visualization';
 ```
 
 Every chart and data list lives here: `BeeswarmChart`, `Chart`, `PieChart`, `ScatterChart`,
-`Breakdown`, `Heatmap`, `RankedList`, `FunnelFlow`, `FunnelChart`,
+`Breakdown`, `Heatmap`, `RankedList`, `Table`, `FunnelFlow`, `FunnelChart`,
 `RetentionChart`, `JourneyChart`, and `ChartFrame` for drawings no component
 covers. `@altertable/data-app-react` draws none of its own.
 
@@ -96,20 +96,46 @@ outside the spec. The table lists required fields in addition to `type`.
 | `funnel`      | `id`, `value`, `unit`                                         |
 | `retention`   | `group`, `cohortSize`, `offset`, `rate`, `retained`, `unit`   |
 | `journey`     | `path`, `count`, `unit`                                       |
+| `table`       | `id`, `columns` (each with `id`, `label` and `value`)         |
 
 For `chart`, give each series a unique ID. A series with `partOf` shares
 the legend entry of another series, which must have no `partOf` of its own.
 The order of the series does not affect these references.
+
+When a query returns one row per x value and group, as
+`GROUP BY day, plan` does, pass one measure instead of a list. Each group
+becomes a series, so the rows need no pivot:
+
+```ts
+const revenueByPlan = {
+  type: 'chart',
+  x: 'day',
+  series: { group: 'plan', value: 'revenue', mark: 'bar', stack: 'plans' },
+} satisfies VisualizationSpec;
+```
+
+A group without a row at an x value has a gap there, not a zero. Pass
+`groupOrder` to keep each group's color when a filter removes others. The
+parser accepts at most 10 groups, one per palette color.
+
+Set `orientation: 'horizontal'` to draw bars across, for long names or many
+categories. `xLabel` and `yLabel` name the axes, and `xFormat` formats a
+numeric `x`.
 
 For `beeswarm`, use one row per observation. The `x` column must contain
 either finite numbers or ISO dates throughout. Calendar dates use UTC
 midnight and timestamps require a time zone. JSON keeps dates as strings.
 The React adapter converts them to `Date` values.
 
+For `table`, a column without a `type` is text. Set `type` to `number` for
+`valueFormat`, `bar`, `previous` and `total`, or to `datetime` for ISO dates.
+In static mode a table draws every row, without pages.
+
 The parser rejects unknown props and checks referenced columns against
-the rows. Chart and heatmap measures may have gaps but must occur in at
-least one row. Journey paths are nonempty arrays of event names. Use null
-for both retention measurements in an unobserved period. The components
+the rows. It also rejects rows that repeat a mark, such as two rows for one
+day, because the chart could draw only one of them. Chart and heatmap
+measures may have gaps but must occur in at least one row. Journey paths are
+nonempty arrays of event names. Use null for both retention measurements in an unobserved period. The components
 still report data warnings, such as counts increasing between funnel steps.
 Deprecated React inputs such as `paths` are unavailable in JSON.
 
@@ -126,7 +152,9 @@ public types expose the checked values without importing Valibot.
    `visualization('example', field => combine(base, { value: prop(field('number')) }))`
    requires a numeric column. Use `optional` for optional props. The parser
    calls only the selected entry's factory with the current rows. Each
-   referenced column takes a pass over those rows.
+   referenced column takes a pass over those rows. Pass a check as the
+   third argument for what one field alone cannot show, such as `oneRowPer`
+   for rows that must be unique.
 2. Start the component props with `SharedProps<Row, SpecProps<'your-type'>>`
    and add the React-only props. Column kinds determine which keys and
    accessors React accepts. Keep component-specific overrides local, as

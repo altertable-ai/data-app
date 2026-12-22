@@ -1,6 +1,7 @@
 import {
   isSeriesShown,
   sampleLabel,
+  sampleRows,
   type ChartData,
   type ChartMark,
   type SeriesData,
@@ -8,7 +9,10 @@ import {
 
 /** What the reader is inspecting: one sample, read across the series they left on. */
 export type ChartReading<Row> = {
+  /** The sample's row, or the first of its `rows`. */
   row: Row;
+  /** Every row of the sample: one, or one per group with a grouped `series`. */
+  rows: readonly Row[];
   /** The sample's position among the chart's rows. */
   index: number;
   /** The sample's name, such as "Mon, Nov 9, 2026" or a category. */
@@ -50,6 +54,7 @@ export function readSample<Row>(
 ): ChartReading<Row> {
   return {
     row: data.rows[index] as Row,
+    rows: sampleRows(data, index),
     index,
     label: sampleLabel(data, index),
     comparisonLabel,
@@ -130,11 +135,12 @@ export function chartTable<Row>(
   hidden: ReadonlySet<string>,
   comparisonLabel: string,
   start: number,
-  end: number
+  end: number,
+  xLabel = data.scale === 'time' ? 'Date' : 'Category'
 ) {
   const shown = data.series.filter(series => isSeriesShown(series, hidden));
   const header = [
-    data.scale === 'time' ? 'Date' : 'Category',
+    xLabel,
     ...shown.flatMap(series =>
       series.previous
         ? [series.label, `${series.label} (${comparisonLabel})`]

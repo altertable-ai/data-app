@@ -226,21 +226,24 @@ Chart (component, @altertable/data-app-react/ui): <Row>(props: ChartProps<Row>) 
 Chart.className?: string
 Chart.valueFormat?: ChartValueFormat — Formats values in the visualization.
 Chart.horizontalGrid?: boolean — Draw horizontal grid lines behind the plotted values.
-Chart.x: RowField<Row, ChartXValue> — Each row's place on the horizontal axis: a `Date` or ISO date string draws a time axis, any other string a category. Repeated or blank values are skipped.
+Chart.x: RowField<Row, ChartXValue> — Each row's place on the horizontal axis: a `Date` or ISO date string draws a time axis, any other string a category.
+Chart.xLabel?: string — Names what `x` holds, such as "Response time (ms)", beside its axis.
+Chart.xFormat?: ChartXFormat — Formats numeric x values on the axis and in readings. Dates label themselves.
+Chart.yLabel?: string | { start: string; end: string; } — Names what the values measure, beside their axis: one name, or one per axis when some series use `axis: 'end'`.
+Chart.orientation?: 'horizontal' | 'vertical' — `horizontal` draws bars across, with a row per x value, for long names or many categories. Every series must be a bar. The chart grows with its rows unless `height` is set. Defaults to `vertical`.
 Chart.categorical?: boolean — Keeps every x value a category, in row order, even dates and numbers: for date-like labels whose spacing should not follow elapsed time.
-Chart.series: readonly [ChartSeries<Row>, ...ChartSeries<Row>[]] — Measures to draw, in legend and palette order.
+Chart.series: readonly [ChartSeries<Row>, ...ChartSeries<Row>[]] | ChartGroupedSeries<Row> — Measures to draw, in legend and palette order. For rows that hold one group each, as `GROUP BY day, plan` returns, pass one measure with the `group` column instead: each group becomes a series.
 Chart.comparisonLabel?: string — Names the period that series' `previous` values come from.
 Chart.references?: readonly { value: number; label: string; axis?: 'end' | 'start' | undefined; }[] — Horizontal lines at meaningful values, such as a target.
 Chart.hiddenSeries?: readonly string[] — IDs of the series the legend hides, to keep them in the URL or state. Without it, the chart keeps its own. Every series stays shown if all are given.
 Chart.height?: number — Plot height in pixels, without the legend. By default it follows the chart's width, from 220px in a narrow card to 420px in a wide one.
 Chart.rows: readonly Row[] — Rows to draw, in display order except on time axes.
 Chart.ariaLabel: string — Names the measures and scope for assistive technology.
-Chart.xFormat?: ((value: ChartXValue) => string) — Labels x values on the axis, such as "Week 2" for offset 2, and categories and numbers in readings. Times receive a `Date`; their readings keep the full date and time.
 Chart.link?: ChartLink — Moves with other charts given the same link: hover, highlight, and zoom.
-Chart.itemActions?: ItemActions<Row> — Actions for the row under the reader's pointer or keyboard focus. A sole action, or the one marked `primary`, runs when the reader clicks the sample.
+Chart.itemActions?: ((row: Row, rows: readonly Row[]) => readonly (ExplorationAction | MenuAction)[]) — Actions for the row under the reader's pointer or keyboard focus. A sole action, or the one marked `primary`, runs when the reader clicks the sample.
 Chart.tooltip?: ((reading: ChartReading<Row>) => ReactNode) — Draws the tooltip's content for the inspected sample; the chart places it. Wrap `ChartTooltipContent` to add to the default.
 Chart.toolbar?: ((state: ChartToolbarState) => ReactNode) — Draws controls over the plot's top end, such as Reset zoom.
-Chart.menu?: ((row: Row) => MenuSections) — More entries for a row's menu, after its actions and before copying: icons, links, submenus, and checkboxes. An entry may be `primary` too.
+Chart.menu?: ((row: Row, rows: readonly Row[]) => MenuSections) — More entries for a row's menu, after its actions and before copying: icons, links, submenus, and checkboxes. An entry may be `primary` too.
 Chart.zoom?: ChartRange | null — The time window shown, to keep it in the URL or share it: `null` shows every row. Without it, the chart zooms on its own, with its `link`.
 Chart.onZoomChange?: ((range: ChartRange | null) => void) — Called when the reader zooms in or resets, with the new window.
 Chart.onHiddenSeriesChange?: ((ids: string[]) => void) — Called when the reader shows or hides a series, with every hidden ID.
@@ -284,6 +287,21 @@ ChartFrameState.mark: (row: Row) => ChartMarkProps — Props for the SVG element
 ChartFrameState.inGroup: (group: string) => ChartGroupProps — Props for a drawing that belongs to a `group` but is no mark, such as a line through a series' points: it recedes with the group's marks when another legend entry is pointed at or another group's mar…
 ChartFrameState.missingFill: string — A hatched fill for a mark without data, as `style={{ fill: missingFill }}`, so missing values never read as zero; `<ColorLegend missing>` keys it.
 ChartFrameState.ongoingFill: (color: string, toward?: 'right' | 'up' | undefined) => string — A fill for a mark that has not ended, such as an open incident: `color` that fades out toward the open end, `right` or `up`. Pair it with a `<PlotLabel variant="note">` that says so.
+ChartGroupedSeries (type, @altertable/data-app-react/ui): <Row> — One measure split into a series per group, for rows with one group each.
+ChartGroupedSeries.mark?: 'line' [variant 1 of 3]
+ChartGroupedSeries.previous?: RowField<Row, number | null | undefined> [variants 1, 2 of 3] — The same measure in the comparison period, aligned to this row. Drawn dashed, with the change in the tooltip.
+ChartGroupedSeries.unit?: ChartUnit — Names the quantity in readings, such as `requests` in "Monday: 12 requests", or `{ one: 'request', other: 'requests' }`. Axes omit it.
+ChartGroupedSeries.value: RowField<Row, number | null | undefined> — A numeric field, or a function. Missing values are null and break the line instead of reading as zero.
+ChartGroupedSeries.axis?: 'end' | 'start' — Draws the series against a second value axis at the end of the plot.
+ChartGroupedSeries.valueFormat?: ChartValueFormat — Formats this series separately from the other measures.
+ChartGroupedSeries.callouts?: readonly ('last' | 'max' | 'min')[] — Labels these values on the plot.
+ChartGroupedSeries.detail?: RowField<Row, string | null | undefined> — A second line under the value in readings, such as "120 of 400 users".
+ChartGroupedSeries.partial?: RowField<Row, boolean> — Samples still accumulating, such as the current week: lines turn dashed and bars hatched.
+ChartGroupedSeries.group: RowField<Row, string> — The group a row belongs to, such as its plan. Each group draws a series that takes its name as `id` and label. A group without a row at an x value has no value there, not zero.
+ChartGroupedSeries.groupOrder?: readonly string[] — Groups in legend, stack, and palette order; others follow as rows first name them. A group listed here keeps its color when a filter removes others.
+ChartGroupedSeries.mark: 'area' | 'bar' [variants 2, 3 of 3]
+ChartGroupedSeries.hatched?: boolean [variants 2, 3 of 3] — Fills with diagonal stripes, for a remainder or lost portion.
+ChartGroupedSeries.stack: string [variant 3 of 3] — Series with the same stack ID add up.
 ChartGroupProps (type, @altertable/data-app-react/ui)
 ChartGroupProps.className: string
 ChartGroupProps.data-dim: true | undefined
@@ -329,7 +347,8 @@ ChartRange (type, @altertable/data-app-react/ui): A window of time on a chart, f
 ChartRange.start: Date
 ChartRange.end: Date
 ChartReading (type, @altertable/data-app-react/ui): <Row> — What the reader is inspecting: one sample, read across the series they left on.
-ChartReading.row: Row
+ChartReading.row: Row — The sample's row, or the first of its `rows`.
+ChartReading.rows: readonly Row[] — Every row of the sample: one, or one per group with a grouped `series`.
 ChartReading.index: number — The sample's position among the chart's rows.
 ChartReading.label: string — The sample's name, such as "Mon, Nov 9, 2026" or a category.
 ChartReading.comparisonLabel: string — Names the period that `previous` values come from.
@@ -360,16 +379,16 @@ ChartReferenceLineProps (type, @altertable/data-app-react/ui): <Scale> = props l
 ChartSeries (type, @altertable/data-app-react/ui): <Row> — One measure, read from each row and drawn as a line, filled area, or bars.
 ChartSeries.mark?: 'line' [variant 1 of 3]
 ChartSeries.previous?: RowField<Row, number | null | undefined> [variants 1, 2 of 3] — The same measure in the comparison period, aligned to this row. Drawn dashed, with the change in the tooltip.
-ChartSeries.id: string — Stable across renders and charts: links highlight series with the same ID.
-ChartSeries.label: string
 ChartSeries.unit?: ChartUnit — Names the quantity in readings, such as `requests` in "Monday: 12 requests", or `{ one: 'request', other: 'requests' }`. Axes omit it.
 ChartSeries.value: RowField<Row, number | null | undefined> — A numeric field, or a function. Missing values are null and break the line instead of reading as zero.
-ChartSeries.color?: string — Defaults to the palette slot of the series' position.
 ChartSeries.axis?: 'end' | 'start' — Draws the series against a second value axis at the end of the plot.
 ChartSeries.valueFormat?: ChartValueFormat — Formats this series separately from the other measures.
 ChartSeries.callouts?: readonly ('last' | 'max' | 'min')[] — Labels these values on the plot.
 ChartSeries.detail?: RowField<Row, string | null | undefined> — A second line under the value in readings, such as "120 of 400 users".
 ChartSeries.partial?: RowField<Row, boolean> — Samples still accumulating, such as the current week: lines turn dashed and bars hatched.
+ChartSeries.id: string — Stable across renders and charts: links highlight series with the same ID.
+ChartSeries.label: string
+ChartSeries.color?: string — Defaults to the palette slot of the series' position.
 ChartSeries.partOf?: string — The ID of the series this one belongs to: it has no legend entry of its own, and hides and highlights with its owner, like a funnel's drop-off portion.
 ChartSeries.mark: 'area' | 'bar' [variants 2, 3 of 3]
 ChartSeries.hatched?: boolean [variants 2, 3 of 3] — Fills with diagonal stripes, for a remainder or lost portion.
@@ -1866,6 +1885,7 @@ ScatterChart.xLabel: string
 ScatterChart.yLabel: string
 ScatterChart.xUnit: ChartUnit
 ScatterChart.yUnit: ChartUnit
+ScatterChart.group?: RowField<Row, string> — Colors points by category and names it in the legend and readings. Rows with blank categories remain ungrouped.
 ScatterChart.xFormat?: ChartValueFormat — Formats an x value without its unit, which `xUnit` adds.
 ScatterChart.yFormat?: ChartValueFormat — Formats a y value without its unit, which `yUnit` adds.
 ScatterChart.rows: readonly Row[] — Rows to draw, in display order except on time axes.
@@ -1883,6 +1903,7 @@ ScatterReading.xText: string — X with its unit, such as "1,200 requests".
 ScatterReading.yText: string
 ScatterReading.xLabel: string
 ScatterReading.yLabel: string
+ScatterReading.group: string | undefined
 ScatterTooltipContent (component, @altertable/data-app-react/ui): (props: ScatterTooltipContentProps) — The scatter's own tooltip content, for custom tooltips that add to it.
 ScatterTooltipContent.reading: ScatterReading<unknown>
 ScatterTooltipContentProps (type, @altertable/data-app-react/ui): = props listed as ScatterTooltipContent.*
@@ -2070,13 +2091,13 @@ TableCellValue (type, @altertable/data-app-react/ui): = string | number | boolea
 TableColumn (type, @altertable/data-app-react/ui): <Row>
 TableColumn.id: string — Stable and unique within the table. A number column whose ID matches a linked chart's series highlights with it.
 TableColumn.label: string — Names the column in its header, menus, readings, and copied data.
-TableColumn.header?: ReactNode — Header content when it needs more than the label, such as an icon.
 TableColumn.description?: ReactNode — What the column means, such as a metric's definition: its header shows it on hover and focus.
 TableColumn.priority?: 'low' — A `low` column hides first when the table is too narrow for every column; its header menu shows it again.
-TableColumn.cell?: ((row: Row, cell: TableCellState) => ReactNode) — Draws a cell's content; defaults to the formatted value. Bars and changes still frame it, and copies still read the value.
 TableColumn.type: 'datetime' [variant 1 of 3]
 TableColumn.value: RowField<Row, string | number | Date | null | undefined> [variant 1 of 3]
 TableColumn.valueFormat?: DateFormat [variant 1 of 3] — `{ kind: 'date' }` for calendar days, or `{ kind: 'dateTime' }` with its `precision`, `timeZone`, and `locale`.
+TableColumn.header?: ReactNode — Header content when it needs more than the label, such as an icon.
+TableColumn.cell?: ((row: Row, cell: TableCellState) => ReactNode) — Draws a cell's content; defaults to the formatted value. Bars and changes still frame it, and copies still read the value.
 TableColumn.type: 'number' [variant 2 of 3]
 TableColumn.value: RowField<Row, number | null | undefined> [variant 2 of 3] — Missing values read as missing, never as zero, and sort last.
 TableColumn.valueFormat?: ChartValueFormat [variant 2 of 3]
@@ -2086,8 +2107,8 @@ TableColumn.previous?: RowField<Row, number | null | undefined> [variant 2 of 3]
 TableColumn.favorableDirection?: 'down' | 'up' [variant 2 of 3] — Which way the change is good news: `up` colors rises green and falls red, `down` the reverse. Without it, changes stay neutral.
 TableColumn.total?: 'average' | 'sum' [variant 2 of 3] — Adds the column's sum or average over every row to a footer row. The first column names the footer row, so it cannot show a total.
 TableColumn.type?: 'text' [variant 3 of 3]
-TableColumn.value?: RowField<Row, TableCellValue> [variant 3 of 3] — The value to show, sort, and copy. Without it, the column shows `cell` and cannot be sorted.
 TableColumn.category?: boolean [variant 3 of 3] — Marks each value with a swatch in the color `chartColor` gives it, so a category reads the same in the table as in the charts beside it.
+TableColumn.value?: RowField<Row, TableCellValue> [variant 3 of 3] — The value to show, sort, and copy. Without it, the column shows `cell` and cannot be sorted.
 TableColumnFilter (type, @altertable/data-app-react, @altertable/data-app-react/ui): One column's predicate. Text columns match `values`; number columns use an inclusive `range`; datetime columns use inclusive calendar days (YYYY-MM-DD) in the table's reporting time zone.
 TableColumnFilter.kind: 'values' [variant 1 of 3]
 TableColumnFilter.values: readonly string[] [variant 1 of 3]
@@ -2101,13 +2122,13 @@ TableColumnVisibility (type, @altertable/data-app-react, @altertable/data-app-re
 TableDateTimeColumn (type, @altertable/data-app-react/ui): <Row> — Instants, or calendar dates as `YYYY-MM-DD`, shown in `timeZone`.
 TableDateTimeColumn.id: string — Stable and unique within the table. A number column whose ID matches a linked chart's series highlights with it.
 TableDateTimeColumn.label: string — Names the column in its header, menus, readings, and copied data.
-TableDateTimeColumn.header?: ReactNode — Header content when it needs more than the label, such as an icon.
 TableDateTimeColumn.description?: ReactNode — What the column means, such as a metric's definition: its header shows it on hover and focus.
 TableDateTimeColumn.priority?: 'low' — A `low` column hides first when the table is too narrow for every column; its header menu shows it again.
-TableDateTimeColumn.cell?: ((row: Row, cell: TableCellState) => ReactNode) — Draws a cell's content; defaults to the formatted value. Bars and changes still frame it, and copies still read the value.
 TableDateTimeColumn.type: 'datetime'
 TableDateTimeColumn.value: RowField<Row, string | number | Date | null | undefined>
 TableDateTimeColumn.valueFormat?: DateFormat — `{ kind: 'date' }` for calendar days, or `{ kind: 'dateTime' }` with its `precision`, `timeZone`, and `locale`.
+TableDateTimeColumn.header?: ReactNode — Header content when it needs more than the label, such as an icon.
+TableDateTimeColumn.cell?: ((row: Row, cell: TableCellState) => ReactNode) — Draws a cell's content; defaults to the formatted value. Bars and changes still frame it, and copies still read the value.
 TableFilters (type, @altertable/data-app-react, @altertable/data-app-react/ui): <Record<string, TableColumnFilter>> = { readonly [x: string]: TableColumnFilter; } — Active column filters by column ID. Columns without an entry are unrestricted.
 TableIdentifier (type, @altertable/data-app-react)
 TableIdentifier.catalog: string
@@ -2116,10 +2137,8 @@ TableIdentifier.name: string
 TableNumberColumn (type, @altertable/data-app-react/ui): <Row>
 TableNumberColumn.id: string — Stable and unique within the table. A number column whose ID matches a linked chart's series highlights with it.
 TableNumberColumn.label: string — Names the column in its header, menus, readings, and copied data.
-TableNumberColumn.header?: ReactNode — Header content when it needs more than the label, such as an icon.
 TableNumberColumn.description?: ReactNode — What the column means, such as a metric's definition: its header shows it on hover and focus.
 TableNumberColumn.priority?: 'low' — A `low` column hides first when the table is too narrow for every column; its header menu shows it again.
-TableNumberColumn.cell?: ((row: Row, cell: TableCellState) => ReactNode) — Draws a cell's content; defaults to the formatted value. Bars and changes still frame it, and copies still read the value.
 TableNumberColumn.type: 'number'
 TableNumberColumn.value: RowField<Row, number | null | undefined> — Missing values read as missing, never as zero, and sort last.
 TableNumberColumn.valueFormat?: ChartValueFormat
@@ -2128,6 +2147,8 @@ TableNumberColumn.bar?: boolean — Draws each value as a bar behind it, against
 TableNumberColumn.previous?: RowField<Row, number | null | undefined> — The value in the comparison period, to show the change beside each value.
 TableNumberColumn.favorableDirection?: 'down' | 'up' — Which way the change is good news: `up` colors rises green and falls red, `down` the reverse. Without it, changes stay neutral.
 TableNumberColumn.total?: 'average' | 'sum' — Adds the column's sum or average over every row to a footer row. The first column names the footer row, so it cannot show a total.
+TableNumberColumn.header?: ReactNode — Header content when it needs more than the label, such as an icon.
+TableNumberColumn.cell?: ((row: Row, cell: TableCellState) => ReactNode) — Draws a cell's content; defaults to the formatted value. Bars and changes still frame it, and copies still read the value.
 TableProps (type, @altertable/data-app-react/ui): <Row> = props listed as Table.*
 TableSort (type, @altertable/data-app-react, @altertable/data-app-react/ui)
 TableSort.column: string — ID of a sortable column: a dataset column key. Other IDs keep the supplied order.
@@ -2136,13 +2157,13 @@ TableSortDirection (type, @altertable/data-app-react, @altertable/data-app-react
 TableTextColumn (type, @altertable/data-app-react/ui): <Row> — Text, the default: sorts in the reader's language, with embedded numbers in order.
 TableTextColumn.id: string — Stable and unique within the table. A number column whose ID matches a linked chart's series highlights with it.
 TableTextColumn.label: string — Names the column in its header, menus, readings, and copied data.
-TableTextColumn.header?: ReactNode — Header content when it needs more than the label, such as an icon.
 TableTextColumn.description?: ReactNode — What the column means, such as a metric's definition: its header shows it on hover and focus.
 TableTextColumn.priority?: 'low' — A `low` column hides first when the table is too narrow for every column; its header menu shows it again.
-TableTextColumn.cell?: ((row: Row, cell: TableCellState) => ReactNode) — Draws a cell's content; defaults to the formatted value. Bars and changes still frame it, and copies still read the value.
 TableTextColumn.type?: 'text'
-TableTextColumn.value?: RowField<Row, TableCellValue> — The value to show, sort, and copy. Without it, the column shows `cell` and cannot be sorted.
 TableTextColumn.category?: boolean — Marks each value with a swatch in the color `chartColor` gives it, so a category reads the same in the table as in the charts beside it.
+TableTextColumn.header?: ReactNode — Header content when it needs more than the label, such as an icon.
+TableTextColumn.cell?: ((row: Row, cell: TableCellState) => ReactNode) — Draws a cell's content; defaults to the formatted value. Bars and changes still frame it, and copies still read the value.
+TableTextColumn.value?: RowField<Row, TableCellValue> — The value to show, sort, and copy. Without it, the column shows `cell` and cannot be sorted.
 TableWidget (component, @altertable/data-app-react): <Row, Data, Input>(props: TableWidgetProps<Row, Data, Input>)
 TableWidget.defaultSort?: TableSort — Initial sort; omit to keep the supplied row order.
 TableWidget.sort?: TableSort | null — Controlled sort; null keeps the supplied row order.
@@ -2175,13 +2196,13 @@ TableWidget.…: plus props inherited from React
 TableWidgetColumn (type, @altertable/data-app-react/ui): <Row> — A `Table` column. A custom `cell` marks the search's terms in the text it draws with `cell.mark`.
 TableWidgetColumn.id: string — Stable and unique within the table. A number column whose ID matches a linked chart's series highlights with it.
 TableWidgetColumn.label: string — Names the column in its header, menus, readings, and copied data.
-TableWidgetColumn.header?: ReactNode — Header content when it needs more than the label, such as an icon.
 TableWidgetColumn.description?: ReactNode — What the column means, such as a metric's definition: its header shows it on hover and focus.
 TableWidgetColumn.priority?: 'low' — A `low` column hides first when the table is too narrow for every column; its header menu shows it again.
-TableWidgetColumn.cell?: ((row: Row, cell: TableCellState) => ReactNode) — Draws a cell's content; defaults to the formatted value. Bars and changes still frame it, and copies still read the value.
 TableWidgetColumn.type: 'datetime' [variant 1 of 3]
 TableWidgetColumn.value: RowField<Row, string | number | Date | null | undefined> [variant 1 of 3]
 TableWidgetColumn.valueFormat?: DateFormat [variant 1 of 3] — `{ kind: 'date' }` for calendar days, or `{ kind: 'dateTime' }` with its `precision`, `timeZone`, and `locale`.
+TableWidgetColumn.header?: ReactNode — Header content when it needs more than the label, such as an icon.
+TableWidgetColumn.cell?: ((row: Row, cell: TableCellState) => ReactNode) — Draws a cell's content; defaults to the formatted value. Bars and changes still frame it, and copies still read the value.
 TableWidgetColumn.type: 'number' [variant 2 of 3]
 TableWidgetColumn.value: RowField<Row, number | null | undefined> [variant 2 of 3] — Missing values read as missing, never as zero, and sort last.
 TableWidgetColumn.valueFormat?: ChartValueFormat [variant 2 of 3]
@@ -2191,8 +2212,8 @@ TableWidgetColumn.previous?: RowField<Row, number | null | undefined> [variant 2
 TableWidgetColumn.favorableDirection?: 'down' | 'up' [variant 2 of 3] — Which way the change is good news: `up` colors rises green and falls red, `down` the reverse. Without it, changes stay neutral.
 TableWidgetColumn.total?: 'average' | 'sum' [variant 2 of 3] — Adds the column's sum or average over every row to a footer row. The first column names the footer row, so it cannot show a total.
 TableWidgetColumn.type?: 'text' [variant 3 of 3]
-TableWidgetColumn.value?: RowField<Row, TableCellValue> [variant 3 of 3] — The value to show, sort, and copy. Without it, the column shows `cell` and cannot be sorted.
 TableWidgetColumn.category?: boolean [variant 3 of 3] — Marks each value with a swatch in the color `chartColor` gives it, so a category reads the same in the table as in the charts beside it.
+TableWidgetColumn.value?: RowField<Row, TableCellValue> [variant 3 of 3] — The value to show, sort, and copy. Without it, the column shows `cell` and cannot be sorted.
 TableWidgetProps (type, @altertable/data-app-react): <Row, Data, Input> = props listed as TableWidget.*
 TableWidgetSearch (type, @altertable/data-app-react): <Row> — A search field above the table. A `label` alone searches every text column; `attributes` chooses the fields, and `find` replaces how rows are found.
 TableWidgetSearch.label: string

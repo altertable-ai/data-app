@@ -227,6 +227,16 @@ fill missing periods with zero only where zero is true.
 </VisualizationWidget>
 ```
 
+- **`group`** splits one measure when each row holds one group, as
+  `GROUP BY day, plan` returns: pass
+  `series={{ group: 'plan', value: 'revenue', mark: 'bar', stack: 'plans' }}`
+  instead of a list. A group without a row at an x value has a gap there.
+  `groupOrder` keeps each group's color when a filter removes others. Actions
+  and menus receive the first row and every row of the sample.
+- **`orientation="horizontal"`** draws bars across, one row per category, with
+  room for long names.
+- **`xLabel` and `yLabel`** name what each axis measures, and `xFormat` formats
+  its values.
 - **`previous`** reads the comparison period's value from the same row, so
   the query or operation lines up each row with its counterpart, such as the
   first day of each period. Name that period with `comparisonLabel`.
@@ -253,7 +263,7 @@ Each takes `rows`, one per item below, and field names for what it reads.
 - **`<Breakdown>`**, a part of an observed `total`. What the rows leave shows
   hatched, named by `remainderLabel`.
 - **`<ScatterChart>`**, an observation with independent X and Y. `xFormat`
-  and `yFormat` write each axis.
+  and `yFormat` write each axis, and `group` colors points by category.
 - **`<BeeswarmChart>`**, an observation with a `Date` or number for `x`.
   For delivery times, pass one row per order with `x="daysToDeliver"`,
   `xUnit="days"`, `unit="orders"`, and `group="carrier"`. Crowded dots can

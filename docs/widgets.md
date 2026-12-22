@@ -31,6 +31,7 @@ root `@altertable/data-app-react` entry.
 | Show a time trend                         | `<Chart>` with a `line` series; `previous` compares periods                |
 | Show volume over time                     | `<Chart>` with an `area` series, or `bar` for counts per interval          |
 | Compare a few categories                  | `<Chart>` with a `bar` series, in rank or the categories' own order        |
+| Compare categories with long names        | `<Chart orientation="horizontal">` with `bar` series                       |
 | Rank many items, or items with long names | `<RankedList>`: top pages, sources, countries; `previous` adds the change  |
 | Split a measure by a few groups           | `<Chart>` with stacked `bar` or `area` series that add up to the total     |
 | Show parts of a whole                     | `<PieChart>` for up to about five exclusive parts; include Other           |
@@ -50,8 +51,8 @@ root `@altertable/data-app-react` entry.
 Avoid a pie with more than about five parts, stacks whose parts do not add up
 to a meaningful total, and a second axis for the same unit: use bars or a
 `<RankedList>`, separate series, or one axis. A bar chart whose category names
-do not fit draws as rows on its own; start with `<RankedList>` when names are
-long or the list is long.
+do not fit turns horizontal on its own. Bars keep lengths proportional to their
+values; `<RankedList>` compresses them so a long tail stays visible.
 
 Use widget `views` for alternate representations of one dataset. Check
 [chart input constraints](ui.md#charts) before adapting rows, and keep exact

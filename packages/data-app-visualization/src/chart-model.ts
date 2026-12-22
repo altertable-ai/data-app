@@ -2,26 +2,29 @@ import {
   dateTimeFormat,
   formatMetric,
   formatNumber,
-  parseDateTime,
+  type MetricFormat,
 } from '@altertable/data-app/format';
 
+import { chartKeys, type ChartKeys, type ChartXValue } from './chart-keys.ts';
 import { withUnit } from './chart-unit.ts';
 import { axisValueFormatter, compactValue } from './chart-value-format.ts';
-import { chartPaletteColor } from './chartColor.ts';
+import { chartItemColor, chartPaletteColor } from './chartColor.ts';
+import { hasLabel } from './data-warnings.ts';
 import { fieldReader } from './row-field.ts';
 import { tickStep } from './tick-step.ts';
 import type {
   ChartMark,
   ChartCallout,
+  ChartGroupedSeries,
   ChartSeries,
   ChartValueFormat,
-  ChartXValue,
   SpecProps,
   SharedProps,
 } from './visualization-props.ts';
 
 export type {
   ChartCallout,
+  ChartGroupedSeries,
   ChartMark,
   ChartSeries,
   ChartValueFormat,
@@ -32,11 +35,13 @@ export type ChartInput<Row> = Pick<
   SharedProps<Row, SpecProps<'chart'>>,
   'rows' | 'x' | 'categorical' | 'valueFormat'
 > & {
-  /** Labels x values on the axis, and categories and numbers in readings.
-   * Times receive a `Date`; their readings keep the full date and time. */
-  xFormat?: (value: ChartXValue) => string;
-  series: readonly ChartSeries<Row>[];
+  xFormat?: ChartXFormat;
+  series: readonly ChartSeries<Row>[] | ChartGroupedSeries<Row>;
 };
+
+/** How a chart labels x values: a metric format for numbers, or a function for
+ * every kind of value. */
+export type ChartXFormat = MetricFormat | ((value: ChartXValue) => string);
 
 export type SeriesData = {
   id: string;
@@ -76,9 +81,12 @@ export function isSeriesShown(series: SeriesData, hidden: ReadonlySet<string>) {
 
 /** Rows parsed once into plain columns: everything else derives from this. */
 export type ChartData<Row> = {
-  scale: 'time' | 'linear' | 'category';
-  /** Sample order is the time order on time charts and the row order otherwise. */
+  scale: ChartKeys['scale'];
+  /** Each sample's row, or the first of them where series come from groups.
+   * Sample order is the time order on time charts and the row order otherwise. */
   rows: readonly Row[];
+  /** Every row of each sample, or null when each sample has one. */
+  groups: readonly (readonly Row[])[] | null;
   /** Epoch milliseconds on time charts, numbers on linear charts, category names otherwise. */
   keys: readonly (number | string)[];
   /** Smallest gap between samples: milliseconds on time charts, a day for one sample. */
@@ -86,25 +94,20 @@ export type ChartData<Row> = {
   /** The author's label for a key, or null to label keys automatically. */
   xLabel: ((key: number | string) => string) | null;
   series: readonly SeriesData[];
-  /** Rows skipped because their x value is unusable or repeated. */
+  /** Rows skipped because their x value, or its pair with a group, is unusable
+   * or repeated. */
   skipped: number;
 };
 
-const day = 86_400_000;
-const calendarDate = /^\d{4}-\d{2}-\d{2}$/;
-
-function toTime(value: ChartXValue): number | null {
-  if (typeof value === 'number') return null;
-  if (value instanceof Date) {
-    const time = value.getTime();
-    return Number.isFinite(time) ? time : null;
-  }
-  if (calendarDate.test(value))
-    return parseDateTime(`${value}T00:00:00Z`)?.getTime() ?? null;
-  return /^\d{4}-\d{2}-\d{2}T/.test(value)
-    ? (parseDateTime(value)?.getTime() ?? null)
-    : null;
+/** Every row a sample stands for: one, or one per group. */
+export function sampleRows<Row>(
+  data: ChartData<Row>,
+  index: number
+): readonly Row[] {
+  return data.groups?.[index] ?? [data.rows[index] as Row];
 }
+
+const day = 86_400_000;
 
 export function formatterFor(
   format: ChartValueFormat | undefined
@@ -128,52 +131,23 @@ function toNumber(value: number | null | undefined) {
   return typeof value === 'number' && Number.isFinite(value) ? value : NaN;
 }
 
-function categoryOf(value: ChartXValue) {
-  return value instanceof Date ? value.toISOString() : String(value);
-}
-
 /** Parse rows into columns in one pass per series. Times sort ascending;
  * categories keep the order the rows give. */
 export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
   const x = fieldReader(input.x);
-  const xs = input.categorical
-    ? input.rows.map(row => categoryOf(x(row)))
-    : input.rows.map(row => x(row));
-  const scale: ChartData<Row>['scale'] = input.categorical
-    ? 'category'
-    : xs.length > 0 && xs.every(value => typeof value === 'number')
-      ? 'linear'
-      : xs.length > 0 && xs.every(value => toTime(value) != null)
-        ? 'time'
-        : 'category';
-  const times: (number | null)[] =
-    scale === 'linear'
-      ? xs.map(value =>
-          typeof value === 'number' && Number.isFinite(value) ? value : null
-        )
-      : scale === 'time'
-        ? xs.map(toTime)
-        : [];
-  const seen = new Set<number | string>();
-  const order: number[] = [];
-  for (let index = 0; index < xs.length; index++) {
-    const value = xs[index];
-    const key =
-      scale !== 'category'
-        ? times[index]
-        : typeof value === 'string'
-          ? value
-          : null;
-    if (key == null || key === '' || seen.has(key)) continue;
-    seen.add(key);
-    order.push(index);
-  }
-  if (scale !== 'category')
-    order.sort((a, b) => (times[a] ?? 0) - (times[b] ?? 0));
-  const rows = order.map(index => input.rows[index] as Row);
-  const keys = order.map(index =>
-    scale !== 'category' ? (times[index] ?? 0) : String(xs[index])
+  const { scale, keys: rowKeys } = chartKeys(
+    input.rows.map(row => x(row)),
+    input.categorical
   );
+  const { samples, series: measures } =
+    'group' in input.series
+      ? groupSamples(input.rows, rowKeys, input.series)
+      : rowSamples(input.rows, rowKeys, input.series);
+  if (scale !== 'category')
+    samples.sort((a, b) => (a.key as number) - (b.key as number));
+  const rows = samples.map(sample => sample.rows[0]);
+  const keys = samples.map(sample => sample.key);
+  const kept = samples.reduce((count, sample) => count + sample.rows.length, 0);
   let interval = Infinity;
   if (scale !== 'category')
     for (let index = 1; index < keys.length; index++)
@@ -183,13 +157,16 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
       );
   if (!Number.isFinite(interval)) interval = scale === 'time' ? day : 1;
   const { xFormat } = input;
-  const xLabel = xFormat
-    ? (key: number | string) =>
-        xFormat(scale === 'time' ? new Date(key as number) : key)
-    : null;
+  const xLabel =
+    typeof xFormat === 'function'
+      ? (key: number | string) =>
+          xFormat(scale === 'time' ? new Date(key as number) : key)
+      : xFormat && scale === 'linear'
+        ? (key: number | string) => formatMetric(key as number, xFormat)
+        : null;
 
   const chartFormat = formatterFor(input.valueFormat);
-  const series = input.series.map((spec, position): SeriesData => {
+  const series = measures.map(({ spec, color, rowOf }): SeriesData => {
     const mark = spec.mark ?? 'line';
     const axis = spec.axis ?? 'start';
     const values = new Float64Array(rows.length);
@@ -208,15 +185,25 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
     const unit = spec.unit;
     const readValue = fieldReader(spec.value);
     const detail = spec.detail && fieldReader(spec.detail);
-    const details = detail ? rows.map(row => detail(row) || null) : null;
+    const seriesRows = rowOf ? samples.map(rowOf) : rows;
+    const details = detail
+      ? seriesRows.map(row => (row === undefined ? null : detail(row) || null))
+      : null;
     const isPartial = spec.partial && fieldReader(spec.partial);
     const partialFlags = isPartial
-      ? Uint8Array.from(rows, row => (isPartial(row) ? 1 : 0))
+      ? Uint8Array.from(seriesRows, row =>
+          row !== undefined && isPartial(row) ? 1 : 0
+        )
       : null;
     for (let index = 0; index < rows.length; index++) {
-      const row = rows[index] as Row;
-      const value = toNumber(readValue(row));
-      values[index] = value;
+      const row = seriesRows[index];
+      // A group without a row at this sample has no value there, not zero.
+      if (row === undefined) {
+        values[index] = NaN;
+        if (previous) previous[index] = NaN;
+        continue;
+      }
+      values[index] = toNumber(readValue(row));
       if (previous && typeof previousValue === 'function')
         previous[index] = toNumber(previousValue(row));
     }
@@ -228,7 +215,7 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
       hatched: 'hatched' in spec && spec.hatched === true,
       axis,
       stack: stackKey,
-      color: spec.color ?? chartPaletteColor(position),
+      color,
       callouts: spec.callouts ?? [],
       axisFormat: spec.valueFormat ?? input.valueFormat,
       format,
@@ -245,11 +232,85 @@ export function buildChartData<Row>(input: ChartInput<Row>): ChartData<Row> {
   return {
     scale,
     rows,
+    groups: kept === samples.length ? null : samples.map(sample => sample.rows),
     keys,
     interval,
     xLabel,
     series: stackSeries(series, noneHidden),
-    skipped: input.rows.length - rows.length,
+    skipped: input.rows.length - kept,
+  };
+}
+
+type Sample<Row> = { key: number | string; rows: [Row, ...Row[]] };
+
+/** A series to read, with its color and which of a sample's rows it reads:
+ * the only one, unless the series is a group. */
+type Measure<Row> = {
+  spec: ChartSeries<Row>;
+  color: string;
+  rowOf: ((sample: Sample<Row>) => Row | undefined) | null;
+};
+
+type Samples<Row> = { samples: Sample<Row>[]; series: Measure<Row>[] };
+
+/** One sample per row, read by every series. The first row of a repeated key stays. */
+function rowSamples<Row>(
+  rows: readonly Row[],
+  keys: ChartKeys['keys'],
+  series: readonly ChartSeries<Row>[]
+): Samples<Row> {
+  const seen = new Set<number | string>();
+  const samples: Sample<Row>[] = [];
+  for (const [index, row] of rows.entries()) {
+    const key = keys[index] ?? null;
+    if (key === null || seen.has(key)) continue;
+    seen.add(key);
+    samples.push({ key, rows: [row] });
+  }
+  return {
+    samples,
+    series: series.map((spec, position) => ({
+      spec,
+      color: spec.color ?? chartPaletteColor(position),
+      rowOf: null,
+    })),
+  };
+}
+
+/** One sample per key, holding a row per group, and one series per group. */
+function groupSamples<Row>(
+  rows: readonly Row[],
+  keys: ChartKeys['keys'],
+  { group, groupOrder = [], ...measure }: ChartGroupedSeries<Row>
+): Samples<Row> {
+  const readGroup = fieldReader(group);
+  const samples = new Map<number | string, Sample<Row>>();
+  const groups = new Map<string, Map<number | string, Row>>(
+    groupOrder.map(id => [id, new Map()])
+  );
+  for (const [index, row] of rows.entries()) {
+    const key = keys[index] ?? null;
+    const id = readGroup(row);
+    if (key === null || !hasLabel(id)) continue;
+    let members = groups.get(id);
+    if (!members) groups.set(id, (members = new Map()));
+    if (members.has(key)) continue;
+    members.set(key, row);
+    const sample = samples.get(key);
+    if (sample) sample.rows.push(row);
+    else samples.set(key, { key, rows: [row] });
+  }
+  return {
+    samples: [...samples.values()],
+    // A group in `groupOrder` without rows is not drawn, but keeps its color.
+    series: [...groups]
+      .map(([id, members], position) => ({
+        spec: { ...measure, id, label: id },
+        color: chartItemColor(id, position),
+        rowOf: (sample: Sample<Row>) => members.get(sample.key),
+        empty: members.size === 0,
+      }))
+      .filter(item => !item.empty),
   };
 }
 
@@ -321,7 +382,8 @@ export function valueTicks(min: number, max: number, count: number) {
   return { domain: [start, end] as const, ticks };
 }
 
-export type ChartSize = { width: number; height: number };
+/** Without a height, a horizontal chart is as tall as its rows need. */
+export type ChartSize = { width: number; height: number | undefined };
 
 export type ChartView = {
   /** Series the reader turned off in the legend. */
@@ -330,13 +392,18 @@ export type ChartView = {
   zoom: readonly [number, number] | null;
   /** Rounding of each bar's outer end, in pixels. */
   barRadius: number;
+  /** Draws a row per sample, with bars growing across the plot. */
+  horizontal: boolean;
+  /** Whether a horizontal chart needs room above its rows to name references. */
+  hasReferences: boolean;
 };
 
 type ValueAxis = {
   side: 'start' | 'end';
   ticks: readonly number[];
   labels: readonly string[];
-  toY: (value: number) => number;
+  /** The pixel of a value: its y, or its x in a horizontal chart. */
+  toPixel: (value: number) => number;
   width: number;
 };
 
@@ -365,15 +432,22 @@ type SeriesShape = {
   previous: string | null;
   /** Bars at the comparison values, each beside the bar it compares with. */
   previousBars: string | null;
-  /** Pixel y of each sample's top, NaN where missing. */
+  /** Pixel of each sample's value, NaN where missing: its y, or its x in a
+   * horizontal chart. */
   y: Float64Array;
   previousY: Float64Array | null;
+  /** From a sample's center to the center of this series' bar. */
+  barCenter: number;
 };
 
 /** Everything the plot draws, for one data, size, and view. */
 export type ChartLayout = {
+  width: number;
+  height: number;
+  /** What only a horizontal chart draws; null when samples are columns. */
+  horizontal: ChartRowsLayout | null;
   plot: PlotRect;
-  /** Pixel x of each sample's center. */
+  /** Pixel of each sample's center: its x, or its y in a horizontal chart. */
   x: Float64Array;
   /** Samples drawn, inclusive start and exclusive end. */
   start: number;
@@ -388,6 +462,24 @@ export type ChartLayout = {
   /** Maps a time or linear key to pixels; null on category charts. */
   timeToX: ((time: number) => number) | null;
   xToTime: ((x: number) => number) | null;
+};
+
+/** The text of a horizontal chart. */
+type ChartRowsLayout = {
+  /** Each row's name, with the room it has: before its bars, or above them when
+   * names are long. */
+  names: readonly { y: number; width: number; label: string }[];
+  /** Value ticks by axis side, thinned to fit. */
+  ticks: Record<'start' | 'end', readonly XTick[]>;
+  /** Values at the ends of bars: of every bar when there is one series, else
+   * those its callouts ask for. */
+  values: readonly {
+    x: number;
+    y: number;
+    anchor: 'start' | 'end';
+    label: string;
+    owner: string;
+  }[];
 };
 
 export type ChartTextMeasure = (text: string) => number;
@@ -405,11 +497,15 @@ export function layoutChart<Row>(
   );
   const hasBars = shown.some(series => series.mark === 'bar');
   const count = data.keys.length;
+  const room = view.horizontal
+    ? rowRoom(data, size, view.hasReferences, measure)
+    : null;
+  const height = size.height ?? room?.height ?? 0;
 
   let start = 0;
   let end = count;
   let domain: readonly [number, number] | null = null;
-  if (data.scale !== 'category' && count > 0) {
+  if (!room && data.scale !== 'category' && count > 0) {
     const first = data.keys[0] as number;
     const last = data.keys[count - 1] as number;
     const pad = hasBars ? data.interval / 2 : 0;
@@ -422,9 +518,13 @@ export function layoutChart<Row>(
     end = upperBound(data.keys as readonly number[], domain[1]);
   }
 
-  const top = 28;
-  const bottom = 28;
-  const tickCount = Math.max(2, Math.round((size.height - top - bottom) / 56));
+  const top = room ? room.top : axisRoom;
+  const tickCount = Math.max(
+    2,
+    room
+      ? Math.floor((size.width - room.left - room.right) / 72)
+      : Math.round((height - top - axisRoom) / 56)
+  );
   const axes: ValueAxis[] = [];
   for (const side of ['start', 'end'] as const) {
     const onAxis = shown.filter(series => series.axis === side);
@@ -459,19 +559,20 @@ export function layoutChart<Row>(
         ? ticks.map(format)
         : ticks.map(axisValueFormatter(ticks, format));
     const width = Math.ceil(Math.max(...labels.map(measure))) + 12;
-    axes.push({ side, ticks, labels, width, toY: () => 0 });
+    axes.push({ side, ticks, labels, width, toPixel: () => 0 });
   }
 
   const startAxis = axes.find(axis => axis.side === 'start');
   const endAxis = axes.find(axis => axis.side === 'end');
   // A chart measured before layout, or in a hidden panel, has no room: its
   // plot collapses to a line instead of turning inside out.
-  const left = startAxis?.width ?? 8;
+  const left = room?.left ?? startAxis?.width ?? 8;
+  const right = room?.right ?? endAxis?.width ?? 16;
   const plot: PlotRect = {
     left,
-    right: Math.max(left, size.width - (endAxis?.width ?? 16)),
+    right: Math.max(left, size.width - right),
     top,
-    bottom: Math.max(top, size.height - bottom),
+    bottom: Math.max(top, height - axisRoom),
   };
   const plotWidth = Math.max(1, plot.right - plot.left);
   const plotHeight = Math.max(1, plot.bottom - plot.top);
@@ -479,7 +580,9 @@ export function layoutChart<Row>(
     const low = axis.ticks[0] ?? 0;
     const high = axis.ticks.at(-1) ?? 1;
     const span = high - low || 1;
-    axis.toY = value => plot.bottom - ((value - low) / span) * plotHeight;
+    axis.toPixel = room
+      ? value => plot.left + ((value - low) / span) * plotWidth
+      : value => plot.bottom - ((value - low) / span) * plotHeight;
   }
 
   const x = new Float64Array(count);
@@ -495,19 +598,20 @@ export function layoutChart<Row>(
       x[index] = timeToX(data.keys[index] as number);
     band = hasBars ? (data.interval / span) * plotWidth : 0;
   } else {
-    band = plotWidth / Math.max(1, count);
+    const origin = room ? plot.top : plot.left;
+    band = (room ? plotHeight : plotWidth) / Math.max(1, count);
     for (let index = 0; index < count; index++)
-      x[index] = plot.left + band * (index + 0.5);
+      x[index] = origin + band * (index + 0.5);
   }
 
   const shapes = data.series.map(series => {
     const axis = series.axis === 'end' ? endAxis : startAxis;
-    const toY = axis?.toY ?? (() => plot.bottom);
+    const toPixel = axis?.toPixel ?? (() => plot.bottom);
     const y = new Float64Array(count);
     for (let index = 0; index < count; index++)
-      y[index] = toY(series.top[index] ?? NaN);
+      y[index] = toPixel(series.top[index] ?? NaN);
     const previousY = series.previous
-      ? Float64Array.from(series.previous, toY)
+      ? Float64Array.from(series.previous, toPixel)
       : null;
     const isShown = isSeriesShown(series, view.hidden);
     const { solid, partial } = splitPartial(y, series.partial);
@@ -529,13 +633,14 @@ export function layoutChart<Row>(
           ? areaPath(
               x,
               y,
-              Float64Array.from(series.base, toY),
+              Float64Array.from(series.base, toPixel),
               start,
               end,
               plotWidth
             )
           : null,
       bars: null as string | null,
+      barCenter: 0,
       // Bars pair with a comparison bar, or fall back to a dashed line, below.
       previousBars: null as string | null,
       previous:
@@ -553,27 +658,36 @@ export function layoutChart<Row>(
     const slot = series.stack ?? series.id;
     if (!slots.includes(slot)) slots.push(slot);
   }
-  const barGap = band > 6 ? Math.min(band * 0.25, 12) : 0;
-  const slotWidth = Math.max(1, (band - barGap) / Math.max(1, slots.length));
+  // Names above their bars take the start of each row.
+  const nameRoom = room?.nameHeight ?? 0;
+  const barRoom = Math.max(1, band - nameRoom);
+  const drawBar = room ? rowBarPath : barPath;
+  const barGap = barRoom > 6 ? Math.min(barRoom * 0.25, 12) : 0;
+  const slotWidth = Math.max(1, (barRoom - barGap) / Math.max(1, slots.length));
   for (const shape of shapes) {
     const { series } = shape;
     if (series.mark !== 'bar' || !isSeriesShown(series, view.hidden)) continue;
     const axis = series.axis === 'end' ? endAxis : startAxis;
-    const toY = axis?.toY ?? (() => plot.bottom);
+    const toPixel = axis?.toPixel ?? (() => plot.bottom);
     const slot = slots.indexOf(series.stack ?? series.id);
-    const offset = -band / 2 + barGap / 2 + slot * slotWidth;
+    const offset = -band / 2 + nameRoom + barGap / 2 + slot * slotWidth;
     const inner = slots.length > 1 && slotWidth > 4 ? 1 : 0;
     let path = '';
     let partialPath = '';
     let pairedPath = '';
     const radius = Math.max(0, Math.min(view.barRadius, slotWidth / 2));
     const slotInner = slotWidth - inner;
-    // A comparison bar stands beside each bar, on its left, while both stay
-    // legible; stacked or narrow bars compare against a dashed line instead.
+    // A comparison bar stands beside each bar, before it, while both stay
+    // legible; stacked or narrow bars compare against a dashed line instead,
+    // which rows never draw.
     const paired =
-      shape.previousY !== null && series.stack == null && slotInner >= 12;
+      shape.previousY !== null &&
+      series.stack == null &&
+      (room !== null || slotInner >= 12);
     const previousWidth = paired ? Math.round(slotInner * 0.38) : 0;
     const pairGap = paired ? (slotInner >= 24 ? 2 : 1) : 0;
+    shape.barCenter =
+      offset + (inner + previousWidth + pairGap + slotInner) / 2;
     const previousRadius = Math.min(radius, previousWidth / 2);
     for (let index = start; index < end; index++) {
       const slotLeft = (x[index] ?? 0) + offset + inner / 2;
@@ -581,11 +695,11 @@ export function layoutChart<Row>(
       const width = slotInner - previousWidth - pairGap;
       const value = series.values[index] ?? NaN;
       const drawn = Number.isFinite(value) && value !== 0;
-      const y0 = toY(series.base[index] ?? 0);
-      const y1 = drawn ? toY(series.top[index] ?? 0) : y0;
+      const y0 = toPixel(series.base[index] ?? 0);
+      const y1 = drawn ? toPixel(series.top[index] ?? 0) : y0;
       const before = shape.previousY?.[index] ?? NaN;
       if (paired && Number.isFinite(before) && Math.abs(before - y0) > 0.5)
-        pairedPath += barPath(
+        pairedPath += drawBar(
           slotLeft,
           previousWidth,
           y0,
@@ -597,20 +711,47 @@ export function layoutChart<Row>(
       const isOuter =
         series.stack == null ||
         isOuterSegment(shapes, series, index, view.hidden);
-      const bar = barPath(left, width, y0, y1, isOuter ? radius : 0);
+      const bar = drawBar(left, width, y0, y1, isOuter ? radius : 0);
       if (series.partial?.[index]) partialPath += bar;
       else path += bar;
     }
     shape.bars = path;
     shape.partialBars = partialPath || null;
     shape.previousBars = pairedPath || null;
-    if (shape.previousY && !paired)
+    if (shape.previousY && !paired && !room)
       shape.previous = linePath(x, shape.previousY, start, end, plotWidth);
   }
   const compared = shapes.filter(
     shape => shape.previousY && isSeriesShown(shape.series, view.hidden)
   );
 
+  const base = {
+    width: size.width,
+    height,
+    plot,
+    x,
+    start,
+    end,
+    axes,
+    shapes,
+    band,
+  };
+  if (room)
+    return {
+      ...base,
+      horizontal: layoutRows(
+        data,
+        base,
+        room,
+        size.width,
+        view.hidden,
+        measure
+      ),
+      xTicks: [],
+      comparison: compared.length === 0 ? null : 'pairs',
+      timeToX,
+      xToTime,
+    };
   const xTicks = fitTickLabels(
     data.scale === 'time' && domain
       ? timeAxisTicks(domain, plot, measure, data.interval, data.xLabel)
@@ -620,14 +761,9 @@ export function layoutChart<Row>(
   );
 
   return {
-    plot,
-    x,
-    start,
-    end,
-    axes,
+    ...base,
+    horizontal: null,
     xTicks,
-    shapes,
-    band,
     comparison:
       compared.length === 0
         ? null
@@ -636,6 +772,128 @@ export function layoutChart<Row>(
           : 'line',
     timeToX,
     xToTime,
+  };
+}
+
+/** Room for an axis's labels, or for value labels above the plot. */
+const axisRoom = 28;
+const rowGap = 12;
+
+type RowRoom = {
+  height: number;
+  top: number;
+  left: number;
+  right: number;
+  /** Room each row gives its name above its bars; 0 when names sit before them. */
+  nameHeight: number;
+};
+
+/** The room a horizontal chart's text takes. It counts hidden series too, so
+ * toggling one never resizes the chart. */
+function rowRoom<Row>(
+  data: ChartData<Row>,
+  size: ChartSize,
+  hasReferences: boolean,
+  measure: ChartTextMeasure
+): RowRoom {
+  let widest = 0;
+  for (let index = 0; index < data.keys.length; index++)
+    widest = Math.max(widest, measure(sampleLabel(data, index)));
+  const beside = widest + rowGap <= size.width * 0.4;
+  const nameHeight = beside ? 0 : 20;
+  let before = 0;
+  let after = 0;
+  let paired = false;
+  const slots = new Set<string>();
+  for (const series of data.series) {
+    slots.add(series.stack ?? series.id);
+    paired ||= series.previous !== null;
+    for (const index of labeledSamples(data, series)) {
+      const value = series.values[index] ?? NaN;
+      if (!Number.isFinite(value)) continue;
+      const width = measure(series.short(value)) + 12;
+      if (value < 0) before = Math.max(before, width);
+      else after = Math.max(after, width);
+    }
+  }
+  const hasEndAxis = data.series.some(series => series.axis === 'end');
+  const barHeight = paired ? 24 : slots.size > 1 ? 14 : 20;
+  const rowHeight = nameHeight + slots.size * barHeight + rowGap;
+  const top = (hasEndAxis ? axisRoom : 4) + (hasReferences ? 16 : 0);
+  return {
+    height: top + data.keys.length * rowHeight + axisRoom,
+    top,
+    left: (beside ? Math.ceil(widest) + rowGap : 0) + Math.ceil(before),
+    right: Math.max(rowGap, Math.ceil(after)),
+    nameHeight,
+  };
+}
+
+/** The samples whose values a horizontal chart writes out. */
+function labeledSamples<Row>(data: ChartData<Row>, series: SeriesData) {
+  const count = data.keys.length;
+  if (data.series.length === 1)
+    return Array.from({ length: count }, (_, index) => index);
+  const found = calloutSamples(series.top, 0, count);
+  return [...new Set(series.callouts.flatMap(kind => found[kind] ?? []))];
+}
+
+/** Places the names, ticks, and values of a horizontal chart. */
+function layoutRows<Row>(
+  data: ChartData<Row>,
+  layout: Pick<ChartLayout, 'plot' | 'x' | 'axes' | 'shapes' | 'band'>,
+  room: RowRoom,
+  width: number,
+  hidden: ReadonlySet<string>,
+  measure: ChartTextMeasure
+): ChartRowsLayout {
+  const { plot, x, axes, shapes, band } = layout;
+  // A set height can leave rows less room than a line of text.
+  const stride = Math.max(1, Math.ceil(16 / Math.max(1, band)));
+  const names: ChartRowsLayout['names'][number][] = [];
+  for (let index = 0; index < x.length; index += stride) {
+    const center = x[index] ?? 0;
+    const label = sampleLabel(data, index);
+    names.push(
+      room.nameHeight
+        ? {
+            y: center - band / 2 + rowGap / 2 + room.nameHeight / 2 - 3,
+            width,
+            label: shorten(label, width, measure),
+          }
+        : { y: center, width: plot.left, label }
+    );
+  }
+  function ticksOf(side: 'start' | 'end') {
+    const axis = axes.find(item => item.side === side);
+    return fitTickLabels(
+      (axis?.ticks ?? []).map((tick, index) => ({
+        x: axis?.toPixel(tick) ?? 0,
+        label: axis?.labels[index] ?? '',
+      })),
+      width,
+      measure
+    );
+  }
+  const values: ChartRowsLayout['values'][number][] = [];
+  for (const { series, y, barCenter } of shapes) {
+    if (!isSeriesShown(series, hidden)) continue;
+    for (const index of labeledSamples(data, series)) {
+      const value = series.values[index] ?? NaN;
+      if (!Number.isFinite(value) || index % stride !== 0) continue;
+      values.push({
+        x: (y[index] ?? 0) + (value < 0 ? -6 : 6),
+        y: (x[index] ?? 0) + barCenter,
+        anchor: value < 0 ? 'end' : 'start',
+        label: series.short(value),
+        owner: series.owner,
+      });
+    }
+  }
+  return {
+    names,
+    ticks: { start: ticksOf('start'), end: ticksOf('end') },
+    values,
   };
 }
 
@@ -683,6 +941,25 @@ function barPath(
   );
 }
 
+/** `barPath` for a bar that grows across: its rounded end is at `x1`. */
+function rowBarPath(
+  top: number,
+  thickness: number,
+  x0: number,
+  x1: number,
+  radius: number
+) {
+  const bottom = top + thickness;
+  const r = Math.min(radius, Math.abs(x0 - x1));
+  if (r <= 0) return `M${x0},${top}H${x1}V${bottom}H${x0}Z`;
+  const sign = x1 > x0 ? -1 : 1;
+  return (
+    `M${x0},${top}H${x1 + sign * r}` +
+    `Q${x1},${top} ${x1},${top + r}V${bottom - r}` +
+    `Q${x1},${bottom} ${x1 + sign * r},${bottom}H${x0}Z`
+  );
+}
+
 function lowerBound(values: readonly number[], target: number) {
   let low = 0;
   let high = values.length;
@@ -705,7 +982,7 @@ function upperBound(values: readonly number[], target: number) {
   return low;
 }
 
-/** The sample nearest a pixel x, or undefined without samples in view. */
+/** The sample whose center is nearest a pixel, or undefined without samples in view. */
 export function nearestSample(layout: ChartLayout, pixel: number) {
   const { x, start, end } = layout;
   if (end <= start) return undefined;

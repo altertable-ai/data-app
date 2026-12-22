@@ -332,7 +332,7 @@ export function ComposedChart<Row>({
   const spec = readParts<Row>(children, vertical);
   const warnings = [
     vertical &&
-      'ComposedChart draws a vertical layout as columns. Use Chart, which draws bars as rows when their names do not fit, or RankedList.',
+      'ComposedChart draws a vertical layout as columns. Use Chart with orientation="horizontal".',
     spec.undrawn.length &&
       `ComposedChart does not draw ${spec.undrawn.join(', ')}. Use Chart, or ScatterChart for scatter plots.`,
     spec.ignored.length &&

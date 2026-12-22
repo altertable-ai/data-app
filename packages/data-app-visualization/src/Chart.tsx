@@ -26,6 +26,7 @@ import {
 } from 'react';
 
 import {
+  filledSections,
   primaryAction,
   useMenu,
   withOrigin,
@@ -37,6 +38,7 @@ import {
 } from './action-menu.tsx';
 import { Button, PressButton } from './Button.tsx';
 import { ChartFrameContext } from './chart-frame-context.ts';
+import type { ChartXValue } from './chart-keys.ts';
 import {
   chartLinkStore,
   useChartLink,
@@ -51,13 +53,15 @@ import {
   layoutChart,
   nearestSample,
   sampleLabel,
+  sampleRows,
   type ChartCallout,
   type ChartData,
+  type ChartGroupedSeries,
   type ChartLayout,
   type ChartMark,
   type ChartSeries,
   type ChartValueFormat,
-  type ChartXValue,
+  type ChartXFormat,
   type SeriesData,
 } from './chart-model.ts';
 import { ChartRangeContext } from './chart-range.ts';
@@ -71,8 +75,11 @@ import {
 } from './chart-reading.tsx';
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
-import { useDataWarning } from './data-warnings.ts';
-import { rowMenu, type ItemActions } from './ExplorationActionControl.tsx';
+import { useAuthoringWarning, useDataWarning } from './data-warnings.ts';
+import {
+  actionSections,
+  type ItemActions,
+} from './ExplorationActionControl.tsx';
 import { plotHeight, useFrameSize } from './frame-size.ts';
 import { AppIcon } from './icons.ts';
 import { copyEntries, useCopy } from './item-menu.tsx';
@@ -80,33 +87,45 @@ import { useOutsidePointerDown } from './outside-pointer.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 import { PlotLabel } from './PlotLabel.tsx';
 import { PlotShape } from './PlotShape.tsx';
-import { RankedList } from './RankedList.tsx';
 import { TooltipSurface } from './TooltipSurface.tsx';
 import type { SharedProps, SpecProps } from './visualization-props.ts';
 
-export type { ChartSeries, ChartValueFormat, ChartCallout, ChartXValue };
+export type {
+  ChartSeries,
+  ChartGroupedSeries,
+  ChartValueFormat,
+  ChartCallout,
+  ChartXValue,
+};
 
 type ChartSpec = SpecProps<'chart'>;
-type SeriesTuple<Row, Series = ChartSpec['series']> = {
+type SeriesTuple<
+  Row,
+  Series = Extract<ChartSpec['series'], readonly unknown[]>,
+> = {
   readonly [Index in keyof Series]: ChartSeries<Row>;
 };
 
 export type ChartProps<Row> = SharedProps<
   Row,
   ChartSpec,
-  { series: SeriesTuple<Row> }
+  {
+    series: SeriesTuple<Row> | ChartGroupedSeries<Row>;
+    xFormat?: ChartXFormat;
+  }
 > & {
   /** Names the measures and scope for assistive technology. */
   ariaLabel: string;
-  /** Labels x values on the axis, such as "Week 2" for offset 2, and categories
-   * and numbers in readings. Times receive a `Date`; their readings keep the
-   * full date and time. */
-  xFormat?: (value: ChartXValue) => string;
   /** Moves with other charts given the same link: hover, highlight, and zoom. */
   link?: ChartLink;
   /** Actions for the row under the reader's pointer or keyboard focus. A sole
-   * action, or the one marked `primary`, runs when the reader clicks the sample. */
-  itemActions?: ItemActions<Row>;
+   * action, or the one marked `primary`, runs when the reader clicks the sample.
+   * With a grouped `series`, a sample holds a row per group: `rows` has them
+   * all, and `row` is the first, for what they share, such as the x value. */
+  itemActions?: (
+    row: Row,
+    rows: readonly Row[]
+  ) => ReturnType<ItemActions<Row>>;
   /** Draws the tooltip's content for the inspected sample; the chart places it.
    * Wrap `ChartTooltipContent` to add to the default. */
   tooltip?: (reading: ChartReading<Row>) => ReactNode;
@@ -116,7 +135,7 @@ export type ChartProps<Row> = SharedProps<
   toolbar?: (state: ChartToolbarState) => ReactNode;
   /** More entries for a row's menu, after its actions and before copying: icons,
    * links, submenus, and checkboxes. An entry may be `primary` too. */
-  menu?: (row: Row) => MenuSections;
+  menu?: (row: Row, rows: readonly Row[]) => MenuSections;
   /** The time window shown, to keep it in the URL or share it: `null` shows every
    * row. Without it, the chart zooms on its own, with its `link`. */
   zoom?: ChartRange | null;
@@ -159,7 +178,10 @@ export function Chart<Row>({
   rows,
   x,
   xFormat,
+  xLabel,
+  yLabel,
   categorical,
+  orientation = 'vertical',
   series,
   valueFormat,
   comparisonLabel = 'Previous period',
@@ -199,9 +221,19 @@ export function Chart<Row>({
   useDataWarning(
     ariaLabel,
     built.skipped
-      ? `${built.skipped} rows with a blank or repeated x value were skipped.`
+      ? 'group' in series
+        ? `${built.skipped} rows with a blank x value or group, or a repeated pair of them, were skipped.`
+        : `${built.skipped} rows with a blank or repeated x value were skipped. To draw a series per group, set \`group\` in \`series\`.`
       : undefined,
     built.skipped
+  );
+  const onlyBars = built.series.every(item => item.mark === 'bar');
+  const horizontal = orientation === 'horizontal' && onlyBars;
+  useAuthoringWarning(
+    ariaLabel,
+    orientation === 'horizontal' && !onlyBars
+      ? "A horizontal chart draws only bars; showing columns. Set `mark: 'bar'` on every series."
+      : undefined
   );
   // Parts of a series, such as a funnel's drop-off, share their owner's entry.
   const legendSeries = useMemo(
@@ -227,25 +259,44 @@ export function Chart<Row>({
     [zoomStart, zoomEnd]
   );
   const zoom =
-    data.scale !== 'time'
+    data.scale !== 'time' || horizontal
       ? null
       : suppliedZoom === undefined
         ? link.zoom
         : controlledZoom;
   const height = suppliedHeight ?? plotHeight(size?.width);
-  const layout = useMemo(
+  const hasReferences = !!references?.length;
+  const layout = useMemo(() => {
     // Without rows, axes would only show made-up ticks.
-    () =>
-      size && !loading && data.keys.length > 0
-        ? layoutChart(
-            data,
-            { width: size.width, height },
-            { hidden, zoom, barRadius: size.barRadius },
-            size.measure
-          )
-        : null,
-    [data, size, height, hidden, zoom, loading]
-  );
+    if (!size || loading || data.keys.length === 0) return null;
+    const { width, barRadius, measure } = size;
+    const view = { hidden, zoom, barRadius, hasReferences };
+    if (!horizontal) {
+      const columns = layoutChart(
+        data,
+        { width, height },
+        { ...view, horizontal: false },
+        measure
+      );
+      if (!namesNeedRows(data, columns)) return columns;
+    }
+    return layoutChart(
+      data,
+      { width, height: horizontal ? suppliedHeight : undefined },
+      { ...view, horizontal: true },
+      measure
+    );
+  }, [
+    data,
+    size,
+    height,
+    suppliedHeight,
+    hidden,
+    zoom,
+    loading,
+    horizontal,
+    hasReferences,
+  ]);
 
   // Rows that shrink while a sample is inspected end the inspection, so no
   // reading, tooltip or menu ever gets a row that is gone.
@@ -328,20 +379,27 @@ export function Chart<Row>({
     activeIndex === undefined ? '' : sampleLabel(data, activeIndex);
   const activeReading =
     activeIndex === undefined ? '' : summarize(data, activeIndex, hidden);
-  const rowActions = useMemo(
-    () => rowMenu(itemActions, menuEntries),
-    [itemActions, menuEntries]
-  );
+  const sampleActions = useMemo(() => {
+    if (!itemActions && !menuEntries) return undefined;
+    return (index: number): MenuSections => {
+      const row = data.rows[index] as Row;
+      const rows = sampleRows(data, index);
+      return filledSections([
+        ...actionSections(itemActions?.(row, rows) ?? []),
+        ...(menuEntries?.(row, rows) ?? []),
+      ]);
+    };
+  }, [itemActions, menuEntries, data]);
   const declared: MenuSections =
-    rowActions && activeIndex !== undefined
-      ? rowActions(data.rows[activeIndex] as Row)
+    sampleActions && activeIndex !== undefined
+      ? sampleActions(activeIndex)
       : [];
   const actionable = hasEntries(declared);
   const primary = primaryAction(declared);
   // Each sample gets a real button, named with its reading, so screen reader,
   // speech, and keyboard users reach every value and action directly.
   const controls = data.keys.length <= SAMPLE_CONTROL_LIMIT;
-  const actionControls = controls && rowActions !== undefined;
+  const actionControls = controls && sampleActions !== undefined;
   const surface = useRef<ComponentRef<'div'>>(null);
   const menu = useMenu({ trackVisible: true });
   const openMenuRequest = menu.open;
@@ -363,10 +421,20 @@ export function Chart<Row>({
             hidden,
             comparisonLabel,
             layout?.start ?? 0,
-            layout?.end ?? data.keys.length
+            layout?.end ?? data.keys.length,
+            xLabel
           ),
       }),
-    [copy, data, hidden, comparisonLabel, ariaLabel, layout?.start, layout?.end]
+    [
+      copy,
+      data,
+      hidden,
+      comparisonLabel,
+      ariaLabel,
+      xLabel,
+      layout?.start,
+      layout?.end,
+    ]
   );
   const openSampleMenu = useCallback(
     (index: number, origin: HTMLElement | null, anchor: MenuAnchor) => {
@@ -376,28 +444,26 @@ export function Chart<Row>({
         origin,
         anchor,
         sections: [
-          ...withOrigin(
-            rowActions?.(data.rows[index] as Row) ?? [],
-            origin ?? undefined
-          ),
+          ...withOrigin(sampleActions?.(index) ?? [], origin ?? undefined),
           ...copySections(index),
         ],
       });
     },
-    [inspect, data, rowActions, copySections, openMenuRequest]
+    [inspect, data, sampleActions, copySections, openMenuRequest]
   );
   /** Opens the menu for the inspected sample, from the plot. */
   function openMenu(anchor?: MenuAnchor) {
     const plot = surface.current;
     if (activeIndex === undefined || !layout || !plot) return;
     const bounds = plot.getBoundingClientRect();
+    const center = layout.x[activeIndex] ?? 0;
     openSampleMenu(
       activeIndex,
       plot,
-      anchor ?? {
-        x: bounds.left + (layout.x[activeIndex] ?? 0) - layout.plot.left,
-        y: bounds.top + 8,
-      }
+      anchor ??
+        (layout.horizontal
+          ? { x: bounds.left + 8, y: bounds.top + center - layout.plot.top }
+          : { x: bounds.left + center - layout.plot.left, y: bounds.top + 8 })
     );
   }
   function runPrimaryAction() {
@@ -405,13 +471,17 @@ export function Chart<Row>({
     else if (actionable) openMenu();
   }
 
-  const pointer = useRef<{ x: number; id: number; dragged: boolean } | null>(
+  const pointer = useRef<{ at: number; id: number; dragged: boolean } | null>(
     null
   );
   // A drag ends with a click on the control under the pointer; it must not run the control.
   const swallowClick = useRef(false);
-  function localX(event: PointerEvent<ComponentRef<'div'>>) {
-    return event.clientX - event.currentTarget.getBoundingClientRect().left;
+  /** Where the pointer is along the axis the samples follow. */
+  function alongSamples(event: PointerEvent<ComponentRef<'div'>>) {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    return layout?.horizontal
+      ? event.clientY - bounds.top
+      : event.clientX - bounds.left;
   }
   function isControl(event: PointerEvent<ComponentRef<'div'>>) {
     return (
@@ -421,8 +491,8 @@ export function Chart<Row>({
   }
   function onPointerDown(event: PointerEvent<ComponentRef<'div'>>) {
     if (!layout || event.button !== 0 || isControl(event)) return;
-    const at = localX(event);
-    pointer.current = { x: at, id: event.pointerId, dragged: false };
+    const at = alongSamples(event);
+    pointer.current = { at, id: event.pointerId, dragged: false };
     if (event.pointerType !== 'mouse') {
       const index = nearestSample(layout, at);
       // A tap toggles the sample it reads and switches between samples.
@@ -434,14 +504,17 @@ export function Chart<Row>({
   }
   function onPointerMove(event: PointerEvent<ComponentRef<'div'>>) {
     if (!layout || isControl(event)) return;
-    const at = localX(event);
+    const at = alongSamples(event);
     const press = pointer.current;
     const canSelect =
-      data.scale === 'time' && event.pointerType === 'mouse' && press;
-    if (canSelect && (press.dragged || Math.abs(at - press.x) > 4)) {
+      layout.xToTime &&
+      data.scale === 'time' &&
+      event.pointerType === 'mouse' &&
+      press;
+    if (canSelect && (press.dragged || Math.abs(at - press.at) > 4)) {
       press.dragged = true;
       event.currentTarget.setPointerCapture(event.pointerId);
-      setInspection({ kind: 'selecting', from: press.x, to: at });
+      setInspection({ kind: 'selecting', from: press.at, to: at });
       return;
     }
     // The sample a menu is open for stays inspected until the menu closes.
@@ -482,7 +555,8 @@ export function Chart<Row>({
       event.key,
       activeIndex ?? layout.end,
       layout.start,
-      layout.end
+      layout.end,
+      layout.horizontal !== null
     );
     if (target !== undefined) {
       event.preventDefault();
@@ -508,15 +582,10 @@ export function Chart<Row>({
   // The key's bar takes the color of the bars it stands for.
   const comparedColor =
     data.series.find(item => item.previous)?.color ?? 'var(--atbl-muted)';
-  // One bar series whose category names no longer fit reads as rows instead.
-  const rowSeries = useMemo(
-    () => layout && barRowSeries(data, layout),
-    [data, layout]
-  );
   // An empty chart has nothing to toggle; a loading one keeps its key in place.
   const showLegend =
-    !rowSeries &&
-    (legendSeries.length > 1 || hasComparison) &&
+    // One group still needs its name; one measure is what the title names.
+    (legendSeries.length > 1 || hasComparison || 'group' in series) &&
     (loading || data.keys.length > 0);
   function toggle(id: string) {
     const next = new Set(hidden);
@@ -543,12 +612,17 @@ export function Chart<Row>({
   // so resetting or zooming never moves the plot.
   const zoomable =
     data.scale === 'time' &&
+    !horizontal &&
     !loading &&
     (zoom !== null ||
       toolbar({
         zoom: { start: new Date(0), end: new Date(1) },
         resetZoom: () => {},
       }) != null);
+
+  const valueLabels =
+    typeof yLabel === 'string' ? { start: yLabel, end: undefined } : yLabel;
+  const sideways = layout ? layout.horizontal !== null : horizontal;
 
   return (
     <figure
@@ -631,13 +705,18 @@ export function Chart<Row>({
         )}
         <div className="altertable-chart-toolbar">{toolbarContent}</div>
       </div>
+      <AxisTitles
+        side="top"
+        start={sideways ? xLabel : valueLabels?.start}
+        end={valueLabels?.end}
+      />
       {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Pointer inspection of the whole plot; every value is also a button or reachable by keyboard. */}
       <div
         ref={frameRef}
         className="altertable-chart-frame"
-        data-scale={data.scale}
+        data-scale={sideways ? 'category' : data.scale}
         data-actionable={actionable || undefined}
-        style={rowSeries ? undefined : { height }}
+        style={{ height: layout?.height ?? height }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -656,124 +735,124 @@ export function Chart<Row>({
         }}
         onDoubleClick={() => zoom && zoomTo(null)}
       >
-        {rowSeries ? (
-          <ChartRows
-            ariaLabel={ariaLabel}
-            data={data}
-            series={rowSeries}
-            actions={rowActions}
-          />
-        ) : (
-          layout &&
-          size && (
-            <>
-              <svg
-                className="altertable-chart-svg"
-                width={size.width}
-                height={height}
-                aria-hidden="true"
-                focusable="false"
-              >
-                {/* Plot labels read the width to stay inside it. */}
-                <ChartFrameContext value={size}>
-                  <ChartPlot
-                    layout={layout}
-                    grid={horizontalGrid}
-                    labelControls={actionControls && hasLabelRoom(layout)}
-                    references={references}
-                    highlighted={highlighted}
-                  />
-                </ChartFrameContext>
-                <ChartActiveLayer
+        {layout && size && (
+          <>
+            <svg
+              className="altertable-chart-svg"
+              width={size.width}
+              height={layout.height}
+              aria-hidden="true"
+              focusable="false"
+            >
+              {/* Plot labels read the width to stay inside it. */}
+              <ChartFrameContext value={size}>
+                <ChartPlot
                   layout={layout}
-                  index={shownIndex}
-                  peer={activeIndex === undefined}
-                  peerTime={
-                    activeIndex === undefined &&
-                    typeof link.position?.key === 'number' &&
-                    link.position.source !== source
-                      ? link.position.key
-                      : undefined
-                  }
-                  band={data.series.some(
-                    item => item.mark === 'bar' && isSeriesShown(item, hidden)
-                  )}
-                  inspection={inspection}
+                  grid={horizontalGrid}
+                  labelControls={actionControls && hasLabelButtons(layout)}
+                  references={references}
+                  highlighted={highlighted}
                 />
-              </svg>
-              {!actionControls && (
-                // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- An application role owns its arrow keys; the linter does not count it as interactive.
-                <div
-                  ref={surface}
-                  role="application"
-                  // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- As above.
-                  tabIndex={0}
-                  aria-label={`Inspect ${ariaLabel}`}
-                  aria-roledescription="chart"
-                  aria-describedby={readout ? `${source}-readout` : undefined}
-                  data-atbl-focus="inset"
-                  className="altertable-chart-surface"
-                  data-actionable={actionable || undefined}
-                  style={{
-                    left: layout.plot.left,
-                    top: layout.plot.top,
-                    width: layout.plot.right - layout.plot.left,
-                    height: layout.plot.bottom - layout.plot.top,
-                  }}
-                  onContextMenu={event => {
-                    event.preventDefault();
-                    openMenu({ x: event.clientX, y: event.clientY });
-                  }}
-                  onKeyDown={onKeyDown}
-                  onFocus={event => {
-                    if (
-                      event.target === event.currentTarget &&
-                      inspection.kind === 'idle' &&
-                      !event.currentTarget.matches(':hover') &&
-                      layout.end > layout.start
-                    )
-                      inspect({ kind: 'keyboard', index: layout.end - 1 });
-                  }}
-                  onBlur={() => {
-                    // Opening a menu keeps the sample it is for.
-                    if (!menu.isOpen()) clear();
-                  }}
-                />
-              )}
-              {/* The menu names its sample, so the tooltip makes way for it. */}
-              {activeIndex !== undefined && !menuOpen && (
-                <ChartTooltip
-                  frame={frameRef}
-                  layout={layout}
-                  data={data}
-                  index={activeIndex}
-                  hidden={hidden}
-                  comparisonLabel={comparisonLabel}
-                  touch={inspection.kind === 'pointer' && inspection.touch}
-                  content={tooltip}
-                  hint={
-                    actionable
-                      ? (primary?.label ?? 'Click for actions')
-                      : undefined
-                  }
-                />
-              )}
-            </>
-          )
+              </ChartFrameContext>
+              <ChartActiveLayer
+                layout={layout}
+                index={shownIndex}
+                peer={activeIndex === undefined}
+                peerTime={
+                  activeIndex === undefined &&
+                  typeof link.position?.key === 'number' &&
+                  link.position.source !== source
+                    ? link.position.key
+                    : undefined
+                }
+                band={data.series.some(
+                  item => item.mark === 'bar' && isSeriesShown(item, hidden)
+                )}
+                inspection={inspection}
+              />
+            </svg>
+            {!actionControls && (
+              // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- An application role owns its arrow keys; the linter does not count it as interactive.
+              <div
+                ref={surface}
+                role="application"
+                // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- As above.
+                tabIndex={0}
+                aria-label={`Inspect ${ariaLabel}`}
+                aria-roledescription="chart"
+                aria-describedby={readout ? `${source}-readout` : undefined}
+                data-atbl-focus="inset"
+                className="altertable-chart-surface"
+                data-actionable={actionable || undefined}
+                style={{
+                  top: layout.plot.top,
+                  height: layout.plot.bottom - layout.plot.top,
+                  // Rows are read from their names to their values.
+                  ...(layout.horizontal
+                    ? { left: 0, width: '100%' }
+                    : {
+                        left: layout.plot.left,
+                        width: layout.plot.right - layout.plot.left,
+                      }),
+                }}
+                onContextMenu={event => {
+                  event.preventDefault();
+                  openMenu({ x: event.clientX, y: event.clientY });
+                }}
+                onKeyDown={onKeyDown}
+                onFocus={event => {
+                  if (
+                    event.target === event.currentTarget &&
+                    inspection.kind === 'idle' &&
+                    !event.currentTarget.matches(':hover') &&
+                    layout.end > layout.start
+                  )
+                    inspect({ kind: 'keyboard', index: layout.end - 1 });
+                }}
+                onBlur={() => {
+                  // Opening a menu keeps the sample it is for.
+                  if (!menu.isOpen()) clear();
+                }}
+              />
+            )}
+            {/* The menu names its sample, so the tooltip makes way for it. */}
+            {activeIndex !== undefined && !menuOpen && (
+              <ChartTooltip
+                frame={frameRef}
+                layout={layout}
+                data={data}
+                index={activeIndex}
+                hidden={hidden}
+                comparisonLabel={comparisonLabel}
+                touch={inspection.kind === 'pointer' && inspection.touch}
+                content={tooltip}
+                hint={
+                  actionable
+                    ? (primary?.label ?? 'Click for actions')
+                    : undefined
+                }
+              />
+            )}
+          </>
         )}
         {(loading || data.keys.length === 0) && (
           <Placeholder
             loading={loading}
             empty={empty}
-            shape={<PlotShape mark={placeholderMark(series)} />}
+            shape={
+              <PlotShape
+                mark={placeholderMark(series)}
+                horizontal={horizontal}
+              />
+            }
           />
         )}
-        {controls && !rowSeries && (
+        {controls && (
           <ChartSamples
             data={data}
             layout={layout}
             hidden={hidden}
-            actions={rowActions}
+            actions={sampleActions}
             openMenu={openSampleMenu}
             menuOpening={menu.isOpen}
             onInspect={inspectSample}
@@ -782,6 +861,10 @@ export function Chart<Row>({
         )}
         {menu.node}
       </div>
+      <AxisTitles
+        side="bottom"
+        start={sideways ? valueLabels?.start : xLabel}
+      />
       <span
         id={`${source}-readout`}
         className="altertable-visually-hidden"
@@ -794,9 +877,27 @@ export function Chart<Row>({
   );
 }
 
+type AxisTitlesProps = {
+  side: 'top' | 'bottom';
+  start: string | undefined;
+  end?: string;
+};
+
+/** What the axes on one side of the plot measure. */
+function AxisTitles({ side, start, end }: AxisTitlesProps) {
+  if (start === undefined && end === undefined) return null;
+  return (
+    <div className="altertable-chart-axis-titles" data-side={side}>
+      <span>{start}</span>
+      {end !== undefined && <span>{end}</span>}
+    </div>
+  );
+}
+
 /** The mark a placeholder draws: bars if any series has them, then areas, then lines. */
-function placeholderMark<Row>(series: readonly ChartSeries<Row>[]): ChartMark {
-  const marks = series.map(item => item.mark ?? 'line');
+function placeholderMark<Row>(series: ChartProps<Row>['series']): ChartMark {
+  const all = 'group' in series ? [series] : series;
+  const marks = all.map(item => item.mark ?? 'line');
   return marks.includes('bar')
     ? 'bar'
     : marks.includes('area')
@@ -814,12 +915,19 @@ function hasEntries(sections: MenuSections) {
 }
 
 /** The sample a key moves inspection to, within the samples in view. */
-function sampleStep(key: string, current: number, start: number, end: number) {
+function sampleStep(
+  key: string,
+  current: number,
+  start: number,
+  end: number,
+  horizontal: boolean
+) {
   if (end <= start) return undefined;
   const page = Math.max(1, Math.round((end - start) / 10));
   const moves: Record<string, number> = {
     ArrowRight: current + 1,
     ArrowLeft: current - 1,
+    ...(horizontal && { ArrowDown: current + 1, ArrowUp: current - 1 }),
     PageUp: current - page,
     PageDown: current + page,
     Home: start,
@@ -831,61 +939,26 @@ function sampleStep(key: string, current: number, start: number, end: number) {
     : Math.min(end - 1, Math.max(start, target));
 }
 
-/** The bar series a category chart draws as rows: its only series, of
- * non-negative bars whose names would be thinned out or shortened. Rows give
- * each name its own line. A chart with more series keeps its columns and its
- * key, so a hidden series can be shown again. */
-function barRowSeries<Row>(data: ChartData<Row>, layout: ChartLayout) {
-  if (data.scale !== 'category') return null;
+/** Whether a category chart's columns are too narrow for their names, which
+ * would be thinned out or shortened. Rows give each name its own line. Only a
+ * single series of non-negative bars turns: others keep the columns their
+ * author laid out. */
+function namesNeedRows<Row>(data: ChartData<Row>, layout: ChartLayout) {
+  if (data.scale !== 'category') return false;
   const [only, ...others] = data.series;
-  if (!only || others.length > 0 || only.mark !== 'bar') return null;
-  // Rows grow from zero; a negative bar keeps its columns around the baseline.
-  if (only.values.some(value => value < 0)) return null;
-  const thinned = layout.xTicks.length < layout.end - layout.start;
-  const shortened = layout.xTicks.some(tick => tick.label.endsWith('…'));
-  return thinned || shortened ? only : null;
-}
-
-type ChartRowsProps<Row> = {
-  ariaLabel: string;
-  data: ChartData<Row>;
-  series: SeriesData;
-  actions: ((row: Row) => MenuSections) | undefined;
-};
-
-type ChartRow<Row> = { row: Row; index: number };
-
-/** A narrow category bar chart, as a ranked list in the data's own order. */
-function ChartRows<Row>({
-  ariaLabel,
-  data,
-  series,
-  actions,
-}: ChartRowsProps<Row>) {
-  const rows = useMemo(
-    () => data.rows.map((row, index) => ({ row, index })),
-    [data.rows]
-  );
-  const { previous } = series;
+  if (!only || others.length > 0 || only.mark !== 'bar') return false;
+  if (only.values.some(value => value < 0)) return false;
   return (
-    <RankedList<ChartRow<Row>>
-      ariaLabel={ariaLabel}
-      rows={rows}
-      id={item => String(data.keys[item.index])}
-      label={item => sampleLabel(data, item.index)}
-      value={item => series.values[item.index] ?? 0}
-      previous={previous ? item => previous[item.index] : undefined}
-      valueFormat={series.short}
-      // RankedList ends each row's menu with copying, as samples' menus do.
-      menu={actions && (item => actions(item.row))}
-      color={series.color}
-    />
+    layout.xTicks.length < layout.end - layout.start ||
+    layout.xTicks.some(tick => tick.label.endsWith('…'))
   );
 }
 
 /** Category labels become action menus where each sample has room for one. */
-function hasLabelRoom(layout: ChartLayout) {
-  return sampleWidth(layout) >= 28;
+function hasLabelButtons(layout: ChartLayout) {
+  return layout.horizontal
+    ? layout.band >= 24 && layout.horizontal.names.length === layout.x.length
+    : sampleWidth(layout) >= 28;
 }
 
 function sampleWidth(layout: ChartLayout) {
@@ -901,7 +974,7 @@ type ChartSamplesProps<Row> = {
   data: ChartData<Row>;
   layout: ChartLayout | null;
   hidden: ReadonlySet<string>;
-  actions: ((row: Row) => MenuSections) | undefined;
+  actions: ((index: number) => MenuSections) | undefined;
   /** Opens the chart's menu for a sample. */
   openMenu: (
     index: number,
@@ -920,7 +993,7 @@ const ChartSamples = memo(function ChartSamples<Row>({
   data,
   layout,
   hidden,
-  actions: rowActions,
+  actions,
   openMenu,
   menuOpening,
   onInspect,
@@ -930,19 +1003,19 @@ const ChartSamples = memo(function ChartSamples<Row>({
   const start = layout?.start ?? 0;
   const end = layout?.end ?? data.keys.length;
   const width = layout ? sampleWidth(layout) : 0;
-  const labels = layout !== null && hasLabelRoom(layout);
+  const labels = layout !== null && hasLabelButtons(layout);
+  const horizontal = layout !== null && layout.horizontal !== null;
   function move(event: KeyboardEvent<ComponentRef<'button'>>, index: number) {
-    const target = sampleStep(event.key, index, start, end);
+    const target = sampleStep(event.key, index, start, end, horizontal);
     if (target === undefined) return;
     event.preventDefault();
     columns.current.get(target)?.focus();
   }
   const samples: ReactNode[] = [];
   for (let index = start; index < end; index++) {
-    const row = data.rows[index] as Row;
     const label = sampleLabel(data, index);
     const reading = summarize(data, index, hidden);
-    const sections = rowActions?.(row) ?? [];
+    const sections = actions?.(index) ?? [];
     const actionable = hasEntries(sections);
     const primary = primaryAction(sections);
     const sampleIndex = index;
@@ -950,6 +1023,18 @@ const ChartSamples = memo(function ChartSamples<Row>({
     // Edge samples keep their half-step inside the plot, so the page never scrolls sideways.
     const left = layout ? Math.max(layout.plot.left, x - width / 2) : 0;
     const right = layout ? Math.min(layout.plot.right, x + width / 2) : 0;
+    const rowName = layout?.horizontal?.names[index];
+    const labelStyle = rowName
+      ? { left: 0, top: rowName.y - 12, maxWidth: rowName.width }
+      : {
+          left: x,
+          top: (layout?.plot.bottom ?? 0) + 4,
+          maxWidth: right - left,
+        };
+    // A name before its bars has its own width only, and a narrow column none.
+    const hasChevron = rowName
+      ? rowName.width === layout.width
+      : right - left >= 56;
     const name = primary
       ? `${label}: ${reading}. ${primary.label}`
       : actionable
@@ -980,14 +1065,16 @@ const ChartSamples = memo(function ChartSamples<Row>({
           aria-label={name}
           {...trigger}
           style={
-            layout
-              ? {
-                  left,
-                  top: layout.plot.top,
-                  width: right - left,
-                  height: layout.plot.bottom - layout.plot.top,
-                }
-              : undefined
+            !layout
+              ? undefined
+              : horizontal
+                ? { left: 0, top: x - width / 2, width: '100%', height: width }
+                : {
+                    left,
+                    top: layout.plot.top,
+                    width: right - left,
+                    height: layout.plot.bottom - layout.plot.top,
+                  }
           }
           onFocus={() => onInspect(sampleIndex)}
           onBlur={() => {
@@ -998,6 +1085,16 @@ const ChartSamples = memo(function ChartSamples<Row>({
             trigger.onKeyDown(event);
           }}
         />
+        {labels && actions && !actionable && (
+          <span
+            className="altertable-chart-sample-label"
+            data-horizontal={horizontal || undefined}
+            aria-hidden="true"
+            style={labelStyle}
+          >
+            <span>{label}</span>
+          </span>
+        )}
         {labels && actionable && (
           // Where samples have room, their axis labels open their menus.
           <PressButton
@@ -1006,11 +1103,8 @@ const ChartSamples = memo(function ChartSamples<Row>({
             size="compact"
             aria-haspopup="menu"
             aria-label={`${label}: Actions`}
-            style={{
-              left: x,
-              top: layout.plot.bottom + 4,
-              maxWidth: right - left,
-            }}
+            data-horizontal={horizontal || undefined}
+            style={labelStyle}
             onPress={event =>
               openMenu(
                 sampleIndex,
@@ -1020,8 +1114,7 @@ const ChartSamples = memo(function ChartSamples<Row>({
             }
           >
             <span title={label}>{label}</span>
-            {/* Narrow samples give the chevron's room to the name. */}
-            {right - left >= 56 && <AppIcon name="disclosure" size={12} />}
+            {hasChevron && <AppIcon name="disclosure" size={12} />}
           </PressButton>
         )}
       </div>
@@ -1161,7 +1254,7 @@ const ChartPlot = memo(function ChartPlot({
   references,
   highlighted,
 }: ChartPlotProps) {
-  const { plot, axes, xTicks, shapes } = layout;
+  const { plot, axes, xTicks, shapes, horizontal } = layout;
   const clipId = useId();
   const startAxis = axes.find(axis => axis.side === 'start');
   const endAxis = axes.find(axis => axis.side === 'end');
@@ -1169,7 +1262,7 @@ const ChartPlot = memo(function ChartPlot({
   const highlightKnown =
     highlighted !== null &&
     shapes.some(shape => shape.series.owner === highlighted);
-  const fade = lineFade(layout);
+  const fade = horizontal ? null : lineFade(layout);
   return (
     <>
       <defs>
@@ -1272,22 +1365,19 @@ const ChartPlot = memo(function ChartPlot({
             (grid || tick === 0) && (
               <line
                 key={tick}
-                x1={plot.left}
-                x2={plot.right}
-                y1={gridAxis.toY(tick)}
-                y2={gridAxis.toY(tick)}
+                {...lineAt(layout, gridAxis.toPixel(tick))}
                 data-zero={tick === 0 || undefined}
               />
             )
         )}
       </g>
-      {startAxis && (
+      {startAxis && !horizontal && (
         <g className="altertable-chart-axis" data-side="start">
           {startAxis.ticks.map((tick, index) => (
             <text
               key={tick}
               x={plot.left - 10}
-              y={startAxis.toY(tick)}
+              y={startAxis.toPixel(tick)}
               textAnchor="end"
               dominantBaseline="central"
             >
@@ -1296,13 +1386,13 @@ const ChartPlot = memo(function ChartPlot({
           ))}
         </g>
       )}
-      {endAxis && (
+      {endAxis && !horizontal && (
         <g className="altertable-chart-axis" data-side="end">
           {endAxis.ticks.map((tick, index) => (
             <text
               key={tick}
               x={plot.right + 10}
-              y={endAxis.toY(tick)}
+              y={endAxis.toPixel(tick)}
               textAnchor="start"
               dominantBaseline="central"
             >
@@ -1368,25 +1458,31 @@ const ChartPlot = memo(function ChartPlot({
         const axis =
           (reference.axis === 'end' ? endAxis : startAxis) ?? gridAxis;
         if (!axis) return null;
-        const y = axis.toY(reference.value);
-        if (y < plot.top || y > plot.bottom) return null;
+        const at = axis.toPixel(reference.value);
+        const [low, high] = horizontal
+          ? [plot.left, plot.right]
+          : [plot.top, plot.bottom];
+        if (at < low || at > high) return null;
         // The label sits on its line at the plot's end, kept inside the plot,
-        // so the axis labels beside it never run into it.
-        const labelY = Math.min(
-          Math.max(y, plot.top + referenceHalfHeight),
-          plot.bottom - referenceHalfHeight
-        );
+        // so the axis labels beside it never run into it. Across rows, it has
+        // its own line above them.
+        const labelY = horizontal
+          ? referenceHalfHeight
+          : Math.min(
+              Math.max(at, plot.top + referenceHalfHeight),
+              plot.bottom - referenceHalfHeight
+            );
         return (
           <g
             key={`${reference.label}:${reference.value}`}
             className="altertable-chart-reference"
           >
-            <line x1={plot.left} x2={plot.right} y1={y} y2={y} />
+            <line {...lineAt(layout, at)} />
             {reference.label && (
               <PlotLabel
-                x={plot.right - referenceInset}
+                x={horizontal ? at : plot.right - referenceInset}
                 y={labelY}
-                anchor="end"
+                anchor={horizontal ? 'middle' : 'end'}
                 variant="note"
               >
                 {reference.label}
@@ -1395,13 +1491,87 @@ const ChartPlot = memo(function ChartPlot({
           </g>
         );
       })}
-      <ChartCallouts
-        layout={layout}
-        highlighted={highlightKnown ? highlighted : null}
-      />
+      {horizontal ? (
+        <RowText
+          layout={layout}
+          text={horizontal}
+          labelControls={labelControls}
+          highlighted={highlightKnown ? highlighted : null}
+        />
+      ) : (
+        <ChartCallouts
+          layout={layout}
+          highlighted={highlightKnown ? highlighted : null}
+        />
+      )}
     </>
   );
 });
+
+/** A line across the plot at a value's pixel. */
+function lineAt({ plot, horizontal }: ChartLayout, at: number) {
+  return horizontal
+    ? { x1: at, x2: at, y1: plot.top, y2: plot.bottom }
+    : { x1: plot.left, x2: plot.right, y1: at, y2: at };
+}
+
+type RowTextProps = {
+  layout: ChartLayout;
+  text: NonNullable<ChartLayout['horizontal']>;
+  labelControls: boolean;
+  highlighted: string | null;
+};
+
+/** A horizontal chart's names, value ticks, and values. */
+function RowText({ layout, text, labelControls, highlighted }: RowTextProps) {
+  const { plot } = layout;
+  return (
+    <>
+      <g className="altertable-chart-axis" data-side="rows">
+        {(labelControls ? [] : text.names).map(name => (
+          <text key={name.y} x={0} y={name.y} dominantBaseline="central">
+            {name.label}
+          </text>
+        ))}
+      </g>
+      {(['start', 'end'] as const).map(side => (
+        <g key={side} className="altertable-chart-axis" data-side={side}>
+          {text.ticks[side].map(tick => (
+            <text
+              key={tick.x}
+              x={tick.labelX}
+              y={side === 'start' ? plot.bottom + 19 : plot.top - 12}
+              textAnchor="middle"
+            >
+              {tick.label}
+            </text>
+          ))}
+        </g>
+      ))}
+      {text.values.map(value => (
+        <g
+          key={`${value.owner}:${value.y}`}
+          className="altertable-chart-value"
+          data-dimmed={
+            highlighted !== null && highlighted !== value.owner
+              ? true
+              : undefined
+          }
+        >
+          <PlotLabel
+            x={value.x}
+            y={value.y}
+            anchor={value.anchor}
+            variant="note"
+            color="var(--atbl-text)"
+          >
+            {value.label}
+          </PlotLabel>
+        </g>
+      ))}
+    </>
+  );
+}
 
 type ChartCalloutsProps = {
   layout: ChartLayout;
@@ -1507,8 +1677,25 @@ function ChartActiveLayer({
       : peerTime !== undefined && layout.timeToX
         ? layout.timeToX(peerTime)
         : undefined;
-  if (px === undefined || px < plot.left - 1 || px > plot.right + 1)
-    return null;
+  if (px === undefined) return null;
+  if (layout.horizontal)
+    return (
+      <g
+        className="altertable-chart-active"
+        data-peer={peer || undefined}
+        data-keyboard={inspection.kind === 'keyboard' || undefined}
+      >
+        <rect
+          className="altertable-chart-band"
+          x={0}
+          y={px - layout.band / 2}
+          width="100%"
+          height={layout.band}
+          rx={4}
+        />
+      </g>
+    );
+  if (px < plot.left - 1 || px > plot.right + 1) return null;
   return (
     <g
       className="altertable-chart-active"
@@ -1586,14 +1773,14 @@ function ChartTooltip<Row>({
   hint,
   content,
 }: ChartTooltipProps<Row>) {
-  const px = layout.x[index] ?? 0;
+  const { x: px, y: py } = tooltipAnchor(layout, index, touch);
   const {
     // oxlint-disable-next-line typescript/unbound-method -- Floating UI binds these setters.
     refs: { setFloating, setPositionReference },
     floatingStyles,
     update,
   } = useFloating({
-    placement: touch ? 'top' : 'right-start',
+    placement: touch ? 'top' : layout.horizontal ? 'right' : 'right-start',
     strategy: 'fixed',
     // Follows the plot when the page scrolls or resizes under a keyboard reading.
     whileElementsMounted: autoUpdate,
@@ -1605,7 +1792,7 @@ function ChartTooltip<Row>({
   });
   // One reference for the tooltip's lifetime: moving between samples only
   // repositions, instead of restarting autoUpdate's ancestor observers.
-  const anchor = useRef({ x: px, y: layout.plot.top });
+  const anchor = useRef({ x: px, y: py });
   useLayoutEffect(() => {
     setPositionReference({
       get contextElement() {
@@ -1623,9 +1810,9 @@ function ChartTooltip<Row>({
     });
   }, [setPositionReference, frame]);
   useLayoutEffect(() => {
-    anchor.current = { x: px, y: layout.plot.top };
+    anchor.current = { x: px, y: py };
     update();
-  }, [update, px, layout.plot.top]);
+  }, [update, px, py]);
   const reading = readSample(data, index, hidden, comparisonLabel);
   // The top layer draws above dialogs, sheets, and any card that clips the chart.
   // Stable, so React does not detach and reattach the tooltip on every render.
@@ -1651,6 +1838,18 @@ function ChartTooltip<Row>({
       </TooltipSurface>
     </FloatingPortal>
   );
+}
+
+/** Beside a column at the plot's top, or at the end of a row's longest bar. */
+function tooltipAnchor(layout: ChartLayout, index: number, touch: boolean) {
+  const center = layout.x[index] ?? 0;
+  if (!layout.horizontal) return { x: center, y: layout.plot.top };
+  let end = layout.plot.left;
+  for (const { y, bars, partialBars } of layout.shapes) {
+    const at = y[index] ?? NaN;
+    if ((bars || partialBars) && Number.isFinite(at)) end = Math.max(end, at);
+  }
+  return { x: end, y: touch ? center - layout.band / 2 : center };
 }
 
 export type ChartToolbarState = {

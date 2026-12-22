@@ -29,6 +29,29 @@
   fill: var(--atbl-muted);
   font-size: var(--atbl-chart-axis-font-size);
 }
+.altertable-chart-axis[data-side='rows'] text {
+  fill: var(--atbl-text);
+}
+.altertable-chart-axis-titles {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--atbl-space-sm);
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
+  line-height: var(--atbl-type-label-leading);
+  overflow-wrap: anywhere;
+}
+/* The plot already leaves room between its marks and its edges. */
+.altertable-chart-axis-titles[data-side='top'] {
+  margin-block-end: calc(-1 * var(--atbl-space-sm));
+}
+.altertable-chart-axis-titles[data-side='bottom'] {
+  margin-block-start: calc(-1 * var(--atbl-space-sm));
+  justify-content: center;
+}
+.altertable-chart-axis-titles > :last-child:not(:first-child) {
+  text-align: end;
+}
 .altertable-chart-axis line {
   stroke: var(--atbl-border);
   shape-rendering: crispEdges;
@@ -41,7 +64,8 @@
   .altertable-chart-partial-bars,
   .altertable-chart-previous,
   .altertable-chart-previous-bars,
-  .altertable-chart-callout
+  .altertable-chart-callout,
+  .altertable-chart-value
 ) {
   transition: opacity var(--atbl-duration-fast) var(--atbl-ease-standard);
 }
@@ -53,7 +77,8 @@
   .altertable-chart-partial-bars,
   .altertable-chart-previous,
   .altertable-chart-previous-bars,
-  .altertable-chart-callout
+  .altertable-chart-callout,
+  .altertable-chart-value
 ) {
   opacity: 0.2;
 }
@@ -187,7 +212,9 @@
 }
 /* An axis label, not a toolbar button: it outranks the button's touch-target
    size, since the sample's column is the touch target. */
-.altertable-chart .altertable-button.altertable-chart-sample-label {
+.altertable-chart :is(.altertable-button, span).altertable-chart-sample-label {
+  display: flex;
+  align-items: center;
   --atbl-control-hover-surface: transparent;
   --atbl-control-open-surface: transparent;
   --atbl-control-pressed-surface: transparent;
@@ -211,6 +238,12 @@
   [data-pressed],
   :focus-visible
 ) {
+  color: var(--atbl-text);
+}
+.altertable-chart .altertable-chart-sample-label[data-horizontal] {
+  height: 24px;
+  transform: none;
+  padding: 0;
   color: var(--atbl-text);
 }
 .altertable-chart-sample-label > svg {
@@ -445,6 +478,17 @@
   flex: 1;
   border-radius: var(--atbl-internal-chart-bar-radius)
     var(--atbl-internal-chart-bar-radius) 0 0;
+}
+.altertable-chart-placeholder[data-horizontal] {
+  flex-direction: column;
+  align-items: flex-start;
+  border-bottom: 0;
+  border-left: 1px solid var(--atbl-border);
+  background: none;
+}
+.altertable-chart-placeholder[data-horizontal] > * {
+  border-radius: 0 var(--atbl-internal-chart-bar-radius)
+    var(--atbl-internal-chart-bar-radius) 0;
 }
 .altertable-chart-placeholder > svg {
   flex: 1;

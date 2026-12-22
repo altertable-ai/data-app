@@ -319,6 +319,58 @@ const comparison: ItemSeries = {
 const stackedLine: ItemSeries = { ...base, stack: 'total' };
 compileOnly(comparison, stackedLine);
 
+const byPlan = {
+  type: 'chart',
+  x: 'month',
+  xFormat: { kind: 'count' },
+  orientation: 'horizontal',
+  series: { group: 'month', value: 'revenue', mark: 'bar', stack: 'all' },
+} as const satisfies VisualizationSpec<Row>;
+const accounts = {
+  type: 'table',
+  id: 'month',
+  columns: [
+    { id: 'month', label: 'Month', value: 'month' },
+    { id: 'revenue', label: 'Revenue', type: 'number', value: 'revenue' },
+  ],
+} as const satisfies VisualizationSpec<Row>;
+compileOnly(
+  <Visualization spec={byPlan} rows={rows} ariaLabel="Revenue" />,
+  <Visualization spec={accounts} rows={rows} ariaLabel="Revenue" />,
+  <Chart
+    ariaLabel="Revenue"
+    rows={rows}
+    x="observedAt"
+    xFormat={value => String(value)}
+    series={{ group: row => row.month, value: 'target' }}
+    itemActions={(row, group) => [
+      { id: 'open', label: `${row.month} ${group.length}`, href: '/' },
+    ]}
+  />,
+  <Chart
+    ariaLabel="Revenue"
+    rows={rows}
+    x="month"
+    // @ts-expect-error A group names its own series.
+    series={{ group: 'month', value: 'revenue', id: 'plan' }}
+  />,
+  <Chart
+    ariaLabel="Revenue"
+    rows={rows}
+    x="month"
+    // @ts-expect-error A group is text, not a number.
+    series={{ group: 'revenue', value: 'revenue' }}
+  />
+);
+const wrongColumn = {
+  ...accounts,
+  columns: [
+    // @ts-expect-error A number column cannot read text.
+    { id: 'month', label: 'Month', type: 'number', value: 'month' },
+  ],
+} satisfies VisualizationSpec<Row>;
+compileOnly(wrongColumn);
+
 const paths = [{ events: ['Visit', 'Buy'], users: 10, end: null }] as const;
 compileOnly(
   <JourneyChart

@@ -60,6 +60,13 @@ import {
   HeatmapExample,
 } from '@/dev/charts/charts-custom.tsx';
 import {
+  GroupedRowsExample,
+  GroupedScatterExample,
+  HorizontalChangeExample,
+  HorizontalComparisonExample,
+  SpecExamples,
+} from '@/dev/charts/charts-rows.tsx';
+import {
   Example,
   ExampleSlot,
   Examples,
@@ -693,6 +700,7 @@ function Charts() {
             ]}
           />
         </Example>
+        <GroupedRowsExample />
         <Example
           title="Grouped bars"
           component="Chart"
@@ -848,7 +856,7 @@ function Charts() {
         <Example
           title="Long category labels"
           component="Chart"
-          description="Labels shorten to fit; readings keep the full name."
+          description="Bars run across when their names no longer fit under them."
         >
           <Chart
             ariaLabel="Revenue by plan"
@@ -866,6 +874,8 @@ function Charts() {
             ]}
           />
         </Example>
+        <HorizontalComparisonExample />
+        <HorizontalChangeExample />
         <Example
           title="Numeric axis"
           component="Chart"
@@ -876,7 +886,9 @@ function Charts() {
             loading={useLoading()}
             rows={useRows(responseTimes)}
             x={row => row.bucket}
-            xFormat={value => `${String(value)} ms`}
+            xLabel="Response time (ms)"
+            yLabel="Requests"
+            xFormat={count}
             valueFormat={count}
             series={[
               {
@@ -971,6 +983,7 @@ function Charts() {
             y="y"
           />
         </Example>
+        <GroupedScatterExample />
       </ExampleSection>
       <ExampleSection
         title="Every record"
@@ -1091,6 +1104,12 @@ function Charts() {
         description="Records that read like the charts beside them."
       >
         <TableExamples />
+      </ExampleSection>
+      <ExampleSection
+        title="JSON specs"
+        description="Charts and tables described by data alone, checked against their rows."
+      >
+        <SpecExamples />
       </ExampleSection>
       <ExampleSection
         title="Dashboards"
@@ -1373,7 +1392,7 @@ function Charts() {
         <Example
           title="Many categories"
           component="BarChart"
-          description="Forty categories become a list, so every label stays readable."
+          description="Forty categories turn into rows, so every label stays readable."
         >
           <BarChart
             items={Array.from({ length: 40 }, (_, index) => ({

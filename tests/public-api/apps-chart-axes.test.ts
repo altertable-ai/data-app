@@ -189,12 +189,9 @@ test('a category bar chart too narrow for its names reads as rows', async ({
     exact: true,
   });
   await page.setViewportSize({ width: 320, height: 900 });
-  const row = chart.getByText('International After Sales', { exact: true });
-  await expect.poll(() => row.isVisible()).toBe(true);
-  await expect
-    .poll(() => chart.locator('svg.altertable-chart-svg').count())
-    .toBe(0);
-  await row.click({ button: 'right' });
+  const name = chart.getByText('International After Sales', { exact: true });
+  await expect.poll(() => name.isVisible()).toBe(true);
+  await name.click();
   await expect
     .poll(() => page.getByRole('menuitem', { name: 'Inspect' }).isVisible())
     .toBe(true);
@@ -212,7 +209,7 @@ test('chart rows keep the copy entries every sample menu has', async ({
   await plans.scrollIntoViewIfNeeded();
   // Copying alone stays on the context menu, as on every other item.
   await plans
-    .getByText('Starter monthly self-serve')
+    .getByRole('button', { name: /^Starter monthly self-serve/ })
     .click({ button: 'right' });
   await expect
     .poll(() => page.getByRole('menuitem').allTextContents())

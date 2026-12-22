@@ -236,7 +236,12 @@ export function RetentionChart<Row>(props: RetentionChartProps<Row>) {
       menu={menu && (row => menu(period(row)))}
       tooltip={
         tooltip &&
-        (reading => tooltip({ ...reading, row: period(reading.row) }))
+        (reading =>
+          tooltip({
+            ...reading,
+            row: period(reading.row),
+            rows: reading.rows.map(period),
+          }))
       }
     />
   );

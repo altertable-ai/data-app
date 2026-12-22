@@ -101,6 +101,7 @@ export type {
   ChartToolbarState,
   RowField,
   ChartReference,
+  ChartGroupedSeries,
   ChartSeries,
   ChartValueFormat,
   ChartUnit,

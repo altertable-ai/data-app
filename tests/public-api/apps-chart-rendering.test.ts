@@ -738,6 +738,9 @@ test('static JSON visualizations draw together below the viewport before capture
     'Checkout',
     'Pro',
     'Buy',
+    // Every row of a paginated table, and its instants in their time zone.
+    'Owner 250',
+    'Jan 5, 2026, 11:00',
   ])
     expect(snapshot.text).toContain(label);
 });

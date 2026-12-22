@@ -80,8 +80,8 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: color-mix(in oklab, var(--atbl-chart-1) 45%, transparent);
-  box-shadow: inset 0 0 0 1.5px var(--atbl-chart-1);
+  background: color-mix(in oklab, currentColor 45%, transparent);
+  box-shadow: inset 0 0 0 1.5px currentColor;
 }
 @media (prefers-reduced-motion: no-preference) {
   .altertable-scatter-point > span {
@@ -93,7 +93,7 @@
 }
 .altertable-scatter-sample[data-open] .altertable-scatter-point > span {
   scale: 1.4;
-  background: var(--atbl-chart-1);
+  background: currentColor;
 }
 /* The plot says how much the other points step back, because a `:has()` that
    styled them itself would restyle the page at each change. */

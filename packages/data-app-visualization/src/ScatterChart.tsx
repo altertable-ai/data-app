@@ -10,6 +10,7 @@ import {
 
 import type { MenuSections } from './action-menu.tsx';
 import { useScatterChartItems } from './chart-data.ts';
+import { groupColor, groupColors, groupItems } from './chart-groups.tsx';
 import { formatterFor, valueTicks } from './chart-model.ts';
 import {
   sampleAt,
@@ -17,8 +18,10 @@ import {
   sampleProps,
 } from './chart-sample-window.tsx';
 import { unitFor, withUnit } from './chart-unit.ts';
+import { ChartLegend } from './ChartLegend.tsx';
 import { ChartTooltip } from './ChartTooltip.tsx';
 import { classNames } from './classNames.ts';
+import { hasLabel } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import { useItemMenu } from './item-menu.tsx';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
@@ -39,7 +42,14 @@ export type ScatterChartProps<Row> = DataStateProps &
   };
 
 /** A row as the chart places it. */
-type Point<Row> = { row: Row; id: string; label: string; x: number; y: number };
+type Point<Row> = {
+  row: Row;
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  group: string | undefined;
+};
 
 function formatNumber(value: number) {
   return numberFormat(undefined, { maximumFractionDigits: 1 }).format(value);
@@ -81,6 +91,7 @@ export function ScatterChart<Row>({
   yLabel,
   xUnit,
   yUnit,
+  group: groupField,
   ariaLabel,
   xFormat,
   yFormat,
@@ -103,17 +114,28 @@ export function ScatterChart<Row>({
       fieldReader(xField),
       fieldReader(yField),
     ];
-    return rows.map((row): Point<Row> => ({
-      row,
-      id: id(row),
-      label: label(row),
-      x: x(row),
-      y: y(row),
-    }));
-  }, [rows, idField, labelField, xField, yField]);
+    const group =
+      groupField === undefined ? undefined : fieldReader(groupField);
+    return rows.map((row): Point<Row> => {
+      const category = group?.(row);
+      return {
+        row,
+        id: id(row),
+        label: label(row),
+        x: x(row),
+        y: y(row),
+        group: hasLabel(category) ? category : undefined,
+      };
+    });
+  }, [rows, idField, labelField, xField, yField, groupField]);
   const items = useScatterChartItems(ariaLabel, points);
+  const colors = useMemo(
+    () => groupColors(items.map(item => item.group)),
+    [items]
+  );
   function reading(item: Point<Row>) {
-    return `${xLabel} ${withUnit(formatX(item.x), item.x, xUnit)}, ${yLabel} ${withUnit(formatY(item.y), item.y, yUnit)}`;
+    const group = item.group === undefined ? '' : `, ${item.group}`;
+    return `${xLabel} ${withUnit(formatX(item.x), item.x, xUnit)}, ${yLabel} ${withUnit(formatY(item.y), item.y, yUnit)}${group}`;
   }
   const itemMenu = useItemMenu<Point<Row>>({
     ariaLabel,
@@ -121,15 +143,21 @@ export function ScatterChart<Row>({
     menu: menu && (item => menu(item.row)),
     describe: item => ({
       label: item.label,
-      reading: `${xLabel}: ${withUnit(formatX(item.x), item.x, xUnit)}\n${yLabel}: ${withUnit(formatY(item.y), item.y, yUnit)}`,
+      reading: `${xLabel}: ${withUnit(formatX(item.x), item.x, xUnit)}\n${yLabel}: ${withUnit(formatY(item.y), item.y, yUnit)}${item.group === undefined ? '' : `\n${item.group}`}`,
     }),
     table: () => [
       [
         'Label',
         `${xLabel} (${unitFor(xUnit)})`,
         `${yLabel} (${unitFor(yUnit)})`,
+        ...(colors.size ? ['Group'] : []),
       ],
-      ...items.map(item => [item.label, String(item.x), String(item.y)]),
+      ...items.map(item => [
+        item.label,
+        String(item.x),
+        String(item.y),
+        ...(colors.size ? [item.group ?? ''] : []),
+      ]),
     ],
   });
   const xScale = scale(items.map(item => item.x));
@@ -180,6 +208,11 @@ export function ScatterChart<Row>({
       )}
       {!loading && items.length > 0 && (
         <>
+          {colors.size > 0 && (
+            <ChartLegend aria-label={`${ariaLabel} key`}>
+              {groupItems(colors)}
+            </ChartLegend>
+          )}
           <p className="altertable-scatter-axis-title">
             {yLabel}
             {unitFor(yUnit) && ` (${unitFor(yUnit)})`}
@@ -244,6 +277,7 @@ export function ScatterChart<Row>({
                         yText: `${withUnit(formatY(item.y), item.y, yUnit)}`,
                         xLabel,
                         yLabel,
+                        group: item.group,
                       })
                     : null;
                 }}
@@ -274,7 +308,9 @@ export function ScatterChart<Row>({
                           trigger.onKeyDown(event);
                         }}
                       >
-                        <span />
+                        <span
+                          style={{ color: groupColor(colors, item.group) }}
+                        />
                       </button>
                     </span>
                   );
@@ -337,6 +373,7 @@ export type ScatterReading<Row> = {
   yText: string;
   xLabel: string;
   yLabel: string;
+  group: string | undefined;
 };
 
 export type ScatterTooltipContentProps = { reading: ScatterReading<unknown> };
@@ -352,6 +389,7 @@ export function ScatterTooltipContent({ reading }: ScatterTooltipContentProps) {
       <span>
         {reading.yLabel}: {reading.yText}
       </span>
+      {reading.group !== undefined && <span>{reading.group}</span>}
     </>
   );
 }

@@ -216,6 +216,7 @@ test('each visualization checks its own columns and options', () => {
     funnel: { group: 'visits' },
     retention: { rate: 'active' },
     journey: { path: 'end' },
+    table: { pagination: { pageSize: 0 } },
   } satisfies Record<keyof typeof specs, object>;
   for (const [type, change] of Object.entries(invalid)) {
     const { rows, ...fields } = specs[type as keyof typeof specs];
@@ -226,6 +227,154 @@ test('each visualization checks its own columns and options', () => {
       parseVisualization({ spec: { ...spec, ...change }, rows })
     ).toThrow();
   }
+});
+
+test('rows that repeat a mark are rejected with the way to fix them', () => {
+  // Drawing only the first would show a wrong total without saying so.
+  const repeats = {
+    pie: /one row per "page"/,
+    scatter: /one row per "page"/,
+    breakdown: /one row per "page"/,
+    heatmap: /one row per "day" and "page"/,
+    'funnel-flow': /one row per "page"/,
+    funnel: /one row per "page"/,
+    retention: /one row per "plan" and "week"/,
+    table: /one row per "account"/,
+  };
+  for (const [type, message] of Object.entries(repeats)) {
+    const { rows, ...fields } = specs[type as keyof typeof repeats];
+    expect(() =>
+      parseVisualization({
+        spec: { type, ...fields },
+        rows: [...rows, rows[0]],
+      })
+    ).toThrow(message);
+  }
+  expect(() =>
+    parseVisualization({ spec: ranking, rows: [...rows, rows[0]] })
+  ).toThrow(/1 row repeats an earlier one/);
+  const chart = { type: 'chart', x: 'day', series: [visits] };
+  // One instant written two ways is one place on the time axis.
+  expect(() =>
+    parseVisualization({
+      spec: chart,
+      rows: [
+        { day: '2026-01-01', visits: 1 },
+        { day: '2026-01-01T00:00:00Z', visits: 2 },
+      ],
+    })
+  ).toThrow(/one row per "day".*set "group" in "series"/);
+});
+
+test('a grouped series takes one row per x value and group', () => {
+  const spec = {
+    type: 'chart',
+    x: 'day',
+    series: {
+      group: 'plan',
+      groupOrder: ['Pro', 'Free'],
+      value: 'visits',
+      mark: 'area',
+      stack: 'plans',
+    },
+  };
+  const rows = [
+    { day: '2026-01-01', plan: 'Free', visits: 1 },
+    { day: '2026-01-01', plan: 'Pro', visits: 2 },
+    { day: '2026-01-02', plan: 'Pro', visits: 3 },
+  ];
+  expect(parseVisualizationSpec(spec)).toEqual(spec);
+  expect(parseVisualization({ spec, rows })).toEqual({ spec, rows });
+  expect(() => parseVisualization({ spec, rows: [...rows, rows[2]] })).toThrow(
+    /one row per "day" and "plan"/
+  );
+  expect(() =>
+    parseVisualization({
+      spec,
+      rows: Array.from({ length: 11 }, (_, index) => ({
+        ...rows[0],
+        plan: `Plan ${index}`,
+      })),
+    })
+  ).toThrow(/at most 10 groups in "plan", but found 11/);
+  for (const change of [
+    { group: undefined },
+    { id: 'visits' },
+    { label: 'Visits' },
+    { color: 'red' },
+    { mark: 'line' },
+    { previous: 'visits' },
+  ]) {
+    const invalid = { ...spec, series: { ...spec.series, ...change } };
+    expect(() => parseVisualizationSpec(invalid)).toThrow();
+  }
+  // The issue names the option inside the series, as it does in a list.
+  expect(() =>
+    parseVisualization({
+      spec: { ...spec, series: { ...spec.series, value: 'plan' } },
+      rows,
+    })
+  ).toThrow(
+    expect.objectContaining({
+      issues: [
+        expect.objectContaining({
+          path: ['spec', 'series', 'value'].map(key =>
+            expect.objectContaining({ key })
+          ),
+        }),
+      ],
+    })
+  );
+});
+
+test('axis options fit the axis they describe', () => {
+  const chart = {
+    type: 'chart',
+    x: 'visits',
+    xLabel: 'Visits',
+    xFormat: { kind: 'count', compact: true },
+    yLabel: { start: 'Orders', end: 'Share' },
+    series: [{ ...visits, mark: 'bar' }],
+  };
+  expect(parseVisualization({ spec: chart, rows })).toEqual({
+    spec: chart,
+    rows,
+  });
+  for (const change of [{ x: 'page' }, { categorical: true }])
+    expect(() =>
+      parseVisualization({ spec: { ...chart, ...change }, rows })
+    ).toThrow(/Expected a numeric/);
+  const across = { ...chart, orientation: 'horizontal' };
+  expect(parseVisualizationSpec(across)).toEqual(across);
+  expect(() =>
+    parseVisualizationSpec({
+      ...across,
+      series: [...chart.series, { ...visits, id: 'goal' }],
+    })
+  ).toThrow(/mark "bar"/);
+});
+
+test('table columns are named once, and sorts and totals refer to them', () => {
+  const { rows, ...fields } = specs.table;
+  const spec = { type: 'table', ...fields };
+  const [owner, seats] = fields.columns;
+  for (const [change, message] of [
+    [{ columns: [owner, owner] }, /Duplicate column ID "owner"/],
+    [{ columns: [seats] }, /cannot show a total/],
+    [{ defaultSort: { column: 'plan', direction: 'ascending' } }, /"plan"/],
+    [{ columns: [] }, /undefined/],
+    [{ columns: [{ ...owner, cell: 'x' }] }, /cell/],
+  ] as const)
+    expect(() => parseVisualizationSpec({ ...spec, ...change })).toThrow(
+      message
+    );
+  const joined = { id: 'joined', label: 'Joined', type: 'datetime' };
+  expect(() =>
+    parseVisualization({
+      spec: { ...spec, columns: [owner, seats, { ...joined, value: 'owner' }] },
+      rows,
+    })
+  ).toThrow(/owner/);
 });
 
 test('journey paths require event names and retention accepts missing periods only as nulls', () => {

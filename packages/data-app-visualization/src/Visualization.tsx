@@ -11,6 +11,8 @@ import { RetentionChart } from './RetentionChart.tsx';
 import { fieldReader } from './row-field.ts';
 import { ScatterChart } from './ScatterChart.tsx';
 import type { VisualizationSpec } from './spec.ts';
+import type { TableColumn } from './table-columns.tsx';
+import { Table } from './Table.tsx';
 
 type VisualizationProps<Row> = {
   spec: VisualizationSpec<NoInfer<Row>>;
@@ -89,5 +91,44 @@ export function Visualization<Row>({
           ariaLabel={ariaLabel}
         />
       );
+    case 'table': {
+      const [first, ...others] = spec.columns;
+      return (
+        <Table
+          {...spec}
+          id={readLabel(spec.id)}
+          columns={[tableColumn<Row>(first), ...others.map(tableColumn<Row>)]}
+          rows={rows}
+          ariaLabel={ariaLabel}
+        />
+      );
+    }
+  }
+}
+
+type TableSpec<Row> = Extract<
+  VisualizationSpec<NoInfer<Row>>,
+  { type: 'table' }
+>;
+
+/** Reads JSON cells, which hold times as ISO strings. */
+function tableColumn<Row>(
+  column: TableSpec<Row>['columns'][number]
+): TableColumn<Row> {
+  switch (column.type) {
+    case 'number':
+      return column;
+    case 'datetime':
+      return {
+        ...column,
+        value: fieldReader<Row, string | null | undefined>(column.value),
+      };
+    default:
+      return {
+        ...column,
+        value: fieldReader<Row, string | number | boolean | null | undefined>(
+          column.value
+        ),
+      };
   }
 }

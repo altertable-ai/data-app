@@ -33,4 +33,10 @@
     mask-image: none;
     scroll-snap-type: none;
   }
+
+  /* Wide tables run past the container, which the host widens to fit. */
+  .altertable-table-scroll {
+    overflow: visible;
+    mask-image: none;
+  }
 }
