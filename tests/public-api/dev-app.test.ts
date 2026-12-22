@@ -219,6 +219,7 @@ test('dev:app uses checkout packages while published previews use the app instal
   for (const [name, exports] of [
     ['@altertable/data-app', ['defineDataApp']],
     ['@altertable/data-app-react', ['Grid']],
+    ['@altertable/data-app-visualization', ['Chart']],
     ['react', ['version']],
     ['react-dom', ['createRoot']],
   ] as const) {
@@ -244,9 +245,10 @@ test('dev:app uses checkout packages while published previews use the app instal
     entry,
     `import { defineDataApp } from '@altertable/data-app';
 import { Grid } from '@altertable/data-app-react';
+import { Chart } from '@altertable/data-app-visualization';
 import { version } from 'react';
 import { createRoot } from 'react-dom/client';
-console.log('Checkout resolution regression', defineDataApp, Grid, version, createRoot);`
+console.log('Checkout resolution regression', defineDataApp, Grid, Chart, version, createRoot);`
   );
   const checkout = await startFile(entry);
   const checkoutBundle = await (
