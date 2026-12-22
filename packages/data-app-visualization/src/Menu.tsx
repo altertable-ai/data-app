@@ -15,7 +15,7 @@ import { PopoverSurface } from './PopoverSurface.tsx';
 import { SelectionMark } from './SelectionMark.tsx';
 
 export { MenuTrigger, MenuSection };
-export { PressButton as MenuButton } from './PressButton.tsx';
+export { PressButton as MenuButton } from './Button.tsx';
 export type { MenuProps, MenuItemProps, MenuTriggerProps };
 
 export type MenuPopoverProps = ComponentProps<typeof PopoverSurface>;

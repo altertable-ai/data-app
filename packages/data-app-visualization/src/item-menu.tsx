@@ -25,8 +25,6 @@ export type ItemMenuOptions<Item> = {
   table: () => string[][];
   /** Draws an item's menu, in place of the host's renderer. */
   renderMenu?: (item: Item, request: MenuRequest) => ReactNode;
-  /** Renders the owner as a menu opens and closes, for `openItem`. */
-  trackOpen?: boolean;
 };
 
 /** One item's menu in a visualization of separate items, such as slices, points,
@@ -39,10 +37,9 @@ export function useItemMenu<Item>({
   describe,
   table,
   renderMenu,
-  trackOpen,
 }: ItemMenuOptions<Item>) {
-  const host = useMenu({ trackVisible: trackOpen });
-  const [lastItem, setLastItem] = useState<Item | null>(null);
+  const host = useMenu();
+  const [openItem, setOpenItem] = useState<Item | null>(null);
   const { copy, status } = useCopy();
   const declared = rowMenu(itemActions, menu);
 
@@ -59,14 +56,15 @@ export function useItemMenu<Item>({
   }
 
   function open(item: Item, origin: MenuOrigin, anchor: MenuAnchor) {
-    if (trackOpen) setLastItem(() => item);
     host.open({
       origin,
       render: renderMenu && (request => renderMenu(item, request)),
       anchor,
       label: describe(item).label,
       sections: withOrigin(sections(item), origin),
+      onClose: () => setOpenItem(null),
     });
+    setOpenItem(() => item);
   }
 
   /** What a press runs instead of opening the menu: a sole action, or the primary one. */
@@ -96,8 +94,8 @@ export function useItemMenu<Item>({
     triggerProps,
     /** Whether focus leaving now goes to the menu being opened. */
     isOpen: host.isOpen,
-    /** The item whose menu is open; tracked only with `trackOpen`. */
-    openItem: host.visible ? lastItem : null,
+    /** The item whose menu is open. */
+    openItem,
     node: (
       <>
         {host.node}

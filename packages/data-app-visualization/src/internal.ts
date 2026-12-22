@@ -1,8 +1,7 @@
 /** What sibling Altertable packages share with this one: the controls, menus,
  * tooltips, and data checks that `@altertable/data-app-react` builds on. Not a
  * public API; everything public comes from the package root. */
-export { Button, type ButtonProps } from './Button.tsx';
-export { PressButton } from './PressButton.tsx';
+export { Button, PressButton, type ButtonProps } from './Button.tsx';
 export {
   ExplorationActionControl,
   type ExplorationActionControlProps,

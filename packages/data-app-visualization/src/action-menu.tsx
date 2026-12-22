@@ -155,11 +155,13 @@ export function useMenu({
   const open = useCallback(
     ({
       origin,
+      onClose: onClosed,
       ...menu
     }: Omit<MenuRequest, 'onClose'> & {
       origin: HTMLElement | SVGElement | null;
       /** Draws this menu in place of the host's renderer. */
       render?: MenuRenderer;
+      onClose?: () => void;
     }) => {
       const sections = filledSections(menu.sections);
       if (sections.length === 0) return;
@@ -176,6 +178,7 @@ export function useMenu({
       function onClose() {
         opening.current = false;
         if (trackVisible) setVisible(false);
+        onClosed?.();
         showRef.current?.(null);
         origin?.removeAttribute('aria-expanded');
         origin?.focus(focusOptions);

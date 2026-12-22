@@ -256,7 +256,6 @@ export function WorldMap<Row>({
     itemActions: itemActions && (({ row }) => itemActions(row)),
     menu: menuEntries && (({ row }) => menuEntries(row)),
     renderMenu: renderMenu && (({ row }, request) => renderMenu(row, request)),
-    trackOpen: true,
     describe: item => ({ label: item.label, reading: readingOf(item) }),
     table: () => [
       ['Country', unitFor(unit), 'Share'],
