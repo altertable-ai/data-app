@@ -1,7 +1,6 @@
 import { defineDataApp } from '@altertable/data-app';
-import { createDataContext as registerContext } from '@altertable/data-app-react';
-import * as authoring from '@altertable/data-app-react';
 import {
+  createDataContext as registerContext,
   createDataHooks,
   DataApp,
   DataSection,
@@ -14,6 +13,7 @@ import {
   type DataSectionProps,
   type TableWidgetProps,
 } from '@altertable/data-app-react';
+import * as authoring from '@altertable/data-app-react';
 import {
   DataAppProvider,
   useAppFilters,

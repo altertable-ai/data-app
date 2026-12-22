@@ -65,6 +65,9 @@ for (const width of [375, 1280]) {
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 });
+      // CSS transitions ignore the fake clock, so colors measured during the
+      // theme switch would not be the idle ones.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       // Start the fake clock behind now, so a slow machine cannot pass the pause.
       const now = new Date();
       await page.clock.install({ time: now.getTime() - 60_000 });

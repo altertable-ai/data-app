@@ -1,20 +1,12 @@
-import type { Page } from 'playwright';
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
-import { openChartExamples } from '@/tests/public-api/chart-examples';
+import { openChartExamples, plotOf } from '@/tests/public-api/chart-examples';
 import {
   backgroundOf,
   paints,
   readChartImage,
 } from '@/tests/public-api/chart-image';
-
-/** The plot drawing of the chart named `name`: axes, marks, and labels. */
-function plotOf(page: Page, name: string) {
-  return page
-    .getByRole('figure', { name, exact: true })
-    .locator('svg.altertable-chart-svg');
-}
 
 test('weekly date bars stay clear of value labels and inside both plot edges', async ({
   page,

@@ -13,7 +13,6 @@ const state: DataAppRepairState = JSON.parse(
   sessionStorage.getItem('repair') ??
     '{"automaticRequests":0,"attemptedRevisions":[]}'
 );
-if (params.has('automatic-limit')) state.automaticRequests = 3;
 const requests: unknown[] = JSON.parse(
   sessionStorage.getItem('requests') ?? '[]'
 );

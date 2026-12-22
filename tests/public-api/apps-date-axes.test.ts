@@ -1,14 +1,8 @@
-import type { Locator, Page } from 'playwright';
+import type { Locator } from 'playwright';
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
-
-/** The drawing of the chart named `name`: its axes, marks, and labels. */
-function plotOf(page: Page, name: string) {
-  return page
-    .getByRole('figure', { name, exact: true })
-    .locator('svg.altertable-chart-svg');
-}
+import { plotOf } from '@/tests/public-api/chart-examples';
 
 /** The keyboard and pointer inspection surface beside a chart's drawing. */
 function surfaceOf(plot: Locator) {

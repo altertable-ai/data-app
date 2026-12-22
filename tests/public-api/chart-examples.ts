@@ -29,3 +29,10 @@ export async function openChartExamples(
     )
     .toEqual(expect.arrayContaining([...names]));
 }
+
+/** The drawing of the chart named `name`: its axes, marks, and labels. */
+export function plotOf(page: Page, name: string) {
+  return page
+    .getByRole('figure', { name, exact: true })
+    .locator('svg.altertable-chart-svg');
+}
