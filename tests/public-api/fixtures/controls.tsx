@@ -41,7 +41,7 @@ function App() {
   const [country, setCountry] = useState('uk');
   const [countries, setCountries] = useState<string[]>(
     new URLSearchParams(location.search).has('over-limit')
-      ? ['all', 'fr', 'uk']
+      ? ['fr', 'uk', 'de', 'es']
       : ['fr']
   );
   const [sort, setSort] = useState('highest');
@@ -64,7 +64,7 @@ function App() {
       <ChoicePicker
         selectionMode="multiple"
         label="Countries"
-        options={countries.includes('all') ? options : options.slice(1)}
+        options={options.slice(1)}
         values={countries}
         onChange={setCountries}
         maxSelected={2}

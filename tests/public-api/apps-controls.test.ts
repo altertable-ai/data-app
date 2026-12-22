@@ -73,11 +73,14 @@ test('a selection past its limit shrinks one value at a time', async ({
 }) => {
   await page.goto('/controls?over-limit');
   await page.getByRole('button', { name: /^Countries / }).click();
-  const list = page.getByRole('listbox', { name: 'Countries values' });
-  const selected = list.getByRole('option', { selected: true });
-  expect(await selected.count()).toBe(3);
-  await list.getByRole('option', { name: 'All', exact: true }).click();
-  await expect.poll(() => selected.count()).toBe(2);
+  await page
+    .getByRole('listbox', { name: 'Countries values' })
+    .getByRole('option', { name: 'France' })
+    .click();
+  await page.getByRole('searchbox').press('Escape');
+  await page
+    .getByRole('button', { name: 'Countries United Kingdom, de, es' })
+    .waitFor();
 });
 
 test('menus distinguish exclusive choices, toggles, and commands with keyboard focus return', async ({
