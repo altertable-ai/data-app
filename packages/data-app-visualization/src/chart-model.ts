@@ -17,7 +17,7 @@ import { axisValueFormatter, compactValue } from './chart-value-format.ts';
 import { chartItemColor, chartPaletteColor } from './chartColor.ts';
 import { hasLabel } from './data-warnings.ts';
 import { fieldReader } from './row-field.ts';
-import { smoothPath } from './smooth-path.ts';
+import { curveSteps, smoothPath } from './smooth-path.ts';
 import { lowerBound, upperBound } from './sorted-search.ts';
 import { tickStep } from './tick-step.ts';
 import type {
@@ -639,6 +639,8 @@ export function layoutChart<Row>(
       x[index] = origin + band * (index + 0.5);
   }
 
+  // The curves drawn so far in each stack, for the areas above to rest on.
+  const stackTops = new Map<string, StackTop>();
   const shapes = data.series.map(series => {
     const axis = series.axis === 'end' ? endAxis : startAxis;
     const toPixel = axis?.toPixel ?? (() => plot.bottom);
@@ -659,6 +661,18 @@ export function layoutChart<Row>(
       return linePath(x, y, start, end, plotWidth, zero, draws);
     }
     const isLine = isShown && series.mark !== 'bar';
+    let area: string | null = null;
+    if (isShown && series.mark === 'area') {
+      const slot = series.stack ?? series.id;
+      const top: StackTop = stackTops.get(slot) ?? new Map();
+      stackTops.set(slot, top);
+      area = areaPath(
+        finiteRuns(x, y, start, end, plotWidth),
+        Float64Array.from(series.base, toPixel),
+        top,
+        zero
+      );
+    }
     return {
       series,
       y,
@@ -666,18 +680,7 @@ export function layoutChart<Row>(
       line: isLine ? drawLine((from, to) => !isPartial(from, to)) : null,
       partialLine: isLine && partial ? drawLine(isPartial) : null,
       partialBars: null as string | null,
-      area:
-        isShown && series.mark === 'area'
-          ? areaPath(
-              x,
-              y,
-              Float64Array.from(series.base, toPixel),
-              start,
-              end,
-              plotWidth,
-              zero
-            )
-          : null,
+      area,
       bars: null as string | null,
       barCenter: 0,
       // Bars pair with a comparison bar, or fall back to a dashed line, below.
@@ -1040,28 +1043,56 @@ function linePath(
   return path;
 }
 
+/** Steps back along the curves an area can rest on, by the sample they start
+ * from. The area drawn last comes last. */
+type StackTop = Map<number, { from: Point; to: Point; path: string }[]>;
+
+/** Fills each run down to the curves it rests on, then adds its own to `top`.
+ * Neighbors trace one curve, so they meet without a gap or an overlap. */
 function areaPath(
-  x: Float64Array,
-  y: Float64Array,
+  runs: readonly Point[][],
   base: Float64Array,
-  start: number,
-  end: number,
-  plotWidth: number,
+  top: StackTop,
   edge: number
 ): string {
   let path = '';
-  for (const run of finiteRuns(x, y, start, end, plotWidth)) {
-    const first = run[0];
-    const last = run.at(-1);
-    if (!first || !last) continue;
+  for (const run of runs) {
     path += smoothPath(run, edge);
-    const floor = run.map(([px, , index]) => [px, base[index] ?? 0] as const);
-    const level = floor[0]?.[1] ?? 0;
-    // A flat base closes straight. A stacked one curves with the series below,
-    // so the two meet without a gap or an overlap.
-    path += floor.every(point => point[1] === level)
-      ? `L${last[0]},${level}L${first[0]},${level}Z`
-      : `L${smoothPath(floor.toReversed(), edge).slice(1)}Z`;
+    const first = (run[0] as Point)[2];
+    let position = run.length - 1;
+    let [x, , sample] = run[position] as Point;
+    path += `L${x},${base[sample] ?? 0}`;
+    // The lowest area has a flat base.
+    if (top.size === 0) position = 1;
+    while (sample > first) {
+      // Samples a series skips, or that change sign, rest on an earlier curve.
+      const step = top
+        .get(sample)
+        ?.findLast(
+          ({ from, to }) =>
+            to[2] >= first && from[1] === base[from[2]] && to[1] === base[to[2]]
+        );
+      if (step) {
+        path += step.path;
+        sample = step.to[2];
+        continue;
+      }
+      do position--;
+      while ((run[position] as Point)[2] >= sample);
+      [x, , sample] = run[position] as Point;
+      path += `L${x},${base[sample] ?? 0}`;
+    }
+    path += 'Z';
+  }
+  for (const run of runs) {
+    const step = curveSteps(run, edge);
+    for (let index = 1; index < run.length; index++) {
+      const from = run[index] as Point;
+      const to = run[index - 1] as Point;
+      const steps = top.get(from[2]) ?? [];
+      steps.push({ from, to, path: step(index, index - 1) });
+      top.set(from[2], steps);
+    }
   }
   return path;
 }

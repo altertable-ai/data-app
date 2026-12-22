@@ -462,6 +462,7 @@ const examples = new Map([
   ['?wide', StaticCharts],
   ['?specs', SpecExample],
   ['?rows', RowsExample],
+  ['?stacked', StackedAreas],
   ['?vega-lite', VegaLiteExample],
   ['?vega-lite-static', StaticVegaLiteExample],
 ]);
@@ -684,6 +685,83 @@ function Returns() {
 }
 // The bundler may rename the function; the warning reads this name.
 Returns.displayName = 'Returns';
+
+type StackRow = { x: number; low: number; middle: number | null; top: number };
+
+const stacks: Record<string, StackRow[]> = {
+  'Sharp changes': [25, 25, 0, 25, 3, 60, 58, 4].map((low, x) => ({
+    x,
+    low,
+    middle: 40 - ((x * 17) % 31),
+    top: 10 + ((x * 23) % 37),
+  })),
+  // The middle series skips two samples, so the top one rests on the lowest.
+  'Middle gap': [25, 25, 0, 40, 3, 60, 8, 30].map((low, x) => ({
+    x,
+    low,
+    middle: x === 3 || x === 4 ? null : 20,
+    top: 15,
+  })),
+  // More samples than pixels, so each curve keeps its own.
+  Dense: Array.from({ length: 5000 }, (_, x) => ({
+    x,
+    low: 40 + 30 * Math.sin(x / 200) + ((x * 37) % 11),
+    middle: 30 + ((x * 53) % 17),
+    top: 20 + ((x * 29) % 13),
+  })),
+  // Samples that turn negative stack downward instead.
+  'Mixed signs': [20, 24, -12, -20, 18, 30, 6, 22].map((low, x) => ({
+    x,
+    low,
+    middle: 15,
+    top: 10,
+  })),
+  // The middle area hangs below zero, so the top one rests on the lowest.
+  'Negative middle': [20, 60, 12, 45, 18, 70, 6, 22].map((low, x) => ({
+    x,
+    low,
+    middle: -15 - ((x * 7) % 20),
+    top: 10,
+  })),
+};
+
+function StackedAreas() {
+  return (
+    <VisualizationProvider mode="static">
+      {Object.entries(stacks).map(([name, rows]) => (
+        <Chart
+          key={name}
+          ariaLabel={name}
+          rows={rows}
+          x={row => row.x}
+          series={[
+            {
+              id: 'low',
+              label: 'Low',
+              mark: 'area',
+              stack: 'all',
+              value: row => row.low,
+            },
+            {
+              id: 'middle',
+              label: 'Middle',
+              mark: 'area',
+              stack: 'all',
+              value: row => row.middle,
+            },
+            {
+              id: 'top',
+              label: 'Top',
+              mark: 'area',
+              stack: 'all',
+              value: row => row.top,
+            },
+          ]}
+        />
+      ))}
+    </VisualizationProvider>
+  );
+}
 
 function VegaLiteExample() {
   return (

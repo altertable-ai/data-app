@@ -1,10 +1,10 @@
+type CurvePoint = readonly [x: number, y: number, ...rest: number[]];
+
 /** A smooth curve through every point. It follows a natural cubic spline, with
  * each slope limited so the curve strays at most a pixel past the two
  * points it joins. It never crosses `edge`, a y with every point on one side,
  * such as the pixel of zero. `draws` picks the stretches to draw. */
-export function smoothPath<
-  Point extends readonly [x: number, y: number, ...rest: number[]],
->(
+export function smoothPath<Point extends CurvePoint>(
   points: readonly Point[],
   edge?: number,
   draws: (from: Point, to: Point) => boolean = () => true
@@ -14,7 +14,7 @@ export function smoothPath<
   if (!first) return '';
   if (count === 1)
     return draws(first, first) ? `M${first[0] - 1},${first[1]}h2` : '';
-  const slopes = count === 2 || count > 4000 ? null : curveSlopes(points, edge);
+  const step = curveSteps(points, edge);
   let path = '';
   let joined = false;
   for (let index = 0; index < count - 1; index++) {
@@ -26,15 +26,27 @@ export function smoothPath<
     }
     if (!joined) path += `M${a[0]},${a[1]}`;
     joined = true;
-    if (slopes) {
-      const third = (b[0] - a[0]) / 3;
-      path +=
-        `C${a[0] + third},${a[1] + third * (slopes[index] ?? 0)} ` +
-        `${b[0] - third},${b[1] - third * (slopes[index + 1] ?? 0)} ` +
-        `${b[0]},${b[1]}`;
-    } else path += `L${b[0]},${b[1]}`;
+    path += step(index, index + 1);
   }
   return path;
+}
+
+/** Draws the curve of `smoothPath` one step at a time, between neighboring
+ * points in either direction, so another shape can follow parts of it. */
+export function curveSteps(points: readonly CurvePoint[], edge?: number) {
+  const count = points.length;
+  const slopes = count <= 2 || count > 4000 ? null : curveSlopes(points, edge);
+  return (from: number, to: number) => {
+    const a = points[from] as CurvePoint;
+    const b = points[to] as CurvePoint;
+    if (!slopes) return `L${b[0]},${b[1]}`;
+    const third = (b[0] - a[0]) / 3;
+    return (
+      `C${a[0] + third},${a[1] + third * (slopes[from] ?? 0)} ` +
+      `${b[0] - third},${b[1] - third * (slopes[to] ?? 0)} ` +
+      `${b[0]},${b[1]}`
+    );
+  };
 }
 
 /** How far a curve may bulge past the data between two points, in pixels. It
@@ -43,10 +55,7 @@ const curveBulge = 1;
 
 /** The curve's slope at each point: the spline's, within the limits that
  * `smoothPath` keeps. */
-function curveSlopes(
-  points: readonly (readonly [x: number, y: number, ...rest: number[]])[],
-  edge: number | undefined
-) {
+function curveSlopes(points: readonly CurvePoint[], edge: number | undefined) {
   const count = points.length;
   const widths = new Float64Array(count - 1);
   const secants = new Float64Array(count - 1);

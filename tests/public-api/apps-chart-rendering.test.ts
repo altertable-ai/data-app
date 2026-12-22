@@ -957,3 +957,69 @@ test('Vega-Lite box plots, timelines and small multiples can be read by pointer 
     )
   ).toBeLessThanOrEqual(0);
 });
+
+test('stacked areas share one edge, without slivers or overlaps', async ({
+  page,
+}) => {
+  await page.goto('/charts?stacked');
+  /** The worst error in pixels between each pair of samples: background showing
+   * between the lowest and highest fill, or fills that cover each other. */
+  function seams(name: string, intervals: number) {
+    return page
+      .getByRole('figure', { name, exact: true })
+      .locator('.altertable-chart-area')
+      .evaluateAll((elements, intervals) => {
+        const areas = elements as SVGPathElement[];
+        const box = areas[0]!.getBBox();
+        const height = areas[0]!.ownerSVGElement!.clientHeight;
+        const step = 0.25;
+        return Array.from({ length: intervals }, (_, interval) => {
+          let worst = 0;
+          for (let part = 1; part < 6; part++) {
+            const x = box.x + ((interval + part / 6) * box.width) / intervals;
+            const covered: number[] = [];
+            for (let y = 0; y < height; y += step)
+              covered.push(
+                areas.filter(area => area.isPointInFill(new DOMPoint(x, y)))
+                  .length
+              );
+            const drawn = covered.slice(
+              covered.findIndex(count => count > 0),
+              covered.findLastIndex(count => count > 0) + 1
+            );
+            worst = Math.max(
+              worst,
+              drawn.filter(count => count !== 1).length * step
+            );
+          }
+          return worst;
+        });
+      }, intervals);
+  }
+  await page
+    .getByRole('figure', { name: 'Mixed signs' })
+    .locator('.altertable-chart-area')
+    .nth(2)
+    .waitFor();
+  // A scan line can land on each of the two shared edges.
+  const edges = 0.5;
+  for (const [name, intervals, open] of [
+    ['Sharp changes', 7, []],
+    // The middle area ends before its gap, which leaves these two open.
+    ['Middle gap', 7, [2, 4]],
+    // Neighbors keep different samples of each pixel, so look closely.
+    ['Dense', 30, []],
+    // The lowest area crosses zero here, away from the ones above.
+    ['Mixed signs', 7, [1, 3]],
+    ['Negative middle', 7, []],
+  ] as const) {
+    const errors = await seams(name, intervals);
+    const closed = errors.filter(
+      (_, interval) => !(open as readonly number[]).includes(interval)
+    );
+    expect(
+      Math.max(...closed),
+      `${name}: ${errors.join(' ')}`
+    ).toBeLessThanOrEqual(edges);
+  }
+});
