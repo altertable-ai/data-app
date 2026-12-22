@@ -325,20 +325,37 @@ function RepairButton() {
   );
 }
 
+type RenderBoundaryProps = {
+  name: string;
+  identity: string;
+  children: ReactNode;
+  getDimensions: () => { height: number; width: number };
+  mode: 'widget' | 'body' | 'plain';
+  shell?: DataWidgetBaseProps;
+};
+type RenderBoundaryState = {
+  failed: boolean;
+  children: ReactNode;
+  error?: unknown;
+};
+
 class RenderBoundary extends Component<
-  {
-    name: string;
-    identity: string;
-    children: ReactNode;
-    getDimensions: () => { height: number; width: number };
-    mode: 'widget' | 'body' | 'plain';
-    shell?: DataWidgetBaseProps;
-  },
-  { failed: boolean; error?: unknown }
+  RenderBoundaryProps,
+  RenderBoundaryState
 > {
-  override state: { failed: boolean; error?: unknown } = {
+  override state: RenderBoundaryState = {
     failed: false,
+    children: this.props.children,
   };
+  /** New content, such as other data, may render where the last content failed. */
+  static getDerivedStateFromProps(
+    { children }: RenderBoundaryProps,
+    state: RenderBoundaryState
+  ): RenderBoundaryState | null {
+    return children === state.children
+      ? null
+      : { failed: false, children, error: undefined };
+  }
   static getDerivedStateFromError(error: unknown) {
     return { failed: true, error };
   }
@@ -350,6 +367,13 @@ class RenderBoundary extends Component<
       error,
       this.props.identity
     );
+  }
+  override componentDidUpdate(
+    _: RenderBoundaryProps,
+    previous: RenderBoundaryState
+  ) {
+    if (previous.failed && !this.state.failed)
+      appDiagnostics.clear('render', this.props.name, this.props.identity);
   }
   override componentWillUnmount() {
     appDiagnostics.clear('render', this.props.name, this.props.identity);

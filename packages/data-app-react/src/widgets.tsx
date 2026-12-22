@@ -306,18 +306,21 @@ function VisualizationWidgetContent<Row, Data, Input>(
     }));
   }
   const action = state ? (
-    <div ref={controlRef}>
-      <Select
-        label={state.label}
-        labelPlacement="inline"
-        icon="breakdown"
-        size="compact"
-        align="end"
-        options={state.options}
-        value={state.value}
-        onChange={id => state.set(id)}
-      />
-    </div>
+    <>
+      {presentation.action}
+      <div ref={controlRef}>
+        <Select
+          label={state.label}
+          labelPlacement="inline"
+          icon="breakdown"
+          size="compact"
+          align="end"
+          options={state.options}
+          value={state.value}
+          onChange={id => state.set(id)}
+        />
+      </div>
+    </>
   ) : (
     presentation.action
   );

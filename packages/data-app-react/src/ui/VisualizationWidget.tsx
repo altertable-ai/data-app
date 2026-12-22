@@ -2,7 +2,6 @@ import { useState, type ReactNode, type ComponentProps } from 'react';
 
 import { DataWidget, type DataWidgetProps } from './DataWidget.tsx';
 import { type BoundWidgetReading } from './presentation.ts';
-import { useSelectedWidgetView } from './widget-views.ts';
 import { WidgetViewTabs } from './WidgetViewTabs.tsx';
 
 type VisualizationWidgetBaseProps = Pick<
@@ -95,8 +94,7 @@ function VisualizationWidgetWithViews<Data>({
   viewLabel: string;
   initialView?: string;
 }) {
-  const [chosen, setSelected] = useState(initialView ?? views[0]?.id ?? '');
-  const selected = useSelectedWidgetView(viewLabel, views, chosen);
+  const [selected, setSelected] = useState(initialView ?? views[0]?.id ?? '');
 
   return (
     <DataWidget {...shell} reading={reading}>
@@ -108,8 +106,6 @@ function VisualizationWidgetWithViews<Data>({
               id: view.id,
               label: view.label,
               content: view.render(data),
-              isEmpty: false,
-              emptyFallback: shell.emptyFallback,
             }))}
             selectedKey={selected}
             onSelectionChange={setSelected}

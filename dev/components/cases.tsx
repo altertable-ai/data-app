@@ -73,7 +73,6 @@ import { DataSectionBoundary as DataSection } from '@/packages/data-app-react/sr
 import { DataViewToast } from '@/packages/data-app-react/src/ui/DataViewToast.tsx';
 import { Kbd } from '@/packages/data-app-react/src/ui/Kbd.tsx';
 import { StatusPanel } from '@/packages/data-app-react/src/ui/StatusPanel.tsx';
-import { WidgetViewTabs } from '@/packages/data-app-react/src/ui/WidgetViewTabs.tsx';
 
 import '@/dev/components/components.css';
 
@@ -228,7 +227,6 @@ export function Cases({ category }: CasesProps) {
         };
   const [live, setLive] = useState(false);
   const [interval, setInterval] = useState<LiveIntervalSeconds>(60);
-  const [view, setView] = useState<'ready' | 'empty'>('ready');
   const [request, setRequest] = useState<
     'loading' | 'ready' | 'empty' | 'error' | 'updating' | 'stale-error'
   >('ready');
@@ -765,7 +763,6 @@ export function Cases({ category }: CasesProps) {
             emptyFallback={<EmptyState {...empty} />}
             error={() => (
               <StatusPanel
-                status="error"
                 title="Request failed"
                 action={
                   <Button onClick={() => setRequest('ready')}>
@@ -814,11 +811,9 @@ export function Cases({ category }: CasesProps) {
         </Case>
         <Case title="Initial failure">
           <StatusPanel
-            status="error"
             title="Couldn’t load this view"
             description="Check the connection and try again."
             action={<Button>Retry initial request</Button>}
-            details="Optional technical details"
           />
         </Case>
       </Section>
@@ -898,31 +893,6 @@ export function Cases({ category }: CasesProps) {
             </TabPanels>
           </Tabs>
         </Case>
-        <Case title="Independent empty view">
-          <WidgetViewTabs
-            label="Empty view tabs"
-            selectedKey={view}
-            onSelectionChange={key =>
-              setView(key === 'empty' ? 'empty' : 'ready')
-            }
-            views={[
-              {
-                id: 'ready',
-                label: 'Ready',
-                content: <p>Recorded content</p>,
-                isEmpty: false,
-                emptyFallback: empty,
-              },
-              {
-                id: 'empty',
-                label: 'Empty',
-                content: null,
-                isEmpty: true,
-                emptyFallback: empty,
-              },
-            ]}
-          />
-        </Case>
       </Section>
       <Section id="chrome" title="Page chrome and typed controls">
         <Case title="Long page identity and scope">
@@ -960,8 +930,8 @@ export function Cases({ category }: CasesProps) {
         <Case title="Delayed request feedback">
           <DataViewToast view={dataView} onRetry={() => setRequest('ready')} />
         </Case>
-        <Case title="Footer with custom attribution">
-          <AppFooter attribution={<span>Fixture attribution</span>}>
+        <Case title="Footer with an action">
+          <AppFooter>
             <Button variant="ghost">Footer action</Button>
           </AppFooter>
         </Case>
@@ -1028,7 +998,7 @@ export function Cases({ category }: CasesProps) {
         <Case title="Grid spans and stacks">
           <Grid columns={3}>
             <GridItem span={2}>
-              <StatusPanel status="empty" title="Spanning two columns" />
+              <StatusPanel title="Spanning two columns" />
             </GridItem>
             <GridItem>
               <Stack>

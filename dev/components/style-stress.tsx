@@ -45,14 +45,7 @@ function Stress() {
   return (
     <AppLayout
       footer={
-        <AppFooter
-          attribution={
-            <a href="#root">
-              Attribution with a deliberately long organization name and
-              explanatory text
-            </a>
-          }
-        >
+        <AppFooter>
           <Button>
             Footer action with a very long but meaningful accessible label
           </Button>

@@ -348,7 +348,7 @@ export function AnnotationBar({
             size="compact"
             aria-expanded={reviewOpen}
             aria-haspopup="dialog"
-            disabled={locked || !annotations.length}
+            disabled={locked}
             onClick={() => dispatch({ type: 'reviewToggled' })}
           >
             Annotating · {annotations.length}
@@ -520,7 +520,12 @@ export function AnnotationBar({
                     size="icon-compact"
                     aria-label={`Delete annotation ${index + 1}`}
                     disabled={locked}
-                    onClick={() => onDelete(annotation.id)}
+                    onClick={() => {
+                      onDelete(annotation.id);
+                      // The next annotation must not reopen the review.
+                      if (annotations.length === 1)
+                        dispatch({ type: 'reviewClosed' });
+                    }}
                   >
                     <Trash2 size={16} aria-hidden />
                   </Button>

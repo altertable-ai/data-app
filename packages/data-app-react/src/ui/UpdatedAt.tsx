@@ -68,15 +68,13 @@ export function UpdatedAt({
 
 type DataAsOfProps = {
   timestamp: number;
-  locale?: string;
-  timeZone?: string;
 };
 
 /** The time a rounded relative date range resolved from, shown as a time rather
  * than an age: it bounds the data, which may have been read since. Earlier days
  * include their date. */
-export function DataAsOf({ timestamp, locale, timeZone }: DataAsOfProps) {
-  const defaults = useDateFormatting({ locale, timeZone });
+export function DataAsOf({ timestamp }: DataAsOfProps) {
+  const defaults = useDateFormatting({});
   const [now] = useState(Date.now);
   const date = new Date(timestamp);
   const text =

@@ -14,15 +14,12 @@ import { useDelayedLoading } from './useDelayedLoading.ts';
 
 export type AppToolbarProps = {
   children?: ReactNode;
-  end?: ReactNode;
   updatedAt?: ReactNode;
   requestState?: DataView<unknown, unknown>['kind'];
   refresh?: {
     refreshing: boolean;
     onRefresh: () => void;
     onCancel?: () => void;
-    label?: string;
-    tooltip?: ReactNode;
   };
   aboutData?: ReactNode;
   /** Null reserves a disabled export action while its data is unavailable. */
@@ -31,9 +28,8 @@ export type AppToolbarProps = {
 
 /** Header actions only. Put reader-controlled inputs in DataApp filters below the header.
  * Observation time, or an initial loading status, sits before Refresh. Children prepend app controls in the right
- * cluster; end follows the built-in actions. Refresh also
- * answers Alt/Option+R and uses the button to cancel a running request when onCancel is provided;
- * refresh.tooltip overrides its static label. All built-in controls are optional. */
+ * cluster. Refresh also
+ * answers Alt/Option+R and uses the button to cancel a running request when onCancel is provided. All built-in controls are optional. */
 export function AppToolbar({
   children,
   updatedAt,
@@ -41,7 +37,6 @@ export function AppToolbar({
   refresh,
   aboutData,
   csvExport,
-  end,
   className,
   role = 'group',
   'aria-label': ariaLabel = 'Page actions',
@@ -91,7 +86,7 @@ export function AppToolbar({
                 ? 'Loading data'
                 : requestState === 'updating'
                   ? 'Updating data'
-                  : refresh.label
+                  : undefined
             }
           >
             <IconButton
@@ -102,7 +97,7 @@ export function AppToolbar({
               tooltip={
                 refresh.refreshing && refresh.onCancel
                   ? 'Cancel refresh'
-                  : refresh.tooltip
+                  : undefined
               }
               onClick={activateRefresh}
             >
@@ -126,7 +121,6 @@ export function AppToolbar({
         {csvExport !== undefined && (
           <ExportControl csv={csvExport ?? undefined} />
         )}
-        {end}
       </div>
     </div>
   );

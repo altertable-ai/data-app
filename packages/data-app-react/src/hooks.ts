@@ -328,16 +328,7 @@ export function createDataHooks<Operations extends DataOperations>(
     useLayoutEffect(() => {
       if (enabled) applyRefresh();
     }, [enabled, refresh, queryHash]);
-    const query = useQuery({
-      ...queryOptions,
-      enabled,
-      placeholderData(previousData, previousQuery) {
-        return previousQuery?.queryKey[1] === clientScope &&
-          previousQuery.queryKey[2] === name
-          ? previousData
-          : undefined;
-      },
-    });
+    const query = useQuery({ ...queryOptions, enabled });
 
     return {
       query,
@@ -377,8 +368,7 @@ export function createDataHooks<Operations extends DataOperations>(
       response: NonNullable<typeof query.data>;
     }>();
     if (
-      query.isSuccess &&
-      !query.isPlaceholderData &&
+      query.data !== undefined &&
       (last?.clientScope !== clientScope ||
         last.name !== name ||
         last.response !== query.data)
@@ -399,10 +389,6 @@ export function createDataHooks<Operations extends DataOperations>(
     const snapshot = response && { data: response.data, input: response.input };
     const view = resolveDataView({
       requestedInput: input,
-      current:
-        snapshot && !query.isPlaceholderData && sameInput(snapshot.input, input)
-          ? snapshot
-          : undefined,
       previous: snapshot,
       pending: query.isFetching,
       error: query.error instanceof Error ? query.error : undefined,

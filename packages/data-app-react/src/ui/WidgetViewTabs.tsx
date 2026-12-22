@@ -1,8 +1,6 @@
 import { classNames } from '@altertable/data-app-visualization/internal';
 import { type ReactNode, type ComponentProps } from 'react';
 
-import { EmptyState } from './EmptyState.tsx';
-import { type EmptyContent } from './presentation.ts';
 import {
   SegmentedTab,
   SegmentedTabList,
@@ -16,8 +14,6 @@ export type WidgetView = {
   id: string;
   label: ReactNode;
   content: ReactNode;
-  emptyFallback: EmptyContent;
-  isEmpty: boolean;
 };
 export type WidgetViewTabsProps<
   Views extends readonly WidgetView[] = readonly WidgetView[],
@@ -57,11 +53,7 @@ export function WidgetViewTabs<const Views extends readonly WidgetView[]>({
         <TabPanels>
           {views.map(view => (
             <TabPanel key={view.id} id={view.id}>
-              {view.isEmpty ? (
-                <EmptyState {...view.emptyFallback} />
-              ) : (
-                view.content
-              )}
+              {view.content}
             </TabPanel>
           ))}
         </TabPanels>

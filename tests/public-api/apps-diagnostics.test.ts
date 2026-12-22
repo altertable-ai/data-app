@@ -138,6 +138,13 @@ test('skipped data renders the remaining items and reports warnings without requ
     }),
   ]);
 
+  // New data gets a new attempt, and its success ends the report.
+  await frame.getByRole('button', { name: 'Load drawable data' }).click();
+  await expect.poll(() => frame.getByText('Chart ready').count()).toBe(1);
+  await expect
+    .poll(() => page.getByLabel('Observed app errors').textContent())
+    .toBe('0');
+
   await frame.getByRole('button', { name: 'Load clean data' }).click();
   await expect
     .poll(() => page.getByLabel('Observed app warnings').textContent())

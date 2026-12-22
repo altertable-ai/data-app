@@ -132,11 +132,7 @@ export function FocusedWidget({ target }: FocusedWidgetProps) {
   if (target.kind === 'invalid')
     return (
       <FocusedWidgetSurface capture={{ state: 'invalid-target' }}>
-        <StatusPanel
-          status="error"
-          title="Widget unavailable"
-          description={target.reason}
-        />
+        <StatusPanel title="Widget unavailable" description={target.reason} />
       </FocusedWidgetSurface>
     );
   const { widget } = target;
@@ -203,7 +199,7 @@ class FocusedRenderBoundary extends Component<
       <FocusedWidgetSurface
         capture={{ state: 'error', widgetId: this.props.id }}
       >
-        <StatusPanel status="error" title="This widget couldn’t render" />
+        <StatusPanel title="This widget couldn’t render" />
       </FocusedWidgetSurface>
     ) : (
       this.props.children
@@ -248,17 +244,13 @@ function FocusedWidgetResult({ widget }: FocusedWidgetResultProps) {
     >
       {requestError ? (
         <StatusPanel
-          status="error"
           title={requestError.title}
           description={requestError.description}
         />
       ) : kind === 'empty' ? (
         <EmptyState {...result.emptyFallback} />
       ) : drawn === 'error' ? (
-        <StatusPanel
-          status="error"
-          title="This widget couldn’t finish rendering"
-        />
+        <StatusPanel title="This widget couldn’t finish rendering" />
       ) : (
         <Suspense fallback={<WidgetLoading reset={setOutcome} />}>
           <DateFormattingContext value={{ timeZone: result.timeZone }}>

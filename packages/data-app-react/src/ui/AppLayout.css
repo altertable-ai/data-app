@@ -83,7 +83,7 @@
 .altertable-focused-widget > .altertable-loading-status {
   inset: var(--atbl-space-md);
 }
-.altertable-focused-widget > .altertable-status-panel[data-status='error'] {
+.altertable-focused-widget > .altertable-status-panel {
   width: fit-content;
   max-width: 100%;
   margin-block: 0;

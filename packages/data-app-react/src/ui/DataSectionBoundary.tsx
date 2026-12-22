@@ -119,7 +119,6 @@ export function DataSectionBoundary<Data, Input>({
 
         return (
           <StatusPanel
-            status="error"
             title={error?.title ?? presentation.title}
             description={error?.description ?? presentation.description}
             action={retryAction && <Button onClick={retryAction}>Retry</Button>}

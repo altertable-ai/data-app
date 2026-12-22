@@ -36,7 +36,9 @@ export function AnnotationSelectionLayer({
   const start = useRef<AnnotationPoint | undefined>(undefined);
   const keyboardEnd = useRef<AnnotationPoint | undefined>(undefined);
   const [region, setRegion] = useState<AnnotationRect>();
-  const [targetIndex, setTargetIndex] = useState(-1);
+  // An ID, because the list changes as sections load.
+  const [targetId, setTargetId] = useState<string>();
+  const targetIndex = targets.findIndex(target => target.id === targetId);
   const current = targets[targetIndex];
   useEffect(() => {
     const previouslyFocused = document.activeElement;
@@ -135,9 +137,7 @@ export function AnnotationSelectionLayer({
     } else {
       const target = targetAtPoint(point);
       if (target) {
-        setTargetIndex(
-          targets.findIndex(candidate => candidate.id === target.id)
-        );
+        setTargetId(target.id);
         onSelect(target, point);
       }
     }
@@ -242,12 +242,15 @@ export function AnnotationSelectionLayer({
             else
               next =
                 (targetIndex + direction + targets.length) % targets.length;
-            setTargetIndex(next);
             const target = targets[next];
+            setTargetId(target?.id);
             target?.element.scrollIntoView({ block: 'nearest' });
             onHover(target);
           } else if ((event.key === 'Enter' || event.key === ' ') && current) {
             event.preventDefault();
+            // Content that loaded since may have pushed it off screen, where
+            // it cannot be captured.
+            current.element.scrollIntoView({ block: 'nearest' });
             onSelect(current);
           }
         }}
@@ -270,11 +273,7 @@ export function AnnotationSelectionLayer({
           const point = { x: event.clientX, y: event.clientY };
           if (!start.current) {
             const target = targetAtPoint(point);
-            setTargetIndex(
-              target
-                ? targets.findIndex(candidate => candidate.id === target.id)
-                : -1
-            );
+            setTargetId(target?.id);
             onHover(target);
             return;
           }

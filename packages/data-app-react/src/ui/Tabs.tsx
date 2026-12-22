@@ -7,7 +7,7 @@ import { useMergeRefs } from '@floating-ui/react';
 import {
   useCallback,
   useEffect,
-  useState,
+  useSyncExternalStore,
   type RefAttributes,
   type ComponentRef,
   type ComponentProps,
@@ -112,12 +112,16 @@ export function useViewTab<View extends string>(
     return views.includes(requested) ? requested : fallback;
   }, [views, fallback]);
 
-  const [selected, setSelected] = useState<View>(currentView);
+  const selected = useSyncExternalStore(
+    subscribeSearch,
+    currentView,
+    () => fallback
+  );
 
+  // Replace a missing or unknown view in the URL with the one shown.
   useEffect(() => {
     function sync() {
       const view = currentView();
-      setSelected(view);
       if (searchParams().get(appUrlKeys.view) !== view)
         writeSearch({ [appUrlKeys.view]: view });
     }
@@ -130,7 +134,6 @@ export function useViewTab<View extends string>(
   function select(key: string | number) {
     const view = String(key) as View;
     if (!views.includes(view)) return;
-    setSelected(view);
     writeSearch({ [appUrlKeys.view]: view }, 'push');
   }
 

@@ -937,6 +937,10 @@ test('alternate visualization views retain detail and atomic filter actions', as
   page,
 }) => {
   await page.goto('/exploration?alternate-views=1&menus=1');
+  // The widget's own action stays beside its breakdown.
+  await expect
+    .poll(() => page.getByRole('button', { name: 'Export places' }).count())
+    .toBe(1);
   await page.getByRole('tab', { name: 'Shares', exact: true }).click();
   const chart = page.getByRole('figure', {
     name: 'Alternate shares',

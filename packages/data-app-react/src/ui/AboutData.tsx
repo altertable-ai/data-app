@@ -179,7 +179,6 @@ function GlossaryDetail({ entry }: GlossaryDetailProps) {
  * page-level trigger.
  */
 export function InspectionSheet({
-  id,
   title,
   description,
   visual,
@@ -208,16 +207,7 @@ export function InspectionSheet({
   const resolvedContext = dataContext ?? defaults?.dataContext;
   const resolvedQueries = queries ?? defaults?.queries;
   const resolvedEmpty = empty ?? defaults?.empty ?? defaultAboutEmpty;
-  const subject = {
-    id,
-    title,
-    description,
-    visual,
-    dataContext: resolvedContext,
-    references,
-    queries: resolvedQueries,
-    empty: resolvedEmpty,
-  };
+  const subject = { references, dataContext: resolvedContext };
   const listed = listedGlossaryEntries(subject);
   const names = glossaryQueries(subject);
   // A registered context knows every app query, including views that have not loaded yet.

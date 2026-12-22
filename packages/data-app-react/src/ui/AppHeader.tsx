@@ -6,7 +6,6 @@ export type AppHeaderProps = {
   title: ReactNode;
   description?: ReactNode;
   toolbar?: ReactNode;
-  children?: ReactNode;
 } & Omit<ComponentProps<'header'>, 'children' | 'title'>;
 
 /** Page identity and actions; on narrow screens the scope shares a row with actions. */
@@ -15,7 +14,6 @@ export function AppHeader({
   title,
   description,
   toolbar,
-  children,
   className,
   ...props
 }: AppHeaderProps) {
@@ -43,7 +41,6 @@ export function AppHeader({
           )}
         </div>
         {description && <p>{description}</p>}
-        {children}
       </div>
     </header>
   );
