@@ -90,9 +90,9 @@ const listedFiles: { file: string; projectName: string }[] = JSON.parse(
 );
 rmSync(listDir, { recursive: true });
 
-// Browser projects are listed with their instance, as "component (chromium)"
-const filesByProject = Map.groupBy(listedFiles, ({ projectName }) =>
-  projectName.replace(/ \(.*\)$/, '')
+const filesByProject = Map.groupBy(
+  listedFiles,
+  ({ projectName }) => projectName
 );
 
 // One project at a time, as in CI's separate jobs: running browser projects

@@ -127,10 +127,7 @@ for (const { directory, manifest } of packages) {
       'REFERENCE.md',
     ]) {
       await rm(`${directory}/${name}`, { recursive: true, force: true });
-      await cp(name, `${directory}/${name}`, {
-        recursive: true,
-        filter: path => !/(?:^|\/)(?:node_modules|dist)(?:\/|$)/.test(path),
-      });
+      await cp(name, `${directory}/${name}`, { recursive: true });
     }
   }
   const define: Record<string, string> = {};

@@ -500,7 +500,6 @@ function Host() {
               }
             }}
             onDiagnostic={event => {
-              document.body.dataset.diagnostic = JSON.stringify(event);
               if (event.type !== 'runtime:log')
                 console.debug('[DataApps:Host]', event);
             }}

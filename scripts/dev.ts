@@ -84,7 +84,6 @@ async function serve() {
               cwd: root,
               env: {
                 ...process.env,
-                DATA_APP_DEV_MANAGED: '1',
                 DATA_APP_DEV_SESSION: crypto.randomUUID(),
                 DATA_APP_DEV_GATE_PORT: String(gatePort),
               },

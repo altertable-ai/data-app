@@ -67,7 +67,6 @@ async function snapshot() {
 // owner can replace a crashed relay immediately, but cannot overlap its builds.
 async function acquireGate() {
   const port = Number(process.env.DATA_APP_DEV_GATE_PORT);
-  if (!port) return;
   const lease = createServer(socket =>
     socket.end(
       `${JSON.stringify({ protocol, role: 'worker', root, pid: process.pid, stopping })}\n`
@@ -160,7 +159,7 @@ async function stop() {
   if (stopping) return;
   stopping = true;
   clearInterval(poller);
-  if (process.env.DATA_APP_DEV_MANAGED) process.stdin.pause();
+  process.stdin.pause();
   clearTimeout(timer);
   child?.kill('SIGTERM');
   await child?.exited;
@@ -172,9 +171,8 @@ async function stop() {
 for (const signal of ['SIGINT', 'SIGTERM'] as const)
   process.on(signal, () => void stop());
 
-if (process.env.DATA_APP_DEV_MANAGED) {
-  process.stdin.on('end', () => void stop());
-  process.stdin.resume();
-}
+// The owner holds this pipe open, so its exit stops the worker.
+process.stdin.on('end', () => void stop());
+process.stdin.resume();
 
 await run();

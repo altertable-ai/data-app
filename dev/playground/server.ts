@@ -75,16 +75,7 @@ async function bundleApp() {
     minify: true,
   });
 
-  const javascript = await result.outputs
-    .find(output => output.path.endsWith('.js'))!
-    .text();
-  const stylesheet = result.outputs.find(output =>
-    output.path.endsWith('.css')
-  );
-  if (!stylesheet) return javascript;
-  const css = await stylesheet.text();
-
-  return `const style = document.createElement('style'); style.textContent = ${JSON.stringify(css)}; document.head.append(style);\n${javascript}`;
+  return result.outputs[0]!.text();
 }
 
 async function runQuery(request: Request) {
