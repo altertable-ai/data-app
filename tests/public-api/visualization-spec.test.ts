@@ -437,7 +437,13 @@ test('a beeswarm accepts a numeric or ISO date column and keeps JSON values inta
       }).rows
     ).toEqual([{ ...dates[0], joined }]);
   }
-  for (const joined of ['2026-02-30', '2026-01-01T25:00', '2026-01-01 10:00']) {
+  for (const joined of [
+    '2026-02-30',
+    '2026-01-01T25:00',
+    '2026-01-01T10:00.',
+    '2026-01-01T10',
+    '2026-01-01 10:00',
+  ]) {
     expect(() =>
       parseVisualization({
         spec: { type: 'beeswarm', ...fields },
