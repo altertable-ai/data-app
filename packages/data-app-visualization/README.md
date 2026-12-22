@@ -150,12 +150,12 @@ public types expose the checked values without importing Valibot.
 ### Add a visualization
 
 1. Add one entry to `visualizations` in `src/spec.ts`. For example,
-   `visualization('example', field => combine(base, { value: prop(field('number')) }))`
+   `visualization('example', null, field => combine(base, { value: prop(field('number')) }))`
    requires a numeric column. Use `optional` for optional props. The parser
    calls only the selected entry's factory with the current rows. Each
-   referenced column takes a pass over those rows. Pass a check as the
-   third argument for what one field alone cannot show, such as `oneRowPer`
-   for rows that must be unique.
+   referenced column takes a pass over those rows. The argument before the
+   factory checks what one field alone cannot show, such as `oneRowPer('id')`
+   for rows that must be unique; pass `null` when nothing does.
 2. Start the component props with `SharedProps<Row, SpecProps<'your-type'>>`
    and add the React-only props. Column kinds determine which keys and
    accessors React accepts. Keep component-specific overrides local, as

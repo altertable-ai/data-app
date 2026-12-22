@@ -58,10 +58,19 @@ export function readSample<Row>(
     index,
     label: sampleLabel(data, index),
     comparisonLabel,
-    values: data.series
-      .filter(series => isSeriesShown(series, hidden))
-      .map(series => readValue(series, index)),
+    values: readValues(data, index, hidden),
   };
+}
+
+/** One sample's value in each shown series. */
+export function readValues(
+  data: Pick<ChartData<unknown>, 'series'>,
+  index: number,
+  hidden: ReadonlySet<string>
+) {
+  return data.series
+    .filter(series => isSeriesShown(series, hidden))
+    .map(series => readValue(series, index));
 }
 
 function readValue(series: SeriesData, index: number): ChartReadingValue {
@@ -100,8 +109,9 @@ function changeText(value: number | null, before: number | null) {
 }
 
 /** A reading as one sentence, for screen readers, sample names, and copying. */
-export function describeReading(reading: ChartReading<unknown>) {
-  const { values } = reading;
+export function describeReading({
+  values,
+}: Pick<ChartReading<unknown>, 'values'>) {
   return values
     .map(item => {
       const text = item.value === null ? 'no data' : item.text;

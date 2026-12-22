@@ -739,14 +739,7 @@ export function layoutChart<Row>(
   if (room)
     return {
       ...base,
-      horizontal: layoutRows(
-        data,
-        base,
-        room,
-        size.width,
-        view.hidden,
-        measure
-      ),
+      horizontal: layoutRows(data, base, room, view.hidden, measure),
       xTicks: [],
       comparison: compared.length === 0 ? null : 'pairs',
       timeToX,
@@ -841,13 +834,15 @@ function labeledSamples<Row>(data: ChartData<Row>, series: SeriesData) {
 /** Places the names, ticks, and values of a horizontal chart. */
 function layoutRows<Row>(
   data: ChartData<Row>,
-  layout: Pick<ChartLayout, 'plot' | 'x' | 'axes' | 'shapes' | 'band'>,
+  layout: Pick<
+    ChartLayout,
+    'width' | 'plot' | 'x' | 'axes' | 'shapes' | 'band'
+  >,
   room: RowRoom,
-  width: number,
   hidden: ReadonlySet<string>,
   measure: ChartTextMeasure
 ): ChartRowsLayout {
-  const { plot, x, axes, shapes, band } = layout;
+  const { width, plot, x, axes, shapes, band } = layout;
   // A set height can leave rows less room than a line of text.
   const stride = Math.max(1, Math.ceil(16 / Math.max(1, band)));
   const names: ChartRowsLayout['names'][number][] = [];

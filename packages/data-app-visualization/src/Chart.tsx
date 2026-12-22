@@ -71,6 +71,7 @@ import {
   describeReading,
   readingText,
   readSample,
+  readValues,
   type ChartReading,
 } from './chart-reading.tsx';
 import { ChartLegend } from './ChartLegend.tsx';
@@ -1023,18 +1024,6 @@ const ChartSamples = memo(function ChartSamples<Row>({
     // Edge samples keep their half-step inside the plot, so the page never scrolls sideways.
     const left = layout ? Math.max(layout.plot.left, x - width / 2) : 0;
     const right = layout ? Math.min(layout.plot.right, x + width / 2) : 0;
-    const rowName = layout?.horizontal?.names[index];
-    const labelStyle = rowName
-      ? { left: 0, top: rowName.y - 12, maxWidth: rowName.width }
-      : {
-          left: x,
-          top: (layout?.plot.bottom ?? 0) + 4,
-          maxWidth: right - left,
-        };
-    // A name before its bars has its own width only, and a narrow column none.
-    const hasChevron = rowName
-      ? rowName.width === layout.width
-      : right - left >= 56;
     const name = primary
       ? `${label}: ${reading}. ${primary.label}`
       : actionable
@@ -1085,43 +1074,74 @@ const ChartSamples = memo(function ChartSamples<Row>({
             trigger.onKeyDown(event);
           }}
         />
-        {labels && actions && !actionable && (
-          <span
-            className="altertable-chart-sample-label"
-            data-horizontal={horizontal || undefined}
-            aria-hidden="true"
-            style={labelStyle}
-          >
-            <span>{label}</span>
-          </span>
-        )}
-        {labels && actionable && (
-          // Where samples have room, their axis labels open their menus.
-          <PressButton
-            className="altertable-chart-sample-label"
-            variant="ghost"
-            size="compact"
-            aria-haspopup="menu"
-            aria-label={`${label}: Actions`}
-            data-horizontal={horizontal || undefined}
-            style={labelStyle}
-            onPress={event =>
-              openMenu(
-                sampleIndex,
-                event.target instanceof HTMLElement ? event.target : null,
-                event.target
-              )
+        {labels && actions && (
+          <SampleLabel
+            layout={layout}
+            index={sampleIndex}
+            label={label}
+            onOpen={
+              actionable
+                ? target =>
+                    openMenu(
+                      sampleIndex,
+                      target instanceof HTMLElement ? target : null,
+                      target
+                    )
+                : undefined
             }
-          >
-            <span title={label}>{label}</span>
-            {hasChevron && <AppIcon name="disclosure" size={12} />}
-          </PressButton>
+          />
         )}
       </div>
     );
   }
   return <div className="altertable-chart-samples">{samples}</div>;
 }) as <Row>(props: ChartSamplesProps<Row>) => ReactNode;
+
+type SampleLabelProps = {
+  layout: ChartLayout;
+  index: number;
+  label: string;
+  /** Opens the sample's menu; without it, the label is only text. */
+  onOpen: ((target: Element) => void) | undefined;
+};
+
+/** A category's axis label, which opens its menu when it has actions. */
+function SampleLabel({ layout, index, label, onOpen }: SampleLabelProps) {
+  const row = layout.horizontal?.names[index];
+  const width = row ? row.width : sampleWidth(layout);
+  const shared = {
+    className: 'altertable-chart-sample-label',
+    'data-horizontal': row ? true : undefined,
+    style: row
+      ? { left: 0, top: row.y - 12, maxWidth: width }
+      : {
+          left: layout.x[index] ?? 0,
+          top: layout.plot.bottom + 4,
+          maxWidth: width,
+        },
+  };
+  if (!onOpen)
+    return (
+      <span {...shared} aria-hidden="true">
+        <span>{label}</span>
+      </span>
+    );
+  // A name before its bars has its own width only, and a narrow column none.
+  const hasChevron = row ? width === layout.width : width >= 56;
+  return (
+    <PressButton
+      {...shared}
+      variant="ghost"
+      size="compact"
+      aria-haspopup="menu"
+      aria-label={`${label}: Actions`}
+      onPress={event => onOpen(event.target)}
+    >
+      <span title={label}>{label}</span>
+      {hasChevron && <AppIcon name="disclosure" size={12} />}
+    </PressButton>
+  );
+}
 
 function useLinkState(store: ChartLinkStore | undefined) {
   return useSyncExternalStore(
@@ -1169,7 +1189,7 @@ function summarize<Row>(
   index: number,
   hidden: ReadonlySet<string>
 ) {
-  return describeReading(readSample(data, index, hidden, ''));
+  return describeReading({ values: readValues(data, index, hidden) });
 }
 
 /** Lines whose data starts or ends inside the plot, as over bars, fade in and out

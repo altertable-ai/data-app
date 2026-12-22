@@ -309,7 +309,11 @@ export function ScatterChart<Row>({
                         }}
                       >
                         <span
-                          style={{ color: groupColor(colors, item.group) }}
+                          style={
+                            colors.size
+                              ? { color: groupColor(colors, item.group) }
+                              : undefined
+                          }
                         />
                       </button>
                     </span>
