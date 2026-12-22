@@ -51,6 +51,7 @@ import {
   calloutSamples,
   isSeriesShown,
   layoutChart,
+  nearestIndex,
   nearestSample,
   sampleLabel,
   sampleRows,
@@ -397,7 +398,7 @@ export function Chart<Row>({
     sampleActions && activeIndex !== undefined
       ? sampleActions(activeIndex)
       : [];
-  const actionable = hasEntries(declared);
+  const actionable = declared.length > 0;
   const primary = primaryAction(declared);
   // Each sample gets a real button, named with its reading, so screen reader,
   // speech, and keyboard users reach every value and action directly.
@@ -870,7 +871,7 @@ export function Chart<Row>({
       />
       <span
         id={`${source}-readout`}
-        className="altertable-visually-hidden"
+        className="altertable-sr-only"
         aria-live="polite"
       >
         {readout}
@@ -910,12 +911,6 @@ function placeholderMark<Row>(series: ChartProps<Row>['series']): ChartMark {
 
 /** Longer series stay reachable by keyboard inspection instead of thousands of buttons. */
 const SAMPLE_CONTROL_LIMIT = 400;
-
-function hasEntries(sections: MenuSections) {
-  return sections.some(section =>
-    'kind' in section ? section.items.length > 0 : section.length > 0
-  );
-}
 
 /** The sample a key moves inspection to, within the samples in view. */
 function sampleStep(
@@ -1017,7 +1012,7 @@ const ChartSamples = memo(function ChartSamples<Row>({
     const label = sampleLabel(data, index);
     const reading = summarize(data, index, hidden);
     const sections = actions?.(index) ?? [];
-    const actionable = hasEntries(sections);
+    const actionable = sections.length > 0;
     const primary = primaryAction(sections);
     const sampleIndex = index;
     const x = layout?.x[index] ?? 0;
@@ -1166,22 +1161,12 @@ function peerSample<Row>(
     return index < 0 ? undefined : index;
   }
   if (typeof key !== 'number') return undefined;
-  let best: number | undefined;
-  let distance = Infinity;
-  let low = 0;
-  let high = data.keys.length - 1;
-  while (low <= high) {
-    const middle = (low + high) >>> 1;
-    const candidate = data.keys[middle] as number;
-    const gap = Math.abs(candidate - key);
-    if (gap < distance) {
-      distance = gap;
-      best = middle;
-    }
-    if (candidate < key) low = middle + 1;
-    else high = middle - 1;
-  }
-  return distance <= data.interval / 2 ? best : undefined;
+  const times = data.keys as readonly number[];
+  const nearest = nearestIndex(times, key, 0, times.length);
+  return nearest !== undefined &&
+    Math.abs((times[nearest] ?? 0) - key) <= data.interval / 2
+    ? nearest
+    : undefined;
 }
 
 function summarize<Row>(

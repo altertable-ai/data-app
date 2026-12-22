@@ -1,12 +1,9 @@
 import type { MetricFormat } from '@altertable/data-app/format';
 
-import type { CartesianChartProps, ChartItem } from './chart-data.ts';
+import type { CartesianChartItem, CartesianChartProps } from './chart-data.ts';
 import { ItemChart } from './ItemChart.tsx';
 
-export type BarChartItem = ChartItem & {
-  /** Milliseconds since the Unix epoch. Enables adaptive time ticks when no item actions are supplied; whole days also label the axis. */
-  time?: number;
-};
+export type BarChartItem = CartesianChartItem;
 
 export type BarChartProps<Row extends BarChartItem = BarChartItem> =
   CartesianChartProps<Row> & {

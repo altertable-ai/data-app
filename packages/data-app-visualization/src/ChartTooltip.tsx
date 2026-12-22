@@ -21,7 +21,6 @@ import {
   useState,
   type ReactNode,
   type PointerEvent as ReactPointerEvent,
-  type RefObject,
   type ComponentRef,
 } from 'react';
 
@@ -60,8 +59,6 @@ export function ChartTooltip({
   align = 'center',
   placement,
   followCursor = true,
-  anchorRect,
-  boundaryRefs,
   samples,
   portalRoot,
   className,
@@ -77,9 +74,6 @@ export function ChartTooltip({
   /** With `samples`, renders the inspected sample. */
   content: ReactNode | ((sample: number) => ReactNode);
   onOpenChange?: (open: boolean, sample: number) => void;
-  /** Internal geometry anchor for charts whose hit area extends beyond the mark. */
-  anchorRect?: (sample: number) => DOMRect | null;
-  boundaryRefs?: readonly RefObject<Element | null>[];
   /** Inspect several samples from one trigger. Without it, the trigger is sample 0. */
   samples?: ChartTooltipSamples;
 }) {
@@ -90,10 +84,8 @@ export function ChartTooltip({
   const inspected = useRef(0);
   const pointer = useRef({ x: 0, y: 0 });
   const inspectedRect = useRef<DOMRect | null>(null);
-  const latestAnchorRect = useRef(anchorRect);
   const latestSamples = useRef(samples);
   useLayoutEffect(() => {
-    latestAnchorRect.current = anchorRect;
     latestSamples.current = samples;
   });
   const body =
@@ -117,7 +109,7 @@ export function ChartTooltip({
     setOpen(false);
   }
 
-  /** Inspects `next`, positioned from the pointer unless the chart anchors it. */
+  /** Inspects `next`, positioned from the pointer. */
   function inspectAt(
     next: number,
     event: { clientX: number; clientY: number }
@@ -184,27 +176,13 @@ export function ChartTooltip({
   });
   useLayoutEffect(() => () => unmarkFromEffect(), []);
 
-  const boundaries = boundaryRefs?.flatMap(ref =>
-    ref.current ? [ref.current] : []
-  );
-  const overflowOptions = boundaries?.length
-    ? { boundary: boundaries, padding: 8 }
-    : undefined;
   const { refs, floatingStyles, update } = useFloating({
     open: visible,
     onOpenChange: setOpen,
     placement: align === 'center' ? side : `${side}-${align}`,
     strategy: 'fixed',
     whileElementsMounted: autoUpdate,
-    middleware: [
-      offset(16),
-      flip(overflowOptions),
-      shift({
-        padding: 12,
-        ...overflowOptions,
-        crossAxis: Boolean(overflowOptions),
-      }),
-    ],
+    middleware: [offset(16), flip(), shift({ padding: 12 })],
   });
 
   // One reference for the trigger's lifetime: moving between samples only
@@ -218,8 +196,6 @@ export function ChartTooltip({
         return sample ?? refs.domReference.current ?? undefined;
       },
       getBoundingClientRect() {
-        const anchor = latestAnchorRect.current?.(inspected.current);
-        if (anchor) return anchor;
         const { x, y } = pointer.current;
         return new DOMRect(x, y, 0, 0);
       },

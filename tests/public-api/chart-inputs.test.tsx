@@ -409,6 +409,19 @@ test('a unit with singular and plural forms fits each count', () => {
   expect(text).not.toContain('1 people');
 });
 
+test('a loading funnel outlines the bars it will draw', () => {
+  const html = renderToStaticMarkup(
+    <FunnelChart
+      loading
+      unit="users"
+      ariaLabel="Signup"
+      steps={[]}
+      series={[]}
+    />
+  );
+  expect(html).toContain('data-mark="bar"');
+});
+
 test('a ranked list colors changes only when told which way is good', () => {
   function tones(favorableDirection?: 'up' | 'down') {
     const html = renderToStaticMarkup(

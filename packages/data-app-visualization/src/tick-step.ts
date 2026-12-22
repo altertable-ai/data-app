@@ -21,43 +21,15 @@ const e10 = Math.sqrt(50),
   e5 = Math.sqrt(10),
   e2 = Math.sqrt(2);
 
-function tickSpec(
-  start: number,
-  stop: number,
-  count: number
-): [number, number, number] {
-  const step = (stop - start) / Math.max(0, count),
-    power = Math.floor(Math.log10(step)),
-    error = step / Math.pow(10, power),
-    factor = error >= e10 ? 10 : error >= e5 ? 5 : error >= e2 ? 2 : 1;
-  let i1, i2, inc;
-  if (power < 0) {
-    inc = Math.pow(10, -power) / factor;
-    i1 = Math.round(start * inc);
-    i2 = Math.round(stop * inc);
-    if (i1 / inc < start) ++i1;
-    if (i2 / inc > stop) --i2;
-    inc = -inc;
-  } else {
-    inc = Math.pow(10, power) * factor;
-    i1 = Math.round(start / inc);
-    i2 = Math.round(stop / inc);
-    if (i1 * inc < start) ++i1;
-    if (i2 * inc > stop) --i2;
-  }
-  if (i2 < i1 && 0.5 <= count && count < 2)
-    return tickSpec(start, stop, count * 2);
-  return [i1, i2, inc];
-}
-
-function tickIncrement(start: number, stop: number, count: number): number {
-  return tickSpec(start, stop, count)[2];
-}
-
+/** The round step, a 1, 2, or 5 times a power of ten, that splits an ascending
+ * range into about `count` parts. */
 export function tickStep(start: number, stop: number, count: number): number {
-  const reverse = stop < start,
-    inc = reverse
-      ? tickIncrement(stop, start, count)
-      : tickIncrement(start, stop, count);
-  return (reverse ? -1 : 1) * (inc < 0 ? 1 / -inc : inc);
+  const step = (stop - start) / count;
+  const power = Math.floor(Math.log10(step));
+  const error = step / Math.pow(10, power);
+  const factor = error >= e10 ? 10 : error >= e5 ? 5 : error >= e2 ? 2 : 1;
+  // Steps below one divide by a whole number, which floats hold exactly.
+  return power < 0
+    ? 1 / (Math.pow(10, -power) / factor)
+    : Math.pow(10, power) * factor;
 }

@@ -66,12 +66,13 @@ export function FunnelFlow<Step>({
   const format = useMemo(() => formatterFor(valueFormat), [valueFormat]);
   const id = fieldReader(idField);
   const label = fieldReader(labelField);
-  const counts = steps.map(fieldReader(countField));
+  const count = fieldReader(countField);
+  const counts = steps.map(count);
   function nameOf(step: Step) {
     return nodeText(label(step)) || id(step);
   }
   function reachedText(step: Step) {
-    const reached = counts[steps.indexOf(step)] ?? 0;
+    const reached = count(step);
     return unit ? withUnit(format(reached), reached, unit) : format(reached);
   }
   const menu = useItemMenu<Step>({

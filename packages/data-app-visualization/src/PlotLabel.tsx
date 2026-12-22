@@ -1,6 +1,7 @@
 import { use, type ReactNode } from 'react';
 
 import { ChartFrameContext } from './chart-frame-context.ts';
+import { shorten } from './chart-model.ts';
 import { textColorOn } from './chartColor.ts';
 import { classNames } from './classNames.ts';
 import { nodeText } from './node-text.ts';
@@ -63,7 +64,7 @@ export function PlotLabel({
   // and its tooltip keeps the full text.
   const text =
     frame && typeof children === 'string'
-      ? fitted(full, frame.width, text => measured(frame, text, variant))
+      ? shorten(full, frame.width, text => measured(frame, text, variant))
       : full;
   const shortened = text !== full;
   return (
@@ -95,24 +96,6 @@ export function PlotLabel({
       )}
     </text>
   );
-}
-
-/** The longest start of `text` that fits `width` with an ellipsis, or all of
- * it when it fits. */
-function fitted(
-  text: string,
-  width: number,
-  measure: (text: string) => number
-) {
-  if (measure(text) <= width) return text;
-  let low = 0;
-  let high = text.length;
-  while (low < high) {
-    const middle = Math.ceil((low + high) / 2);
-    if (measure(`${text.slice(0, middle).trimEnd()}…`) <= width) low = middle;
-    else high = middle - 1;
-  }
-  return `${text.slice(0, low).trimEnd()}…`;
 }
 
 /** A label's width as drawn: its text, and the halo's stroke on each side. */

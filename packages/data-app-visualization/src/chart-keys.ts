@@ -19,36 +19,41 @@ export function chartKeys(
   xs: readonly ChartXValue[],
   categorical = false
 ): ChartKeys {
-  if (!categorical && xs.length > 0) {
-    if (xs.every(value => typeof value === 'number'))
-      return {
-        scale: 'linear',
-        keys: xs.map(value => (Number.isFinite(value) ? value : null)),
-      };
-    const times = xs.map(toTime);
-    if (times.every(time => time !== null))
-      return { scale: 'time', keys: times };
-  }
-  return {
-    scale: 'category',
-    keys: xs.map(value =>
-      typeof value === 'string'
-        ? value || null
-        : categorical
-          ? categoryOf(value)
-          : null
-    ),
-  };
+  const scale = categorical ? 'category' : scaleOf(xs);
+  return { scale, keys: xs.map(value => keyOn(scale, value, categorical)) };
+}
+
+/** The scale every usable x value fits. A blank one is skipped and never decides it. */
+function scaleOf(xs: readonly ChartXValue[]): ChartKeys['scale'] {
+  const values = xs.filter(value => !isBlank(value));
+  if (values.length === 0) return 'category';
+  if (values.every(value => typeof value === 'number')) return 'linear';
+  return values.every(value => toTime(value) !== null) ? 'time' : 'category';
+}
+
+/** The value's place on `scale`, or null when the scale cannot place it. */
+function keyOn(
+  scale: ChartKeys['scale'],
+  value: ChartXValue,
+  categorical: boolean
+) {
+  if (isBlank(value)) return null;
+  if (scale === 'time') return toTime(value);
+  if (categorical)
+    return value instanceof Date ? value.toISOString() : String(value);
+  return typeof value === (scale === 'linear' ? 'number' : 'string')
+    ? (value as number | string)
+    : null;
+}
+
+function isBlank(value: ChartXValue | null | undefined) {
+  if (value == null || value === '') return true;
+  if (value instanceof Date) return Number.isNaN(value.getTime());
+  return typeof value === 'number' && !Number.isFinite(value);
 }
 
 function toTime(value: ChartXValue): number | null {
   if (typeof value === 'number') return null;
   if (value instanceof Date) return parseDateTime(value)?.getTime() ?? null;
   return parseChartTime(value);
-}
-
-function categoryOf(value: Date | number) {
-  return value instanceof Date
-    ? (parseDateTime(value)?.toISOString() ?? null)
-    : String(value);
 }

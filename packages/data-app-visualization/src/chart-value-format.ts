@@ -1,5 +1,8 @@
-import { formatNumber, type MetricFormat } from '@altertable/data-app/format';
-import { numberFormat } from '@altertable/data-app/format';
+import {
+  formatNumber,
+  numberFormat,
+  type MetricFormat,
+} from '@altertable/data-app/format';
 
 /** Use one magnitude for every tick, and enough precision to distinguish them. */
 export function axisValueFormatter(
@@ -44,13 +47,11 @@ export function axisValueFormatter(
   };
 }
 
-/** One value in three significant digits, scaled like the axis: "$57.6k". */
+/** One value of a thousand or more in three significant digits, scaled like the axis: "$57.6k". */
 export function compactValue(value: number, format?: MetricFormat) {
-  const magnitude = Math.abs(value);
-  const exponent =
-    magnitude >= 1000
-      ? Math.min(12, Math.floor(Math.log10(magnitude) / 3) * 3)
-      : 0;
+  // Rounded first, so 999,600 reads "1M" rather than "1,000k".
+  const magnitude = Math.abs(Number(value.toPrecision(3)));
+  const exponent = Math.min(12, Math.floor(Math.log10(magnitude) / 3) * 3);
   const formatter = numberFormat(format?.locale ?? 'en-US', {
     maximumSignificantDigits: 3,
     ...(format?.kind === 'currency'

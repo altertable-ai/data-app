@@ -63,7 +63,6 @@ export function buildJourneyFlow(
   const links = new Map<
     string,
     {
-      key: string;
       source: string;
       target: string;
       count: number;
@@ -109,7 +108,6 @@ export function buildJourneyFlow(
       if (!previous) return;
       const key = JSON.stringify([previous.key, node.key]);
       const link = links.get(key) ?? {
-        key,
         source: previous.key,
         target: node.key,
         count: 0,
@@ -123,7 +121,7 @@ export function buildJourneyFlow(
 
 export function limitJourneyFlow(
   graph: ReturnType<typeof buildJourneyFlow>,
-  visibleEventsByDepth: Record<number, number> = {}
+  visibleEventsByDepth: Record<number, number>
 ) {
   const nodes: JourneyNode[] = [];
   const replacements = new Map<string, string>();
@@ -167,7 +165,6 @@ export function limitJourneyFlow(
     } else {
       links.set(key, {
         ...link,
-        key,
         source,
         target,
       });

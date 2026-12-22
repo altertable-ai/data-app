@@ -103,6 +103,22 @@ test('automatic axis precision keeps close, fractional, and localized ticks dist
   }
 });
 
+test('rows without a time leave dates on the axis and out of the plot', async ({
+  page,
+}) => {
+  await openChartExamples(page, ['Rows without a time']);
+  const plot = plotOf(page, 'Rows without a time');
+  // The highest dated value, rounded up to the next unit.
+  await expect
+    .poll(() => plot.locator('.altertable-chart-callout').textContent())
+    .toBe('1M');
+  expect(
+    await plot
+      .locator('.altertable-chart-axis[data-side="bottom"] text')
+      .allTextContents()
+  ).toEqual(expect.arrayContaining(['Nov 1', 'Nov 4']));
+});
+
 test('long currency axis labels fit inside the chart at desktop and phone widths', async ({
   page,
 }) => {

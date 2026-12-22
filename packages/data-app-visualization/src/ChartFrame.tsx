@@ -174,11 +174,6 @@ export function ChartFrame<Row>({
   const tabStop = focused !== null && focused < items.length ? focused : 0;
   const width = size?.width ?? 0;
   const height = frameHeight(suppliedHeight, size?.width);
-  const context = useMemo(
-    () => (size ? { measure: size.measure, width: size.width } : null),
-    [size]
-  );
-
   // The frame draws keyboard focus itself: an outline would square off the
   // mark's bounding box and ignore the theme's radius.
   // It holds the focused mark's index, not its box, so the ring is measured
@@ -352,9 +347,8 @@ export function ChartFrame<Row>({
           />
         ) : (
           size && (
-            <ChartFrameContext value={context}>
+            <ChartFrameContext value={size}>
               <ChartTooltip
-                variant="chart"
                 className="altertable-chart-samples"
                 samples={{
                   at: event => sampleAt(event.target, '.altertable-chart-mark'),

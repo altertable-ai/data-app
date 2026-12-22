@@ -1,5 +1,5 @@
 import { formatPercent } from '@altertable/data-app/format';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 
 import type { MenuSections } from './action-menu.tsx';
 import { formatterFor } from './chart-model.ts';
@@ -47,13 +47,16 @@ export function Breakdown<Row>({
   function withCount(value: number) {
     return unit ? withUnit(format(value), value, unit) : format(value);
   }
+  type Item = { row: Row; id: string; label: ReactNode; value: number };
+  /** One drawn part; what the items leave of the total has no item. */
+  type Part = Omit<Item, 'row'> & { item: Item | null };
   const read = useMemo(() => {
     const [id, label, value] = [
       fieldReader(idField),
       fieldReader(labelField),
       fieldReader(valueField),
     ];
-    return rows.map(row => ({
+    return rows.map((row): Item => ({
       row,
       id: id(row),
       label: label(row),
@@ -85,7 +88,7 @@ export function Breakdown<Row>({
   function share(value: number) {
     return total ? value / total : 0;
   }
-  const menu = useItemMenu<(typeof read)[number]>({
+  const menu = useItemMenu<Item>({
     ariaLabel: name,
     itemActions: itemActions && (part => itemActions(part.row)),
     menu: menuEntries && (part => menuEntries(part.row)),
@@ -106,19 +109,14 @@ export function Breakdown<Row>({
     ],
   });
   const placeholder = loading || items.length === 0;
-  const parts = [
-    ...items.map(item => ({ ...item, rest: false })),
-    ...(remainder > 0
-      ? [
-          {
-            id: '\u0000rest',
-            label: remainderLabel,
-            value: remainder,
-            rest: true,
-          },
-        ]
-      : []),
-  ];
+  const parts: Part[] = items.map(item => ({ ...item, item }));
+  if (remainder > 0)
+    parts.push({
+      id: '\u0000rest',
+      label: remainderLabel,
+      value: remainder,
+      item: null,
+    });
   // Pointing at a segment or a row, or focusing a row, picks out the part.
   function point(id: string) {
     return {
@@ -151,13 +149,13 @@ export function Breakdown<Row>({
               part.value > 0 ? (
                 <span
                   key={part.id}
-                  data-rest={part.rest || undefined}
+                  data-rest={!part.item || undefined}
                   {...point(part.id)}
                   style={{
                     flexGrow: part.value,
-                    backgroundColor: part.rest
-                      ? undefined
-                      : chartColor(part.id),
+                    backgroundColor: part.item
+                      ? chartColor(part.id)
+                      : undefined,
                   }}
                 />
               ) : null
@@ -185,24 +183,23 @@ export function Breakdown<Row>({
               const row = {
                 className: 'altertable-breakdown-row',
                 'data-empty': part.value === 0 || undefined,
-                'data-rest': part.rest || undefined,
+                'data-rest': !part.item || undefined,
                 style: {
-                  '--altertable-breakdown-color': part.rest
-                    ? undefined
-                    : chartColor(part.id),
+                  '--altertable-breakdown-color': part.item
+                    ? chartColor(part.id)
+                    : undefined,
                 } as CSSProperties,
                 ...point(part.id),
                 onFocus: () => setActive(part.id),
                 onBlur: () => setActive(null),
               };
-              if (part.rest)
+              const { item } = part;
+              if (!item)
                 return (
                   <li key={part.id} {...row}>
                     {content}
                   </li>
                 );
-              const item = items.find(entry => entry.id === part.id);
-              if (!item) return null;
               const trigger = menu.triggerProps(item);
               return (
                 <li key={part.id}>

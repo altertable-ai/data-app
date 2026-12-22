@@ -6,6 +6,7 @@ import {
   Stack,
 } from '@altertable/data-app-react';
 import {
+  Chart,
   ChartLegend,
   BarChart,
   LineChart,
@@ -1134,6 +1135,30 @@ createRoot(document.getElementById('root')!).render(
             />
           ))}
         </ComposedChart>
+      </Example>
+      <Example
+        name="Rows without a time"
+        description="Blank times are skipped, and dates still space the axis."
+      >
+        <Chart
+          ariaLabel="Rows without a time"
+          rows={[
+            { day: '2026-11-01', signups: 400_000 },
+            { day: null, signups: 5_000_000 },
+            { day: '2026-11-02', signups: 999_600 },
+            { day: '', signups: 5_000_000 },
+            { day: '2026-11-08', signups: 700_000 },
+          ]}
+          x={row => row.day ?? ''}
+          series={[
+            {
+              id: 'signups',
+              label: 'Signups',
+              value: 'signups',
+              callouts: ['max'],
+            },
+          ]}
+        />
       </Example>
     </Grid>
   </Stack>
