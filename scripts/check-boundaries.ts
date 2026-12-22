@@ -162,11 +162,17 @@ const appEntries = packages
   )
   .flatMap(({ manifest }) =>
     Object.keys(manifest.exports)
-      .filter(subpath => subpath !== './internal' && !subpath.endsWith('.css'))
+      .filter(
+        subpath => subpath !== './internal' && !/\.(css|json)$/.test(subpath)
+      )
       .map(subpath => manifest.name + subpath.slice(1))
   )
-  // The host parses specs outside the shared React runtime.
-  .filter(name => name !== '@altertable/data-app-visualization/spec');
+  // Backends parse specs and render pages outside the shared React runtime.
+  .filter(
+    name =>
+      name !== '@altertable/data-app-visualization/spec' &&
+      name !== '@altertable/data-app-visualization/html'
+  );
 assert.deepEqual(
   RUNTIME_MODULES.filter(name => name.startsWith('@altertable/')).sort(),
   appEntries.sort(),

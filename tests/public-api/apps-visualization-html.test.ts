@@ -1,0 +1,195 @@
+import { localLakehouse } from '@altertable/data-app-bun';
+import {
+  renderVisualizationHtml,
+  type LakehouseResult,
+  type VisualizationHtmlOptions,
+} from '@altertable/data-app-visualization/html';
+import visualizationIndex from '@altertable/data-app-visualization/visualizations/index.schema.json';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, expect } from 'vitest';
+
+import { startSqlMock } from '@/tests/fixtures/sql-mock';
+import { test } from '@/tests/public-api/browser';
+import { backgroundOf, readImage } from '@/tests/public-api/chart-image';
+import { visualizationQueries } from '@/tests/public-api/fixtures/visualization-queries';
+
+let mock: Awaited<ReturnType<typeof startSqlMock>> | undefined;
+beforeAll(async () => {
+  mock = await startSqlMock();
+}, 120000);
+afterAll(async () => {
+  await mock?.stop();
+});
+
+const visits = {
+  columns: [
+    { name: 'day', type: 'TIMESTAMP' },
+    { name: 'visits', type: 'BIGINT' },
+  ],
+  rows: [
+    ['2026-03-02T00:00:00', 42],
+    ['2026-03-03T00:00:00', 56],
+    ['2026-03-09T00:00:00', 61],
+  ],
+};
+const spec = {
+  type: 'chart',
+  x: 'day',
+  series: [{ id: 'visits', label: 'Visits', value: 'visits', mark: 'bar' }],
+};
+
+test('SQL results become images', async ({ page }) => {
+  const lakehouse = localLakehouse(mock!.environment);
+  for (const [name, query] of Object.entries(visualizationQueries)) {
+    const result = await lakehouse.queryAll(query.statement, {
+      limit: 1000,
+      signal: AbortSignal.timeout(20000),
+    });
+    const png = await render(page, result, query.spec, { scale: 1 });
+    const { pixels } = await readImage(page, png);
+    const drawn = pixels.filter(pixel => pixel !== 0xffffff);
+    expect(drawn.length, name).toBeGreaterThan(pixels.length / 200);
+  }
+});
+
+test('the SQL examples cover every visualization type', () => {
+  const examples = Object.values(visualizationQueries);
+  expect(
+    new Set(examples.map(({ spec }) => `${spec.type}.schema.json`))
+  ).toEqual(new Set(visualizationIndex.oneOf.map(({ $ref }) => $ref)));
+});
+
+test('width, scale and theme set the size and colors', async ({ page }) => {
+  const standard = await readImage(page, await render(page, visits, spec));
+  expect(standard.width).toBe(1600);
+
+  const small = await readImage(
+    page,
+    await render(page, visits, spec, { width: 480, scale: 1, theme: 'dark' })
+  );
+  expect(small.width).toBe(480);
+  expect(backgroundOf(small.pixels)).toBe(0x151719);
+});
+
+test('a title takes room above the visualization and wraps at its width', async ({
+  page,
+}) => {
+  const heights: number[] = [];
+  for (const title of [undefined, 'Daily visits', 'Daily visits '.repeat(20)]) {
+    const image = await readImage(
+      page,
+      await render(page, visits, spec, { title, scale: 1 })
+    );
+    expect(image.width).toBe(800);
+    heights.push(image.height);
+  }
+  const [untitled, titled, wrapped] = heights as [number, number, number];
+  expect(titled).toBeGreaterThan(untitled);
+  expect(wrapped).toBeGreaterThan(titled);
+});
+
+test('timestamps without a zone draw a UTC time axis, in either row format', async ({
+  page,
+}) => {
+  const zonedRecords = visits.rows.map(([day, visits]) => ({
+    day: `${day}Z`,
+    visits,
+  }));
+  const [image, zoned, categories] = await Promise.all([
+    render(page, visits, spec),
+    render(page, { ...visits, rows: zonedRecords }, spec),
+    render(page, visits, { ...spec, categorical: true }),
+  ]);
+  expect(image.equals(zoned)).toBe(true);
+  expect(image.equals(categories)).toBe(false);
+});
+
+test('content that cannot shrink widens the image', async ({ page }) => {
+  const path = Array.from({ length: 12 }, (_, step) => `Page ${step + 1}`);
+  const png = await render(
+    page,
+    {
+      columns: [{ name: 'path' }, { name: 'users' }],
+      rows: [{ path, users: 20 }],
+    },
+    { type: 'journey', path: 'path', count: 'users', unit: 'users' },
+    { scale: 1 }
+  );
+  expect((await readImage(page, png)).width).toBeGreaterThan(1600);
+});
+
+test('table totals stay below the rows in a small viewport', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1, height: 1 });
+  await page.setContent(
+    renderVisualizationHtml(visits, {
+      type: 'table',
+      id: 'day',
+      columns: [
+        { id: 'day', label: 'Day', type: 'datetime', value: 'day' },
+        {
+          id: 'visits',
+          label: 'Visits',
+          type: 'number',
+          value: 'visits',
+          total: 'sum',
+        },
+      ],
+    })
+  );
+  // Timestamps without a zone show as times too, instead of missing.
+  await page.getByText('Mar 2, 2026').waitFor();
+  const last = await page.getByText('61', { exact: true }).boundingBox();
+  const total = await page.getByText('Total', { exact: true }).boundingBox();
+  expect(total!.y).toBeGreaterThan(last!.y);
+});
+
+test('row text cannot break out of the page data', async ({ page }) => {
+  const label = '</script><h2>Injected</h2>$&';
+  const html = renderVisualizationHtml(
+    {
+      columns: [{ name: 'page' }, { name: 'views' }],
+      rows: [[label, 3]],
+    },
+    { type: 'ranked-list', id: 'page', label: 'page', value: 'views' }
+  );
+  await page.setContent(html);
+  await expect.poll(() => page.getByText(label).count()).toBeGreaterThan(0);
+  expect(await page.locator('h2').count()).toBe(0);
+});
+
+test('a result that cannot be drawn throws', () => {
+  expect(() => renderVisualizationHtml({ ...visits, rows: [] }, spec)).toThrow(
+    'The query returned no rows to draw.'
+  );
+  expect(() =>
+    renderVisualizationHtml(visits, { ...spec, x: 'month' })
+  ).toThrow('column named "month"');
+  expect(() => renderVisualizationHtml(visits, spec, { width: 20 })).toThrow(
+    'Page width 20 leaves no room to draw.'
+  );
+});
+
+/** Captures as Gotenberg does: the full page, from a viewport smaller than the content. */
+async function render(
+  page: Page,
+  result: LakehouseResult,
+  spec: unknown,
+  { scale = 2, ...options }: VisualizationHtmlOptions & { scale?: number } = {}
+) {
+  const capture = await page
+    .context()
+    .browser()!
+    .newPage({
+      deviceScaleFactor: scale,
+      viewport: { width: 1, height: 1 },
+    });
+  try {
+    await capture.setContent(renderVisualizationHtml(result, spec, options));
+    await capture.waitForFunction('window.__altertableScreenshotReady');
+    return await capture.screenshot({ fullPage: true });
+  } finally {
+    await capture.close();
+  }
+}

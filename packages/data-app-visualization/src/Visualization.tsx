@@ -1,5 +1,6 @@
 import { BeeswarmChart } from './BeeswarmChart.tsx';
 import { Breakdown } from './Breakdown.tsx';
+import { parseChartTime } from './chart-time.ts';
 import { Chart } from './Chart.tsx';
 import { FunnelChart } from './FunnelChart.tsx';
 import { FunnelFlow } from './FunnelFlow.tsx';
@@ -47,7 +48,9 @@ export function Visualization<Row>({
           ariaLabel={ariaLabel}
           x={row => {
             const value = row[spec.x];
-            return typeof value === 'number' ? value : new Date(String(value));
+            return typeof value === 'number'
+              ? value
+              : new Date(parseChartTime(String(value)) ?? NaN);
           }}
         />
       );
@@ -118,11 +121,10 @@ function tableColumn<Row>(
   switch (column.type) {
     case 'number':
       return column;
-    case 'datetime':
-      return {
-        ...column,
-        value: fieldReader<Row, string | null | undefined>(column.value),
-      };
+    case 'datetime': {
+      const read = fieldReader<Row, string | null | undefined>(column.value);
+      return { ...column, value: row => readMoment(read(row)) };
+    }
     default:
       return {
         ...column,
@@ -131,4 +133,12 @@ function tableColumn<Row>(
         ),
       };
   }
+}
+
+/** Leaves calendar days as text, which tables show without a time. */
+function readMoment(value: string | null | undefined) {
+  if (!value || value.length === 10) {
+    return value;
+  }
+  return new Date(parseChartTime(value) ?? NaN);
 }

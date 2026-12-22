@@ -46,6 +46,14 @@
       "types": "./dist/types/spec.d.ts",
       "import": "./dist/spec.js"
     },
+    "./html": {
+      "types": "./dist/types/html.d.ts",
+      "import": "./dist/html.js"
+    },
+    "./visualizations/*.json": {
+      "import": "./dist/visualizations/*.json",
+      "default": "./dist/visualizations/*.json"
+    },
     "./internal": {
       "types": "./dist/types/internal.d.ts",
       "import": "./dist/internal.js"

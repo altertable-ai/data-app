@@ -199,7 +199,7 @@ Check [REFERENCE.md](../REFERENCE.md) for the inputs each chart accepts.
 ### Time series and categories
 
 `<Chart>` plots rows on a time axis when `x` gives a `Date` or ISO date, and
-on categories otherwise. Each series draws a `line` (default), `area`, or
+on categories otherwise. Dates without a time zone are read as UTC. Each series draws a `line` (default), `area`, or
 `bar`; series with the same `stack` add up, and `axis: 'end'` puts a second
 unit on its own axis. Return `null` for a missing value so the line breaks;
 fill missing periods with zero only where zero is true.

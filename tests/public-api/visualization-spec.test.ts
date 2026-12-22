@@ -3,6 +3,9 @@ import {
   parseVisualization,
   parseVisualizationSpec,
 } from '@altertable/data-app-visualization/spec';
+import chartSchema from '@altertable/data-app-visualization/visualizations/chart.schema.json';
+import visualizationIndex from '@altertable/data-app-visualization/visualizations/index.schema.json';
+import pieSchema from '@altertable/data-app-visualization/visualizations/pie.schema.json';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
@@ -420,13 +423,26 @@ test('a beeswarm accepts a numeric or ISO date column and keeps JSON values inta
         rows: [...rows, { name: 'Sam', ms, plan: 'Pro' }],
       })
     ).toThrow(/ms.*numbers.*dates/);
-  for (const joined of ['2026-02-30', '2026-01-01T10:00'])
+  for (const joined of [
+    '2026-01-01',
+    '2026-01-01T10:00',
+    '2026-01-01T10:00Z',
+  ]) {
+    expect(
+      parseVisualization({
+        spec: { type: 'beeswarm', ...fields },
+        rows: [{ ...dates[0], joined }],
+      }).rows
+    ).toEqual([{ ...dates[0], joined }]);
+  }
+  for (const joined of ['2026-02-30', '2026-01-01T25:00', '2026-01-01 10:00']) {
     expect(() =>
       parseVisualization({
         spec: { type: 'beeswarm', ...fields },
         rows: [{ ...dates[0], joined }],
       })
     ).toThrow(/joined.*numbers.*dates/);
+  }
 });
 
 test('only registered types and a strict spec and rows envelope are accepted', () => {
@@ -443,3 +459,83 @@ test('only registered types and a strict spec and rows envelope are accepted', (
   ])
     expect(() => parseVisualization(input)).toThrow();
 });
+
+test('the index refers to a schema for every type the parser accepts', () => {
+  expect(visualizationIndex.oneOf.map(({ $ref }) => $ref).sort()).toEqual(
+    ['chart', 'ranked-list', ...Object.keys(specs)]
+      .map(type => `${type}.schema.json`)
+      .sort()
+  );
+});
+
+test('a JSON Schema describes the shape the parser accepts', () => {
+  expect(pieSchema).toMatchObject({
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    additionalProperties: false,
+    description: expect.stringContaining('One row per part.'),
+    required: ['type', 'id', 'label', 'value', 'unit'],
+    properties: {
+      type: { const: 'pie' },
+      value: {
+        type: 'string',
+        minLength: 1,
+        description:
+          "The part's amount. Shares are computed from the sum of all rows. Names a result column that holds numbers of 0 or more.",
+      },
+      showLegend: { type: 'boolean' },
+    },
+  });
+  // A list of measures or one grouped measure, each as a line, filled or stacked.
+  expect(chartSchema.properties.series.oneOf).toEqual([
+    expect.objectContaining({
+      type: 'array',
+      minItems: 1,
+      items: expect.objectContaining({
+        oneOf: [{}, {}, {}].map(() => expect.anything()),
+      }),
+    }),
+    expect.objectContaining({ type: 'object' }),
+    expect.objectContaining({ type: 'object' }),
+    expect.objectContaining({ type: 'object' }),
+  ]);
+});
+
+test.each(visualizationIndex.oneOf)(
+  '$$ref describes every field for agents',
+  async ({ $ref, description }) => {
+    const { default: schema }: { default: SchemaNode } = await import(
+      `@altertable/data-app-visualization/visualizations/${$ref}`
+    );
+    expect(description).toMatch(/One row per/);
+    expect(schema.description).toBe(description);
+    const { type: constant, ...fields } = schema.properties!;
+    expect(`${constant!.const}.schema.json`).toBe($ref);
+    // Series and table columns nest fields in lists and alternatives.
+    const nested = [fields.series, fields.columns].flatMap(alternatives);
+    for (const [name, field] of [
+      ...Object.entries(fields),
+      ...nested.flatMap(({ properties }) => Object.entries(properties!)),
+    ]) {
+      // A field that must be absent has nothing to describe.
+      if (!('not' in field)) {
+        expect(field.description, name).toBeTruthy();
+      }
+    }
+  }
+);
+
+function alternatives(node: SchemaNode | undefined): SchemaNode[] {
+  if (!node) {
+    return [];
+  }
+  const inner = node.oneOf ?? (node.items ? [node.items] : []);
+  return node.properties ? [node] : inner.flatMap(alternatives);
+}
+
+type SchemaNode = {
+  const?: string;
+  description?: string;
+  properties?: Record<string, SchemaNode>;
+  items?: SchemaNode;
+  oneOf?: SchemaNode[];
+};
