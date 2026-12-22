@@ -427,6 +427,8 @@ test('a beeswarm accepts a numeric or ISO date column and keeps JSON values inta
     '2026-01-01',
     '2026-01-01T10:00',
     '2026-01-01T10:00Z',
+    '2026-01-01T10:00:00.123456',
+    '2026-01-01T10:00:00+02:00',
   ]) {
     expect(
       parseVisualization({
