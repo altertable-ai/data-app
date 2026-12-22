@@ -140,5 +140,6 @@ function readMoment(value: string | null | undefined) {
   if (!value || value.length === 10) {
     return value;
   }
-  return new Date(parseChartTime(value) ?? NaN);
+  const time = parseChartTime(value);
+  return time === null ? null : new Date(time);
 }
