@@ -171,8 +171,9 @@ function useJourneyPaths<Row>(
       const events = readPath(row);
       const ended = readOutcome?.(row) ?? null;
       return {
+        // One path can have a row for each way it ended.
+        id: JSON.stringify([events, ended]),
         // Typed as a list, but rows straight from SQL may hold null.
-        id: JSON.stringify(events),
         steps: (Array.isArray(events) ? events : []).map(event => ({
           event,
           property: null,

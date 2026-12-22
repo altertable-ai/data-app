@@ -57,14 +57,3 @@
     animation: none;
   }
 }
-
-.altertable-chart-tooltip-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-}
-.altertable-chart-tooltip-more {
-  display: block;
-  padding-top: 2px;
-  color: var(--atbl-muted);
-}

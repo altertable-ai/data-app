@@ -17,7 +17,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type ComponentRef,
   type KeyboardEvent,
   type PointerEvent,
@@ -43,7 +42,7 @@ import {
   chartLinkStore,
   useChartLink,
   type ChartLink,
-  type ChartLinkStore,
+  useLinkState,
 } from './chart-link.ts';
 import {
   buildChartData,
@@ -379,10 +378,6 @@ export function Chart<Row>({
     );
   }
 
-  const activeLabel =
-    activeIndex === undefined ? '' : sampleLabel(data, activeIndex);
-  const activeReading =
-    activeIndex === undefined ? '' : summarize(data, activeIndex, hidden);
   const sampleActions = useMemo(() => {
     if (!itemActions && !menuEntries) return undefined;
     return (index: number): MenuSections => {
@@ -475,9 +470,7 @@ export function Chart<Row>({
     else if (actionable) openMenu();
   }
 
-  const pointer = useRef<{ at: number; id: number; dragged: boolean } | null>(
-    null
-  );
+  const pointer = useRef<{ at: number; dragged: boolean } | null>(null);
   // A drag ends with a click on the control under the pointer; it must not run the control.
   const swallowClick = useRef(false);
   /** Where the pointer is along the axis the samples follow. */
@@ -496,7 +489,7 @@ export function Chart<Row>({
   function onPointerDown(event: PointerEvent<ComponentRef<'div'>>) {
     if (!layout || event.button !== 0 || isControl(event)) return;
     const at = alongSamples(event);
-    pointer.current = { at, id: event.pointerId, dragged: false };
+    pointer.current = { at, dragged: false };
     if (event.pointerType !== 'mouse') {
       const index = nearestSample(layout, at);
       // A tap toggles the sample it reads and switches between samples.
@@ -567,18 +560,22 @@ export function Chart<Row>({
       inspect({ kind: 'keyboard', index: target });
       return;
     }
-    if (event.key === 'Escape') {
-      if (inspection.kind !== 'idle') clear();
-      else if (zoom) zoomTo(null);
-      else return;
-      event.preventDefault();
-    } else if ((event.key === 'Enter' || event.key === ' ') && actionable) {
+    if ((event.key === 'Enter' || event.key === ' ') && actionable) {
       event.preventDefault();
       runPrimaryAction();
     } else if (isContextMenuKey(event)) {
       event.preventDefault();
       openMenu();
     }
+  }
+
+  /** Escape ends a reading, then a zoom, from the plot or a sample's button. */
+  function onEscape(event: KeyboardEvent<ComponentRef<'div'>>) {
+    if (event.key !== 'Escape' || event.defaultPrevented || menuOpen) return;
+    if (inspection.kind !== 'idle') clear();
+    else if (zoom) zoomTo(null);
+    else return;
+    event.preventDefault();
   }
 
   const hasComparison = data.series.some(item => item.previous);
@@ -606,7 +603,7 @@ export function Chart<Row>({
     activeIndex !== undefined &&
     inspection.kind === 'keyboard' &&
     !actionControls
-      ? `${activeLabel}: ${activeReading}`
+      ? `${sampleLabel(data, activeIndex)}: ${summarize(data, activeIndex, hidden)}`
       : '';
   const toolbarContent = toolbar({
     zoom: zoom && { start: new Date(zoom[0]), end: new Date(zoom[1]) },
@@ -729,7 +726,10 @@ export function Chart<Row>({
           clear();
         }}
         onPointerLeave={event => {
-          if (event.pointerType === 'mouse' && !pointer.current) clear();
+          if (event.pointerType !== 'mouse') return;
+          // A drag holds the pointer, so leaving ends any other press.
+          pointer.current = null;
+          clear();
         }}
         onClickCapture={event => {
           if (!swallowClick.current) return;
@@ -738,6 +738,7 @@ export function Chart<Row>({
           event.stopPropagation();
         }}
         onDoubleClick={() => zoom && zoomTo(null)}
+        onKeyDown={onEscape}
       >
         {layout && size && (
           <>
@@ -1136,18 +1137,6 @@ function SampleLabel({ layout, index, label, onOpen }: SampleLabelProps) {
       {hasChevron && <AppIcon name="disclosure" size={12} />}
     </PressButton>
   );
-}
-
-function useLinkState(store: ChartLinkStore | undefined) {
-  return useSyncExternalStore(
-    store?.subscribe ?? noSubscribe,
-    () => store?.read() ?? idleLink,
-    () => idleLink
-  );
-}
-const idleLink = { position: null, series: null, zoom: null } as const;
-function noSubscribe() {
-  return () => {};
 }
 
 /** The sample a linked chart points at: the same category, or the nearest time within one interval. */

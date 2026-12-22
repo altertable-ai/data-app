@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 
 /** Where a reader is looking in a linked chart: a time or a category. */
 type ChartLinkPosition = { source: string; key: number | string };
@@ -29,7 +29,7 @@ export function chartLinkStore(link: ChartLink): ChartLinkStore | undefined {
 }
 
 function createChartLink(): ChartLink {
-  let state: ChartLinkState = { position: null, series: null, zoom: null };
+  let state = idleLink;
   const listeners = new Set<() => void>();
   const link: ChartLink = { [linkBrand]: true };
   stores.set(link, {
@@ -69,4 +69,17 @@ function createChartLink(): ChartLink {
 export function useChartLink(): ChartLink {
   const [link] = useState(createChartLink);
   return link;
+}
+
+/** Where readers are looking in linked charts, or nowhere without a link. */
+export function useLinkState(store: ChartLinkStore | undefined) {
+  return useSyncExternalStore(
+    store?.subscribe ?? noSubscribe,
+    () => store?.read() ?? idleLink,
+    () => idleLink
+  );
+}
+const idleLink: ChartLinkState = { position: null, series: null, zoom: null };
+function noSubscribe() {
+  return () => {};
 }

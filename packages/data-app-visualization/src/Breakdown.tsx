@@ -71,14 +71,14 @@ export function Breakdown<Row>({
         : 'without a finite, nonnegative value'
   );
   const sum = items.reduce((sum, item) => sum + item.value, 0);
+  // Decimal parts of a whole can add up to a hair more or less than it.
+  const whole =
+    Math.abs(suppliedTotal - sum) <= sum * 1e-9 ? sum : suppliedTotal;
   // A total smaller than its parts cannot be the observed whole.
-  const total =
-    Number.isFinite(suppliedTotal) && suppliedTotal >= sum
-      ? suppliedTotal
-      : sum;
+  const total = Number.isFinite(whole) && whole >= sum ? whole : sum;
   useDataWarning(
     name,
-    total === suppliedTotal
+    total === whole
       ? undefined
       : 'Used the sum of items because the total was smaller or not finite.'
   );

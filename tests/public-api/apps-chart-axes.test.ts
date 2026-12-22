@@ -255,3 +255,13 @@ test('chart plots grow taller as their card widens, unless an app sets a height'
   expect(wide).toBeGreaterThan(narrow + 60);
   expect(wide).toBeLessThanOrEqual(420);
 });
+
+test('a time axis is labeled when samples are more than a decade apart', async ({
+  page,
+}) => {
+  await page.goto('/charts');
+  const chart = page.getByRole('figure', { name: 'Censuses', exact: true });
+  await expect
+    .poll(() => chart.locator('svg').first().textContent())
+    .toMatch(/20[12]\d/);
+});

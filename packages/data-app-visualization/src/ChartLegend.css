@@ -27,11 +27,7 @@
   min-width: 0;
   max-width: 100%;
 }
-.altertable-chart-legend-item:is(
-  [data-inactive],
-  [data-legend-muted],
-  [data-legend-excluded]
-) {
+.altertable-chart-legend-item[data-inactive] {
   opacity: var(--atbl-internal-chart-muted-opacity);
 }
 .altertable-chart-legend-marker {

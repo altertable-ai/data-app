@@ -1,7 +1,5 @@
 import { type ReactNode } from 'react';
 
-import { classNames } from './classNames.ts';
-
 /** Every visualization's loading and empty states. */
 export type DataStateProps = {
   /** Draws the visualization's shape, pulsing, at its final size until data
@@ -18,22 +16,13 @@ export type PlaceholderProps = {
   empty?: ReactNode;
   /** The visualization's shape, drawn faint with `altertable-placeholder-shape` parts. */
   shape: ReactNode;
-  className?: string;
 };
 
 /** Stands in for a visualization that is loading or has nothing to show: its own
  * shape, faint, at its final size, so nothing moves when the data arrives. */
-export function Placeholder({
-  loading,
-  empty,
-  shape,
-  className,
-}: PlaceholderProps) {
+export function Placeholder({ loading, empty, shape }: PlaceholderProps) {
   return (
-    <div
-      className={classNames('altertable-placeholder', className)}
-      data-loading={loading || undefined}
-    >
+    <div className="altertable-placeholder" data-loading={loading || undefined}>
       <div className="altertable-placeholder-ghost" aria-hidden="true">
         {shape}
       </div>

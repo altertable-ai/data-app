@@ -303,3 +303,45 @@ test('scatter inspection follows the hovered or tapped point and describes it', 
     expect(await point(2).getAttribute('aria-describedby')).toBeNull();
   }
 });
+
+test('a press released outside a chart ends its reading', async ({ page }) => {
+  await page.goto('/charts');
+  const chart = page.getByRole('figure', {
+    name: 'Legacy conversion',
+    exact: true,
+  });
+  const plot = chart.getByRole('application');
+  await plot.scrollIntoViewIfNeeded();
+  const box = (await plot.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 6, box.y + box.height / 2);
+  await expect.poll(() => page.getByRole('tooltip').count()).toBe(1);
+  await page.mouse.down();
+  await page.mouse.move(1, 1, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(() => page.getByRole('tooltip').count()).toBe(0);
+});
+
+test('pointing anywhere along a horizontal bar marks its category on linked charts', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto('/charts');
+  const revenue = page.getByRole('figure', {
+    name: 'Revenue by plan',
+    exact: true,
+  });
+  const cursor = page
+    .getByRole('figure', { name: 'Plan trend', exact: true })
+    .locator('[data-atbl-internal-linked-cursor]');
+  async function cursorAt(plan: string, offset: number) {
+    const name = revenue.getByText(plan).first();
+    await name.scrollIntoViewIfNeeded();
+    const box = (await name.boundingBox())!;
+    await page.mouse.move(box.x + offset, box.y + box.height / 2, { steps: 3 });
+    await expect.poll(() => cursor.count()).toBe(1);
+    return cursor.evaluate(element => element.getBoundingClientRect().x);
+  }
+  const starter = await cursorAt('Starter monthly self-serve', 4);
+  expect(await cursorAt('Starter monthly self-serve', 200)).toBe(starter);
+  expect(await cursorAt('Business monthly self-serve', 4)).not.toBe(starter);
+});

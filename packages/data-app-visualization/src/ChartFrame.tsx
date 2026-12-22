@@ -381,7 +381,11 @@ export function ChartFrame<Row>({
                   </defs>
                   {drawing}
                   {ringed !== null && (
-                    <FocusRing plotRef={plotRef} index={ringed} />
+                    <FocusRing
+                      plotRef={plotRef}
+                      index={ringed}
+                      barRadius={size.barRadius}
+                    />
                   )}
                 </svg>
               </ChartTooltip>
@@ -484,13 +488,13 @@ const ringGap = 3;
 
 /** The box a focused mark and its ring take, in the plot's coordinates, with
  * the theme's chart radius, so a ring around any shape or group matches. */
-function ringAround(element: Element, svg: ComponentRef<'svg'>): Ring {
+function ringAround(
+  element: Element,
+  svg: ComponentRef<'svg'>,
+  barRadius: number
+): Ring {
   const box = element.getBoundingClientRect();
   const origin = svg.getBoundingClientRect();
-  const radius =
-    Number.parseFloat(
-      getComputedStyle(svg).getPropertyValue('--atbl-internal-chart-bar-radius')
-    ) || 4;
   const width = box.width + ringGap * 2;
   const height = box.height + ringGap * 2;
   return {
@@ -498,24 +502,25 @@ function ringAround(element: Element, svg: ComponentRef<'svg'>): Ring {
     y: box.top - origin.top - ringGap,
     width,
     height,
-    radius: Math.min(radius + ringGap, width / 2, height / 2),
+    radius: Math.min(barRadius + ringGap, width / 2, height / 2),
   };
 }
 
 type FocusRingProps = {
   plotRef: RefObject<ComponentRef<'svg'> | null>;
   index: number;
+  barRadius: number;
 };
 
 /** A ring over a halo of the surface, readable on any fill beside it. It is
  * measured after every render, so it follows its mark when the plot resizes. */
-function FocusRing({ plotRef, index }: FocusRingProps) {
+function FocusRing({ plotRef, index, barRadius }: FocusRingProps) {
   const ringRef = useRef<ComponentRef<'g'>>(null);
   useLayoutEffect(() => {
     const svg = plotRef.current;
     const element = sampleElement(svg, index);
     if (!svg || !element || !ringRef.current) return;
-    const ring = ringAround(element, svg);
+    const ring = ringAround(element, svg, barRadius);
     for (const rect of ringRef.current.children)
       for (const [name, value] of Object.entries({
         x: ring.x,
@@ -846,9 +851,12 @@ export function ColorLegend({
     return `${scale(value)} ${(index / 8) * 100}%`;
   });
   const middle =
-    scale.midpoint === undefined || high === low
-      ? undefined
-      : (scale.midpoint - low) / (high - low);
+    scale.midpoint !== undefined &&
+    low < high &&
+    scale.midpoint >= low &&
+    scale.midpoint <= high
+      ? (scale.midpoint - low) / (high - low)
+      : undefined;
   // One line: the label, the lowest value, the ramp, the highest value. A
   // midpoint is a tick on the ramp, named in its title.
   return (

@@ -1334,7 +1334,7 @@ export function dateTicks(
   const [low, high] = domain;
   for (const step of timeSteps) {
     // Month and year steps are nominal 30-day months: a year of data spans 365 days.
-    if (step.size < interval * 0.95) continue;
+    if (step.size < interval * 0.95 && step !== timeSteps.at(-1)) continue;
     const times: number[] = [];
     for (
       let time = step.next(low);

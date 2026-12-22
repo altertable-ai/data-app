@@ -8,7 +8,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type ClipboardEvent,
   type ComponentRef,
   type FocusEvent,
@@ -32,11 +31,7 @@ import {
   type MenuSections,
 } from './action-menu.tsx';
 import { Button } from './Button.tsx';
-import {
-  chartLinkStore,
-  type ChartLink,
-  type ChartLinkStore,
-} from './chart-link.ts';
+import { chartLinkStore, type ChartLink, useLinkState } from './chart-link.ts';
 import { classNames } from './classNames.ts';
 import { useAuthoringWarning, useShownItems } from './data-warnings.ts';
 import {
@@ -310,7 +305,7 @@ export function Table<Row>({
   }
 
   const sortColumn = sort
-    ? prepared.find(column => column.id === sort.column && column.read)
+    ? everyColumn.find(column => column.id === sort.column && column.read)
     : undefined;
   const sortDirection = sortColumn && sort ? sort.direction : undefined;
   const order = useMemo(() => {
@@ -1412,16 +1407,4 @@ function spacer(height: number, colSpan: number, position: string) {
       </tr>
     )
   );
-}
-
-function useLinkState(store: ChartLinkStore | undefined) {
-  return useSyncExternalStore(
-    store?.subscribe ?? noSubscribe,
-    () => store?.read() ?? idleLink,
-    () => idleLink
-  );
-}
-const idleLink = { position: null, series: null, zoom: null } as const;
-function noSubscribe() {
-  return () => {};
 }

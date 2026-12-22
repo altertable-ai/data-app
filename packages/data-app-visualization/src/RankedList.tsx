@@ -59,7 +59,7 @@ export function RankedList<Row>({
   empty,
   className,
 }: RankedListProps<Row>) {
-  const [shown, setShown] = useState(limit ?? Infinity);
+  const [revealed, setRevealed] = useState(0);
   const format = useMemo(() => formatterFor(valueFormat), [valueFormat]);
   const id = fieldReader(idField);
   const label = fieldReader(labelField);
@@ -90,7 +90,9 @@ export function RankedList<Row>({
   const values = rows.map(value);
   const max = Math.max(0, ...values);
   const hasChange = previous !== undefined;
-  const visible = useStaticMode() ? rows : rows.slice(0, shown);
+  const visible = useStaticMode()
+    ? rows
+    : rows.slice(0, (limit ?? Infinity) + revealed);
   const hidden = rows.length - visible.length;
   const step = limit ?? hidden;
   const placeholder = loading || rows.length === 0;
@@ -158,7 +160,7 @@ export function RankedList<Row>({
           type="button"
           className="altertable-ranked-more"
           data-atbl-focus="ring"
-          onClick={() => setShown(count => count + step)}
+          onClick={() => setRevealed(count => count + step)}
         >
           Show {Math.min(step, hidden)} more
           {hidden > step ? ` of ${hidden}` : ''}

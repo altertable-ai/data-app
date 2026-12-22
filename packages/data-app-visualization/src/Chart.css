@@ -409,6 +409,8 @@
   text-align: end;
 }
 .altertable-chart-tooltip-more {
+  display: block;
+  padding-top: 2px;
   color: var(--atbl-muted);
 }
 .altertable-chart-tooltip:has(.altertable-chart-tooltip-rows[data-single]) {
