@@ -1,4 +1,4 @@
-import { monotonePath } from './chart-model.ts';
+import { bandPath, monotonePath } from './chart-model.ts';
 
 /** A point of a drawn line, in pixels. */
 export type PathPoint = readonly [x: number, y: number];
@@ -29,7 +29,7 @@ export function areaPath(
       path +=
         typeof baseline === 'number'
           ? `${monotonePath(run)}L${last[0]},${baseline}L${first[0]},${baseline}Z`
-          : `${monotonePath(run)}L${monotonePath(baseline.slice(start, index).reverse()).slice(1)}Z`;
+          : bandPath(run, baseline.slice(start, index));
     }
     start = index + 1;
   }

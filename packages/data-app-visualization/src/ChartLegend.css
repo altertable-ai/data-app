@@ -20,16 +20,6 @@
   line-height: var(--atbl-type-label-leading);
   font-variant-numeric: tabular-nums;
 }
-.altertable-chart-legend[data-layout='vertical'] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-.altertable-chart-legend[data-align='center'] {
-  justify-content: center;
-}
-.altertable-chart-legend[data-align='end'] {
-  justify-content: end;
-}
 .altertable-chart-legend-item {
   display: flex;
   align-items: center;

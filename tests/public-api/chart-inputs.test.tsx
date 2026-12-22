@@ -12,6 +12,7 @@ import {
   JourneyChart,
   RankedList,
 } from '@altertable/data-app-react/ui';
+import { Table } from '@altertable/data-app-visualization';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
 
@@ -550,4 +551,24 @@ test('funnel, retention, and journey charts draw rows as they drew their own sha
       />
     )
   );
+});
+
+test('a table shows what a row cannot do and values it cannot read', () => {
+  const markup = renderToStaticMarkup(
+    <Table
+      ariaLabel="Accounts"
+      rows={[{ id: 'a', name: 'Acme', renewal: new Date(NaN) }]}
+      id="id"
+      columns={[
+        { id: 'name', label: 'Name', value: 'name' },
+        { id: 'renewal', label: 'Renewal', value: 'renewal' },
+      ]}
+      itemActions={() => [
+        { id: 'open', label: 'Open', disabled: true, onSelect: () => {} },
+      ]}
+    />
+  );
+  expect(markup).toContain('No value');
+  // The row has no direct button for its disabled action, so its menu shows it.
+  expect(markup).toMatch(/<button(?![^>]*aria-hidden)[^>]*more actions"/);
 });

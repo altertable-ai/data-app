@@ -82,6 +82,15 @@ test('ChartFrame draws ongoing marks and reference lines, and asks for legends i
   await expect
     .poll(() => chart.locator('.altertable-chart-reference').textContent())
     .toBe('Now');
+  // The legend asks for the end edge, where its last entry stops.
+  const legendGap = await chart
+    .getByRole('list')
+    .evaluate(
+      list =>
+        list.getBoundingClientRect().right -
+        list.lastElementChild!.getBoundingClientRect().right
+    );
+  expect(legendGap).toBeCloseTo(0, 0);
   // The open task fades through a gradient the frame defines beside it.
   const fill = await chart
     .getByRole('button', { name: 'Audit: Ongoing' })

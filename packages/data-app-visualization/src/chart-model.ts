@@ -1035,14 +1035,28 @@ function areaPath(
 ): string {
   let path = '';
   for (const run of finiteRuns(x, y, start, end, plotWidth)) {
-    path += monotonePath(run);
-    // The floor curves like the line it rests on, so stacked areas meet.
-    const floor = run
-      .map(([px, , index]): [number, number] => [px, base[index] ?? 0])
-      .reverse();
-    path += `L${monotonePath(floor).slice(1)}Z`;
+    path += bandPath(
+      run,
+      run.map(([px, , index]): [number, number] => [px, base[index] ?? 0])
+    );
   }
   return path;
+}
+
+type LinePoints = readonly (readonly [
+  x: number,
+  y: number,
+  ...rest: number[],
+])[];
+
+/** The area between two lines. Each curves alike, so stacked areas meet. */
+export function bandPath(high: LinePoints, low: LinePoints): string {
+  const [only] = low;
+  const floor =
+    only && low.length === 1
+      ? `${only[0] + 1},${only[1]}h-2`
+      : monotonePath(low.toReversed()).slice(1);
+  return `${monotonePath(high)}L${floor}Z`;
 }
 
 type Point = [x: number, y: number, index: number];
@@ -1106,9 +1120,7 @@ function finiteRuns(
 }
 
 /** Fritsch–Carlson monotone cubic interpolation: smooth, without overshooting the data. */
-export function monotonePath(
-  points: readonly (readonly [x: number, y: number, ...rest: number[]])[]
-): string {
+export function monotonePath(points: LinePoints): string {
   const count = points.length;
   const first = points[0];
   if (!first) return '';

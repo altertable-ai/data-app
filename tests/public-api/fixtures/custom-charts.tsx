@@ -166,7 +166,7 @@ function Fixture() {
             height={100}
             group={task => (task.end === null ? 'ongoing' : 'done')}
             legend={
-              <ChartLegend>
+              <ChartLegend align="end">
                 <ChartLegend.Item group="done">
                   <ChartLegend.Marker kind="square" />
                   <ChartLegend.Label>Done</ChartLegend.Label>

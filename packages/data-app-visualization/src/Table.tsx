@@ -21,7 +21,6 @@ import {
 } from 'react';
 
 import {
-  filledSections,
   isContextMenuKey,
   primaryAction,
   runAction,
@@ -532,7 +531,7 @@ export function Table<Row>({
   ) {
     const label = rowLabel(row);
     const value = column?.text(row);
-    const sections = filledSections([
+    const sections = [
       ...declaredMenu(row, column?.id ?? ACTIONS_COLUMN),
       ...copyEntries(copy, {
         label: value || label,
@@ -540,7 +539,7 @@ export function Table<Row>({
         summaryDetail: 'Every column',
         table: tableCells,
       }),
-    ]);
+    ];
     menuHost.open({
       origin,
       anchor,
@@ -666,7 +665,7 @@ export function Table<Row>({
       anchor,
       label: column.label,
       sections: withOrigin(
-        filledSections([
+        [
           sortEntries,
           ...(columnMenu?.(column.id) ?? []),
           visibilityEntries,
@@ -680,7 +679,7 @@ export function Table<Row>({
                 },
               ]
             : [],
-        ]),
+        ],
         origin
       ),
     });

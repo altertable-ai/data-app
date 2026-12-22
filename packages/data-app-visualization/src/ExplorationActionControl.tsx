@@ -70,7 +70,10 @@ export function ExplorationActionControl({
   const mergedTrigger = useMergeRefs([trigger, ref]);
   const sections = actionSections(suppliedActions);
   const primary = primaryAction(sections);
-  const hiddenMenuTrigger = contextOnly || suppliedActions.length === 1;
+  const single = suppliedActions.length === 1;
+  const hidden = contextOnly || (hidePrimary && single);
+  // A sole disabled action has no direct button, so its menu shows it.
+  const hiddenMenuTrigger = hidden || (single && primary !== undefined);
 
   if (suppliedActions.length === 0) return null;
 
@@ -87,11 +90,7 @@ export function ExplorationActionControl({
   return (
     <span
       className={classNames('altertable-exploration-actions', className)}
-      data-context-only={
-        contextOnly ||
-        (hidePrimary && suppliedActions.length === 1) ||
-        undefined
-      }
+      data-context-only={hidden || undefined}
     >
       {primary && !hidePrimary && !contextOnly && (
         <Button

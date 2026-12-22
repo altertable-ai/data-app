@@ -40,12 +40,13 @@ export type ColumnValues =
       days: readonly (string | null)[];
     };
 
-const calendarDay = /^\d{4}-\d{2}-\d{2}$/;
+/** A calendar date as `YYYY-MM-DD`, which has no instant. */
+export const calendarDay = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Text key of a value; the empty string is the missing value. */
 export function textKey(value: TableCellValue): string {
   if (value === null || value === undefined) return '';
-  if (value instanceof Date) return value.toISOString();
+  if (value instanceof Date) return parseDateTime(value)?.toISOString() ?? '';
   return String(value);
 }
 

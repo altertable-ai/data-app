@@ -9,6 +9,7 @@ import { chartColor } from './chartColor.ts';
 import { nodeText } from './node-text.ts';
 import { fieldReader, type RowField } from './row-field.ts';
 import {
+  calendarDay,
   textKey,
   type TableCellValue,
   type TableColumnKind,
@@ -87,8 +88,6 @@ export type PreparedColumn<Row> = {
 /** Rows read to line up a number column. The slots are minimums, so a wider
  * value in a later row still fits. */
 const SLOT_SAMPLE_ROWS = 200;
-
-const calendarDay = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Readers, formatters, bar scales, and totals for each column, once per rows. */
 export function prepareColumns<Row>(

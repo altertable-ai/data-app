@@ -122,12 +122,7 @@ export function HintTooltip({
     [refs]
   );
   const triggerRef = useMergeRefs([setTrigger, ref]);
-  const setFloating = useCallback(
-    (element: ComponentRef<'span'> | null) => {
-      refs.setFloating(element);
-    },
-    [refs]
-  );
+  const floatingRef = useMergeRefs([refs.setFloating]);
   const describedBy =
     [props['aria-describedby'], visible ? id : undefined]
       .filter(Boolean)
@@ -194,7 +189,7 @@ export function HintTooltip({
                 event.preventDefault();
               },
             })}
-            ref={setFloating}
+            ref={floatingRef}
             id={id}
             role="tooltip"
             data-variant={variant}

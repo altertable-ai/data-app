@@ -172,3 +172,31 @@ test('mobile text controls retain a 16px floor and picker search keeps a stable 
     )
   ).toBeGreaterThanOrEqual(16);
 });
+
+test('right-to-left tabs fade only the edge they continue past', async ({
+  page,
+}) => {
+  await page.goto('/focus-rings');
+  const tabs = page.getByRole('tablist', { name: 'Sections', exact: true });
+  await tabs.evaluate(element => {
+    element.style.width = '60px';
+    element.setAttribute('dir', 'rtl');
+  });
+  function mask() {
+    return tabs.evaluate(element => getComputedStyle(element).maskImage);
+  }
+  // The first tab sits at the right, so the left edge fades into the rest.
+  await expect
+    .poll(mask)
+    .toMatch(
+      /^linear-gradient\(to left, rgb\(0, 0, 0\).*rgba\(0, 0, 0, 0\)\)$/
+    );
+  await tabs.evaluate(element =>
+    element.scrollTo({ left: -element.scrollWidth })
+  );
+  await expect
+    .poll(mask)
+    .toMatch(
+      /^linear-gradient\(to left, rgba\(0, 0, 0, 0\).*rgb\(0, 0, 0\)\)$/
+    );
+});

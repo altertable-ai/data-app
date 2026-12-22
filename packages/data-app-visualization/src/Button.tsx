@@ -26,7 +26,6 @@ export function Button({
   type = 'button',
   variant = 'outline',
   size = 'default',
-  disabled,
   ...props
 }: ButtonProps) {
   return (
@@ -36,7 +35,6 @@ export function Button({
       data-atbl-internal-surface="control"
       {...props}
       type={type}
-      disabled={disabled}
       data-variant={variant}
       data-size={size}
       className={classNames('altertable-button', className)}

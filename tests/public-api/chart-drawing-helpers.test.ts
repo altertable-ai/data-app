@@ -37,7 +37,7 @@ test('a band fills between two lines, and breaks where either is missing', () =>
     [20, NaN],
     [30, 25],
   ] as const;
-  expect(areaPath(high, low)).toBe('M0,10L10,20L10,40L0,30ZM29,5h2L29,25h2Z');
+  expect(areaPath(high, low)).toBe('M0,10L10,20L10,40L0,30ZM29,5h2L31,25h-2Z');
 });
 
 test('spread labels keep their order, a gap apart, inside the range', () => {
