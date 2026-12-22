@@ -57,7 +57,7 @@ test('reports lint tags that name no rule or script', () => {
   expect(
     lint([skill('data-app-mode', 'Keep styles valid (lint: `check:stylez`).')])
   ).toEqual([
-    `${router}: lint tag names unknown oxlint rule or package script "check:stylez"`,
+    `${router}: lint tag names unknown lint rule or package script "check:stylez"`,
   ]);
 });
 

@@ -159,6 +159,7 @@ export async function serveAppFile({
       const result = await Bun.build({
         entrypoints: [appFile],
         target: 'browser',
+        development: true,
         conditions: ['browser', 'import', 'module', 'default'],
         format: 'iife',
         define: { 'import.meta.env': '{}' },

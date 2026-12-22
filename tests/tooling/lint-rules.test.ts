@@ -29,7 +29,6 @@ type Suite = {
 type Diagnostic = { filename: string; message: string };
 
 const plugin = resolve('rules/data-app.mjs');
-const oxlint = resolve('node_modules/.bin/oxlint');
 const directories: string[] = [];
 afterAll(() => {
   for (const directory of directories)
@@ -44,7 +43,7 @@ const { suites } = (await import(
   suites: Map<string, Suite>;
 };
 
-/** Writes each case to its own file, then lints them in one oxlint run. */
+/** Writes each case to its own file, then lints them in one `bun lint` run. */
 function lint(name: string, cases: RuleCase[], fix = false) {
   const root = mkdtempSync(join(tmpdir(), `lint-${name}-`));
   directories.push(root);
@@ -74,8 +73,17 @@ function lint(name: string, cases: RuleCase[], fix = false) {
       })
     );
     const result = spawnSync(
-      oxlint,
-      ['-c', config, '-f', 'json', ...(fix ? ['--fix'] : []), ...groupFiles],
+      'bun',
+      [
+        'lint',
+        '--no-script',
+        '-c',
+        config,
+        '-f',
+        'json',
+        ...(fix ? ['--fix'] : []),
+        ...groupFiles,
+      ],
       { encoding: 'utf8' }
     );
     const report = JSON.parse(result.stdout.slice(result.stdout.indexOf('{')));

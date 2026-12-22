@@ -441,6 +441,11 @@ export function Table<Row>({
     row: Math.min(followed, footerRow ?? lastRow),
     col: followedCol >= 0 ? followedCol : Math.min(active.col, cellCount - 1),
   };
+  /** A body row; none for the header, the footer, and an empty table. */
+  function rowAt(position: number): Row | undefined {
+    const index = shown[position];
+    return index === undefined ? undefined : rows[index];
+  }
   function activate(position: CellPosition) {
     const row = rowAt(position.row);
     setActive({
@@ -677,11 +682,6 @@ export function Table<Row>({
     return !!column.read || !!columnMenu || everyColumn.length > 1;
   }
 
-  /** A body row; none for the header, the footer, and an empty table. */
-  function rowAt(position: number): Row | undefined {
-    const index = shown[position];
-    return index === undefined ? undefined : rows[index];
-  }
   /** The cell an event came from, with what it shows. */
   function cellOf(event: SyntheticEvent) {
     const cell = (event.target as Element).closest<HTMLElement>('[data-col]');

@@ -20,9 +20,9 @@ function withinBusyRegion(locator: Locator) {
   return locator.evaluate(element => !!element.closest('[aria-busy="true"]'));
 }
 
-/** Measure actual foreground and backing surface in both themes. */
+/** Measure actual foreground and backing surface in both themes, once a theme change has faded in. */
 function textContrast(locator: Locator) {
-  return locator.evaluate(element => {
+  return locator.evaluate(async element => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
     const context = canvas.getContext('2d')!;
@@ -40,6 +40,10 @@ function textContrast(locator: Locator) {
       }, 0);
     }
     for (let node: Element | null = element; node; node = node.parentElement) {
+      const transitions = node
+        .getAnimations()
+        .filter(animation => animation instanceof CSSTransition);
+      await Promise.all(transitions.map(({ finished }) => finished));
       const background = getComputedStyle(node).backgroundColor;
       if (background === 'rgba(0, 0, 0, 0)') continue;
       const foreground = getComputedStyle(element).color;

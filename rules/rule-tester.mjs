@@ -1,6 +1,6 @@
 /**
  * Collects ESLint RuleTester-style cases so `tests/tooling/lint-rules.test.ts`
- * can run them through oxlint, which loads these rules in production.
+ * can run them through `bun lint`, which loads these rules in production.
  */
 export const suites = new Map();
 

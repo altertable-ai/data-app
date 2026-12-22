@@ -118,7 +118,7 @@ function checkLintTags(file: SkillFile, enforcers: Set<string>): SkillIssue[] {
       .map(name => ({
         file: file.path,
         line,
-        reason: `lint tag names unknown oxlint rule or package script "${name}"`,
+        reason: `lint tag names unknown lint rule or package script "${name}"`,
       }))
   );
 }

@@ -18,7 +18,7 @@
     "dev:playground": "bun run scripts/dev-site.ts playground",
     "dev:app": "bun run scripts/dev-app.ts",
     "typecheck": "tsc --noEmit && bun run --filter '@altertable/*' typecheck",
-    "lint": "oxlint --type-aware packages/*/src packages/data-app-examples/templates/starter-data-app packages/data-app-examples/templates/starter-metric-data-app packages/data-app-examples/templates/starter-finding-data-app tests scripts dev rules .agents/skills vitest.config.ts knip.ts",
+    "lint": "bun lint --type-aware packages/*/src packages/data-app-examples/templates/starter-data-app packages/data-app-examples/templates/starter-metric-data-app packages/data-app-examples/templates/starter-finding-data-app tests scripts dev rules .agents/skills vitest.config.ts knip.ts",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "test": "vitest run",
@@ -51,7 +51,7 @@
     "@altertable/data-app-upgrade": "0.84.0",
     "@altertable/data-app-visualization": "0.84.0",
     "@altertable/data-app-worker": "0.84.0",
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "axe-core": "4.14.1",
@@ -62,8 +62,6 @@
     "lucide-react": "1.92.0",
     "markdownlint-cli2": "0.24.2",
     "oxfmt": "0.83.0",
-    "oxlint": "1.98.0",
-    "oxlint-tsgolint": "7.0.2009",
     "playwright": "1.66.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -76,5 +74,5 @@
     "typescript": "7.0.2",
     "vitest": "4.1.12"
   },
-  "packageManager": "bun@1.4.4"
+  "packageManager": "bun@1.5.0"
 }
