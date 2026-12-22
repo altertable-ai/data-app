@@ -15,7 +15,6 @@
 }
 .altertable-refresh-control[data-refreshing] .altertable-refresh-loading {
   display: block;
-  animation: altertable-spin 900ms linear infinite;
 }
 .altertable-refresh-control[data-refreshing]
   .altertable-button:has(.altertable-refresh-cancel):is(:hover, :focus-visible)
@@ -36,9 +35,4 @@
 }
 .altertable-refresh-status > span {
   grid-area: 1 / 1;
-}
-@media (prefers-reduced-motion: reduce) {
-  .altertable-refresh-control[data-refreshing] .altertable-refresh-loading {
-    animation: altertable-busy-pulse 1.2s ease-in-out infinite alternate;
-  }
 }

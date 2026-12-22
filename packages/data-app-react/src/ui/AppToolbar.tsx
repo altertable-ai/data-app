@@ -1,5 +1,7 @@
-import { classNames } from '@altertable/data-app-visualization/internal';
-import { AppIcon } from '@altertable/data-app-visualization/internal';
+import {
+  classNames,
+  AppIcon,
+} from '@altertable/data-app-visualization/internal';
 import { type DataView } from '@altertable/data-app/internal';
 import { type ComponentProps, type ReactNode } from 'react';
 
@@ -105,7 +107,10 @@ export function AppToolbar({
               onClick={activateRefresh}
             >
               <AppIcon name="refresh" className="altertable-refresh-idle" />
-              <AppIcon name="loading" className="altertable-refresh-loading" />
+              <AppIcon
+                name="loading"
+                className="altertable-spinner altertable-refresh-loading"
+              />
               {refresh.onCancel && (
                 <AppIcon
                   name="stop"

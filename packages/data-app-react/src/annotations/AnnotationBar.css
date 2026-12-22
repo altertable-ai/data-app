@@ -190,11 +190,10 @@
   .altertable-annotation-bar-send-label {
   visibility: hidden;
 }
-.altertable-altertable-spinner {
+.altertable-annotation-bar-spinner {
   position: absolute;
   inset: 0;
   margin: auto;
-  animation: altertable-spin 900ms linear infinite;
 }
 .altertable-annotation-discard-description {
   margin: 0;
@@ -204,12 +203,6 @@
 .altertable-annotation-discard-confirm {
   color: var(--atbl-danger);
 }
-@media (prefers-reduced-motion: reduce) {
-  .altertable-altertable-spinner {
-    animation: altertable-busy-pulse 1.2s ease-in-out infinite alternate;
-  }
-}
-
 .altertable-annotation-bar .altertable-button {
   --atbl-control-selected-text: var(--bar-text);
 }

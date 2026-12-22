@@ -1,5 +1,7 @@
-import { Button } from '@altertable/data-app-visualization/internal';
-import { TooltipProvider } from '@altertable/data-app-visualization/internal';
+import {
+  Button,
+  TooltipProvider,
+} from '@altertable/data-app-visualization/internal';
 import { type Theme } from '@altertable/data-app/appearance';
 import {
   parseDataAppAnnotationDraft,
@@ -414,7 +416,7 @@ export function AnnotationBar({
               <span className="altertable-annotation-bar-send-label">Send</span>
               {pending && (
                 <LoaderCircle
-                  className="altertable-annotation-bar-spinner"
+                  className="altertable-spinner altertable-annotation-bar-spinner"
                   size={16}
                   aria-hidden
                 />

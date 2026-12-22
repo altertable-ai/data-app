@@ -788,3 +788,28 @@ test('a narrative retains its legacy evidence identity from loading through read
   await pin.press('Enter');
   expect(await comment.inputValue()).toBe('Feedback while loading');
 });
+
+test('sending annotations shows a spinner in place of the label', async ({
+  page,
+}) => {
+  await page.goto(
+    '/annotations-host?annotations&annotation-existing&annotation-send&annotation-send-pending'
+  );
+  await page.getByRole('button', { name: 'Annotate', exact: true }).click();
+  const send = page.getByRole('button', {
+    name: 'Send annotations',
+    exact: true,
+  });
+  await expect.poll(() => send.isEnabled()).toBe(true);
+  const idle = (await send.boundingBox())!;
+  await send.click();
+  const spinner = send.locator('svg');
+  await expect
+    .poll(() => spinner.evaluate(icon => getComputedStyle(icon).animationName))
+    .toBe('altertable-spin');
+  expect((await send.boundingBox())!.width).toBe(idle.width);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect
+    .poll(() => spinner.evaluate(icon => getComputedStyle(icon).animationName))
+    .toBe('altertable-busy-pulse');
+});
