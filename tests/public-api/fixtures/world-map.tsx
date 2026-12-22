@@ -173,7 +173,9 @@ function Dressed() {
   const [shown, setShown] = useState(true);
   return (
     <section aria-label="Dressed" style={{ maxWidth: 640, padding: 24 }}>
-      <button onClick={() => setShown(!shown)}>Toggle rows</button>
+      <button style={{ height: 24 }} onClick={() => setShown(!shown)}>
+        Toggle rows
+      </button>
       <WorldMap
         ariaLabel="Signups by country"
         rows={shown ? orders : []}

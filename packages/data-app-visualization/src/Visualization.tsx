@@ -1,6 +1,6 @@
 import { BeeswarmChart } from './BeeswarmChart.tsx';
 import { Breakdown } from './Breakdown.tsx';
-import { toTime } from './chart-model.ts';
+import { parseChartTime } from './chart-time.ts';
 import { Chart } from './Chart.tsx';
 import { FunnelChart } from './FunnelChart.tsx';
 import { FunnelFlow } from './FunnelFlow.tsx';
@@ -12,6 +12,8 @@ import { RetentionChart } from './RetentionChart.tsx';
 import { fieldReader } from './row-field.ts';
 import { ScatterChart } from './ScatterChart.tsx';
 import type { VisualizationSpec } from './spec.ts';
+import type { TableColumn } from './table-columns.tsx';
+import { Table } from './Table.tsx';
 import { knownTimeZone } from './time-zone.ts';
 
 type VisualizationProps<Row> = {
@@ -52,7 +54,7 @@ export function Visualization<Row>({
             const value = row[spec.x];
             return typeof value === 'number'
               ? value
-              : new Date(toTime(String(value), timeZone) ?? NaN);
+              : new Date(parseChartTime(String(value), timeZone) ?? NaN);
           }}
         />
       );
@@ -96,5 +98,52 @@ export function Visualization<Row>({
           ariaLabel={ariaLabel}
         />
       );
+    case 'table': {
+      const [first, ...others] = spec.columns;
+      return (
+        <Table
+          {...spec}
+          id={readLabel(spec.id)}
+          columns={[tableColumn<Row>(first), ...others.map(tableColumn<Row>)]}
+          rows={rows}
+          ariaLabel={ariaLabel}
+        />
+      );
+    }
   }
+}
+
+type TableSpec<Row> = Extract<
+  VisualizationSpec<NoInfer<Row>>,
+  { type: 'table' }
+>;
+
+/** Reads JSON cells, which hold times as ISO strings. */
+function tableColumn<Row>(
+  column: TableSpec<Row>['columns'][number]
+): TableColumn<Row> {
+  switch (column.type) {
+    case 'number':
+      return column;
+    case 'datetime': {
+      const read = fieldReader<Row, string | null | undefined>(column.value);
+      return { ...column, value: row => readMoment(read(row)) };
+    }
+    default:
+      return {
+        ...column,
+        value: fieldReader<Row, string | number | boolean | null | undefined>(
+          column.value
+        ),
+      };
+  }
+}
+
+/** Leaves calendar days as text, which tables show without a time. */
+function readMoment(value: string | null | undefined) {
+  if (!value || value.length === 10) {
+    return value;
+  }
+  const time = parseChartTime(value);
+  return time === null ? null : new Date(time);
 }

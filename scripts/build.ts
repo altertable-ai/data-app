@@ -6,6 +6,7 @@ import { build } from 'tsdown';
 import { buildMigrationGuides } from '@/scripts/build-migration-guides';
 import { staging, declarationConfig, cleanStaging } from '@/scripts/dev-paths';
 import { packages } from '@/scripts/packages';
+import { writeVisualizationSchemas } from '@/scripts/visualization-schemas';
 
 // Package scripts can also invoke this runner from their own directory.
 const root = resolve(import.meta.dir, '..');
@@ -80,6 +81,33 @@ async function inline(entrypoint: string, define: Record<string, string> = {}) {
   return result.outputs[0]!.text();
 }
 
+async function bundleStyles(entrypoint: string) {
+  const result = await bundle({
+    entrypoints: [entrypoint],
+    target: 'browser',
+    minify: !development,
+  });
+  const stylesheet = result.outputs.find(output =>
+    output.path.endsWith('.css')
+  );
+  if (!stylesheet) {
+    throw new Error(`Missing stylesheet: ${entrypoint}`);
+  }
+  return stylesheet.text();
+}
+
+/** The page with its module script bundled into it. */
+async function inlineScript(page: string, source: string) {
+  const script = (await inline(resolve(page, '..', source))).replace(
+    /<\/script/gi,
+    '<\\/script'
+  );
+  return (await Bun.file(page).text()).replace(
+    `<script type="module" src="./${source}"></script>`,
+    () => `<script>${script}</script>`
+  );
+}
+
 for (const { directory, manifest } of packages) {
   if (selected && directory !== `packages/${selected}`) continue;
   const outdir = development
@@ -138,30 +166,27 @@ for (const { directory, manifest } of packages) {
       DATA_APP_STYLES: 'styles.css',
       ANNOTATION_STYLES: 'annotations/styles.css',
     })) {
-      const styles = await bundle({
-        entrypoints: [`${directory}/src/${entry}`],
-        target: 'browser',
-        minify: !development,
-      });
-      const stylesheet = styles.outputs.find(output =>
-        output.path.endsWith('.css')
+      define[constant] = JSON.stringify(
+        await bundleStyles(`${directory}/src/${entry}`)
       );
-      if (!stylesheet) throw new Error(`Missing stylesheet: ${entry}`);
-      define[constant] = JSON.stringify(await stylesheet.text());
     }
   }
   if (manifest.name === '@altertable/data-app-bun') {
-    const script = (await inline(`${directory}/src/preview/host.tsx`)).replace(
-      /<\/script/gi,
-      '<\\/script'
+    define.DATA_APP_PREVIEW_HTML = JSON.stringify(
+      await inlineScript(`${directory}/src/preview/host.html`, 'host.tsx')
     );
-    const html = (
-      await Bun.file(`${directory}/src/preview/host.html`).text()
-    ).replace(
-      '<script type="module" src="./host.tsx"></script>',
-      () => `<script>${script}</script>`
+  }
+  if (manifest.name === '@altertable/data-app-visualization') {
+    const [page, styles] = await Promise.all([
+      inlineScript(`${directory}/src/html-page.html`, 'html-page.tsx'),
+      bundleStyles(`${directory}/src/styles.css`),
+    ]);
+    define.VISUALIZATION_HTML = JSON.stringify(
+      page.replace(
+        '<link rel="stylesheet" href="./styles.css" />',
+        () => `<style>${styles}</style>`
+      )
     );
-    define.DATA_APP_PREVIEW_HTML = JSON.stringify(html);
   }
   const targets: readonly { import: string; types?: string }[] = Object.values(
     manifest.exports
@@ -171,17 +196,11 @@ for (const { directory, manifest } of packages) {
     target.import.endsWith('.css')
   )) {
     const name = target.import.slice('./dist/'.length);
-    const styles = await bundle({
-      entrypoints: [resolve(directory, 'src', name)],
-      target: 'browser',
-      minify: !development,
-    });
-    const stylesheet = styles.outputs.find(output =>
-      output.path.endsWith('.css')
-    );
-    if (!stylesheet) throw new Error(`Missing stylesheet: ${name}`);
     await mkdir(outdir, { recursive: true });
-    await Bun.write(resolve(outdir, name), await stylesheet.text());
+    await Bun.write(
+      resolve(outdir, name),
+      await bundleStyles(resolve(directory, 'src', name))
+    );
   }
   const entry = Object.fromEntries(
     targets
@@ -257,6 +276,12 @@ for (const { directory, manifest } of packages) {
           : 'chunks/[name]-[hash].js',
     },
   });
+  if (manifest.name === '@altertable/data-app-visualization') {
+    await writeVisualizationSchemas(
+      directory,
+      resolve(outdir, 'visualizations')
+    );
+  }
   if (development) {
     await rm(tsconfig);
     for (const [subpath, target] of Object.entries(

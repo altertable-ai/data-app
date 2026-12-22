@@ -118,8 +118,13 @@ try {
     const archive = packed[0];
     const paths = new Set(archive.files.map(file => file.path));
     for (const target of Object.values(manifest.exports)) {
-      for (const path of Object.values(target))
-        assert(paths.has(path.slice(2)), `${manifest.name}: missing ${path}`);
+      for (const path of Object.values(target)) {
+        const glob = new Bun.Glob(path.slice(2));
+        assert(
+          [...paths].some(file => glob.match(file)),
+          `${manifest.name}: missing ${path}`
+        );
+      }
     }
     // A CDN serves the runtime script, which is not a module export.
     if (manifest.name === '@altertable/data-app-runtime')
@@ -579,7 +584,8 @@ export { createDataClient } from '@altertable/data-app/client';
   await typecheck(
     visualizationOnly,
     `export { Chart, Visualization, VisualizationProvider, ActionMenu } from '@altertable/data-app-visualization';
-     export { parseVisualizationSpec, parseVisualization, type VisualizationSpec } from '@altertable/data-app-visualization/spec';`
+     export { parseVisualizationSpec, parseVisualization, type VisualizationSpec } from '@altertable/data-app-visualization/spec';
+     export { renderVisualizationHtml } from '@altertable/data-app-visualization/html';`
   );
   const authoring = join(temporary, 'react-authoring');
   const authoringNames = await install(authoring, [

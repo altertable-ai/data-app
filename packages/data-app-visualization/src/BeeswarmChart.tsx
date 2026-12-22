@@ -2,10 +2,10 @@ import { numberFormat } from '@altertable/data-app/format';
 import { useMemo, useRef, type ComponentRef, type ReactNode } from 'react';
 
 import type { MenuSections } from './action-menu.tsx';
+import { groupColor, groupColors, groupItems } from './chart-groups.tsx';
 import { exactTimeLabel, formatterFor } from './chart-model.ts';
 import { scaleLinear, scaleTime } from './chart-scales.ts';
 import { withUnit, type ChartUnit } from './chart-unit.ts';
-import { chartItemColor } from './chartColor.ts';
 import { ChartAxis, ChartFrame } from './ChartFrame.tsx';
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
@@ -131,15 +131,10 @@ export function BeeswarmChart<Row>({
     if (Number.isFinite(point.x)) return undefined;
     return time ? 'without a valid date for x' : 'without a finite x value';
   });
-  // Groups in the order they first appear, each with its color.
-  const colors = useMemo(() => {
-    const groups = new Set<string>();
-    for (const point of points)
-      if (point.group !== undefined) groups.add(point.group);
-    return new Map(
-      [...groups].map((group, index) => [group, chartItemColor(group, index)])
-    );
-  }, [points]);
+  const colors = useMemo(
+    () => groupColors(points.map(point => point.group)),
+    [points]
+  );
 
   // The layout needs the width before the frame draws, so the chart measures
   // the frame's box itself: which dots exist depends on the room they have.
@@ -231,9 +226,7 @@ export function BeeswarmChart<Row>({
         ...dot,
         reading,
         text: readingLines(reading).join('\n'),
-        color:
-          (dot.group === undefined ? undefined : colors.get(dot.group)) ??
-          (colors.size ? 'var(--atbl-muted)' : 'var(--atbl-chart-1)'),
+        color: groupColor(colors, dot.group),
       };
     });
   }, [drawn, time, timeZone, formatNumber, xUnit, xLabel, unit, colors]);
@@ -251,12 +244,7 @@ export function BeeswarmChart<Row>({
           </ChartLegend.Label>
         </ChartLegend.Item>
       )}
-      {[...colors].map(([group, color]) => (
-        <ChartLegend.Item key={group} group={group}>
-          <ChartLegend.Marker kind="point" color={color} />
-          <ChartLegend.Label>{group}</ChartLegend.Label>
-        </ChartLegend.Item>
-      ))}
+      {groupItems(colors)}
     </ChartLegend>
   );
 

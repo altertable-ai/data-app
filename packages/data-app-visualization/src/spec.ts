@@ -1,9 +1,11 @@
-import { parseDateTime, type MetricFormat } from '@altertable/data-app/format';
+import type { DateFormat, MetricFormat } from '@altertable/data-app/format';
 import * as v from 'valibot';
 
+import { chartKeys } from './chart-keys.ts';
+import { parseChartTime } from './chart-time.ts';
 import type { ChartUnit } from './chart-unit.ts';
 import type { Column, FieldOf } from './row-field.ts';
-import { isTimeZone } from './time-zone.ts';
+import { isTimeZone, knownTimeZone } from './time-zone.ts';
 
 /** A reusable chart or list. Supply the query's row type to check column names. */
 export type VisualizationSpec<Row = Record<string, never>> = ResolveColumns<
@@ -48,16 +50,7 @@ const cells = {
   text: cell(name),
   position: cell(number),
   category: cell(v.string()),
-  date: cell(
-    v.pipe(
-      v.string(),
-      v.check(
-        value =>
-          parseDateTime(value.length === 10 ? value + 'T00:00:00Z' : value) !==
-          null
-      )
-    )
-  ),
+  date: cell(v.pipe(v.string(), v.check(isDate))),
   number: cell(number),
   amount: cell(v.pipe(number, v.minValue(0))),
   path: cell(v.pipe(v.array(name), v.nonEmpty())),
@@ -71,6 +64,35 @@ const cells = {
   flag: cell(v.boolean()),
   detail: cell(v.nullish(v.string())),
   href: cell(v.optional(name)),
+  value: cell(v.nullish(v.union([v.string(), number, v.boolean()]))),
+  moment: cell(v.nullish(v.pipe(v.string(), v.check(isDate)))),
+};
+
+function isDate(value: string) {
+  return parseChartTime(value) !== null;
+}
+
+/** What each kind of column holds, for the JSON Schema. */
+const contents: Record<keyof typeof cells, string> = {
+  text: 'nonempty text',
+  position: 'numbers',
+  category: 'text',
+  date: 'ISO 8601 dates or timestamps',
+  number: 'numbers',
+  amount: 'numbers of 0 or more',
+  path: 'nonempty lists of text',
+  outcome: 'text or null',
+  offset: 'whole numbers of 0 or more',
+  rate: 'numbers from 0 to 1, or null',
+  retained: 'numbers of 0 or more, or null',
+  measure: 'numbers, or null where missing',
+  label: 'nonempty text or numbers',
+  x: 'nonempty text, ISO 8601 dates, or numbers',
+  flag: 'booleans',
+  detail: 'text or null',
+  href: 'URLs',
+  value: 'text, numbers or booleans, or null',
+  moment: 'ISO 8601 dates or timestamps, or null',
 };
 
 type Cell<Check> = Check extends ((value: unknown) => value is infer T)
@@ -83,8 +105,9 @@ type CheckedRow = {
 const headings = {
   /** What each row is, such as "Page". */
   label: prop(name),
-  /** Names the detail column. */
+  /** Names the `detail` column. */
   detail: optional(name),
+  /** Names the `value` column. */
   value: prop(name),
 };
 
@@ -118,45 +141,69 @@ const maximumFractionDigits = v.optional(
   v.pipe(number, v.integer(), v.minValue(0), v.maxValue(100))
 );
 const format: Schema<MetricFormat> = v.variant('kind', [
-  v.strictObject({ kind: v.literal('count'), compact, locale }),
-  v.strictObject({
-    kind: v.literal('ratio'),
-    maximumFractionDigits,
-    signed: v.optional(v.boolean()),
-    locale,
-  }),
-  v.strictObject({
-    kind: v.literal('currency'),
-    currency: v.pipe(
-      name,
-      v.regex(/^[A-Za-z]{3}$/, 'Expected a three-letter currency code')
-    ),
-    compact,
-    maximumFractionDigits,
-    locale,
-  }),
+  v.pipe(
+    v.strictObject({ kind: v.literal('count'), compact, locale }),
+    v.description('A plain number. `compact` writes 1200 as 1.2K.')
+  ),
+  v.pipe(
+    v.strictObject({
+      kind: v.literal('ratio'),
+      maximumFractionDigits,
+      signed: v.optional(v.boolean()),
+      locale,
+    }),
+    v.description(
+      'A share written as a percentage: 0.25 reads 25%. `signed` adds + to gains, for a change.'
+    )
+  ),
+  v.pipe(
+    v.strictObject({
+      kind: v.literal('currency'),
+      currency: v.pipe(
+        name,
+        v.regex(/^[A-Za-z]{3}$/, 'Expected a three-letter currency code')
+      ),
+      compact,
+      maximumFractionDigits,
+      locale,
+    }),
+    v.description(
+      'Money in an ISO 4217 `currency`, such as USD. `compact` writes $1200 as $1.2K.'
+    )
+  ),
 ]);
 
-const valueFormat = optional(format);
+const missing = v.optional(v.string());
+const dateFormat: Schema<DateFormat> = v.variant('kind', [
+  v.strictObject({ kind: v.literal('date'), locale, missing }),
+  v.strictObject({
+    kind: v.literal('dateTime'),
+    locale,
+    missing,
+    precision: v.optional(v.picklist(['minute', 'second'])),
+    timeZone: v.optional(timeZone),
+  }),
+]);
 
 type Rows = Record<string, unknown>[];
 
 const grid = {
-  /** Draw horizontal grid lines behind the plotted values. */
+  /** Draws horizontal grid lines behind the values. */
   horizontalGrid: optional(v.boolean()),
 };
 
 const common = {
+  /** A CSS class, for a page with its own styles. */
   className: optional(name),
 };
 const base = combine(common, {
-  /** Formats values in the visualization. */
-  valueFormat,
+  /** How to write the values. Defaults to plain numbers. */
+  valueFormat: optional(format),
 });
 const counts = combine(common, {
-  /** Formats counts. Rates use percentage formatting. */
-  valueFormat,
-  /** Population unit, such as users or sessions. */
+  /** How to write the counts. Rates are always percentages. */
+  valueFormat: optional(format),
+  /** What is counted, such as "users" or `{ one: 'user', other: 'users' }`. */
   unit: prop(unit),
 });
 const grouped = combine(counts, grid);
@@ -169,21 +216,53 @@ type Definition<K, E> = {
   parse(input: unknown, rows?: Rows): { type: K } & Output<E>;
 };
 
-function visualization<K extends string, E extends Entries<E>>(
+type Report = (path: readonly (string | number)[], message: string) => void;
+
+/** Reports what one field alone cannot show, at the field to change. */
+type Check<Spec> = (spec: Spec, report: Report, rows: Rows) => void;
+
+function visualization<K extends string, Checked, E extends Entries<E>>(
   type: K,
-  fields: (field: Field, rows?: Rows) => E
+  description: string,
+  check: Check<Checked> | null,
+  // Rejects fields the check could not read, without inferring them from it.
+  fields: (
+    field: Field,
+    rows?: Rows
+  ) => E & (Output<E> extends Checked ? unknown : never)
 ): Definition<K, E>;
 function visualization(
   type: string,
+  description: string,
+  check: Check<Record<string, unknown>> | null,
   fields: (field: Field, rows?: Rows) => v.ObjectEntries
 ) {
-  return {
-    type,
-    parse(input: unknown, rows?: Rows) {
-      const spec = v.strictObject({
+  function schema(rows?: Rows) {
+    return v.pipe(
+      v.strictObject({
         type: v.literal(type),
         ...fields(columns(rows), rows),
-      });
+      }),
+      v.rawCheck(({ dataset, addIssue }) => {
+        if (!dataset.typed) {
+          return;
+        }
+        const value = dataset.value;
+        check?.(
+          value,
+          (path, message) => addIssue({ message, ...issueAt(value, path) }),
+          rows ?? []
+        );
+      })
+    );
+  }
+  return {
+    type,
+    // For the JSON Schema that the build derives.
+    description,
+    schema,
+    parse(input: unknown, rows?: Rows) {
+      const spec = schema(rows);
       if (!rows) return v.parse(spec, input);
       // Preserve the full path (spec.series[0].value) in validation errors.
       return v.parse(v.object({ spec }), input).spec;
@@ -191,232 +270,367 @@ function visualization(
   };
 }
 
+/** Where in `input` an issue is, as Valibot reports nested ones. */
+function issueAt(
+  input: unknown,
+  path: readonly (string | number)[]
+): { input: unknown; path?: [v.IssuePathItem, ...v.IssuePathItem[]] } {
+  const items: v.IssuePathItem[] = [];
+  let value = input;
+  for (const key of path) {
+    const parent = value as Record<string | number, unknown>;
+    value = parent[key];
+    items.push({ type: 'unknown', origin: 'value', input: parent, key, value });
+  }
+  const [first, ...rest] = items;
+  return first ? { input: value, path: [first, ...rest] } : { input };
+}
+
+/** Rejects rows that a visualization could only skip, because an earlier row
+ * has the same value in every column that `fields` name. */
+function oneRowPer<Name extends string>(
+  ...fields: readonly Name[]
+): Check<{ readonly [Key in Name]?: string }> {
+  return (spec, report, rows) => {
+    const used = fields.filter(field => spec[field] !== undefined);
+    const names = used.map(field => String(spec[field]));
+    const message = repeatedRows(
+      names,
+      rows.map(row => JSON.stringify(names.map(column => row[column])))
+    );
+    if (message) report([used.at(-1) ?? ''], message);
+  };
+}
+
+/** Says how many rows repeat a key, or undefined when each has its own. */
+function repeatedRows(
+  columns: readonly string[],
+  keys: readonly (string | number)[]
+) {
+  const repeats = keys.length - new Set(keys).size;
+  if (repeats === 0) return undefined;
+  const names = columns.map(column => `"${column}"`).join(' and ');
+  return `Expected one row per ${names}, but ${repeats} ${repeats === 1 ? 'row repeats' : 'rows repeat'} an earlier one. Aggregate them in the query`;
+}
+
+// The build copies field comments to the JSON Schema, and the components share
+// them, so write what holds for both agents and React authors.
 const visualizations = [
-  visualization('chart', (field, rows) =>
-    combine(combine(base, grid), {
-      /** Each row's place on the horizontal axis: a `Date` or ISO date string draws
-       * a time axis, any other string a category. Repeated or blank values are skipped. */
-      x: prop(field('x')),
-      /** Keeps every x value a category, in row order, even dates and numbers:
-       * for date-like labels whose spacing should not follow elapsed time. */
-      categorical: optional(v.boolean()),
-      /** The zone whose hours and days a time axis and its readings follow, for x
-       * values that are instants. Defaults to UTC. */
-      timeZone: optional(timeZone),
-      /** Measures to draw, in legend and palette order. */
-      series: prop(seriesSchema(rows)),
-      /** Names the period that series' `previous` values come from. */
-      comparisonLabel: optional(name),
-      /** Horizontal lines at meaningful values, such as a target. */
-      references: optional(
-        v.array(v.strictObject({ value: number, label: name, axis }))
-      ),
-      /** IDs of the series the legend hides, to keep them in the URL or state.
-       * Without it, the chart keeps its own. Every series stays shown if all are given. */
-      hiddenSeries: optional(v.array(name)),
-      /** Plot height in pixels, without the legend. By default it follows the
-       * chart's width, from 220px in a narrow card to 420px in a wide one. */
-      height: optional(v.pipe(number, v.gtValue(0))),
-    })
+  visualization(
+    'chart',
+    'Lines, bars, areas or a mix of them. Use it to follow measures over time or along a numeric scale, or to compare a few categories side by side. One row per x value with one column per series, or one row per x value and group.',
+    checkChart,
+    (field, rows) =>
+      combine(combine(base, grid), {
+        /** Where each row sits on the horizontal axis. All dates make a time axis,
+         * all numbers a numeric axis, and text one category per row, in row
+         * order. Each value appears once, or once per group when `series` has a
+         * `group`. */
+        x: prop(field('x')),
+        /** Names what `x` holds, such as "Response time (ms)", beside its axis. */
+        xLabel: optional(name),
+        /** How to write a numeric `x`. Dates and categories label themselves. */
+        xFormat: optional(format),
+        /** Names what the values measure, beside their axis: one name, or one per
+         * axis when some series use `axis: 'end'`. */
+        yLabel: optional(axisLabels),
+        /** `horizontal` draws bars across, a row per x value, for long names, and
+         * draws only bars. `vertical` keeps columns, for ordered categories such as
+         * hours. By default, a single bar series turns horizontal when its names do
+         * not fit. */
+        orientation: optional(v.picklist(['vertical', 'horizontal'])),
+        /** Treats dates and numbers as categories: evenly spaced, in row order. */
+        categorical: optional(v.boolean()),
+        /** The IANA time zone whose hours and days a time axis follows, such as
+         * "Europe/Paris". Defaults to UTC. */
+        timeZone: optional(timeZone),
+        /** The measures to draw, in legend order. When each row holds one group, as
+         * `GROUP BY day, plan` returns, pass one measure with its `group` column
+         * instead of a list: each group becomes a series. */
+        series: prop(seriesSchema(rows)),
+        /** Names what the series' `previous` values are, such as "Previous month",
+         * "Plan" or "Control group". */
+        comparisonLabel: optional(name),
+        /** Horizontal lines at meaningful values, such as a target or a limit. */
+        references: optional(
+          v.array(v.strictObject({ value: number, label: name, axis }))
+        ),
+        /** IDs of series to hide. They stay in the legend. If every series is
+         * listed, all of them show. */
+        hiddenSeries: optional(v.array(name)),
+        /** Plot height in pixels, without the legend. By default it follows the
+         * width, from 220px to 420px, and horizontal bars grow with their rows. */
+        height: optional(v.pipe(number, v.gtValue(0))),
+      })
   ),
-  visualization('pie', field =>
-    combine(base, {
-      /** A stable key per part. */
-      id: prop(field('text')),
-      label: prop(field('text')),
-      /** A nonnegative amount; shares use the sum of every part. */
-      value: prop(field('amount')),
-      /** What the values count, such as "visits". */
-      unit: prop(unit),
-      /** Hides the legend from sight, for a separate key; it stays for keyboards
-       * and screen readers, which reach the parts through it. */
-      showLegend: optional(v.boolean()),
-    })
+  visualization(
+    'pie',
+    'Shares of a whole that the parts add up to. Use it for a handful of parts; use `ranked-list` for many, and `breakdown` when the total is known separately. One row per part.',
+    oneRowPer('id'),
+    field =>
+      combine(base, {
+        /** Identifies the part. Unique per row. */
+        id: prop(field('text')),
+        /** The part's name, as shown in the legend. */
+        label: prop(field('text')),
+        /** The part's amount. Shares are computed from the sum of all rows. */
+        value: prop(field('amount')),
+        /** What the values count, such as "visits". */
+        unit: prop(unit),
+        /** Set to false to hide the legend. */
+        showLegend: optional(v.boolean()),
+      })
   ),
-  visualization('beeswarm', field =>
-    combine(common, {
-      /** The row name for tooltips and menus. Blank names are skipped and reported. */
-      label: prop(field('text')),
-      /** The first usable Date or finite number sets a time or numeric axis.
-       * Invalid values and values of the other type are skipped and reported. */
-      x: prop(
-        v.union([field('position'), field('date')], issue =>
-          typeof issue.input === 'string'
-            ? `Expected column "${issue.input}" to contain only numbers or only ISO dates`
-            : 'Expected a column name'
-        )
-      ),
-      /** Names `x` in readings, such as "Joined" or "Duration". */
-      xLabel: prop(name),
-      /** The zone whose hours and days a time axis follows. Defaults to UTC. */
-      timeZone: optional(timeZone),
-      /** Names number values of `x`, such as `ms`, in readings. Dates need none. */
-      xUnit: optional(unit),
-      /** Formats numeric ticks and readings. `xUnit` adds the unit to readings. */
-      xFormat: optional(format),
-      /** What one row is, such as `{ one: 'person', other: 'people' }`. A dot
-       * that stands for several rows reads as a count of it, such as "4 people". */
-      unit: prop(unit),
-      /** Colors dots by category and names it in the legend and readings.
-       * Rows with blank categories remain ungrouped. */
-      group: optional(field('category')),
-      height: optional(v.pipe(number, v.gtValue(0))),
-    })
+  visualization(
+    'beeswarm',
+    'One dot per row along a single axis. Use it to show how individual items spread, cluster or stand out, such as response times or signup dates. One row per item, not aggregated.',
+    null,
+    field =>
+      combine(common, {
+        /** The item's name, as shown in its tooltip. */
+        label: prop(field('text')),
+        /** The item's position on the axis. The whole column holds either numbers
+         * or dates, never both. */
+        x: prop(
+          v.union([field('position'), field('date')], issue =>
+            typeof issue.input === 'string'
+              ? `Expected column "${issue.input}" to contain only numbers or only ISO dates`
+              : 'Expected a column name'
+          )
+        ),
+        /** Names what `x` measures, such as "Duration" or "Joined". */
+        xLabel: prop(name),
+        /** The IANA time zone whose hours and days a time axis follows, such as
+         * "Europe/Paris". Defaults to UTC. */
+        timeZone: optional(timeZone),
+        /** The unit of a numeric `x`, such as "ms". Leave it out for dates. */
+        xUnit: optional(unit),
+        /** How to write a numeric `x`, without its unit. */
+        xFormat: optional(format),
+        /** What one row is, such as `{ one: 'person', other: 'people' }`. */
+        unit: prop(unit),
+        /** The item's category, which sets its color. */
+        group: optional(field('category')),
+        /** Plot height in pixels. */
+        height: optional(v.pipe(number, v.gtValue(0))),
+      })
   ),
-  visualization('scatter', field =>
-    combine(combine(common, grid), {
-      /** A stable key per point. */
-      id: prop(field('text')),
-      label: prop(field('text')),
-      x: prop(field('number')),
-      y: prop(field('number')),
-      xLabel: prop(name),
-      yLabel: prop(name),
-      xUnit: prop(unit),
-      yUnit: prop(unit),
-      /** Formats an x value without its unit, which `xUnit` adds. */
-      xFormat: optional(format),
-      /** Formats a y value without its unit, which `yUnit` adds. */
-      yFormat: optional(format),
-    })
+  visualization(
+    'scatter',
+    'One point per row, placed by two measures. Use it to see whether two numbers move together and which items stand apart. One row per item.',
+    oneRowPer('id'),
+    field =>
+      combine(combine(common, grid), {
+        /** Identifies the point. Unique per row. */
+        id: prop(field('text')),
+        /** The item's name, as shown in its tooltip. */
+        label: prop(field('text')),
+        /** The measure on the horizontal axis. */
+        x: prop(field('number')),
+        /** The measure on the vertical axis. */
+        y: prop(field('number')),
+        /** Names what `x` measures, such as "Orders". */
+        xLabel: prop(name),
+        /** Names what `y` measures, such as "Spend". */
+        yLabel: prop(name),
+        /** The item's category, which sets its color. */
+        group: optional(field('category')),
+        /** The unit of `x`, such as "orders". */
+        xUnit: prop(unit),
+        /** The unit of `y`, such as "USD". */
+        yUnit: prop(unit),
+        /** How to write `x` values, without their unit. */
+        xFormat: optional(format),
+        /** How to write `y` values, without their unit. */
+        yFormat: optional(format),
+      })
   ),
-  visualization('breakdown', field =>
-    combine(base, {
-      /** The observed whole, which the parts may not fill. */
-      total: prop(v.pipe(number, v.minValue(0))),
-      /** A stable key per part. */
-      id: prop(field('text')),
-      label: prop(field('label')),
-      /** A nonnegative amount of `total`. */
-      value: prop(field('amount')),
-      /** Names what the values count, such as `visitors` or
-       * `{ one: 'page', other: 'pages' }`, in readings and menus. */
-      unit: optional(unit),
-      /** Names the part of `total` no item accounts for, drawn hatched after the
-       * items when there is one. Defaults to "Rest". */
-      remainderLabel: optional(name),
-    })
+  visualization(
+    'breakdown',
+    'One bar split into parts of a known total. Use it when the total is known and the parts may not fill it, such as progress to a goal or quota use. One row per part.',
+    oneRowPer('id'),
+    field =>
+      combine(base, {
+        /** The whole, as a number rather than a column. The parts may add up to
+         * less, and the rest is drawn hatched. */
+        total: prop(v.pipe(number, v.minValue(0))),
+        /** Identifies the part. Unique per row. */
+        id: prop(field('text')),
+        /** The part's name. */
+        label: prop(field('label')),
+        /** The part's amount, in the same unit as `total`. */
+        value: prop(field('amount')),
+        /** What the values count, such as "visitors" or
+         * `{ one: 'page', other: 'pages' }`. */
+        unit: optional(unit),
+        /** Names what the parts leave of `total`. Defaults to "Rest". */
+        remainderLabel: optional(name),
+      })
   ),
-  visualization('heatmap', field =>
-    combine(base, {
-      /** The column a row fills, as shown under the plot. */
-      x: prop(field('text')),
-      /** The row a row fills, as shown beside the plot. */
-      y: prop(field('text')),
-      /** A cell's value. A cell without a row, or with a null value, reads as
-       * missing, not as zero. */
-      value: prop(field('measure')),
-      /** Names what the values measure, in readings and above the color scale. */
-      valueLabel: prop(name),
-      /** Names what the values count, such as `visitors` or
-       * `{ one: 'page', other: 'pages' }`, in readings and menus. */
-      unit: optional(unit),
-      /** The columns in order, such as hours. Defaults to the order rows give. */
-      xOrder: optional(v.array(name)),
-      /** The rows in order, such as weekdays. Defaults to the order rows give. */
-      yOrder: optional(v.array(name)),
-      /** Colors two ways from this value, such as 0 for a change. */
-      midpoint: optional(number),
-      /** Writes each value in its cell when it fits. Defaults to true. */
-      cellLabels: optional(v.boolean()),
-    })
+  visualization(
+    'heatmap',
+    'A grid of colored cells. Use it to find patterns in one measure across two dimensions, such as weekday by hour or plan by country. One row per cell.',
+    oneRowPer('y', 'x'),
+    field =>
+      combine(base, {
+        /** The cell's column, as shown under the grid. */
+        x: prop(field('text')),
+        /** The cell's row, as shown beside the grid. */
+        y: prop(field('text')),
+        /** The cell's value. A null or absent cell reads as missing, not as zero. */
+        value: prop(field('measure')),
+        /** Names what the values measure, above the color scale. */
+        valueLabel: prop(name),
+        /** What the values count, such as "visitors" or
+         * `{ one: 'page', other: 'pages' }`. */
+        unit: optional(unit),
+        /** Every `x` value in display order. Defaults to the order of the rows. */
+        xOrder: optional(v.array(name)),
+        /** Every `y` value in display order. Defaults to the order of the rows. */
+        yOrder: optional(v.array(name)),
+        /** Uses two colors, for values below and above this one, such as 0 for a
+         * change. */
+        midpoint: optional(number),
+        /** Set to false to leave the values out of the cells. */
+        cellLabels: optional(v.boolean()),
+      })
   ),
-  visualization('funnel-flow', field =>
-    combine(base, {
-      /** A stable key per step. */
-      id: prop(field('text')),
-      /** What the step is, such as a page. */
-      label: prop(field('label')),
-      /** How many reached the step. Counts should not grow from step to step. */
-      value: prop(field('amount')),
-      unit: optional(unit),
-      /** Columns to lay out, at least one per step. The goal's count flows on through
-       * the rest, so funnels of different lengths line up. */
-      columns: optional(v.pipe(number, v.integer(), v.minValue(1))),
-      /** Draws the flow's shape alone, with nothing on the move. */
-      still: optional(v.boolean()),
-      /** The flow color, as a CSS color. */
-      color: optional(name),
-    })
+  visualization(
+    'funnel-flow',
+    'One funnel as a narrowing stream, with the count and drop-off at each step. Use it to show where a single population leaves; use `funnel` to compare groups. One row per step, in order.',
+    oneRowPer('id'),
+    field =>
+      combine(base, {
+        /** Identifies the step. Unique per row. */
+        id: prop(field('text')),
+        /** The step's name. */
+        label: prop(field('label')),
+        /** How many reached the step. It should not grow from one step to the next. */
+        value: prop(field('amount')),
+        /** What is counted, such as "users" or `{ one: 'user', other: 'users' }`. */
+        unit: optional(unit),
+        /** How many columns to lay out, at least one per step, to line up funnels
+         * of different lengths. */
+        columns: optional(v.pipe(number, v.integer(), v.minValue(1))),
+        /** Set to true to draw the flow without animation. */
+        still: optional(v.boolean()),
+        /** The flow color, as a CSS color. */
+        color: optional(name),
+      })
   ),
-  visualization('funnel', field =>
-    combine(grouped, {
-      /** A step's ID; steps follow the order rows first name them. */
-      id: prop(field('text')),
-      /** Names a step. Defaults to `id`. */
-      label: optional(field('text')),
-      /** How many reached the step. */
-      value: prop(field('amount')),
-      /** The population a row counts, such as a plan; each group draws its own
-       * columns. Without it, the rows make one funnel. */
-      group: optional(field('text')),
-      /** Names a group in the legend and readings. Defaults to `group`. */
-      groupLabel: optional(field('text')),
-    })
+  visualization(
+    'funnel',
+    'Conversion through ordered steps, as columns with percentages of the first step. Use it to compare conversion, also between groups. One row per step, or per group and step, in step order.',
+    oneRowPer('group', 'id'),
+    field =>
+      combine(grouped, {
+        /** Identifies the step. Steps follow the order in which rows first name them. */
+        id: prop(field('text')),
+        /** The step's name. Defaults to `id`. */
+        label: optional(field('text')),
+        /** How many reached the step, as a count rather than a rate. */
+        value: prop(field('amount')),
+        /** The population the row counts, such as a plan or country. Each group
+         * draws its own columns. Without it, the rows make one funnel. */
+        group: optional(field('text')),
+        /** The group's name. Defaults to `group`. */
+        groupLabel: optional(field('text')),
+      })
   ),
-  visualization('retention', field =>
-    combine(grouped, {
-      /** The cohort or segment a row belongs to; each group draws one line. */
-      group: prop(field('text')),
-      /** Names a group in the legend and readings. Defaults to `group`. */
-      groupLabel: optional(field('text')),
-      /** How many the group started with; the same on each of its rows. */
-      cohortSize: prop(field('amount')),
-      /** Periods since the start, as a nonnegative integer, such as weeks. */
-      offset: prop(field('offset')),
-      /** Names a period, such as "Week 2". Defaults to the offset. */
-      offsetLabel: optional(field('text')),
-      /** The share retained, from 0 to 1, or null for a period not observed. */
-      rate: prop(field('rate')),
-      /** How many were retained, or null exactly when `rate` is. */
-      retained: prop(field('retained')),
-      /** Whether the period is still accumulating; drawn as a dotted tail. */
-      partial: optional(field('flag')),
-    })
+  visualization(
+    'retention',
+    'The share of each cohort that is still active after each period, one line per cohort. Use it to compare how groups come back. One row per group and period.',
+    oneRowPer('group', 'offset'),
+    field =>
+      combine(grouped, {
+        /** The cohort or segment the row belongs to, such as a signup week or plan. */
+        group: prop(field('text')),
+        /** The group's name. Defaults to `group`. */
+        groupLabel: optional(field('text')),
+        /** How many the group started with. The same on each of its rows. */
+        cohortSize: prop(field('amount')),
+        /** Periods since the start: 0 for the first, then 1, 2 and so on. */
+        offset: prop(field('offset')),
+        /** The period's name, such as "Week 2". Defaults to `offset`. */
+        offsetLabel: optional(field('text')),
+        /** The share retained: `retained` divided by `cohortSize`. Null for a
+         * period that has not happened yet. */
+        rate: prop(field('rate')),
+        /** How many were retained. Null exactly when `rate` is. */
+        retained: prop(field('retained')),
+        /** True for a period still in progress, which is drawn dotted. */
+        partial: optional(field('flag')),
+      })
   ),
-  visualization('journey', field =>
-    combine(counts, {
-      /** The events the path went through, in order. To split an event by a
-       * property, name it with both, such as "Viewed page · /pricing". */
-      path: prop(field('path')),
-      /** How many followed the path. */
-      count: prop(field('amount')),
-      /** How the path ended: `converted`, `dropped`, or `truncated` when it
-       * stops at the last event loaded; anything else, or null, leaves it
-       * unclassified. */
-      outcome: optional(field('outcome')),
-      /** The flow color, as a CSS color. */
-      color: optional(name),
-    })
+  visualization(
+    'journey',
+    'The paths people take from event to event, as flows between steps. Use it when the order of events is not fixed in advance; use `funnel` when it is. One row per distinct path.',
+    null,
+    field =>
+      combine(counts, {
+        /** The events of the path, in order. To split an event by a property, name
+         * both, such as "Viewed page · /pricing". */
+        path: prop(field('path')),
+        /** How many followed exactly this path. */
+        count: prop(field('amount')),
+        /** How the path ended: `converted`, `dropped`, or `truncated` when it was
+         * cut at the last event loaded. Anything else reads as unknown. */
+        outcome: optional(field('outcome')),
+        /** The flow color, as a CSS color. */
+        color: optional(name),
+      })
   ),
-  visualization('ranked-list', field =>
-    combine(base, {
-      /** A stable key per row. */
-      id: prop(field('text')),
-      /** What the row is, with an icon or other content before the text. */
-      label: prop(field('label')),
-      value: prop(field('number')),
-      /** The value in the comparison period, to show what changed. */
-      previous: optional(field('measure')),
-      /** Another number worth knowing, under `headings.detail`. */
-      detail: optional(field('label')),
-      /** Names what the values count, such as `visitors` or
-       * `{ one: 'page', other: 'pages' }`, in readings and menus. */
-      unit: optional(unit),
-      /** Which way the change is good news: `up` colors rises green and falls red,
-       * `down` the reverse. Without it, changes stay neutral. */
-      favorableDirection: optional(v.picklist(['up', 'down'])),
-      /** Column headings; without them, numbers take only the room they need. */
-      headings: optional(headingsSchema),
-      /** Rows that read as chosen, such as the active filter. */
-      selected: optional(field('flag')),
-      /** Opens the row's own page instead of running its actions. */
-      href: optional(field('href')),
-      /** Rows to show at first, and how many each "Show more" adds. */
-      limit: optional(number),
-      /** The fill color, as a CSS color. */
-      color: optional(name),
-    })
+  visualization(
+    'ranked-list',
+    'A list of labeled bars with their values. Use it for top items, for many categories or long names, and to show the change from a previous value. One row per item, sorted as it should appear.',
+    oneRowPer('id'),
+    field =>
+      combine(base, {
+        /** Identifies the item. Unique per row. */
+        id: prop(field('text')),
+        /** The item's name. */
+        label: prop(field('label')),
+        /** The number that sets the bar's length. */
+        value: prop(field('number')),
+        /** The value to compare with, such as the prior period's. Shows the change. */
+        previous: optional(field('measure')),
+        /** One more fact to show per row, under `headings.detail`. */
+        detail: optional(field('label')),
+        /** What the values count, such as "visitors" or
+         * `{ one: 'page', other: 'pages' }`. */
+        unit: optional(unit),
+        /** Which way a change from `previous` is good news: `up` colors rises green
+         * and falls red, `down` the reverse. Without it, changes stay neutral. */
+        favorableDirection: optional(v.picklist(['up', 'down'])),
+        /** Column headings. Without them, the list has none. */
+        headings: optional(headingsSchema),
+        /** True for rows to highlight, such as the current item. */
+        selected: optional(field('flag')),
+        /** A page the row links to. */
+        href: optional(field('href')),
+        /** How many rows to show at first, and how many "Show more" adds. */
+        limit: optional(number),
+        /** The bar color, as a CSS color. */
+        color: optional(name),
+      })
+  ),
+  visualization(
+    'table',
+    'Rows and columns of text, numbers and dates. Use it when people need to read exact values or several facts per item; use `ranked-list` to compare one number. One row per item.',
+    checkTable,
+    (field, rows) =>
+      combine(common, {
+        /** Identifies the row. Unique per row. */
+        id: prop(field('label')),
+        /** The columns in display order. The first one names each row. */
+        columns: prop(tableColumnsSchema(rows)),
+        /** The column to sort by at first. Defaults to the order of the rows. */
+        defaultSort: optional(tableSortSchema),
+        /** Splits the table into pages. A static page shows every row. */
+        pagination: optional(v.strictObject({ pageSize: count })),
+        /** Shows only the first rows after sorting, as a preview. */
+        limit: optional(count),
+      })
   ),
 ];
 
@@ -448,30 +662,143 @@ function columns(rows?: Rows) {
   return function field<K extends keyof typeof cells>(
     kind: K
   ): Schema<Column<K>> {
-    return v.custom<Column<K>>(
-      key =>
-        typeof key === 'string' &&
-        key.length > 0 &&
-        (!rows ||
-          (rows.some(row => Object.hasOwn(row, key)) &&
-            rows.every(row => cells[kind](row[key])))),
-      issue =>
-        typeof issue.input === 'string'
-          ? `Expected a ${kind} column named "${issue.input}"`
-          : `Expected a ${kind} column name`
+    return v.pipe(
+      v.custom<Column<K>>(
+        key =>
+          typeof key === 'string' &&
+          key.length > 0 &&
+          (!rows ||
+            (rows.some(row => Object.hasOwn(row, key)) &&
+              rows.every(row => cells[kind](row[key])))),
+        issue =>
+          typeof issue.input === 'string'
+            ? `Expected a ${kind} column named "${issue.input}"`
+            : `Expected a ${kind} column name`
+      ),
+      v.description(`Names a result column that holds ${contents[kind]}.`)
     );
   };
 }
 
-type Series = Output<ReturnType<typeof seriesFields>[number]>;
+const axisLabels: Schema<string | { start: string; end: string }> = v.union([
+  name,
+  v.strictObject({ start: name, end: name }),
+]);
 
-function seriesSchema(rows?: Rows): Schema<[Series, ...Series[]]> {
+type ChartCheck = {
+  x: string;
+  xFormat?: unknown;
+  categorical?: boolean;
+  timeZone?: string;
+  orientation?: 'vertical' | 'horizontal';
+  series: [Series, ...Series[]] | GroupedSeries;
+};
+
+/** More groups than the palette has colors read as repeats of each other. */
+const groupLimit = 10;
+
+function checkChart(
+  { x, xFormat, categorical, timeZone, orientation, series }: ChartCheck,
+  report: Report,
+  rows: Rows
+) {
+  const measures = Array.isArray(series) ? series : [series];
+  if (orientation === 'horizontal')
+    for (const [index, { mark }] of measures.entries())
+      if (mark !== 'bar')
+        report(
+          Array.isArray(series)
+            ? ['series', index, 'mark']
+            : ['series', 'mark'],
+          'Expected mark "bar", the only mark a horizontal chart draws'
+        );
+  // The column schema has already checked the cells of `x`: none is blank.
+  const { scale, keys } = chartKeys(
+    rows.map(row => row[x] as string | number),
+    { categorical, timeZone: knownTimeZone(timeZone) }
+  );
+  if (xFormat !== undefined && rows.length > 0 && scale !== 'linear')
+    report(
+      ['xFormat'],
+      `Expected a numeric "${x}" column to format; dates and categories label themselves`
+    );
+  if (Array.isArray(series)) {
+    const repeated = repeatedRows([x], keys.map(String));
+    if (repeated)
+      report(
+        ['x'],
+        `${repeated}, or set "group" in "series" to draw a series per group`
+      );
+    return;
+  }
+  const { group } = series;
+  const repeated = repeatedRows(
+    [x, group],
+    rows.map((row, index) => JSON.stringify([keys[index], row[group]]))
+  );
+  if (repeated) report(['x'], repeated);
+  const groups = new Set(rows.map(row => row[group]));
+  if (groups.size > groupLimit)
+    report(
+      ['series', 'group'],
+      `Expected at most ${groupLimit} groups in "${group}", but found ${groups.size}. Keep the largest in the query and add up the rest as "other"`
+    );
+}
+
+type Series = Output<ReturnType<typeof seriesFields>[number]>;
+type GroupedSeries = Output<ReturnType<typeof groupedFields>[number]>;
+
+/** A list of measures, or one measure with the column that splits it. */
+function seriesSchema(
+  rows?: Rows
+): Schema<[Series, ...Series[]] | GroupedSeries> {
+  const [line, filled, stacked] = groupedFields(rows);
+  const grouped: Schema<GroupedSeries> = stackable(
+    v.variant('mark', [object(line), object(filled)]),
+    object(stacked)
+  );
+  const list = seriesListSchema(rows);
+  return choose(
+    list,
+    grouped,
+    input =>
+      typeof input === 'object' && input !== null && !Array.isArray(input)
+  );
+}
+
+/** Checks a series against the options its `stack` calls for, so an issue is
+ * about the field at fault instead of `stack`. */
+function stackable<A, S>(alone: Schema<A>, stacked: Schema<S>): Schema<A | S> {
+  return choose(
+    alone,
+    stacked,
+    input =>
+      typeof input === 'object' &&
+      input !== null &&
+      'stack' in input &&
+      input.stack !== undefined
+  );
+}
+
+/** Picks a schema by the input's shape, so an issue keeps its path instead of
+ * failing a union. The JSON Schema lists the `options`. */
+function choose<A, B>(
+  first: Schema<A>,
+  second: Schema<B>,
+  isSecond: (input: unknown) => boolean
+): Schema<A | B> {
+  const schema = v.lazy((input): Schema<A | B> =>
+    isSecond(input) ? second : first
+  );
+  return Object.assign(schema, { options: [first, second] });
+}
+
+function seriesListSchema(rows?: Rows): Schema<[Series, ...Series[]]> {
   const [line, filled, stacked] = seriesFields(rows);
-  const item: Schema<Series> = v.variant('mark', [
-    object(line),
-    object(filled),
-    object(stacked),
-  ]);
+  const item: Schema<Series> = stackable(
+    v.variant('mark', [object(line), object(filled)]),
+    object(stacked)
+  );
   return v.pipe(
     v.tupleWithRest([item], item),
     v.rawCheck(({ dataset, addIssue }) => {
@@ -512,15 +839,29 @@ function seriesSchema(rows?: Rows): Schema<[Series, ...Series[]]> {
 }
 
 function seriesFields(rows?: Rows) {
+  return byMarkFields(seriesBase(rows), rows);
+}
+
+function groupedFields(rows?: Rows) {
+  return byMarkFields(groupedBase(rows), rows);
+}
+
+/** The options each mark takes beside the ones every series has. */
+function byMarkFields<Base>(series: Base, rows?: Rows) {
   const measure = columns(rows)('measure');
-  const series: SeriesFields = seriesBase(rows);
   const comparable = {
-    /** The same measure in the comparison period, aligned to this row. Drawn dashed, with the change in the tooltip. */
+    /** What to compare `value` with on the same row, such as the prior period or a
+     * plan. Drawn dashed, or as a second bar in horizontal charts, with the change
+     * in the tooltip. Name it with the chart's `comparisonLabel`. */
     previous: optional(measure),
     stack: optional(v.never()),
   };
-  const line = combine(series, { mark: optional(v.literal('line')) });
+  const line = combine(series, {
+    /** How to draw the series: a line unless set to `bar` or `area`. */
+    mark: optional(v.literal('line')),
+  });
   const filled = combine(series, {
+    /** `bar` for separate amounts, `area` for a running volume. */
     mark: prop(v.picklist(['area', 'bar'])),
     /** Fills with diagonal stripes, for a remainder or lost portion. */
     hatched: optional(v.boolean()),
@@ -530,44 +871,186 @@ function seriesFields(rows?: Rows) {
     combine(line, comparable),
     combine(filled, comparable),
     combine(filled, {
-      /** Series with the same stack ID add up. */
+      /** Series with the same `stack` text pile up into one total. The groups of
+       * one measure all share it. */
       stack: prop(name),
       previous: optional(v.never()),
     }),
   ] as const;
 }
 
-// Name the common fields once in the emitted union of series.
-interface SeriesFields extends ReturnType<typeof seriesBase> {}
+// Name the common fields once in the emitted unions of series.
+interface SeriesFields extends ReturnType<typeof seriesFieldsOf> {}
+interface GroupedFields extends ReturnType<typeof groupedFieldsOf> {}
 
-function seriesBase(rows?: Rows) {
+function seriesBase(rows?: Rows): SeriesFields {
+  return seriesFieldsOf(rows);
+}
+
+function groupedBase(rows?: Rows): GroupedFields {
+  return groupedFieldsOf(rows);
+}
+
+function seriesFieldsOf(rows?: Rows) {
+  return combine(measureFields(rows), {
+    /** Identifies the series. Unique in the chart. Charts highlight series with
+     * the same ID together. */
+    id: prop(name),
+    /** The series' name, as shown in the legend. */
+    label: prop(name),
+    /** A CSS color. By default, series take the palette's colors in order. */
+    color: optional(name),
+    /** The ID of the series this one belongs to, such as a drop-off drawn on top
+     * of its step. They share one legend entry. */
+    partOf: optional(name),
+  });
+}
+
+function groupedFieldsOf(rows?: Rows) {
+  return combine(measureFields(rows), {
+    /** The group a row belongs to, such as its plan. Each group becomes a series
+     * named after it. At most 10 groups. A group without a row at an x value has a
+     * gap there, not a zero. */
+    group: prop(columns(rows)('text')),
+    /** Groups in legend, stack and color order. Others follow in row order. */
+    groupOrder: optional(v.array(name)),
+  });
+}
+
+function measureFields(rows?: Rows) {
   const field = columns(rows);
   return {
-    /** Stable across renders and charts: links highlight series with the same ID. */
-    id: prop(name),
-    label: prop(name),
-    /** Names the quantity in readings, such as `requests` in "Monday: 12 requests",
-     * or `{ one: 'request', other: 'requests' }`. Axes omit it. */
+    /** What the values count, such as "requests" or
+     * `{ one: 'request', other: 'requests' }`. Shown in tooltips, not on the axis. */
     unit: optional(unit),
-    /** A numeric field, or a function. Missing values are null and break the line
-     * instead of reading as zero. */
+    /** The measure to draw. A null value leaves a gap, unlike zero. */
     value: prop(field('measure')),
-    /** Defaults to the palette slot of the series' position. */
-    color: optional(name),
-    /** Draws the series against a second value axis at the end of the plot. */
+    /** `end` draws the series against a second value axis, for a different unit or
+     * scale. Defaults to `start`. */
     axis: prop(axis),
-    /** Formats this series separately from the other measures. */
-    valueFormat,
-    /** Labels these values on the plot. */
+    /** How to write this series' values, when it differs from the chart's
+     * `valueFormat`. */
+    valueFormat: optional(format),
+    /** Which values to label on the plot. */
     callouts: optional(v.array(v.picklist(['min', 'max', 'last']))),
-    /** A second line under the value in readings, such as "120 of 400 users". */
+    /** A second line in the tooltip, such as "120 of 400 users". */
     detail: optional(field('detail')),
-    /** Samples still accumulating, such as the current week: lines turn dashed and bars hatched. */
+    /** True for values still accumulating, such as the current week. Lines turn
+     * dashed and bars hatched. */
     partial: optional(field('flag')),
-    /** The ID of the series this one belongs to: it has no legend entry of its own,
-     * and hides and highlights with its owner, like a funnel's drop-off portion. */
-    partOf: optional(name),
   };
+}
+
+const count = v.pipe(number, v.integer(), v.minValue(1));
+
+type TableColumnSpec = Output<ReturnType<typeof tableColumnFields>[number]>;
+type TableSortSpec = {
+  /** ID of a sortable column. */
+  column: string;
+  direction: 'ascending' | 'descending';
+};
+
+const tableSortSchema: Schema<TableSortSpec> = v.strictObject({
+  column: name,
+  direction: v.picklist(['ascending', 'descending']),
+});
+
+function tableColumnsSchema(
+  rows?: Rows
+): Schema<[TableColumnSpec, ...TableColumnSpec[]]> {
+  const [text, numeric, datetime] = tableColumnFields(rows);
+  const column: Schema<TableColumnSpec> = v.variant('type', [
+    object(text),
+    object(numeric),
+    object(datetime),
+  ]);
+  return v.tupleWithRest([column], column);
+}
+
+function tableColumnFields(rows?: Rows) {
+  const field = columns(rows);
+  const shared = {
+    /** Identifies the column. Unique in the table. A number column with the ID of a
+     * chart's series highlights with it. */
+    id: prop(name),
+    /** The column's heading. */
+    label: prop(name),
+    /** What the column means, such as a metric's definition, shown on hover. */
+    description: optional(name),
+    /** `low` hides the column first when the table is too narrow. */
+    priority: optional(v.literal('low')),
+  };
+  return [
+    combine(shared, {
+      /** What the column holds: text unless set to `number` or `datetime`. */
+      type: optional(v.literal('text')),
+      /** The value to show. */
+      value: prop(field('value')),
+      /** Marks each value with a color, the same one it has in charts. */
+      category: optional(v.boolean()),
+    }),
+    combine(shared, {
+      /** `number` for measures, which align, format and add up. */
+      type: prop(v.literal('number')),
+      /** The value to show. Null reads as missing, unlike zero. */
+      value: prop(field('measure')),
+      /** How to write the values. Defaults to plain numbers. */
+      valueFormat: optional(format),
+      /** What the values count, such as "visitors" or
+       * `{ one: 'page', other: 'pages' }`. */
+      unit: optional(unit),
+      /** Draws each value as a bar behind it, against the column's largest value. */
+      bar: optional(v.boolean()),
+      /** The value to compare with, such as the prior period's. Shows the change. */
+      previous: optional(field('measure')),
+      /** Which way a change from `previous` is good news: `up` colors rises green
+       * and falls red, `down` the reverse. Without it, changes stay neutral. */
+      favorableDirection: optional(v.picklist(['up', 'down'])),
+      /** Adds the sum or average of every row to a footer. The first column names
+       * the footer, so it cannot have a total. */
+      total: optional(v.picklist(['sum', 'average'])),
+    }),
+    combine(shared, {
+      /** `datetime` for dates and timestamps. */
+      type: prop(v.literal('datetime')),
+      /** The date or time to show. */
+      value: prop(field('moment')),
+      /** `{ kind: 'date' }` for calendar days, or `{ kind: 'dateTime' }` with its
+       * `precision`, `timeZone` and `locale`. By default, dates read as days and
+       * timestamps as times. */
+      valueFormat: optional(dateFormat),
+    }),
+  ] as const;
+}
+
+function checkTable(
+  spec: {
+    id: string;
+    columns: [TableColumnSpec, ...TableColumnSpec[]];
+    defaultSort?: TableSortSpec;
+  },
+  report: Report,
+  rows: Rows
+) {
+  oneRowPer('id')(spec, report, rows);
+  const ids = new Set<string>();
+  for (const [index, { id }] of spec.columns.entries()) {
+    if (ids.has(id))
+      report(['columns', index, 'id'], `Duplicate column ID "${id}"`);
+    ids.add(id);
+  }
+  const [first] = spec.columns;
+  if (first.type === 'number' && first.total !== undefined)
+    report(
+      ['columns', 0, 'total'],
+      'The first column names the totals row, so it cannot show a total'
+    );
+  const { defaultSort } = spec;
+  if (defaultSort && !ids.has(defaultSort.column))
+    report(
+      ['defaultSort', 'column'],
+      `Expected "${defaultSort.column}" to name a column ID`
+    );
 }
 
 type Schema<T> = v.GenericSchema<unknown, T>;

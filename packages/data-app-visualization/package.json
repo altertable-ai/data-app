@@ -1,6 +1,6 @@
 {
   "name": "@altertable/data-app-visualization",
-  "version": "0.84.0",
+  "version": "0.85.0",
   "description": "Linked, comparable charts for Altertable data apps and React hosts.",
   "keywords": [
     "altertable",
@@ -46,6 +46,14 @@
       "types": "./dist/types/spec.d.ts",
       "import": "./dist/spec.js"
     },
+    "./html": {
+      "types": "./dist/types/html.d.ts",
+      "import": "./dist/html.js"
+    },
+    "./visualizations/*.json": {
+      "import": "./dist/visualizations/*.json",
+      "default": "./dist/visualizations/*.json"
+    },
     "./internal": {
       "types": "./dist/types/internal.d.ts",
       "import": "./dist/internal.js"
@@ -65,10 +73,10 @@
   },
   "scripts": {
     "build": "bun ../../scripts/build.ts data-app-visualization",
-    "typecheck": "bun ../../node_modules/typescript/bin/tsc --noEmit -p tsconfig.build.json"
+    "typecheck": "bun check --project tsconfig.build.json"
   },
   "dependencies": {
-    "@altertable/data-app": "0.84.0",
+    "@altertable/data-app": "0.85.0",
     "@floating-ui/react": "0.27.20",
     "@internationalized/date": "3.12.4",
     "lucide-react": "1.92.0",

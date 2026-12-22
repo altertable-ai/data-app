@@ -1,6 +1,7 @@
 import type { MetricFormat } from '@altertable/data-app/format';
 import type { ReactNode } from 'react';
 
+import type { ChartXValue } from './chart-keys.ts';
 import type { Column, RowField } from './row-field.ts';
 import type { parseVisualization } from './spec.ts';
 
@@ -11,7 +12,8 @@ export type SpecProps<Type extends Parsed['spec']['type']> = {
   rows: Parsed['rows'];
 } & Omit<Extract<Parsed['spec'], { type: Type }>, 'type'>;
 
-type SeriesSpec = SpecProps<'chart'>['series'][0];
+type ChartSeriesSpec = SpecProps<'chart'>['series'];
+type SeriesSpec = Extract<ChartSeriesSpec, readonly unknown[]>[number];
 export type ChartMark = NonNullable<SeriesSpec['mark']>;
 
 /** How a chart formats values: a metric format, or a function for other units. */
@@ -23,9 +25,11 @@ export type ChartCallout = NonNullable<SeriesSpec['callouts']>[number];
 /** One measure, read from each row and drawn as a line, filled area, or bars. */
 export type ChartSeries<Row> = SharedProps<Row, SeriesSpec>;
 
-/** What every chart row maps to on the horizontal axis: a time, a number such as
- * a period offset, or a category name. ISO date strings read as times. */
-export type ChartXValue = Date | number | string;
+/** One measure split into a series per group, for rows with one group each. */
+export type ChartGroupedSeries<Row> = SharedProps<
+  Row,
+  Exclude<ChartSeriesSpec, readonly unknown[]>
+>;
 
 type Cell<Key extends keyof CheckedRow> =
   Key extends Column<'label'>
@@ -36,7 +40,12 @@ type Cell<Key extends keyof CheckedRow> =
         ? Date | number
         : CheckedRow[Key] extends readonly string[]
           ? readonly string[]
-          : CheckedRow[Key];
+          : Key extends Column<'value' | 'moment'>
+            ?
+                | CheckedRow[Key]
+                | Date
+                | (Key extends Column<'moment'> ? number : never)
+            : CheckedRow[Key];
 
 // Column names become row keys or accessors. Other values keep their JSON
 // type, with readonly arrays so callers can also pass literal tuples.

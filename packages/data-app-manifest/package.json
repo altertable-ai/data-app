@@ -1,6 +1,6 @@
 {
   "name": "@altertable/data-app-manifest",
-  "version": "0.84.0",
+  "version": "0.85.0",
   "description": "Static source-only manifest extraction and rewriting for Altertable data app tooling.",
   "keywords": [
     "altertable",
@@ -47,7 +47,7 @@
   },
   "scripts": {
     "build": "bun ../../scripts/build.ts data-app-manifest",
-    "typecheck": "bun ../../node_modules/typescript/bin/tsc --noEmit -p tsconfig.build.json"
+    "typecheck": "bun check --project tsconfig.build.json"
   },
   "dependencies": {
     "typescript": "5.9.3"

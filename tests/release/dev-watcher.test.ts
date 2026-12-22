@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
+import { globSync } from 'node:fs';
 import {
   mkdir,
   readFile,
@@ -82,10 +83,14 @@ test('package watcher publishes current linked output, retains chunks, recovers,
     await waitFor('ready', 1);
     for (const { directory, manifest } of packages)
       for (const target of Object.values(manifest.exports))
-        for (const file of Object.values(target))
-          expect(
-            (await readFile(join(temporary, directory, file))).length
-          ).toBeGreaterThan(0);
+        for (const pattern of Object.values(target)) {
+          const cwd = join(temporary, directory);
+          const files = globSync(pattern, { cwd });
+          expect(files, pattern).not.toHaveLength(0);
+          for (const file of files) {
+            expect((await readFile(join(cwd, file))).length).toBeGreaterThan(0);
+          }
+        }
 
     const chunks = join(temporary, 'packages/data-app/dist/chunks');
     const oldChunks = await readdir(chunks);

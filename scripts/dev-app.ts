@@ -2,13 +2,13 @@ import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { startSqlMock } from '@/dev/sql-mock';
 import { previewDirectory } from '@/scripts/dev-app-directory';
 import {
   ensurePackageBuild,
   previewLakehouseEnvironment,
 } from '@/scripts/dev-app-environment';
 import { previewFile } from '@/scripts/dev-app-file';
+import { startSqlMock } from '@/tests/fixtures/sql-mock';
 
 const usage = `Usage: bun run dev:app <path> [--mock]
 The path is a single-file data app, such as packages/data-app-examples/templates/starter-data-app/index.tsx,

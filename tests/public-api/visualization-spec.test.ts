@@ -3,6 +3,9 @@ import {
   parseVisualization,
   parseVisualizationSpec,
 } from '@altertable/data-app-visualization/spec';
+import chartSchema from '@altertable/data-app-visualization/visualizations/chart.schema.json';
+import visualizationIndex from '@altertable/data-app-visualization/visualizations/index.schema.json';
+import pieSchema from '@altertable/data-app-visualization/visualizations/pie.schema.json';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
@@ -216,6 +219,7 @@ test('each visualization checks its own columns and options', () => {
     funnel: { group: 'visits' },
     retention: { rate: 'active' },
     journey: { path: 'end' },
+    table: { pagination: { pageSize: 0 } },
   } satisfies Record<keyof typeof specs, object>;
   for (const [type, change] of Object.entries(invalid)) {
     const { rows, ...fields } = specs[type as keyof typeof specs];
@@ -226,6 +230,154 @@ test('each visualization checks its own columns and options', () => {
       parseVisualization({ spec: { ...spec, ...change }, rows })
     ).toThrow();
   }
+});
+
+test('rows that repeat a mark are rejected with the way to fix them', () => {
+  // Drawing only the first would show a wrong total without saying so.
+  const repeats = {
+    pie: /one row per "page"/,
+    scatter: /one row per "page"/,
+    breakdown: /one row per "page"/,
+    heatmap: /one row per "day" and "page"/,
+    'funnel-flow': /one row per "page"/,
+    funnel: /one row per "page"/,
+    retention: /one row per "plan" and "week"/,
+    table: /one row per "account"/,
+  };
+  for (const [type, message] of Object.entries(repeats)) {
+    const { rows, ...fields } = specs[type as keyof typeof repeats];
+    expect(() =>
+      parseVisualization({
+        spec: { type, ...fields },
+        rows: [...rows, rows[0]],
+      })
+    ).toThrow(message);
+  }
+  expect(() =>
+    parseVisualization({ spec: ranking, rows: [...rows, rows[0]] })
+  ).toThrow(/1 row repeats an earlier one/);
+  const chart = { type: 'chart', x: 'day', series: [visits] };
+  // One instant written two ways is one place on the time axis.
+  expect(() =>
+    parseVisualization({
+      spec: chart,
+      rows: [
+        { day: '2026-01-01', visits: 1 },
+        { day: '2026-01-01T00:00:00Z', visits: 2 },
+      ],
+    })
+  ).toThrow(/one row per "day".*set "group" in "series"/);
+});
+
+test('a grouped series takes one row per x value and group', () => {
+  const spec = {
+    type: 'chart',
+    x: 'day',
+    series: {
+      group: 'plan',
+      groupOrder: ['Pro', 'Free'],
+      value: 'visits',
+      mark: 'area',
+      stack: 'plans',
+    },
+  };
+  const rows = [
+    { day: '2026-01-01', plan: 'Free', visits: 1 },
+    { day: '2026-01-01', plan: 'Pro', visits: 2 },
+    { day: '2026-01-02', plan: 'Pro', visits: 3 },
+  ];
+  expect(parseVisualizationSpec(spec)).toEqual(spec);
+  expect(parseVisualization({ spec, rows })).toEqual({ spec, rows });
+  expect(() => parseVisualization({ spec, rows: [...rows, rows[2]] })).toThrow(
+    /one row per "day" and "plan"/
+  );
+  expect(() =>
+    parseVisualization({
+      spec,
+      rows: Array.from({ length: 11 }, (_, index) => ({
+        ...rows[0],
+        plan: `Plan ${index}`,
+      })),
+    })
+  ).toThrow(/at most 10 groups in "plan", but found 11/);
+  for (const change of [
+    { group: undefined },
+    { id: 'visits' },
+    { label: 'Visits' },
+    { color: 'red' },
+    { mark: 'line' },
+    { previous: 'visits' },
+  ]) {
+    const invalid = { ...spec, series: { ...spec.series, ...change } };
+    expect(() => parseVisualizationSpec(invalid)).toThrow();
+  }
+  // The issue names the option inside the series, as it does in a list.
+  expect(() =>
+    parseVisualization({
+      spec: { ...spec, series: { ...spec.series, value: 'plan' } },
+      rows,
+    })
+  ).toThrow(
+    expect.objectContaining({
+      issues: [
+        expect.objectContaining({
+          path: ['spec', 'series', 'value'].map(key =>
+            expect.objectContaining({ key })
+          ),
+        }),
+      ],
+    })
+  );
+});
+
+test('axis options fit the axis they describe', () => {
+  const chart = {
+    type: 'chart',
+    x: 'visits',
+    xLabel: 'Visits',
+    xFormat: { kind: 'count', compact: true },
+    yLabel: { start: 'Orders', end: 'Share' },
+    series: [{ ...visits, mark: 'bar' }],
+  };
+  expect(parseVisualization({ spec: chart, rows })).toEqual({
+    spec: chart,
+    rows,
+  });
+  for (const change of [{ x: 'page' }, { categorical: true }])
+    expect(() =>
+      parseVisualization({ spec: { ...chart, ...change }, rows })
+    ).toThrow(/Expected a numeric/);
+  const across = { ...chart, orientation: 'horizontal' };
+  expect(parseVisualizationSpec(across)).toEqual(across);
+  expect(() =>
+    parseVisualizationSpec({
+      ...across,
+      series: [...chart.series, { ...visits, id: 'goal' }],
+    })
+  ).toThrow(/mark "bar"/);
+});
+
+test('table columns are named once, and sorts and totals refer to them', () => {
+  const { rows, ...fields } = specs.table;
+  const spec = { type: 'table', ...fields };
+  const [owner, seats] = fields.columns;
+  for (const [change, message] of [
+    [{ columns: [owner, owner] }, /Duplicate column ID "owner"/],
+    [{ columns: [seats] }, /cannot show a total/],
+    [{ defaultSort: { column: 'plan', direction: 'ascending' } }, /"plan"/],
+    [{ columns: [] }, /undefined/],
+    [{ columns: [{ ...owner, cell: 'x' }] }, /cell/],
+  ] as const)
+    expect(() => parseVisualizationSpec({ ...spec, ...change })).toThrow(
+      message
+    );
+  const joined = { id: 'joined', label: 'Joined', type: 'datetime' };
+  expect(() =>
+    parseVisualization({
+      spec: { ...spec, columns: [owner, seats, { ...joined, value: 'owner' }] },
+      rows,
+    })
+  ).toThrow(/owner/);
 });
 
 test('journey paths require event names and retention accepts missing periods only as nulls', () => {
@@ -271,13 +423,34 @@ test('a beeswarm accepts a numeric or ISO date column and keeps JSON values inta
         rows: [...rows, { name: 'Sam', ms, plan: 'Pro' }],
       })
     ).toThrow(/ms.*numbers.*dates/);
-  for (const joined of ['2026-02-30', '2026-01-01T10:00'])
+  for (const joined of [
+    '2026-01-01',
+    '2026-01-01T10:00',
+    '2026-01-01T10:00Z',
+    '2026-01-01T10:00:00.123456',
+    '2026-01-01T10:00:00+02:00',
+  ]) {
+    expect(
+      parseVisualization({
+        spec: { type: 'beeswarm', ...fields },
+        rows: [{ ...dates[0], joined }],
+      }).rows
+    ).toEqual([{ ...dates[0], joined }]);
+  }
+  for (const joined of [
+    '2026-02-30',
+    '2026-01-01T25:00',
+    '2026-01-01T10:00.',
+    '2026-01-01T10',
+    '2026-01-01 10:00',
+  ]) {
     expect(() =>
       parseVisualization({
         spec: { type: 'beeswarm', ...fields },
         rows: [{ ...dates[0], joined }],
       })
     ).toThrow(/joined.*numbers.*dates/);
+  }
 });
 
 test('a time axis takes a known time zone', () => {
@@ -299,9 +472,11 @@ test('a time axis takes a known time zone', () => {
       spec: zoned,
       rows,
     });
-    expect(() =>
-      parseVisualizationSpec({ ...spec, timeZone: 'Europe/Pari' })
-    ).toThrow(/IANA time zone/);
+    const unknown = { ...spec, timeZone: 'Europe/Pari' };
+    expect(() => parseVisualizationSpec(unknown)).toThrow(/IANA time zone/);
+    expect(() => parseVisualization({ spec: unknown, rows })).toThrow(
+      /IANA time zone/
+    );
   }
 });
 
@@ -319,3 +494,83 @@ test('only registered types and a strict spec and rows envelope are accepted', (
   ])
     expect(() => parseVisualization(input)).toThrow();
 });
+
+test('the index refers to a schema for every type the parser accepts', () => {
+  expect(visualizationIndex.oneOf.map(({ $ref }) => $ref).sort()).toEqual(
+    ['chart', 'ranked-list', ...Object.keys(specs)]
+      .map(type => `${type}.schema.json`)
+      .sort()
+  );
+});
+
+test('a JSON Schema describes the shape the parser accepts', () => {
+  expect(pieSchema).toMatchObject({
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    additionalProperties: false,
+    description: expect.stringContaining('One row per part.'),
+    required: ['type', 'id', 'label', 'value', 'unit'],
+    properties: {
+      type: { const: 'pie' },
+      value: {
+        type: 'string',
+        minLength: 1,
+        description:
+          "The part's amount. Shares are computed from the sum of all rows. Names a result column that holds numbers of 0 or more.",
+      },
+      showLegend: { type: 'boolean' },
+    },
+  });
+  // A list of measures or one grouped measure, each as a line, filled or stacked.
+  expect(chartSchema.properties.series.oneOf).toEqual([
+    expect.objectContaining({
+      type: 'array',
+      minItems: 1,
+      items: expect.objectContaining({
+        oneOf: [{}, {}, {}].map(() => expect.anything()),
+      }),
+    }),
+    expect.objectContaining({ type: 'object' }),
+    expect.objectContaining({ type: 'object' }),
+    expect.objectContaining({ type: 'object' }),
+  ]);
+});
+
+test.each(visualizationIndex.oneOf)(
+  '$$ref describes every field for agents',
+  async ({ $ref, description }) => {
+    const { default: schema }: { default: SchemaNode } = await import(
+      `@altertable/data-app-visualization/visualizations/${$ref}`
+    );
+    expect(description).toMatch(/One row per/);
+    expect(schema.description).toBe(description);
+    const { type: constant, ...fields } = schema.properties!;
+    expect(`${constant!.const}.schema.json`).toBe($ref);
+    // Series and table columns nest fields in lists and alternatives.
+    const nested = [fields.series, fields.columns].flatMap(alternatives);
+    for (const [name, field] of [
+      ...Object.entries(fields),
+      ...nested.flatMap(({ properties }) => Object.entries(properties!)),
+    ]) {
+      // A field that must be absent has nothing to describe.
+      if (!('not' in field)) {
+        expect(field.description, name).toBeTruthy();
+      }
+    }
+  }
+);
+
+function alternatives(node: SchemaNode | undefined): SchemaNode[] {
+  if (!node) {
+    return [];
+  }
+  const inner = node.oneOf ?? (node.items ? [node.items] : []);
+  return node.properties ? [node] : inner.flatMap(alternatives);
+}
+
+type SchemaNode = {
+  const?: string;
+  description?: string;
+  properties?: Record<string, SchemaNode>;
+  items?: SchemaNode;
+  oneOf?: SchemaNode[];
+};

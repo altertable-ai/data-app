@@ -1,4 +1,4 @@
-import type { Locator } from 'playwright';
+import type { Locator, Page } from 'playwright';
 
 /** Inspect rendered colors without depending on chart markup or SVG commands. */
 export async function readChartImage(chart: Locator) {
@@ -6,7 +6,12 @@ export async function readChartImage(chart: Locator) {
     animations: 'disabled',
     scale: 'css',
   });
-  return chart.page().evaluate(async encoded => {
+  return readImage(chart.page(), screenshot);
+}
+
+/** Decode a PNG in the browser. */
+export function readImage(page: Page, png: Buffer) {
+  return page.evaluate(async encoded => {
     const response = await fetch(`data:image/png;base64,${encoded}`);
     const image = await createImageBitmap(await response.blob());
     const canvas = document.createElement('canvas');
@@ -23,7 +28,7 @@ export async function readChartImage(chart: Locator) {
       );
     }
     return { width: canvas.width, height: canvas.height, pixels };
-  }, screenshot.toString('base64'));
+  }, png.toString('base64'));
 }
 
 /** Whether a pixel shows `color` painted at half opacity or more over `background`. */

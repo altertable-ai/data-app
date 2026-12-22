@@ -195,7 +195,13 @@ export function FunnelChart<Row>(props: FunnelChartProps<Row>) {
         itemActions={itemActions && (row => itemActions(row.step))}
         menu={menu && (row => menu(row.step))}
         tooltip={
-          tooltip && (reading => tooltip({ ...reading, row: reading.row.step }))
+          tooltip &&
+          (reading =>
+            tooltip({
+              ...reading,
+              row: reading.row.step,
+              rows: reading.rows.map(row => row.step),
+            }))
         }
       />
     </div>

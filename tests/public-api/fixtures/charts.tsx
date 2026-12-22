@@ -302,6 +302,7 @@ function Example() {
             id: 'revenue',
             label: 'Revenue',
             mark: 'bar',
+            color: '#8040c0',
             value: row => row.revenue,
           },
         ]}
@@ -458,6 +459,7 @@ const examples = new Map([
   ['?all', StaticCharts],
   ['?wide', StaticCharts],
   ['?specs', SpecExample],
+  ['?rows', RowsExample],
 ]);
 const Charts = examples.get(location.search) ?? Example;
 createRoot(document.getElementById('root')!).render(<Charts />);
@@ -692,6 +694,186 @@ function SpecExample() {
           {...parseVisualization({ spec: { type, ...fields }, rows })}
         />
       ))}
+    </VisualizationProvider>
+  );
+}
+
+const tickets = [
+  { team: 'Support', status: 'Open', tickets: 40 },
+  { team: 'Support', status: 'Closed', tickets: 160 },
+  { team: 'Billing', status: 'Closed', tickets: 100 },
+];
+const teams = [
+  { team: 'Support', opened: 200, before: 100 },
+  { team: 'Billing', opened: 100, before: 120 },
+  { team: 'Mobile', opened: 25, before: 50 },
+];
+
+/** Charts over the rows a query returns, without reshaping them. */
+const changes = [200, -20, -50, -100].map((change, index) => ({
+  page: `/guides/getting-started/with-a-very-long-section-name/and-a-page/${index}`.repeat(
+    2
+  ),
+  day: ['Mon', 'Tue', 'Wed', 'Thu'][index]!,
+  change,
+}));
+const hours = Array.from({ length: 24 }, (_, hour) => ({
+  hour: `${String(hour).padStart(2, '0')}:00 to ${String(hour).padStart(2, '0')}:59`,
+  views: 24 - hour,
+}));
+
+function RowsExample() {
+  const [opened, setOpened] = useState('none');
+  const [statuses, setStatuses] = useState(tickets);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  return (
+    <VisualizationProvider
+      reportWarning={{
+        warn: (_kind, _name, message) =>
+          setWarnings(current => [...new Set([...current, message])]),
+        clear: () => {},
+      }}
+    >
+      <Chart
+        ariaLabel="Tickets by team and status"
+        rows={statuses}
+        x="team"
+        xLabel="Team"
+        yLabel="Tickets"
+        series={{
+          group: 'status',
+          groupOrder: ['Closed', 'Open'],
+          value: 'tickets',
+          mark: 'bar',
+          stack: 'all',
+        }}
+        itemActions={(row, rows) => [
+          {
+            id: 'open',
+            label: `Open ${row.team}`,
+            onSelect: () =>
+              setOpened(rows.map(item => item.status).join(' and ')),
+          },
+        ]}
+      />
+      <button
+        onClick={() =>
+          setStatuses(tickets.filter(row => row.status === 'Open'))
+        }
+      >
+        Keep open
+      </button>
+      <button onClick={() => setStatuses([...tickets, ...tickets])}>
+        Repeat rows
+      </button>
+      <Chart
+        ariaLabel="Change by page"
+        rows={changes}
+        x="page"
+        series={[
+          {
+            id: 'change',
+            label: 'Change',
+            mark: 'bar',
+            color: '#8040c0',
+            value: 'change',
+          },
+        ]}
+      />
+      <Chart
+        ariaLabel="Change by day"
+        rows={changes.slice(-3)}
+        x="day"
+        series={[
+          {
+            id: 'change',
+            label: 'Change',
+            mark: 'bar',
+            value: 'change',
+            callouts: ['min'],
+          },
+        ]}
+      />
+      <Chart
+        ariaLabel="Views by hour"
+        orientation="vertical"
+        rows={hours}
+        x="hour"
+        series={[{ id: 'views', label: 'Views', mark: 'bar', value: 'views' }]}
+      />
+      <Chart
+        ariaLabel="Tickets by team"
+        orientation="horizontal"
+        rows={teams}
+        x="team"
+        series={[
+          {
+            id: 'opened',
+            label: 'Opened',
+            mark: 'bar',
+            color: '#8040c0',
+            value: 'opened',
+          },
+        ]}
+        itemActions={row =>
+          row.team === 'Mobile'
+            ? []
+            : [
+                {
+                  id: 'open',
+                  label: `Open ${row.team}`,
+                  onSelect: () => setOpened(row.team),
+                },
+              ]
+        }
+      />
+      <Chart
+        ariaLabel="Tickets against last month"
+        orientation="horizontal"
+        rows={teams}
+        x="team"
+        comparisonLabel="Last month"
+        series={[
+          {
+            id: 'opened',
+            label: 'Opened',
+            mark: 'bar',
+            value: 'opened',
+            previous: 'before',
+          },
+        ]}
+      />
+      <Chart
+        ariaLabel="Requests by response time"
+        rows={[1000, 2000, 3000].map(ms => ({ ms, requests: ms / 10 }))}
+        x="ms"
+        xLabel="Response time (ms)"
+        xFormat={{ kind: 'count', compact: true }}
+        yLabel={{ start: 'Requests', end: 'Share' }}
+        series={[
+          { id: 'requests', label: 'Requests', value: 'requests' },
+          { id: 'share', label: 'Share', value: 'requests', axis: 'end' },
+        ]}
+      />
+      <ScatterChart
+        ariaLabel="Latency by region"
+        rows={[
+          { id: 'a', region: 'Europe', x: 1, y: 2 },
+          { id: 'b', region: 'Asia', x: 2, y: 3 },
+          { id: 'c', region: ' ', x: 3, y: 4 },
+        ]}
+        id="id"
+        label="id"
+        group="region"
+        x="x"
+        y="y"
+        xLabel="Volume"
+        yLabel="Latency"
+        xUnit="requests"
+        yUnit="ms"
+      />
+      <output aria-label="Opened">{opened}</output>
+      <output aria-label="Warnings">{warnings.join('\n')}</output>
     </VisualizationProvider>
   );
 }

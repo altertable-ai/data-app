@@ -69,6 +69,7 @@ async function bundleApp() {
   const result = await Bun.build({
     entrypoints: [new URL('./index.tsx', import.meta.url).pathname],
     target: 'browser',
+    development: true,
     format: 'iife',
     define: { 'import.meta.env': '{}' },
     minify: true,

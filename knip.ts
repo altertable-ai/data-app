@@ -24,9 +24,12 @@ const packages = Object.fromEntries(
     return [
       path,
       {
-        entry: Object.values(manifest.exports).map(target =>
-          target.import.replace('./dist/', 'src/').replace(/\.js$/, '.ts')
-        ),
+        entry: Object.values(manifest.exports)
+          // The build generates JSON exports, so they have no source file.
+          .filter(target => !target.import.endsWith('.json'))
+          .map(target =>
+            target.import.replace('./dist/', 'src/').replace(/\.js$/, '.ts')
+          ),
         project: ['src/**/*.{ts,tsx}'],
       },
     ];
@@ -93,6 +96,14 @@ export default {
       ...packages['packages/data-app-runtime'],
       // Built as a classic script rather than exported.
       entry: [...packages['packages/data-app-runtime']!.entry, 'src/index.ts'],
+    },
+    'packages/data-app-visualization': {
+      ...packages['packages/data-app-visualization'],
+      entry: [
+        ...packages['packages/data-app-visualization']!.entry,
+        // Bundled into the page that html.ts returns.
+        'src/html-page.tsx',
+      ],
     },
     'packages/data-app-examples': {
       ...packages['packages/data-app-examples'],

@@ -731,7 +731,11 @@ function WorldMapTooltip({
   children,
 }: WorldMapTooltipProps) {
   const [dialog, setDialog] = useState<ComponentRef<'dialog'> | null>(null);
-  const { refs, floatingStyles } = useFloating({
+  const {
+    // oxlint-disable-next-line typescript/unbound-method -- Floating UI binds these setters.
+    refs: { setFloating, setReference },
+    floatingStyles,
+  } = useFloating({
     open: true,
     placement: 'top',
     strategy: 'fixed',
@@ -739,16 +743,16 @@ function WorldMapTooltip({
     middleware: [offset(12), flip({ padding: 12 }), shift({ padding: 12 })],
   });
   useLayoutEffect(() => {
-    refs.setReference(anchorRef.current);
+    setReference(anchorRef.current);
     setDialog(anchorRef.current?.closest('dialog') ?? null);
-  }, [refs, anchorRef]);
+  }, [setReference, anchorRef]);
   if (children === null || children === undefined || children === false)
     return null;
   return (
     <FloatingPortal root={dialog ?? undefined}>
       {/* Placed apart from its surface, whose styles may animate a transform. */}
       <div
-        ref={refs.setFloating}
+        ref={setFloating}
         className="altertable-world-map-tooltip"
         style={floatingStyles}
       >

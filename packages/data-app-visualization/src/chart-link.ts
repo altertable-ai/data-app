@@ -7,7 +7,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 
-import type { ChartXValue } from './chart-model.ts';
+import type { ChartXValue } from './chart-keys.ts';
 
 /** A place on linked charts: a time or a category, and what points at it. */
 type ChartLinkPosition = { source: string; key: number | string };

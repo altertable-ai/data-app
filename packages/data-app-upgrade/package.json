@@ -1,6 +1,6 @@
 {
   "name": "@altertable/data-app-upgrade",
-  "version": "0.84.0",
+  "version": "0.85.0",
   "description": "Versioned codemods and migration guides for Altertable data apps.",
   "keywords": [
     "altertable",
@@ -43,7 +43,7 @@
   },
   "scripts": {
     "build": "bun ../../scripts/build.ts data-app-upgrade",
-    "typecheck": "bun ../../node_modules/typescript/bin/tsc --noEmit -p tsconfig.build.json"
+    "typecheck": "bun check --project tsconfig.build.json"
   },
   "dependencies": {
     "typescript": "5.9.3"

@@ -24,6 +24,38 @@ test('a line path breaks at missing values, and its area closes on the baseline'
   expect(linePath([])).toBe('');
 });
 
+test('a line curves at most a pixel past its points, and an area never crosses its baseline', () => {
+  const values = [100, 100, 100, 4, 2, 60, 63, 20, 18, 100, 0, 0, 90, 60, 30];
+  const points = values.map((y, index) => [index * 20, y] as const);
+  function strays(path: string) {
+    const [start, ...curves] = path.split('Z')[0]!.split(/[CL]/);
+    let from = start!.slice(1).split(',').map(Number)[1]!;
+    return curves.slice(0, points.length - 1).map(curve => {
+      const [, a, , b, , to] = curve.split(/[ ,]/).map(Number) as number[];
+      const samples = Array.from({ length: 101 }, (_, step) => {
+        const t = step / 100;
+        const u = 1 - t;
+        return (
+          u ** 3 * from + 3 * u * u * t * a! + 3 * u * t * t * b! + t ** 3 * to!
+        );
+      });
+      const [low, high] = [Math.min(from, to!), Math.max(from, to!)];
+      from = to!;
+      return {
+        past: Math.max(low - Math.min(...samples), Math.max(...samples) - high),
+        lowest: Math.max(...samples),
+      };
+    });
+  }
+  const line = strays(linePath(points));
+  expect(line).toHaveLength(points.length - 1);
+  // A rounded peak sits between its two samples, by a pixel at most.
+  expect(Math.max(...line.map(curve => curve.past))).toBeGreaterThan(0.3);
+  for (const curve of line) expect(curve.past).toBeLessThanOrEqual(1);
+  for (const curve of strays(areaPath(points, 100)))
+    expect(curve.lowest).toBeLessThanOrEqual(100 + 1e-9);
+});
+
 test('a band fills between two lines, and breaks where either is missing', () => {
   const high = [
     [0, 10],

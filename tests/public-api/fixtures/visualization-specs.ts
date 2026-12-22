@@ -73,6 +73,41 @@ export const specs = {
     outcome: 'end',
     unit: 'users',
   },
+  // More rows than an interactive table draws at once.
+  table: {
+    rows: Array.from({ length: 250 }, (_, index) => ({
+      account: index + 1,
+      owner: index ? `Owner ${index + 1}` : null,
+      seats: index % 7 ? index : null,
+      before: 10,
+      joined: '2026-01-05',
+      seen: '2026-01-05T10:00:00Z',
+    })),
+    id: 'account',
+    columns: [
+      { id: 'owner', label: 'Owner', value: 'owner' },
+      {
+        id: 'seats',
+        label: 'Seats',
+        type: 'number',
+        value: 'seats',
+        previous: 'before',
+        valueFormat: { kind: 'count' },
+        bar: true,
+        total: 'sum',
+      },
+      { id: 'joined', label: 'Joined', type: 'datetime', value: 'joined' },
+      {
+        id: 'seen',
+        label: 'Seen',
+        type: 'datetime',
+        value: 'seen',
+        valueFormat: { kind: 'dateTime', timeZone: 'Europe/Paris' },
+      },
+    ],
+    defaultSort: { column: 'seats', direction: 'descending' },
+    pagination: { pageSize: 20 },
+  },
 } satisfies Record<
   Exclude<VisualizationSpec['type'], 'chart' | 'ranked-list'>,
   unknown

@@ -4,6 +4,7 @@ export type {
   ChartProps,
   ChartRange,
   ChartReference,
+  ChartGroupedSeries,
   ChartSeries,
   ChartValueFormat,
   ChartCallout,
