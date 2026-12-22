@@ -11,6 +11,9 @@ export type HtmlRequest = ReturnType<typeof parseVisualization> & {
   theme: 'light' | 'dark';
 };
 
+/** Declared in html-page.html, with the request from `html.ts`. */
+declare const VISUALIZATION_REQUEST: HtmlRequest;
+
 // A crash also ends the wait, so a capture fails at once with the error instead of
 // timing out. Browser notices, such as resize loops, carry no error.
 window.addEventListener('error', ({ error }) => {
@@ -19,9 +22,7 @@ window.addEventListener('error', ({ error }) => {
   }
 });
 
-const { spec, rows, title, width, padding, theme }: HtmlRequest = JSON.parse(
-  document.querySelector('script[type="application/json"]')?.textContent ?? ''
-);
+const { spec, rows, title, width, padding, theme } = VISUALIZATION_REQUEST;
 document.documentElement.dataset.atblTheme = theme;
 document.body.style.padding = `${padding}px`;
 const main = document.createElement('main');
