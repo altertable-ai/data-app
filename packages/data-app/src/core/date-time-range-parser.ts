@@ -209,27 +209,13 @@ function parseAbsoluteResult(
   reference: chrono.ParsingReference
 ): chrono.ParsedResult | null {
   const trimmed = text.trim();
-  if (!trimmed) {
-    return null;
-  }
-
-  const results = wallClockParser.parse(trimmed, reference, {
+  const [parsed] = wallClockParser.parse(trimmed, reference, {
     forwardDate: false,
   });
-  if (results.length === 0) {
-    return null;
-  }
 
-  const parsed = results[0];
-  if (!parsed) {
-    return null;
-  }
-
-  if (parsed.index !== 0 || parsed.text.length !== trimmed.length) {
-    return null;
-  }
-
-  return parsed;
+  return parsed?.index === 0 && parsed.text.length === trimmed.length
+    ? parsed
+    : null;
 }
 
 function parseAbsoluteDateTime(
