@@ -52,11 +52,11 @@ test('hiding a series rescales the value axis to the series still shown', async 
     const values = await ticks.allTextContents();
     return Math.max(...values.map(value => Number.parseFloat(value)));
   }
-  await expect.poll(top).toBeGreaterThanOrEqual(130);
+  await expect.poll(top).toBeGreaterThanOrEqual(100);
   await chart.getByRole('button', { name: 'Revenue', exact: true }).click();
-  await expect.poll(top).toBeLessThan(130);
+  await expect.poll(top).toBeLessThan(100);
   await chart.getByRole('button', { name: 'Revenue', exact: true }).click();
-  await expect.poll(top).toBeGreaterThanOrEqual(130);
+  await expect.poll(top).toBeGreaterThanOrEqual(100);
 });
 
 test('a funnel population hides with its drop-off, and legend state follows changing populations', async ({

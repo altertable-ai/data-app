@@ -48,7 +48,6 @@ import {
 import {
   buildChartData,
   stackShown,
-  calloutSamples,
   isSeriesShown,
   layoutChart,
   nearestSample,
@@ -1344,7 +1343,7 @@ const ChartPlot = memo(function ChartPlot({
                 <stop
                   offset="0"
                   stopColor={series.color}
-                  stopOpacity={series.stack ? 0.55 : 0.28}
+                  stopOpacity={series.stack ? 0.55 : 0.18}
                 />
                 <stop
                   offset="1"
@@ -1423,17 +1422,14 @@ const ChartPlot = memo(function ChartPlot({
       )}
       <g className="altertable-chart-axis" data-side="bottom">
         {(labelControls ? [] : xTicks).map(tick => (
-          <g key={`${tick.x}:${tick.label}`}>
-            <line
-              x1={tick.x}
-              x2={tick.x}
-              y1={plot.bottom}
-              y2={plot.bottom + 5}
-            />
-            <text x={tick.labelX} y={plot.bottom + 19} textAnchor="middle">
-              {tick.label}
-            </text>
-          </g>
+          <text
+            key={`${tick.x}:${tick.label}`}
+            x={tick.labelX}
+            y={plot.bottom + 19}
+            textAnchor="middle"
+          >
+            {tick.label}
+          </text>
         ))}
       </g>
       <g clipPath={`url(#${clipId}-plot)`}>
@@ -1598,63 +1594,37 @@ type ChartCalloutsProps = {
   highlighted: string | null;
 };
 
-/** Value labels at the lowest, highest, or latest sample, placed clear of the line. */
+/** Value labels at the lowest, highest, or latest sample. */
 function ChartCallouts({ layout, highlighted }: ChartCalloutsProps) {
-  const { plot, x, start, end } = layout;
-  const labels: ReactNode[] = [];
-  for (const shape of layout.shapes) {
-    const { series, y } = shape;
-    if (!series.callouts.length || (!shape.line && !shape.bars)) continue;
-    const found = calloutSamples(series.top, start, end);
-    const placed = new Set<number>();
-    // The latest value wins where callouts coincide, since it reads in the series color.
-    for (const kind of ['last', 'max', 'min'] as const) {
-      const index = found[kind];
-      if (
-        index === undefined ||
-        !series.callouts.includes(kind) ||
-        placed.has(index)
-      )
-        continue;
-      placed.add(index);
-      const px = x[index] ?? 0;
-      const py = y[index] ?? 0;
-      const neighbor = y[index - 1] ?? y[index + 1] ?? py;
-      // Lower, a label below its point would cover the axis labels.
-      const fitsBelow = py < plot.bottom - 28;
-      const below =
-        (fitsBelow &&
-          (kind === 'min' || (kind === 'last' && neighbor < py - 1))) ||
-        py < plot.top + 22;
-      const anchor =
-        px > plot.right - 36 ? 'end' : px < plot.left + 36 ? 'start' : 'middle';
-      labels.push(
-        <g
-          key={`${series.id}:${kind}`}
-          className="altertable-chart-callout"
-          data-kind={kind}
-          data-dimmed={
-            highlighted !== null && highlighted !== series.owner
-              ? true
-              : undefined
-          }
-          style={{ color: series.color }}
-        >
-          <circle cx={px} cy={py} r={4} />
-          <PlotLabel
-            x={px + (anchor === 'end' ? 4 : anchor === 'start' ? -4 : 0)}
-            y={below ? py + 16 : py - 6}
-            anchor={anchor}
-            placement={below ? 'below' : 'above'}
-            color={kind === 'last' ? series.color : undefined}
+  return (
+    <g>
+      {layout.callouts.map(callout => {
+        const { series, kind } = callout;
+        return (
+          <g
+            key={`${series.id}:${kind}`}
+            className="altertable-chart-callout"
+            data-kind={kind}
+            data-dimmed={
+              highlighted !== null && highlighted !== series.owner
+                ? true
+                : undefined
+            }
+            style={{ color: series.color }}
           >
-            {series.short(series.values[index] ?? 0)}
-          </PlotLabel>
-        </g>
-      );
-    }
-  }
-  return <g>{labels}</g>;
+            <circle cx={callout.x} cy={callout.y} r={4} />
+            <PlotLabel
+              x={callout.labelX}
+              y={callout.labelY}
+              color={kind === 'last' ? series.color : undefined}
+            >
+              {callout.label}
+            </PlotLabel>
+          </g>
+        );
+      })}
+    </g>
+  );
 }
 
 type ChartActiveLayerProps = {

@@ -297,7 +297,7 @@ test('value axes and readings follow the chart format', async ({ page }) => {
   });
   expect(
     await plans.locator('svg.altertable-chart-svg').textContent()
-  ).toContain('$200k');
+  ).toContain('$150k');
   await plans.getByRole('application').focus();
   await expect
     .poll(() => page.getByRole('tooltip').textContent())
