@@ -1,4 +1,4 @@
-import { smoothPath } from './chart-model.ts';
+import { smoothPath } from './smooth-path.ts';
 
 /** A point of a drawn line, in pixels. */
 export type PathPoint = readonly [x: number, y: number];
