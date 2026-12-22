@@ -36,16 +36,27 @@ export type Placed = Layer & {
   marks: readonly Mark[];
 };
 type User = { data: Placed; channel: Channel };
+const kindNames = { band: 'categories', number: 'numbers', time: 'dates' };
+
 export function axisKind(name: 'x' | 'y', layers: readonly Layer[]): AxisKind {
-  const channels = usersOf(name, layers).map(({ channel }) => channel);
-  const kinds = new Set(channels.filter(channel => !channel.value).map(kindOf));
-  if (kinds.has('band')) return 'band';
-  if (!kinds.has('time')) return 'number';
-  if (kinds.has('number'))
+  const channels = usersOf(name, layers)
+    .map(({ channel }) => channel)
+    .filter(channel => !channel.value);
+  // A constant names a category when the axis has them, such as a year.
+  const isNamed = channels.some(
+    channel => !channel.datum && kindOf(channel) === 'band'
+  );
+  const [first, ...others] = isNamed
+    ? channels.filter(channel => !channel.datum)
+    : channels;
+  if (!first) return 'number';
+  const kind = kindOf(first);
+  const other = others.find(channel => kindOf(channel) !== kind);
+  if (other)
     throw new Error(
-      `${channels[0]?.path}: layers mix dates and numbers on one axis.`
+      `${other.path}: layers mix ${kindNames[kind]} and ${kindNames[kindOf(other)]} on one axis. Give them the same type.`
     );
-  return 'time';
+  return kind;
 }
 
 export function axisOf(

@@ -649,6 +649,43 @@ test('a pixel position is not drawn as a category', () => {
   );
 });
 
+test('layers on one axis share its kind of values', () => {
+  function layered(x: object, mark: object) {
+    return {
+      layer: [
+        { mark: 'bar', encoding: { x, y: total } },
+        { mark: 'rule', encoding: mark },
+      ],
+    };
+  }
+  const day = { field: 'day', type: 'temporal' };
+  for (const [spec, message] of [
+    [
+      layered(names('plan'), { y: { datum: 'high' } }),
+      'layer[1].encoding.y: layers mix numbers and categories',
+    ],
+    [
+      layered(names('plan'), { y: names('region') }),
+      'layer[1].encoding.y: layers mix numbers and categories',
+    ],
+    [
+      layered(day, { x: { datum: '2026-03-01' } }),
+      'layer[1].encoding.x: layers mix dates and categories',
+    ],
+    [
+      layered(day, { x: { datum: 3 } }),
+      'layer[1].encoding.x: layers mix dates and numbers',
+    ],
+  ] as const)
+    expect(() => parseVegaLite({ spec, rows }), message).toThrow(message);
+  // A constant names a category, as in a list of years.
+  const { views, rows: marks } = plotOf(
+    layered({ field: 'rank', type: 'ordinal' }, { x: { datum: 3 } })
+  );
+  expect(views[0]?.x?.scale).toBe('band');
+  expect(marks.at(-1)).toMatchObject({ x: '3' });
+});
+
 test('parts stack whatever their aggregate, as in Vega', () => {
   const data = [
     { plan: 'Free', region: 'EU', amount: 3 },

@@ -202,6 +202,8 @@ Results differ from Vega in a few places on purpose:
 - The first series sits at the bottom of a vertical stack.
 - Repeating time units, such as `month` or `day`, are ordered categories.
 - Lines leave a gap where a value is missing.
+- Layers that share an axis need one kind of value: categories, numbers, or dates.
+  Vega draws a second axis on top.
 - Fonts, sizes, and named or fixed mark colors come from the SDK. `ignored` lists
   each setting this replaces. Colors in a `condition` or a `scale: null` field
   are kept, because they carry meaning.
