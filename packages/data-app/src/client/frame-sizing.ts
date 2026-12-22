@@ -51,7 +51,7 @@ export function createFrameSizing(
     if (!requested || !owners) return stop();
     if (observer) return;
     root.dataset.atblFrameSizing = 'content';
-    observer = new (document.defaultView ?? globalThis).ResizeObserver(measure);
+    observer = new (frame ?? globalThis).ResizeObserver(measure);
     observer.observe(root);
     frame?.addEventListener('resize', measure);
     applyViewport();

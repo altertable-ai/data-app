@@ -25,8 +25,8 @@ import { assertAuthoring, assertInput } from '../core/invariant.ts';
 import {
   MAX_QUERY_ROWS,
   snapshotQueries,
-  resolveQueryParameters,
-  decodeQueryResult,
+  runRegisteredQuery,
+  type resolveQueryParameters,
   type QueryDefinitions,
   type CheckedQueries,
   type QueryInputParameters,
@@ -273,32 +273,19 @@ export function defineOperation(
     queryNames,
     async run(context, input) {
       function queryFrom(lakehouse: HostedLakehouse) {
-        return async (
+        return (
           name: string,
-          values: Record<
-            string,
-            | import('../core/queries.ts').QueryParameterValue
-            | import('../core/date-time-range.ts').DateTimeRange
-            | import('../core/dimension.ts').DimensionSelection
-            | undefined
-          > = {},
+          values: Parameters<typeof resolveQueryParameters>[1] = {},
           options?: { limit?: number }
         ) => {
           const definition = Object.hasOwn(queries, name)
             ? queries[name]
             : undefined;
           assertAuthoring(definition, `Unknown query name: ${name}.`);
-          const params = resolveQueryParameters(
-            definition.params,
-            values,
-            context.queryParams ?? {}
-          );
-          const result = await lakehouse.queryAllById(name, {
-            params,
+          return runRegisteredQuery(lakehouse, name, definition, values, {
+            ...context,
             limit: options?.limit ?? policy.maxQueryRows,
-            signal: context.signal,
           });
-          return decodeQueryResult(result, definition.projections);
         };
       }
       const query = queryFrom(context.lakehouse);

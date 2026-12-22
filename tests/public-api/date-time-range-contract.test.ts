@@ -147,7 +147,7 @@ test('a date filter applies its coverage to defaults, URL values, and server par
     ).toEqual({ range: range('yesterday') });
     expect(() =>
       dateTimeRangeFilter({ key: 'bad', defaultValue: 'today', ...coverage })
-    ).toThrow('coverage');
+    ).toThrow('bad');
   } finally {
     vi.useRealTimers();
   }

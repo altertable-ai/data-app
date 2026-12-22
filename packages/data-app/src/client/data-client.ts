@@ -63,29 +63,6 @@ export type DataClient<Operations extends DataOperations> = {
   >;
 };
 
-/** The factory is the only place that grants a client its invariant contract witness. */
-function typedClient<Operations extends DataOperations>(
-  implementation: Pick<DataClient<Operations>, 'query' | 'filters'>
-): DataClient<Operations> {
-  combineOperationFilters(implementation.filters);
-  const query = implementation.query;
-  implementation.query = async (name, input, options) => {
-    const end = appDiagnostics.begin();
-    try {
-      const result = await query(name, input, options);
-      appDiagnostics.clear('operation', name);
-      return result;
-    } catch (error) {
-      if (!options?.signal?.aborted)
-        appDiagnostics.record('operation', name, error);
-      throw error;
-    } finally {
-      end();
-    }
-  };
-  return implementation as DataClient<Operations>;
-}
-
 /** Distribute over conditional filter members so each possible facet is checked. */
 type UncheckedFacet<Operations extends DataOperations, Filter, Key> =
   Filter extends FacetFilter<infer Value, infer Source>
@@ -137,29 +114,7 @@ export type DataClientOptions<Operations extends DataOperations> =
 export function createDataClient<Operations extends DataOperations>(
   options: DataClientOptions<Operations>
 ): DataClient<Operations> {
-  return createOperationClient({
-    operations: withDimensionSelectors(options.operations),
-    lakehouse: options.lakehouse,
-  });
-}
-
-/** Force every query an operation runs. */
-function withForceRefresh(lakehouse: HostedLakehouse): HostedLakehouse {
-  return {
-    queryAllById(queryId, options) {
-      return lakehouse.queryAllById(queryId, {
-        ...options,
-        forceRefresh: true,
-      });
-    },
-  };
-}
-
-function createOperationClient<Operations extends DataOperations>(options: {
-  operations: Operations;
-  lakehouse?: HostedLakehouse;
-}): DataClient<Operations> {
-  const operations = Object.freeze({ ...options.operations });
+  const operations = Object.freeze(withDimensionSelectors(options.operations));
   const filters: Record<string, FilterCollection> = {};
   for (const [name, operation] of Object.entries(operations))
     if (operation.filters && Object.keys(operation.filters).length)
@@ -173,61 +128,86 @@ function createOperationClient<Operations extends DataOperations>(options: {
           `Facet filter ${filter.label} loads options from an unregistered operation: ${facet.operation}.`
         );
     }
-  return typedClient<Operations>({
+  combineOperationFilters(filters);
+
+  // Only this factory grants a client its invariant contract witness.
+  return {
     filters: Object.freeze(filters),
     async query(name, input, { signal, forceRefresh } = {}) {
-      signal?.throwIfAborted();
-      const requestId = randomUuid();
-      const operation = Object.hasOwn(operations, name)
-        ? operations[name]
-        : undefined;
-      if (!operation)
-        throw new DataAppError(
-          'Unknown data operation.',
-          'not_found',
-          requestId
-        );
-      const lakehouse =
-        options.lakehouse ??
-        (typeof window === 'undefined'
-          ? undefined
-          : (getDataAppTransport()?.lakehouse ?? getLocalQueryLakehouse()));
-      if (!lakehouse)
-        throw new DataAppError(
-          'An authorized data bridge must be installed first.',
-          'bridge_unavailable',
-          requestId
-        );
-
+      const end = appDiagnostics.begin();
       try {
-        const { body } = await executeDataOperation(operation, input, {
-          lakehouse: forceRefresh ? withForceRefresh(lakehouse) : lakehouse,
-          signal: signal ?? new AbortController().signal,
-          requestId,
-          operationName: name,
-          onQuery(queryName, error) {
-            if (error === undefined)
-              appDiagnostics.clear('query', `${name}: ${queryName}`);
-            else appDiagnostics.record('query', `${name}: ${queryName}`, error);
-          },
-        });
+        signal?.throwIfAborted();
+        const requestId = randomUuid();
+        const operation = Object.hasOwn(operations, name)
+          ? operations[name]
+          : undefined;
+        if (!operation)
+          throw new DataAppError(
+            'Unknown data operation.',
+            'not_found',
+            requestId
+          );
+        const lakehouse =
+          options.lakehouse ??
+          (typeof window === 'undefined'
+            ? undefined
+            : (getDataAppTransport()?.lakehouse ?? getLocalQueryLakehouse()));
+        if (!lakehouse)
+          throw new DataAppError(
+            'An authorized data bridge must be installed first.',
+            'bridge_unavailable',
+            requestId
+          );
 
-        return { ...body, input } as DataResponse<
-          OutputOf<Operations[typeof name]>,
-          InputOf<Operations[typeof name]>
-        >;
+        try {
+          const { body } = await executeDataOperation(operation, input, {
+            lakehouse: forceRefresh ? withForceRefresh(lakehouse) : lakehouse,
+            signal: signal ?? new AbortController().signal,
+            requestId,
+            operationName: name,
+            onQuery(queryName, error) {
+              if (error === undefined)
+                appDiagnostics.clear('query', `${name}: ${queryName}`);
+              else
+                appDiagnostics.record('query', `${name}: ${queryName}`, error);
+            },
+          });
+
+          appDiagnostics.clear('operation', name);
+          return { ...body, input } as DataResponse<
+            OutputOf<Operations[typeof name]>,
+            InputOf<Operations[typeof name]>
+          >;
+        } catch (error) {
+          if (signal?.aborted) throw signal.reason;
+          if (error instanceof DataAppError) throw error;
+          const failure = toDataOperationFailure(error);
+          const publicError = new DataAppError(
+            failure.message,
+            failure.code,
+            requestId
+          );
+          publicError.cause = error;
+          throw publicError;
+        }
       } catch (error) {
-        if (signal?.aborted) throw signal.reason;
-        if (error instanceof DataAppError) throw error;
-        const failure = toDataOperationFailure(error);
-        const publicError = new DataAppError(
-          failure.message,
-          failure.code,
-          requestId
-        );
-        publicError.cause = error;
-        throw publicError;
+        if (!signal?.aborted) appDiagnostics.record('operation', name, error);
+        throw error;
+      } finally {
+        end();
       }
     },
-  });
+  } as DataClient<Operations>;
+}
+
+/** Force every query an operation runs. */
+function withForceRefresh(lakehouse: HostedLakehouse): HostedLakehouse {
+  return {
+    queryAllById(queryId, options) {
+      return lakehouse.queryAllById(queryId, {
+        ...options,
+        forceRefresh: true,
+      });
+    },
+  };
 }

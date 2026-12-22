@@ -46,10 +46,8 @@ export function resolveExternalLinkTarget(
 
 /** Opt-in host route. Validation does not replace the host's destination policy. */
 export const openExternalLinkRoute = /* @__PURE__ */ defineMessageRoute({
-  input(value: unknown): OpenExternalLink {
-    if (!value || typeof value !== 'object')
-      throw new Error('Invalid external link.');
-    const input = value as Record<string, unknown>;
+  input(input: unknown): OpenExternalLink {
+    if (!isRecord(input)) throw new Error('Invalid external link.');
     const url = parseExternalUrl(input.url);
     if (input.target === undefined) return { url };
     if (input.target === 'tab' || input.target === 'window')

@@ -292,7 +292,7 @@ test('live diagnostics tolerate large malformed stacks and retain normal frame l
   malformed.stack = `Error: Broken chart\n    at ${'!'.repeat(100_000)}`;
   const located = new Error('Broken chart');
   located.stack =
-    'Error: Broken chart\n    at render (https://example.test/private/chart.js:42:7)';
+    'Error: Broken chart\n    at render (https://example.test/private/chart.js?v=1:42:7)';
   try {
     appDiagnostics.record('render', 'Malformed stack', malformed);
     appDiagnostics.record('render', 'Located stack', located);

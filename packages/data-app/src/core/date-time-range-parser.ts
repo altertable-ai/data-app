@@ -1,6 +1,10 @@
 import * as chrono from 'chrono-node';
 
-import type { DateTimeRange, RelativeUnit } from './date-time-range.ts';
+import type {
+  DateTimeRange,
+  RelativeAnchor,
+  RelativeUnit,
+} from './date-time-range.ts';
 import { maxRelativeOffsetMagnitude } from './time-units.ts';
 
 // Adapted from the frontend parser. Absolute fields are encoded as UTC,
@@ -80,13 +84,8 @@ const RELATIVE_UNIT_BY_PATTERN = new Map(
   )
 );
 
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 const RELATIVE_UNIT_PATTERN = [...RELATIVE_UNIT_BY_PATTERN.keys()]
   .sort((left, right) => right.length - left.length)
-  .map(escapeRegex)
   .join('|');
 
 const SLIDING_RELATIVE_PATTERN = new RegExp(
@@ -114,11 +113,6 @@ function normalizeInput(input: string): string {
   return input.trim().replace(/\s+/g, ' ');
 }
 
-function getParserContext(options?: DateTimeRangeParserOptions) {
-  const now = options?.now ?? new Date();
-  return { now, reference: { instant: now, timezone: 'UTC' } };
-}
-
 /** Construct wall-clock fields without interpreting the runtime timezone. */
 function utcDate(
   year: number,
@@ -133,10 +127,6 @@ function utcDate(
   date.setUTCFullYear(year, month, day);
   date.setUTCHours(hour, minute, second, millisecond);
   return date;
-}
-
-function parseRelativeUnit(rawUnit: string): RelativeUnit | null {
-  return RELATIVE_UNIT_BY_PATTERN.get(rawUnit.toLowerCase()) ?? null;
 }
 
 function success(
@@ -154,18 +144,10 @@ function failure(
   return { ok: false, reason, normalizedInput };
 }
 
-function parseUnixTimestamp(raw: string): Date | null {
-  const trimmed = raw.trim();
-  if (!UNIX_TIMESTAMP_PATTERN.test(trimmed)) {
-    return null;
-  }
-
-  const value = Number(trimmed);
-  if (!Number.isFinite(value)) {
-    return null;
-  }
-
-  const date = trimmed.length <= 10 ? new Date(value * 1_000) : new Date(value);
+function parseUnixTimestamp(text: string): Date | null {
+  if (!UNIX_TIMESTAMP_PATTERN.test(text)) return null;
+  const value = Number(text);
+  const date = new Date(text.length <= 10 ? value * 1_000 : value);
   return Number.isFinite(date.getTime()) ? date : null;
 }
 
@@ -274,15 +256,22 @@ function parseAbsoluteDateTime(
   return absoluteBoundary(parsed.start, end);
 }
 
+/** The instant a date names, or as an end, the instant the period it names is
+ * over: the next day, or the next month when it names no day. */
 function absoluteBoundary(
   components: chrono.ParsedComponents,
   end = false
 ): Date | null {
   const date = dateFromChronoComponents(components);
-  if (date && !components.isCertain('hour')) {
-    date.setUTCHours(0, 0, 0, 0);
-    if (end) date.setUTCDate(date.getUTCDate() + 1);
-  }
+  if (!date || components.isCertain('hour')) return date;
+  date.setUTCHours(0, 0, 0, 0);
+  if (!end) return date;
+  const namesMonth =
+    components.isCertain('month') &&
+    !components.isCertain('day') &&
+    !components.isCertain('weekday');
+  if (namesMonth) date.setUTCMonth(date.getUTCMonth() + 1, 1);
+  else date.setUTCDate(date.getUTCDate() + 1);
   return date;
 }
 
@@ -394,8 +383,7 @@ function tryParseRelative(normalized: string): ParseDateTimeRangeResult | null {
   if (!match) return null;
 
   const amount = Number(match[1] ?? 1);
-  const rawUnit = match[2];
-  const unit = rawUnit === undefined ? null : parseRelativeUnit(rawUnit);
+  const unit = RELATIVE_UNIT_BY_PATTERN.get(match[2]?.toLowerCase() ?? '');
   if (amount <= 0 || amount > maxRelativeOffsetMagnitude || !unit)
     return failure('unrecognized', normalized);
 
@@ -412,83 +400,35 @@ function tryParseRelative(normalized: string): ParseDateTimeRangeResult | null {
   );
 }
 
+const CALENDAR_PRESETS = new Map<
+  string,
+  readonly [from: RelativeAnchor, to?: RelativeAnchor]
+>([
+  ['today', ['RELATIVE_ANCHOR_START_OF_TODAY']],
+  [
+    'yesterday',
+    ['RELATIVE_ANCHOR_START_OF_YESTERDAY', 'RELATIVE_ANCHOR_START_OF_TODAY'],
+  ],
+  ['week to date', ['RELATIVE_ANCHOR_START_OF_WEEK']],
+  ['wtd', ['RELATIVE_ANCHOR_START_OF_WEEK']],
+  ['month to date', ['RELATIVE_ANCHOR_START_OF_MONTH']],
+  ['mtd', ['RELATIVE_ANCHOR_START_OF_MONTH']],
+  ['year to date', ['RELATIVE_ANCHOR_START_OF_YEAR']],
+  ['ytd', ['RELATIVE_ANCHOR_START_OF_YEAR']],
+]);
+
 function tryParseCalendarPreset(normalized: string): ParseSuccess | null {
-  const lower = normalized.toLowerCase();
-
-  if (lower === 'today') {
-    return success(
-      {
-        from: {
-          anchor: 'RELATIVE_ANCHOR_START_OF_TODAY',
-          offset: [],
-        },
-        to: null,
-      },
-      normalized,
-      'calendar-preset'
-    );
-  }
-
-  if (lower === 'yesterday') {
-    return success(
-      {
-        from: {
-          anchor: 'RELATIVE_ANCHOR_START_OF_YESTERDAY',
-          offset: [],
-        },
-        to: {
-          anchor: 'RELATIVE_ANCHOR_START_OF_TODAY',
-          offset: [],
-        },
-      },
-      normalized,
-      'calendar-preset'
-    );
-  }
-
-  if (lower === 'week to date' || lower === 'wtd') {
-    return success(
-      {
-        from: {
-          anchor: 'RELATIVE_ANCHOR_START_OF_WEEK',
-          offset: [],
-        },
-        to: null,
-      },
-      normalized,
-      'calendar-preset'
-    );
-  }
-
-  if (lower === 'month to date' || lower === 'mtd') {
-    return success(
-      {
-        from: {
-          anchor: 'RELATIVE_ANCHOR_START_OF_MONTH',
-          offset: [],
-        },
-        to: null,
-      },
-      normalized,
-      'calendar-preset'
-    );
-  }
-
-  if (lower === 'year to date' || lower === 'ytd') {
-    return success(
-      {
-        from: {
-          anchor: 'RELATIVE_ANCHOR_START_OF_YEAR',
-          offset: [],
-        },
-        to: null,
-      },
-      normalized,
-      'calendar-preset'
-    );
-  }
-
-  return null;
+  const preset = CALENDAR_PRESETS.get(normalized.toLowerCase());
+  if (!preset) return null;
+  const [from, to] = preset;
+  return success(
+    {
+      from: { anchor: from, offset: [] },
+      to: to ? { anchor: to, offset: [] } : null,
+    },
+    normalized,
+    'calendar-preset'
+  );
 }
 
 function tryParseSinceAbsolute(
@@ -595,15 +535,9 @@ function tryParseAbsoluteDay(
     return null;
   }
 
-  const year = parsed.start.get('year');
-  const month = parsed.start.get('month');
-  const day = parsed.start.get('day');
-  if (year === null || month === null || day === null) {
-    return null;
-  }
-
-  const from = utcDate(year, month - 1, day);
-  const to = utcDate(year, month - 1, day + 1);
+  const from = absoluteBoundary(parsed.start);
+  const to = absoluteBoundary(parsed.start, true);
+  if (!from || !to) return null;
 
   return success({ from, to }, normalized, 'chrono');
 }
@@ -618,10 +552,10 @@ export function parseDateTimeRangeInput(
     return failure('empty', normalizedInput);
   }
 
-  const { reference, now } = getParserContext(options);
-
+  const now = options?.now ?? new Date();
   if (!Number.isFinite(now.getTime()))
     return failure('invalid-range', normalizedInput);
+  const reference = { instant: now, timezone: 'UTC' };
 
   return (
     tryParseCalendarRange(normalizedInput, now) ??

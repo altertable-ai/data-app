@@ -14,21 +14,23 @@ import type {
   QueryResult,
 } from './operation-types.ts';
 import {
-  decodeQueryResult,
-  resolveQueryParameters,
+  runRegisteredQuery,
   type QueryDefinitions,
   type QueryParameters,
 } from './queries.ts';
 import { isRecord } from './record.ts';
 
-type Source = { query: string; queries: QueryDefinitions };
+type Source = {
+  readonly operation: string;
+  readonly query: string;
+  readonly queries: QueryDefinitions;
+};
 export const dimensionSource = Symbol('data-app.dimensionSource');
 export type SourceDimensionFilter<Value extends DimensionValue> =
   DimensionSelectionFilter<Value> & {
     readonly optionsSource: 'query';
-    readonly [dimensionSource]: { readonly operation: string };
+    readonly [dimensionSource]: Source;
   };
-const sources = new WeakMap<object, Source>();
 const selectorsKey = Symbol.for('@altertable/data-app/dimension-selectors');
 const ownerKey = Symbol.for('@altertable/data-app/dimension-selector-owner');
 const invalidMemberKey = Symbol.for(
@@ -101,8 +103,7 @@ export function bindDimensionSource<const Type extends 'string' | 'number'>(
       (!count || (count.type === 'number' && count.nullable !== true)),
     'Dimension sources require a matching nullable member and concrete value, label, and count projections.'
   );
-  const operation = `__dimension:${config.key}`;
-  const filter = Object.assign(
+  return Object.assign(
     createDimensionFilter<{ string: string; number: number }[Type]>(
       {
         ...config,
@@ -118,11 +119,13 @@ export function bindDimensionSource<const Type extends 'string' | 'number'>(
     ),
     {
       optionsSource: 'query' as const,
-      [dimensionSource]: Object.freeze({ operation }),
+      [dimensionSource]: Object.freeze({
+        operation: `__dimension:${config.key}`,
+        query: config.source.query,
+        queries,
+      }),
     }
   );
-  sources.set(filter, { query: config.source.query, queries });
-  return filter;
 }
 
 type Query = (
@@ -131,14 +134,12 @@ type Query = (
   options: { limit: number }
 ) => Promise<QueryResult<Record<string, unknown>>>;
 async function loadOptions<Value extends DimensionValue>(
-  filter: DimensionSelectionFilter<Value>,
+  filter: SourceDimensionFilter<Value>,
   member: Value | null,
   query: Query
 ) {
-  const source = sources.get(filter);
-  invariant(source, 'Options load from a dimension source.');
   const result = await query(
-    source.query,
+    filter[dimensionSource].query,
     { member },
     { limit: member === null ? 200 : 2 }
   );
@@ -161,7 +162,7 @@ export async function validateSourceMembers(
   query: Query
 ) {
   for (const [name, filter] of Object.entries(filters)) {
-    if (filter.kind !== 'dimension' || !sources.has(filter)) continue;
+    if (filter.kind !== 'dimension' || !(dimensionSource in filter)) continue;
     const selection = (input as Record<string, DimensionSelection>)[name];
     invariant(selection, `Missing ${filter.label} selection.`);
     if (selection.kind === 'all') continue;
@@ -177,8 +178,7 @@ export function attachDimensionSelectors(
   const selectors: DataOperations = {};
   for (const filter of Object.values(operation.filters ?? {})) {
     if (filter.kind !== 'dimension' || !(dimensionSource in filter)) continue;
-    const source = sources.get(filter);
-    if (!source) continue;
+    const source = filter[dimensionSource];
     const definition = queries[source.query];
     assertAuthoring(
       definition &&
@@ -186,7 +186,6 @@ export function attachDimensionSelectors(
           JSON.stringify(definition),
       'Dimension sources must belong to the operation query registry.'
     );
-    const name = filter[dimensionSource].operation;
     const selector = {
       input(value: unknown) {
         assertInput(isRecord(value), 'Invalid dimension request.');
@@ -213,23 +212,16 @@ export function attachDimensionSelectors(
           filter,
           input.member,
           // loadOptions only reads the source query, validated above.
-          async (name, params, options) => {
-            const result = await context.lakehouse.queryAllById(name, {
-              params: resolveQueryParameters(
-                definition.params,
-                params,
-                context.queryParams ?? {}
-              ),
-              limit: options.limit,
-              signal: context.signal,
-            });
-            return decodeQueryResult(result, definition.projections);
-          }
+          (name, params, { limit }) =>
+            runRegisteredQuery(context.lakehouse, name, definition, params, {
+              ...context,
+              limit,
+            })
         );
       },
     } as DataOperations[string];
     Object.defineProperty(selector, ownerKey, { value: filter });
-    selectors[name] = selector;
+    selectors[source.operation] = selector;
   }
   Object.defineProperty(operation, selectorsKey, { value: selectors });
 }

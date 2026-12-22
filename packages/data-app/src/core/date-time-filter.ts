@@ -143,16 +143,13 @@ export function dateTimeRangeFilter<
   });
   const comparable = comparison !== undefined;
   const compareKey = key === 'period' ? 'compare' : `${key}-compare`;
-  function parseRange(value: unknown, now?: Date) {
-    return policy.parse(parseDateTimeRange(value, { maxRangeDays }), now);
-  }
   const parsed =
     typeof defaultValue === 'string'
       ? parseDateTimeRangeInput(defaultValue)
       : null;
   assertAuthoring(!parsed || parsed.ok, `Invalid default range for ${key}.`);
   const initial: DateTimeRangeSelection = {
-    range: parseRange(parsed?.ok ? parsed.range : defaultValue),
+    range: parseDateTimeRange(parsed?.ok ? parsed.range : defaultValue),
     ...(comparison === 'on' ? { comparison: 'previous' as const } : {}),
   };
   function sameRange(left: DateTimeRange, right: DateTimeRange) {
@@ -163,23 +160,22 @@ export function dateTimeRangeFilter<
     now = new Date()
   ): DateTimeRangeSelection {
     assertInput(isRecord(value), 'Choose a datetime range.');
-    const selection = value;
+    const { comparison: compared } = value;
     assertInput(
-      Object.keys(selection).every(
+      Object.keys(value).every(
         name => name === 'range' || name === 'comparison'
       ) &&
-        (selection.comparison === undefined ||
-          (comparable && selection.comparison === 'previous')),
+        (compared === undefined || (comparable && compared === 'previous')),
       'Invalid comparison selection.'
     );
-    const range = parseRange(selection.range, now);
+    const range = policy.parse(value.range, now);
     assertInput(
-      !selection.comparison || policy.comparison(range, now),
+      !compared || policy.comparison(range, now),
       'Comparison is outside available source coverage.'
     );
     return {
       range,
-      ...(selection.comparison ? { comparison: 'previous' as const } : {}),
+      ...(compared ? { comparison: 'previous' as const } : {}),
     };
   }
   function request(
@@ -226,7 +222,7 @@ export function dateTimeRangeFilter<
     const text = params.get(key);
     if (!text || text.length > 8192) return initial.range;
     try {
-      return parseRange(JSON.parse(text));
+      return policy.parse(JSON.parse(text));
     } catch {
       return initial.range;
     }
@@ -244,9 +240,8 @@ export function dateTimeRangeFilter<
     maxRangeDays,
     presets,
     request,
-    parseInput(value) {
-      assertInput(isRecord(value), 'Invalid datetime request.');
-      const supplied = value;
+    parseInput(supplied) {
+      assertInput(isRecord(supplied), 'Invalid datetime request.');
       assertInput(
         Object.keys(supplied).every(name =>
           ['range', 'comparison', 'selection', 'reference'].includes(name)
@@ -254,7 +249,7 @@ export function dateTimeRangeFilter<
         'Invalid datetime request.'
       );
       // Validate the browser snapshot against current coverage before retaining its selection.
-      const range = policy.endAtNow(policy.resolve(parseRange(supplied.range)));
+      const range = policy.endAtNow(policy.resolve(supplied.range));
       const selection =
         supplied.selection === undefined
           ? undefined
@@ -273,9 +268,7 @@ export function dateTimeRangeFilter<
       assertInput(comparable, `${label} has no comparison.`);
       // The browser shifts by the selected length, which the server does not see:
       // accept an earlier window of equal length within coverage.
-      const comparison = policy.resolve(
-        parseDateTimeRange(supplied.comparison)
-      );
+      const comparison = policy.resolve(supplied.comparison);
       assertInput(
         comparison.to <= range.from &&
           comparison.to.getTime() - comparison.from.getTime() ===

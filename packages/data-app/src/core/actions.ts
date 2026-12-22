@@ -1,4 +1,5 @@
 import { isRecord } from './record.ts';
+import { isTimestamp } from './timestamp.ts';
 
 /** Page actions an embedded app offers its host, replaced as a whole on every change.
  * An absent key means the app does not offer that action. */
@@ -38,9 +39,7 @@ export function parseDataAppActions(value: unknown): DataAppActions {
       !isRecord(refresh) ||
       typeof refresh.refreshing !== 'boolean' ||
       typeof refresh.cancellable !== 'boolean' ||
-      (refresh.updatedAt !== undefined &&
-        (typeof refresh.updatedAt !== 'string' ||
-          !Number.isFinite(Date.parse(refresh.updatedAt))))
+      (refresh.updatedAt !== undefined && !isTimestamp(refresh.updatedAt))
     )
       throw new Error('Invalid refresh action.');
     actions.refresh = {

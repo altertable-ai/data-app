@@ -3,16 +3,7 @@
  * @module @altertable/data-app/client
  * @see https://github.com/altertable-ai/data-app/blob/main/docs/client.md
  */
-export {
-  createDataClient,
-  type InputOf,
-  type OutputOf,
-  type DataResponse,
-  type DataClient,
-  type DataClientOptions,
-  type OperationFilters,
-  DataAppError,
-} from '../authoring/client.ts';
+export * from '../authoring/client.ts';
 export {
   createLocalQueryLakehouse,
   installLocalQueryLakehouse,

@@ -187,34 +187,21 @@ function dateReference(operation: Operation, input: unknown) {
 async function runOperation(
   operation: Operation,
   input: unknown,
-  { lakehouse, signal, queryParams }: OperationContext
+  context: OperationContext
 ) {
-  let abort: (() => void) | undefined;
-  try {
-    signal.throwIfAborted();
-    const cancelled = new Promise<never>((_, reject) => {
-      function rejectAborted() {
-        reject(new Error('Request aborted.'));
-      }
-      abort = rejectAborted;
-      signal.addEventListener('abort', rejectAborted, { once: true });
-      if (signal.aborted) rejectAborted();
+  const { signal } = context;
+  signal.throwIfAborted();
+  const cancelled = new Promise<never>((_, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason as Error), {
+      once: true,
     });
-
-    return await Promise.race([
-      cancelled,
-      Promise.resolve().then(() => {
-        signal.throwIfAborted();
-
-        return operation.run(
-          { lakehouse, signal, queryParams },
-          input as never
-        );
-      }),
-    ]);
-  } finally {
-    if (abort) signal.removeEventListener('abort', abort);
+  });
+  // An async wrapper turns a synchronous throw into a rejection, so the race
+  // always settles `cancelled` too.
+  async function run() {
+    return operation.run(context, input as never);
   }
+  return Promise.race([cancelled, run()]);
 }
 
 class OperationTimeoutError extends Error {}
@@ -232,7 +219,7 @@ const sourceErrorMessages = {
   unavailable: 'The lakehouse is unavailable. Check the connection and retry.',
 };
 
-export function toDataOperationFailure(error: unknown, aborted = false) {
+export function toDataOperationFailure(error: unknown) {
   if (
     error instanceof OperationInputError ||
     error instanceof DimensionMembershipError
@@ -248,7 +235,7 @@ export function toDataOperationFailure(error: unknown, aborted = false) {
       code: `source_${error.reason}`,
       message: sourceErrorMessages[error.reason],
     };
-  const timedOut = aborted || error instanceof OperationTimeoutError;
+  const timedOut = error instanceof OperationTimeoutError;
   return {
     status: timedOut ? 504 : 502,
     code: timedOut ? 'timeout' : 'query_failed',

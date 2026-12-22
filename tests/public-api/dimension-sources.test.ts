@@ -96,6 +96,32 @@ test('invalid memberships and failed lookups prevent business execution', async 
   }
 });
 
+test('a copied source dimension still validates its members', async () => {
+  const { app, customer, input } = sourceApp();
+  const ran: string[] = [];
+  const client = createDataClient({
+    operations: {
+      sales: app.defineOperation({
+        filters: { customer: { ...customer } },
+        policy: { maxDurationMs: 1000, maxQueryRows: 200 },
+        async run({ query }) {
+          return (await query('business')).rows;
+        },
+      }),
+    },
+    lakehouse: {
+      async queryAllById(queryId) {
+        ran.push(queryId);
+        return { columns: [{ name: 'value' }, { name: 'label' }], rows: [] };
+      },
+    },
+  });
+  await expect(
+    client.query('sales', { customer: input.customer })
+  ).rejects.toMatchObject({ code: 'invalid_input' });
+  expect(ran).toEqual(['customers']);
+});
+
 test('source declarations require an exact lookup parameter', () => {
   const { app } = sourceApp();
   expect(() =>

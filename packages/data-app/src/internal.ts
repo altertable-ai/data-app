@@ -1,8 +1,4 @@
 /** Shared implementation for the coordinated data-app packages; not an app authoring API. */
-/** Suggest known string literals in editors while accepting arbitrary strings. */
-export type LiteralUnion<T extends string> = T | (string & {});
-
-export { chartPaletteSize } from './core/appearance.ts';
 export {
   dateTimeFormat,
   numberFormat,
@@ -26,7 +22,7 @@ export {
   resolveDataView,
 } from './core/data-view.ts';
 export {
-  type DimensionFilterSettings,
+  type DimensionSelectionFilter,
   type DimensionValue,
   dimensionMemberKey,
 } from './core/dimension.ts';
@@ -40,7 +36,6 @@ export {
 export { isRecord } from './core/record.ts';
 export { maxAgeMilliseconds, referenceStep } from './core/queries.ts';
 export { floorReference } from './core/date-time-range-contract.ts';
-export { toDataOperationFailure } from './core/operation.ts';
 export {
   type DataAppPresentation,
   isDataAppPresentation,
@@ -57,20 +52,11 @@ export {
   type ChoiceOption,
   type ChoiceFilter,
   type HistoryMode,
-  type MultiChoiceFilter,
-  type SearchFilter,
   type FilterCollection,
-  type FilterPresentation,
-  choiceFilter,
-  displayChoice,
   defineAppFilters,
-  multiChoiceFilter,
-  searchFilter,
-  validateChoiceOptions,
 } from './core/app-filters.ts';
 export { KEY_SEPARATOR } from './core/keys.ts';
 
-export { type CheckedFilterDeclarations } from './core/app-filters.ts';
 export {
   combineOperationFilters,
   dateFilterName,
@@ -78,19 +64,10 @@ export {
   type FilterInput,
 } from './core/operation-filters.ts';
 
-export {
-  MAX_QUERY_ROWS,
-  REGISTERED_QUERY_ID_PATTERN,
-  type IsUnion,
-} from './core/queries.ts';
+export { REGISTERED_QUERY_ID_PATTERN, type IsUnion } from './core/queries.ts';
 export { unsupportedParameterReference } from './core/parameter-sql.ts';
 
 export { facetSource, type FacetFilter } from './core/facets.ts';
-
-export {
-  createDimensionFilter,
-  type DimensionSelectionFilter,
-} from './core/dimension.ts';
 
 export {
   dimensionSource,
@@ -108,20 +85,6 @@ export {
   type DateTimeRangeSelection,
   type DateTimeRangeRequest,
 } from './core/date-time-filter.ts';
-export {
-  parseDateTimeRange,
-  serializeDateTimeRange,
-  resolveDateTimeRange,
-  formatDateTimeRange,
-  formatDateTimeBound,
-  parseDateTimeBound,
-} from './core/date-time-range-value.ts';
-export type {
-  DateTimeRange,
-  AbsoluteOrRelativeDateTime,
-  RelativeDateTime,
-} from './core/date-time-range.ts';
-
 export { fixedUnitMilliseconds } from './core/time-units.ts';
 
 export {

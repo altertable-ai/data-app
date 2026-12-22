@@ -10,7 +10,6 @@ import type { FacetFilter } from './facets.ts';
 import type { NumberFilter, BooleanFilter } from './filters.ts';
 import { assertAuthoring } from './invariant.ts';
 import type { HistoryMode } from './navigation.ts';
-import type { IsUnion } from './queries.ts';
 import { isRecord } from './record.ts';
 export type { HistoryMode } from './navigation.ts';
 
@@ -67,18 +66,6 @@ export type FilterValues<Collection> = {
       ? Value
       : never;
 };
-
-/** Keep conditional declarations narrowed so every dependency has one contract. */
-export type CheckedFilterDeclarations<Collection extends FilterCollection> =
-  true extends IsUnion<Collection>
-    ? never
-    : string extends keyof Collection
-      ? Collection
-      : {
-          [Name in keyof Collection]: true extends IsUnion<Collection[Name]>
-            ? never
-            : Collection[Name];
-        };
 
 /** Name filters once in the app. URL keys must be unique across its controls. */
 export function defineAppFilters<const Collection extends FilterCollection>(
