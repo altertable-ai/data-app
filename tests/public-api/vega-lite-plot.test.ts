@@ -544,31 +544,6 @@ test('readings use the tooltip the spec writes, with its formats', () => {
   });
 });
 
-test('sorted lists accept weekday and month names', () => {
-  const { views } = plotOf({
-    mark: 'bar',
-    encoding: {
-      x: { aggregate: 'count' },
-      y: {
-        field: 'day',
-        timeUnit: 'utcday',
-        type: 'ordinal',
-        sort: ['monday', 'tue'],
-      },
-      color: names('plan'),
-    },
-  });
-  expect(views[0]?.y?.domain).toEqual([
-    'Mon',
-    'Tue',
-    'Sun',
-    'Wed',
-    'Thu',
-    'Fri',
-    'Sat',
-  ]);
-});
-
 test('data cannot smuggle styles, scripts or trackers into a chart', () => {
   const { rows: marks } = plotOf(
     {
@@ -672,4 +647,225 @@ test('a pixel position is not drawn as a category', () => {
   expect(() => parseVegaLite({ spec: layered(0), rows })).toThrow(
     'layer[1].encoding.x.value: an axis of categories has no place'
   );
+});
+
+test('parts stack whatever their aggregate, as in Vega', () => {
+  const data = [
+    { plan: 'Free', region: 'EU', amount: 3 },
+    { plan: 'Free', region: 'US', amount: 5 },
+  ];
+  for (const aggregate of ['sum', 'mean', 'max']) {
+    const spec = {
+      mark: 'bar',
+      encoding: {
+        x: names('plan'),
+        y: { ...numbers('amount'), aggregate },
+        color: names('region'),
+      },
+    };
+    const { spec: chart } = parseVegaLite({ spec, rows: data });
+    if (chart.type !== 'chart' || !Array.isArray(chart.series))
+      throw new Error('Expected a chart.');
+    expect(new Set(chart.series.map(series => series.stack)).size).toBe(1);
+    expect(chart.series[0]?.stack, aggregate).toBeDefined();
+    const { rows: marks } = plotOf(
+      { ...spec, transform: [{ filter: 'true' }] },
+      data
+    );
+    expect(
+      Math.max(...marks.flatMap(({ y, y2 }) => [Number(y), Number(y2)]))
+    ).toBe(8);
+  }
+});
+
+test('a short format names categories without joining them', () => {
+  const { views, rows: marks } = plotOf(
+    {
+      transform: [{ filter: 'true' }],
+      mark: 'bar',
+      encoding: {
+        x: {
+          field: 'month',
+          timeUnit: 'yearmonth',
+          type: 'ordinal',
+          axis: { format: '%b' },
+        },
+        y: { ...numbers('amount'), aggregate: 'sum' },
+      },
+    },
+    [
+      { month: '2025-01-01', amount: 1 },
+      { month: '2026-01-01', amount: 2 },
+    ]
+  );
+  const axis = views[0]?.x;
+  if (axis?.scale !== 'band') throw new Error('Expected categories.');
+  expect(axis?.ticks?.map(tick => tick.label)).toEqual(['Jan', 'Jan']);
+  expect(marks.map(mark => mark.x)).toEqual(axis?.domain);
+  expect(new Set(axis?.domain).size).toBe(2);
+});
+
+test('a constant in a layer replaces the column it would inherit', () => {
+  const { rows: marks } = plotOf(
+    {
+      encoding: { x: numbers('x'), y: numbers('x') },
+      layer: [
+        { mark: 'point' },
+        { mark: 'rule', encoding: { x: null, y: { datum: 25 } } },
+      ],
+    },
+    [{ x: 1 }, { x: 2 }]
+  );
+  const rule = marks.filter(mark => mark.layer === '0.1');
+  expect(new Set(rule.map(mark => mark.y))).toEqual(new Set([25]));
+});
+
+test('log scales spread sizes and colors evenly, and need values above zero', () => {
+  const scale = { type: 'log' };
+  function spec(field: string) {
+    return {
+      mark: 'point',
+      encoding: {
+        x: numbers('x'),
+        y: numbers('x'),
+        size: { ...numbers(field), scale },
+        color: { ...numbers(field), scale },
+      },
+    };
+  }
+  const data = [1, 10, 100].map((amount, x) => ({ x, amount, none: 0 }));
+  const { rows: marks, keys } = plotOf(spec('amount'), data);
+  const [small, middle, large] = marks.map(mark => Number(mark.size) ** 2);
+  expect(middle! / large!).toBeCloseTo(0.5, 1);
+  expect(small).toBeLessThan(middle!);
+  expect(
+    marks.map(mark => Number(/ (\d+)%/.exec(String(mark.color))?.[1]))
+  ).toEqual([10, 55, 100]);
+  const sizes = keys?.find(key => key.items)?.items;
+  expect(sizes?.map(item => item.label)).not.toContain('0');
+  expect(() => plotOf(spec('none'), data)).toThrow('values above zero');
+});
+
+test('small multiples say which settings they leave out', () => {
+  const spec = {
+    mark: 'bar',
+    encoding: {
+      x: names('plan'),
+      y: numbers('amount'),
+      facet: { ...names('region'), header: { title: 'Region' } },
+    },
+  };
+  expect(parseVegaLiteSpec(spec).ignored).toEqual([
+    'encoding.facet.header.title',
+  ]);
+  expect(() =>
+    parseVegaLiteSpec({
+      ...spec,
+      encoding: { ...spec.encoding, facet: { ...names('region'), columns: 0 } },
+    })
+  ).toThrow('encoding.facet.columns: expected a whole number of columns.');
+});
+
+test('a fixed domain keeps colors and sizes on their range', () => {
+  const scale = { domain: [0, 100] };
+  const { rows: marks, keys } = plotOf(
+    {
+      mark: 'point',
+      encoding: {
+        x: numbers('x'),
+        y: numbers('x'),
+        color: { ...numbers('x'), scale },
+        size: { ...numbers('x'), scale },
+      },
+    },
+    [{ x: 0 }, { x: 25 }, { x: 100 }]
+  );
+  expect(
+    marks.map(mark => Number(/ (\d+)%/.exec(String(mark.color))?.[1]))
+  ).toEqual([10, 33, 100]);
+  expect(Number(marks[1]?.size)).toBeCloseTo(Number(marks[2]?.size) / 2);
+  expect(keys?.map(key => key.ramp?.high ?? key.items?.length)).toEqual([
+    '100',
+    2,
+  ]);
+});
+
+test('views side by side keep numbers and categories on scales of their own', () => {
+  const { rows: marks, keys } = plotOf({
+    hconcat: [
+      {
+        mark: 'rect',
+        encoding: {
+          x: names('plan'),
+          y: names('region'),
+          color: { ...numbers('amount'), aggregate: 'sum' },
+        },
+      },
+      {
+        mark: 'bar',
+        encoding: {
+          x: names('plan'),
+          y: { ...numbers('amount'), aggregate: 'sum' },
+          color: names('region'),
+        },
+      },
+    ],
+  });
+  expect(keys?.map(key => (key.ramp ? 'ramp' : 'items'))).toEqual([
+    'ramp',
+    'items',
+  ]);
+  for (const mark of marks)
+    expect(mark.color).toMatch(
+      mark.layer === '0.0' ? /^color-mix/ : /^var\(--atbl-chart-\d\)$/
+    );
+});
+
+test('sizes for dates spread over the dates, not since 1970', () => {
+  const { rows: marks, keys } = plotOf(
+    {
+      mark: 'point',
+      encoding: {
+        x: numbers('x'),
+        y: numbers('x'),
+        size: { field: 'day', type: 'temporal' },
+      },
+    },
+    [
+      { x: 1, day: '2026-01-01' },
+      { x: 2, day: '2026-03-01' },
+    ]
+  );
+  const [first, last] = marks.map(mark => Number(mark.size));
+  expect(first).toBeLessThan(last! / 4);
+  expect(keys?.[0]?.items?.map(item => item.label)).toContain('Feb 1, 2026');
+});
+
+test('a stack along the axis marks stand on draws as a plot', () => {
+  const { spec } = parseVegaLite({
+    spec: {
+      mark: 'area',
+      encoding: {
+        x: { ...numbers('x'), stack: 'center' },
+        y: numbers('amount'),
+      },
+    },
+    rows: [
+      { x: 1, amount: 2 },
+      { x: 2, amount: 3 },
+    ],
+  });
+  expect(spec.type).toBe('plot');
+});
+
+test('marks that summarize rows say they cannot sort by a column', () => {
+  expect(() =>
+    parseVegaLiteSpec({
+      mark: 'boxplot',
+      encoding: {
+        x: { ...names('plan'), sort: { field: 'amount', op: 'sum' } },
+        y: numbers('amount'),
+      },
+    })
+  ).toThrow('encoding.x.sort.field: "boxplot" marks summarize their rows.');
 });

@@ -191,6 +191,8 @@ Horizontal bars, grouped points, and axis titles came from [#251](https://github
 Added 2026-12-22, after a decision to draw everything Vega-Lite can describe with our own charts, without a Vega fallback. Where this section and the ones above disagree, this one holds.
 
 - **Two steps.** A spec that fits one of our charts still becomes that chart, as above. Any other is read whole into a tree of views, its rows are transformed and stacked, and the result is a new `plot` visualization.
+- **One reading of the data.** Both steps take their values, categories, and orders from the same code, so a spec means the same whichever step draws it.
+- **Scales.** Views share a color, size, or shape scale only when they put the same kind of value on it: numbers, dates, or categories. A heatmap colored by amount beside bars colored by plan keeps its own colors and key.
 - **`plot`.** One row is one drawn mark, with its place, color, size, and reading already worked out. The component only draws, so everything that decides a value is React-free and can be compared with Vega. It uses `ChartFrame`, so tooltips, keyboard, legend, and static mode are the ones other charts have.
 - **Expressions.** Vega expressions are parsed and evaluated by our own small interpreter. It reads only the row and named `params`, calls only a fixed list of functions, and never builds code, so it works without `unsafe-eval`.
 - **Safety.** Colors, links, and images can come from data. Colors are checked, links are limited to `http`, `https`, and relative ones, and images to `https` and inline images.

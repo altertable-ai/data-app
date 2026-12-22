@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 
 import type { MenuSections } from './action-menu.tsx';
+import { AxisTitles } from './AxisTitles.tsx';
 import { formatterFor } from './chart-model.ts';
 import { colorScale, scaleBand } from './chart-scales.ts';
 import { withUnit } from './chart-unit.ts';
@@ -141,9 +142,7 @@ export function Heatmap<Row>({
               label={valueLabel}
               missing={complete ? undefined : 'No data'}
             />
-            {yLabel && (
-              <div className="altertable-chart-axis-labels">{yLabel}</div>
-            )}
+            <AxisTitles side="top" start={yLabel} />
           </>
         }
         cell={grid}
@@ -246,7 +245,7 @@ export function Heatmap<Row>({
           );
         }}
       </ChartFrame>
-      {xLabel && <div className="altertable-chart-x-label">{xLabel}</div>}
+      {hasData && !loading && <AxisTitles side="bottom" start={xLabel} />}
     </div>
   );
 }

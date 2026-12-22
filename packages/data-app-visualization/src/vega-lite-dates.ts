@@ -196,7 +196,11 @@ export function unitLabel(unit: TimeUnit): (date: Date) => string {
 }
 
 /** The unit whose spans come closest to `maxbins` across a time range. */
-export function unitForRange(low: number, high: number, maxbins: number) {
+export function unitForRange(
+  low: number,
+  high: number,
+  maxbins: number
+): TimeUnit {
   const second = 1000;
   const hour = 3_600_000;
   const candidates: [string, number, number][] = [
@@ -228,7 +232,7 @@ export function unitForRange(low: number, high: number, maxbins: number) {
       ? candidate
       : best
   );
-  return timeUnitOf(name, step);
+  return timeUnitOf(name, step) ?? { name: 'year', parts: ['year'], step: 1 };
 }
 
 /** A SQL date, datetime, or epoch milliseconds; null when it is none. */

@@ -13,7 +13,8 @@ export type Field = {
 };
 
 /** Read `a`, `a.b`, `a[0]`, and names escaped as `a\\.b`. */
-export function fieldOf(name: string, path: string): Field | undefined {
+export function fieldOf(name: unknown, path: string): Field | undefined {
+  if (typeof name !== 'string') return undefined;
   const keys: string[] = [];
   const pattern =
     /\[(?:"([^"]*)"|'([^']*)'|(\d+))\]|(?:^|\.)((?:\\.|[^.[\]\\])+)/y;
@@ -118,17 +119,33 @@ export function categoryText(value: unknown): string {
   return named.test(text) ? text + unseen : text;
 }
 
+/** What makes two values the same group. As in Vega, 1 and "1" are. */
+export function keyOf(value: unknown): string {
+  if (value instanceof Date) return `date:${value.getTime()}`;
+  return typeof value === 'object' && value !== null
+    ? JSON.stringify(value)
+    : `value:${String(value)}`;
+}
+
 /** Split rows by the text of their keys, in the order the groups first appear. */
 export function groupRows<T>(
   rows: readonly T[],
   keyOf: (row: T) => string
 ): T[][] {
-  const groups = new Map<string, T[]>();
-  for (const row of rows) {
-    const key = keyOf(row);
+  return [...groupBy(rows, keyOf).values()];
+}
+
+/** The items of each key, in the order the keys appear. */
+export function groupBy<T, K>(
+  items: Iterable<T>,
+  keyOf: (item: T) => K
+): Map<K, T[]> {
+  const groups = new Map<K, T[]>();
+  for (const item of items) {
+    const key = keyOf(item);
     const group = groups.get(key);
-    if (group) group.push(row);
-    else groups.set(key, [row]);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
   }
-  return [...groups.values()];
+  return groups;
 }

@@ -122,6 +122,7 @@
 .altertable-heatmap {
   display: grid;
   gap: var(--atbl-space-sm);
+  font-family: var(--atbl-font);
   min-width: 0;
 }
 .altertable-beeswarm {

@@ -342,7 +342,7 @@ const plotMarks = [
   'arc',
   'image',
 ] as const;
-const plotShapes = [
+export const plotShapes = [
   'circle',
   'square',
   'cross',
@@ -354,27 +354,44 @@ const plotShapes = [
 ] as const;
 
 const span: Schema<[number, number]> = v.tuple([number, number]);
-const plotAxisFields = {
-  /** `band` gives each category an equal place; the others place numbers, or
-   * times in epoch milliseconds. */
-  scale: prop(v.picklist(['band', ...scaleTypes])),
-  /** The categories in order, or the first and last value. */
-  domain: prop(v.union([v.array(v.string()), span])),
-  /** Labeled values. Defaults to every category, or to round dates. */
-  ticks: optional(v.array(v.strictObject({ value: label, label: v.string() }))),
+const plotGuide = {
   /** Names what the axis measures. */
   label: optional(name),
   /** Draws no axis. */
   hidden: optional(v.boolean()),
+};
+const plotBandFields = combine(plotGuide, {
+  /** Gives each category an equal place. */
+  scale: prop(v.literal('band')),
+  /** The categories in order. */
+  domain: prop(v.array(v.string())),
+  /** Labeled categories. Defaults to all of them. */
+  ticks: optional(
+    v.array(v.strictObject({ value: v.string(), label: v.string() }))
+  ),
+});
+const plotRangeFields = combine(plotGuide, {
+  /** Places numbers, or times in epoch milliseconds. */
+  scale: prop(v.picklist(scaleTypes)),
+  /** The first and last value. */
+  domain: prop(span),
+  /** Labeled values. Defaults to round dates on a `time` scale. */
+  ticks: optional(
+    v.array(v.strictObject({ value: number, label: v.string() }))
+  ),
   /** The power of a `pow` scale. */
   exponent: optional(number),
   /** The base of a `log` scale. */
   base: optional(number),
   /** Where a `symlog` scale turns from linear to logarithmic. */
   constant: optional(number),
-};
-interface PlotAxis extends Output<typeof plotAxisFields> {}
-const plotAxis: Schema<PlotAxis> = object(plotAxisFields);
+});
+interface PlotBand extends Output<typeof plotBandFields> {}
+interface PlotRange extends Output<typeof plotRangeFields> {}
+const plotAxis: Schema<PlotBand | PlotRange> = v.variant('scale', [
+  object(plotBandFields),
+  object(plotRangeFields),
+]);
 
 const plotLayerFields = {
   /** The rows this layer draws: those with this `layer` value. */

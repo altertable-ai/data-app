@@ -1,4 +1,4 @@
-import type { Row } from './vega-lite-data.ts';
+import { keyOf, type Row } from './vega-lite-data.ts';
 
 export const aggregates = [
   'count',
@@ -26,15 +26,6 @@ export const aggregates = [
   'values',
 ] as const;
 export type Aggregate = (typeof aggregates)[number];
-
-/** Totals that add up, so their parts can stack. */
-export const additive: ReadonlySet<string> = new Set([
-  'count',
-  'sum',
-  'distinct',
-  'valid',
-  'missing',
-]);
 
 /** Reduce rows as Vega does: nulls are missing, and no values give null. */
 export function aggregateRows(
@@ -106,20 +97,25 @@ function reduce(op: Aggregate, values: readonly number[]): number | null {
   }
 }
 
-/** What makes two values the same group. As in Vega, 1 and "1" are. */
-export function keyOf(value: unknown): string {
-  if (value instanceof Date) return `date:${value.getTime()}`;
-  return typeof value === 'object' && value !== null
-    ? JSON.stringify(value)
-    : `value:${String(value)}`;
-}
-
 export function sum(values: readonly number[]) {
   return values.reduce((total, value) => total + value, 0);
 }
 
 export function mean(values: readonly number[]) {
   return sum(values) / values.length;
+}
+
+/** Drops the noise that repeated steps leave, such as 0.30000000000000004. */
+export function clean(value: number) {
+  return Number(value.toPrecision(12));
+}
+
+/** Even steps from a start until before a stop, or undefined for too many. */
+export function sequence(start: number, stop: number, step: number) {
+  const size = Math.max(0, Math.ceil((stop - start) / step));
+  return size <= 10_000
+    ? Array.from({ length: size }, (_, index) => start + index * step)
+    : undefined;
 }
 
 export function low(values: readonly number[]) {
@@ -148,8 +144,8 @@ export function quantile(values: readonly number[], share: number) {
 }
 
 /** Repeatable, so a chart does not change on every draw. */
-export function randomizer(seed = 1) {
-  let state = seed;
+export function randomizer() {
+  let state = 1;
   return () => {
     state = (state * 48_271) % 2_147_483_647;
     return state / 2_147_483_647;
@@ -343,7 +339,7 @@ function solve(matrix: number[][]) {
 export function sampleCurve(
   read: (x: number) => number,
   [from, to]: Point,
-  steps = 60
+  steps: number
 ): Point[] {
   return Array.from({ length: steps + 1 }, (_, index) => {
     const x = from + ((to - from) * index) / steps;
@@ -398,7 +394,6 @@ export function loess(points: readonly Point[], bandwidth: number): Point[] {
   return [...curve].map(([x, ys]) => [x, mean(ys)]);
 }
 
-export type Bins = { start: number; stop: number; step: number };
 export type BinOptions = {
   maxbins?: number;
   step?: number;
@@ -415,7 +410,7 @@ export type BinOptions = {
 export function binsFor(
   [min, max]: readonly [number, number],
   options: BinOptions
-): Bins {
+): { start: number; stop: number; step: number } {
   const { maxbins = 10, base = 10, divide = [5, 2], minstep = 0 } = options;
   const span = max - min || Math.abs(min) || 1;
   let step = options.step;

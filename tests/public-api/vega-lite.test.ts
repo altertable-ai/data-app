@@ -134,7 +134,41 @@ test('categories follow the order Vega gives them', async () => {
     const places = (parsed.rows as Row[]).map(row => row.x);
     expect(places, name).toHaveLength(domain.length);
     if (!('timeUnit' in x)) expect(places, name).toEqual(domain.map(String));
+    // A chart puts whole quarters on a time axis.
+    if (name === 'quarters') continue;
+    // A transform makes it a plot, which shares the order.
+    const plot = parseVegaLite({
+      spec: { ...spec, transform: [{ filter: 'true' }] },
+      rows,
+    });
+    expect(plot.spec, name).toMatchObject({
+      views: [{ x: { domain: places } }],
+    });
   }
+  // At midday, since Vega compares listed weekdays in local time.
+  const midday = orders.map(row => ({
+    ...row,
+    day: `${String(row.day).slice(0, 10)} 12:00:00`,
+    amount: 1,
+  }));
+  const listed = {
+    mark: 'bar',
+    encoding: {
+      x: {
+        field: 'day',
+        timeUnit: 'utcday',
+        type: 'ordinal',
+        sort: ['monday', 'tue'],
+      },
+      y: total,
+    },
+  };
+  const { domain } = await vega(listed, midday);
+  expect(
+    (parseVegaLite({ spec: listed, rows: midday }).rows as Row[]).map(
+      row => row.x
+    )
+  ).toEqual(domain.map(day => new Date(Number(day)).toUTCString().slice(0, 3)));
   // Without an aggregate, Vega orders by the smallest value; stacks by their sum.
   const pairs = [
     { a: 'x', b: 'p', v: 9 },

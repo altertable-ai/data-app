@@ -137,6 +137,29 @@ export function plainNumber(value: number) {
   });
 }
 
+/** What a bin covers, such as "50–60", as precise as its size needs. */
+export function numberRange(
+  from: number,
+  to: number,
+  format?: (value: unknown) => string
+) {
+  const digits = Math.ceil(-Math.log10(to - from)) + 1;
+  const write =
+    format ??
+    ((value: number) =>
+      formatNumber(value, {
+        maximumFractionDigits: Math.min(100, Math.max(0, digits)),
+      }));
+  return `${write(from)}${from < 0 ? ' to ' : '–'}${write(to)}`;
+}
+
+/** Dates without a pattern, with a time unless it is midnight. */
+export function dateName(date: Date) {
+  return datePattern(
+    date.getTime() % dayLength ? '%b %-d, %Y, %H:%M' : '%b %-d, %Y'
+  )(date);
+}
+
 export const dayLength = 86_400_000;
 
 export function yearStart(year: number) {
@@ -153,7 +176,7 @@ export function weekOfYear(date: Date) {
   return Math.floor((dayOfYear(date) + 6 - date.getUTCDay()) / 7);
 }
 
-const months = [
+export const months = [
   'January',
   'February',
   'March',
@@ -167,7 +190,7 @@ const months = [
   'November',
   'December',
 ];
-const weekdays = [
+export const weekdays = [
   'Sunday',
   'Monday',
   'Tuesday',

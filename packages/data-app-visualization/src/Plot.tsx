@@ -1,20 +1,23 @@
 import { useId, useMemo, type CSSProperties } from 'react';
 
-import { dateTicks } from './chart-model.ts';
 import { areaPath, linePath, type PathPoint } from './chart-paths.ts';
 import { scaleBand } from './chart-scales.ts';
 import { ChartFrame, type ChartFrameState } from './ChartFrame.tsx';
 import { ChartLegend } from './ChartLegend.tsx';
 import { plotHeight } from './frame-size.ts';
 import { linkAddress, imageAddress } from './plot-address.ts';
-import { layOutPlot, type PlotBox } from './plot-layout.ts';
+import {
+  axisTicks,
+  layOutPlot,
+  type PlotAxis,
+  type PlotBox,
+  type PlotView,
+} from './plot-layout.ts';
 import { shareIn } from './plot-scale.ts';
 import { PlotLabel } from './PlotLabel.tsx';
 import type { VisualizationSpec } from './spec.ts';
 
 type PlotSpec = Extract<VisualizationSpec, { type: 'plot' }>;
-export type PlotView = PlotSpec['views'][number];
-export type PlotAxis = NonNullable<PlotView['x']>;
 type PlotLayer = PlotView['layers'][number];
 type PlotKey = NonNullable<PlotSpec['keys']>[number];
 type KeyItem = NonNullable<PlotKey['items']>[number];
@@ -52,38 +55,8 @@ type PlotRow = {
   href?: Text;
 };
 
-const columns = [
-  'layer',
-  'label',
-  'reading',
-  'group',
-  'path',
-  'x',
-  'x2',
-  'y',
-  'y2',
-  'xOffset',
-  'xSpan',
-  'yOffset',
-  'ySpan',
-  'theta',
-  'theta2',
-  'radius',
-  'radius2',
-  'color',
-  'size',
-  'opacity',
-  'shape',
-  'dash',
-  'angle',
-  'text',
-  'image',
-  'href',
-] as const;
-
 type PlotProps<Row> = {
-  spec: { views: readonly PlotView[]; keys?: readonly PlotKey[] | undefined };
-  fields: Partial<Record<(typeof columns)[number], PropertyKey | undefined>>;
+  spec: Extract<VisualizationSpec<Row>, { type: 'plot' }>;
   rows: readonly Row[];
   ariaLabel: string;
 };
@@ -92,31 +65,15 @@ const defaultColor = 'var(--atbl-chart-1)';
 
 /** Draws marks whose places and settings the rows already hold, in one view or
  * several. Built for specs translated from another chart grammar. */
-export function Plot<Row>({ spec, fields, rows, ariaLabel }: PlotProps<Row>) {
-  const { views, keys } = spec;
-  const { named, layers } = useMemo(() => {
-    const layers = new Map<string, PlotRow[]>();
-    const named: PlotRow[] = [];
-    for (const row of rows) {
-      // The spec's checked columns hold the cells these settings expect.
-      const mark = {} as PlotRow & Record<string, unknown>;
-      for (const column of columns) {
-        const field = fields[column];
-        if (field !== undefined)
-          mark[column] = row[field as keyof Row] as never;
-      }
-      const layer = layers.get(mark.layer);
-      if (layer) layer.push(mark);
-      else layers.set(mark.layer, [mark]);
-      if (mark.label) named.push(mark);
-    }
-    return { named, layers };
-  }, [rows, fields]);
+export function Plot<Row>({ spec, rows, ariaLabel }: PlotProps<Row>) {
+  const { views, keys, className } = spec;
+  const { named, layers } = useMemo(() => readMarks(spec, rows), [spec, rows]);
   const clipId = useId();
   const firstMark = views[0]?.layers[0]?.mark;
 
   return (
     <ChartFrame
+      className={className}
       ariaLabel={ariaLabel}
       rows={named}
       label={row => row.label ?? ''}
@@ -161,6 +118,35 @@ export function Plot<Row>({ spec, fields, rows, ariaLabel }: PlotProps<Row>) {
       }
     </ChartFrame>
   );
+}
+
+/** Every mark by its layer, and those with a name to read. */
+function readMarks<Row>(
+  {
+    type: _type,
+    views: _views,
+    keys: _keys,
+    className: _className,
+    ...columns
+  }: PlotProps<Row>['spec'],
+  rows: readonly Row[]
+) {
+  const layers = new Map<string, PlotRow[]>();
+  const named: PlotRow[] = [];
+  for (const row of rows) {
+    // The spec's checked columns hold the cells these settings expect.
+    const mark = Object.fromEntries(
+      Object.entries(columns).map(([name, column]) => [
+        name,
+        row[column as keyof Row],
+      ])
+    ) as PlotRow & Record<string, unknown>;
+    const layer = layers.get(mark.layer);
+    if (layer) layer.push(mark);
+    else layers.set(mark.layer, [mark]);
+    if (mark.label) named.push(mark);
+  }
+  return { named, layers };
 }
 
 // Keys --------------------------------------------------------------------
@@ -277,7 +263,7 @@ function placerOf(
   if (!axis) return undefined;
   if (axis.scale === 'band') {
     const scale = scaleBand({
-      keys: axis.domain.map(String),
+      keys: axis.domain,
       range: [Math.min(...range), Math.max(...range)],
       padding: tight ? 0.06 : 0.2,
     });
@@ -296,8 +282,7 @@ function placerOf(
       at: value => scale(String(value)) + scale.bandwidth / 2,
     };
   }
-  const [first = 0, last = 1] = axis.domain.map(Number);
-  const share = shareIn(axis as Parameters<typeof shareIn>[0], [first, last]);
+  const share = shareIn(axis, axis.domain);
   return {
     axis,
     range,
@@ -329,7 +314,6 @@ function View({ box, layers, frame, clipId }: ViewProps) {
     placerOf(view.y, [top + height, top], bands),
     placerOf(view.yEnd, [top + height, top], bands),
   ];
-  const rightLabels = box.outerRight;
   return (
     <g>
       <clipPath id={clipId}>
@@ -338,7 +322,7 @@ function View({ box, layers, frame, clipId }: ViewProps) {
       {view.title && (
         <g className="altertable-chart-axis-custom altertable-plot-title">
           <text x={box.outerLeft} y={box.outerTop + 12}>
-            {fitText(view.title, rightLabels - box.outerLeft, frame.measure)}
+            {fitText(view.title, box.outerRight - box.outerLeft, frame.measure)}
           </text>
         </g>
       )}
@@ -500,28 +484,6 @@ function Axis({ placer, side, box, frame }: AxisProps) {
   );
 }
 
-/** The values an axis labels, with round dates for times without their own. */
-export function axisTicks(
-  axis: PlotAxis,
-  length: number,
-  across: boolean,
-  measure: (text: string) => number
-): readonly { value: string | number; label: string }[] {
-  if (axis.ticks) return axis.ticks;
-  if (axis.scale === 'band')
-    return axis.domain.map(key => ({
-      value: String(key),
-      label: String(key) || '(blank)',
-    }));
-  if (axis.scale !== 'time') return [];
-  const times = axis.domain.map(Number);
-  return dateTicks(
-    [Math.min(...times), Math.max(...times)],
-    length,
-    across ? measure : () => 18
-  ).map(({ time, label }) => ({ value: time, label }));
-}
-
 /** The longest start of `text` that fits, ending in an ellipsis when cut. */
 function fitText(
   text: string,
@@ -573,23 +535,19 @@ function Layer(props: LayerProps) {
 /** Where a row sits along one side: a point, or the span it covers. */
 function spanOf(row: PlotRow, name: 'x' | 'y', placer: Placer | undefined) {
   const [value, second] = [row[name], row[`${name}2`]];
-  if (!placer || value === undefined || value === null) return undefined;
+  if (!placer || !isSet(value)) return undefined;
   if (placer.band) {
     const own = placer.band(String(value));
-    const last =
-      second === undefined || second === null
-        ? own
-        : placer.band(String(second));
+    const last = isSet(second) ? placer.band(String(second)) : own;
     if (!own || !last) return undefined;
     const [start, end] = [Math.min(own[0], last[0]), Math.max(own[1], last[1])];
     const offset = row[`${name}Offset`];
-    if (offset === undefined || offset === null) return [start, end] as const;
+    if (!isSet(offset)) return [start, end] as const;
     const from = start + offset * (end - start);
     return [from, from + (row[`${name}Span`] ?? 0) * (end - start)] as const;
   }
   const start = placer.at(value);
-  const end =
-    second === undefined || second === null ? start : placer.at(second);
+  const end = isSet(second) ? placer.at(second) : start;
   return [Math.min(start, end), Math.max(start, end)] as const;
 }
 
@@ -604,10 +562,9 @@ function drawMark(row: PlotRow, { layer, x, y, box, frame }: LayerProps) {
   const { left, top, width, height } = box;
   const color = row.color ?? defaultColor;
   const opacity = row.opacity ?? undefined;
-  if (row.theta !== undefined && row.theta !== null)
-    return drawArc(row, layer, box);
+  if (isSet(row.theta)) return drawArc(row, layer, box);
   const [spanX, spanY] = [spanOf(row, 'x', x), spanOf(row, 'y', y)];
-  if ((x && layerUses(row.x) && !spanX) || (y && layerUses(row.y) && !spanY))
+  if ((x && isSet(row.x) && !spanX) || (y && isSet(row.y) && !spanY))
     return undefined;
   const [x1, x2] = spanX ?? [left, left + width];
   const [y1, y2] = spanY ?? [top, top + height];
@@ -657,10 +614,7 @@ function drawMark(row: PlotRow, { layer, x, y, box, frame }: LayerProps) {
     case 'tick': {
       const line = lineOf(row, layer, { x, y, x1, x2, y1, y2 });
       const reference =
-        !row.label &&
-        layer.mark === 'rule' &&
-        !layerUses(row.x2) &&
-        !layerUses(row.y2);
+        !row.label && layer.mark === 'rule' && !isSet(row.x2) && !isSet(row.y2);
       const [horizontal, end] = [line.y1 === line.y2, line.x2];
       if (reference)
         return (
@@ -771,7 +725,7 @@ function drawMark(row: PlotRow, { layer, x, y, box, frame }: LayerProps) {
   }
 }
 
-function layerUses(value: Place) {
+function isSet(value: Place): value is string | number {
   return value !== undefined && value !== null;
 }
 
@@ -790,12 +744,12 @@ function lineOf(
 ) {
   const { x1, x2, y1, y2 } = place;
   const [middleX, middleY] = [(x1 + x2) / 2, (y1 + y2) / 2];
-  const [hasX, hasY] = [layerUses(row.x), layerUses(row.y)];
+  const [hasX, hasY] = [isSet(row.x), isSet(row.y)];
   const across = { x1, x2, y1: middleY, y2: middleY };
   const up = { x1: middleX, x2: middleX, y1, y2 };
   if (layer.mark === 'rule') {
-    if (layerUses(row.x2)) return across;
-    if (layerUses(row.y2)) return up;
+    if (isSet(row.x2)) return across;
+    if (isSet(row.y2)) return up;
     if (!hasX) return across;
     if (!hasY) return up;
   }
@@ -844,7 +798,7 @@ function drawArc(row: PlotRow, layer: PlotLayer, box: PlotBox) {
     );
   }
   if (end <= start) return undefined;
-  const [size, middle] = [row.opacity ?? undefined, (start + end) / 2];
+  const middle = (start + end) / 2;
   // One arc command cannot close a circle, so every slice takes two.
   function point(share: number, radius: number) {
     return `${centerX + radius * Math.sin(share * 2 * Math.PI)},${centerY - radius * Math.cos(share * 2 * Math.PI)}`;
@@ -859,7 +813,7 @@ function drawArc(row: PlotRow, layer: PlotLayer, box: PlotBox) {
     <path
       className="altertable-plot-arc"
       d={path}
-      style={{ fill: color, opacity: size }}
+      style={{ fill: color, opacity: row.opacity ?? undefined }}
     />
   );
 }
@@ -890,9 +844,7 @@ function Paths(props: LayerProps) {
         : name === 'across'
           ? row[second]
           : row[`${second}2`];
-    return placer && layerUses(value)
-      ? placer.at(value as string | number)
-      : NaN;
+    return placer && isSet(value) ? placer.at(value) : NaN;
   }
 
   return (

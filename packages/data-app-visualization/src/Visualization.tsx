@@ -40,9 +40,7 @@ export function Visualization<Row>({
         />
       );
     case 'plot':
-      return (
-        <Plot spec={spec} fields={spec} rows={rows} ariaLabel={ariaLabel} />
-      );
+      return <Plot spec={spec} rows={rows} ariaLabel={ariaLabel} />;
     case 'pie':
       return <PieChart {...spec} rows={rows} ariaLabel={ariaLabel} />;
     case 'beeswarm':

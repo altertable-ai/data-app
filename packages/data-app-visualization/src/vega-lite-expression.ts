@@ -1,10 +1,11 @@
-import { toDate } from './vega-lite-dates.ts';
+import { timeUnitOf, toDate, unitEnd } from './vega-lite-dates.ts';
 import {
   datePattern,
   dayOfYear,
   numberPattern,
   weekOfYear,
 } from './vega-lite-format.ts';
+import { high, low, sequence } from './vega-lite-statistics.ts';
 
 // Vega expressions, read into closures: a spec is data, so none of it may run
 // as code. Only the names listed here exist.
@@ -423,15 +424,10 @@ const functions: Record<string, (...args: unknown[]) => unknown> = {
   now: () => Date.now(),
   datetime,
   utc: (...values) => datetime(...values).getTime(),
-  timeOffset: (unit, date, step = 1) => {
+  timeOffset: (name, date, step = 1) => {
     const start = toDate(date);
-    const span = unitSpans[textOf(unit)];
-    if (!start || !span) return new Date(NaN);
-    const end = new Date(start);
-    if (span.months)
-      end.setUTCMonth(end.getUTCMonth() + span.months * numeric(step));
-    else end.setTime(end.getTime() + (span.time ?? 0) * numeric(step));
-    return end;
+    const unit = timeUnitOf(textOf(name), numeric(step));
+    return start && unit ? unitEnd(start, unit) : new Date(NaN);
   },
   timeFormat: formatDate,
   utcFormat: formatDate,
@@ -540,10 +536,7 @@ const functions: Record<string, (...args: unknown[]) => unknown> = {
   peek: value => listOf(value).at(-1),
   extent: value => {
     const numbers = listOf(value).map(numeric).filter(Number.isFinite);
-    return [
-      numbers.reduce((low, number) => Math.min(low, number), Infinity),
-      numbers.reduce((high, number) => Math.max(high, number), -Infinity),
-    ];
+    return [low(numbers), high(numbers)];
   },
   span: value => {
     const range = listOf(value);
@@ -561,22 +554,8 @@ const functions: Record<string, (...args: unknown[]) => unknown> = {
     const numbers = values.map(numeric);
     const [start = 0, stop = 0, step = 1] =
       numbers.length === 1 ? [0, numbers[0]] : numbers;
-    const size = Math.max(0, Math.ceil((stop - start) / step));
-    if (!(size <= largest))
-      throw new Error('sequence() makes too many values.');
-    return Array.from({ length: size }, (_, index) => start + index * step);
+    const steps = sequence(start, stop, step);
+    if (!steps) throw new Error('sequence() makes too many values.');
+    return steps;
   },
-};
-
-const unitSpans: Record<string, { months?: number; time?: number }> = {
-  year: { months: 12 },
-  quarter: { months: 3 },
-  month: { months: 1 },
-  week: { time: 604_800_000 },
-  day: { time: 86_400_000 },
-  date: { time: 86_400_000 },
-  hours: { time: 3_600_000 },
-  minutes: { time: 60_000 },
-  seconds: { time: 1000 },
-  milliseconds: { time: 1 },
 };

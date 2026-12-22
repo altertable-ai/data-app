@@ -1,5 +1,12 @@
+import { dateTicks } from './chart-model.ts';
 import { plotHeight } from './frame-size.ts';
-import { axisTicks, type PlotAxis, type PlotView } from './Plot.tsx';
+import type { VisualizationSpec } from './spec.ts';
+
+export type PlotView = Extract<
+  VisualizationSpec,
+  { type: 'plot' }
+>['views'][number];
+export type PlotAxis = NonNullable<PlotView['x']>;
 
 /** A view's plot area in pixels, and the outer box its labels fill. */
 export type PlotBox = {
@@ -161,4 +168,22 @@ function labelRoom(
   const labels = axisTicks(axis, 200, false, measure);
   const widest = Math.max(0, ...labels.map(tick => measure(tick.label)));
   return Math.ceil(Math.min(widest, width / 3, 180)) + 9;
+}
+
+/** The values an axis labels, with round dates for times without their own. */
+export function axisTicks(
+  axis: PlotAxis,
+  length: number,
+  across: boolean,
+  measure: Measure
+): readonly { value: string | number; label: string }[] {
+  if (axis.ticks) return axis.ticks;
+  if (axis.scale === 'band')
+    return axis.domain.map(key => ({ value: key, label: key || '(blank)' }));
+  if (axis.scale !== 'time') return [];
+  return dateTicks(
+    [Math.min(...axis.domain), Math.max(...axis.domain)],
+    length,
+    across ? measure : () => 18
+  ).map(({ time, label }) => ({ value: time, label }));
 }

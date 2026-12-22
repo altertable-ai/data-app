@@ -1,4 +1,9 @@
-import { isRecord, type Fields, type Report } from './vega-lite-report.ts';
+import {
+  isRecord,
+  titleOf,
+  type Fields,
+  type Report,
+} from './vega-lite-report.ts';
 import type { Raw } from './vega-lite-view.ts';
 
 const composites = ['boxplot', 'errorbar', 'errorband'] as const;
@@ -67,6 +72,11 @@ export function expandMark(
       continue;
     const { def } = raw;
     outer.set(name, raw);
+    if (isRecord(def) && isRecord(def.sort) && def.sort.field !== undefined)
+      report.decline(
+        `${raw.path}.sort.field`,
+        `"${type}" marks summarize their rows. Sort by a list, or set sort to null to follow the rows.`
+      );
     if (!isRecord(def) || typeof def.field !== 'string' || def.aggregate)
       continue;
     if (def.timeUnit === undefined || def.timeUnit === null) {
@@ -340,9 +350,4 @@ function isMeasure(channel: Def | undefined) {
 
 function isAggregate(channel: Def | undefined) {
   return channel?.def.aggregate !== undefined;
-}
-
-function titleOf(def: Fields) {
-  const { title } = isRecord(def.axis) && def.axis.title ? def.axis : def;
-  return typeof title === 'string' && title ? title : undefined;
 }

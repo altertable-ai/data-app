@@ -1,10 +1,9 @@
 import { parseVisualization } from './spec.ts';
+import { chartOf } from './vega-lite-chart.ts';
 import type { Row } from './vega-lite-data.ts';
-import { planChart } from './vega-lite-plan.ts';
 import { shapePlot } from './vega-lite-plot.ts';
 import { createReport, isRecord } from './vega-lite-report.ts';
-import { shapeRows } from './vega-lite-rows.ts';
-import { hints, readViews } from './vega-lite-view.ts';
+import { readViews } from './vega-lite-view.ts';
 
 /** A Vega-Lite spec that `parseVegaLiteSpec` checked: one view, or views that
  * are layered, repeated, or placed side by side. */
@@ -30,7 +29,7 @@ export function parseVegaLiteSpec(input: unknown): {
 } {
   const { ignored } = planVegaLite(input);
   // Planning succeeded, so the fields have the shapes the type names.
-  return { spec: input as VegaLiteSpec, ignored: [...ignored] };
+  return { spec: input as VegaLiteSpec, ignored };
 }
 
 /** Translate a Vega-Lite spec for this result set, ready for Visualization. Rows
@@ -53,22 +52,17 @@ export function parseVegaLite(
 /** Prefer one of the SDK's own charts, which know their data, over a plot, which
  * draws any marks. Throws one error that lists every problem. */
 function planVegaLite(input: unknown): {
-  ignored: Set<string>;
+  ignored: string[];
   shape: (rows: readonly Row[]) => object;
 } {
   if (!isRecord(input)) throw new Error('Expected a Vega-Lite spec object.');
-  const chart = planChart(input);
-  if (chart)
-    return {
-      ignored: chart.ignored,
-      shape: rows => shapeRows(chart.plan, rows),
-    };
-  const report = createReport(hints);
-  const { view, params } = readViews(input, report);
-  if (!view || report.problems.size)
-    throw new Error([...report.problems].join('\n'));
+  const report = createReport();
+  const plan = readViews(input, report);
+  if (!plan) throw new Error([...report.problems].join('\n'));
+  const { view, params } = plan;
+  const chart = chartOf(view, params);
   return {
-    ignored: report.ignored,
-    shape: rows => shapePlot({ view, params }, rows),
+    ignored: [...new Set([...report.ignored, ...(chart?.ignored ?? [])])],
+    shape: chart?.shape ?? (rows => shapePlot(view, params, rows)),
   };
 }

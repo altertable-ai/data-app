@@ -1,41 +1,25 @@
+import type { Channel } from './vega-lite-channel.ts';
+import { groupRows, keyOf } from './vega-lite-data.ts';
+import { dayLength } from './vega-lite-format.ts';
+import { pixelHint } from './vega-lite-report.ts';
+import { clean, high, low } from './vega-lite-statistics.ts';
+import { stackRows } from './vega-lite-transform.ts';
 import {
-  categoryText,
-  compareValues,
-  dateIn,
-  groupRows,
-  numberIn,
-  requireColumns,
-  type Row,
-} from './vega-lite-data.ts';
-import { dateText, toDate, unitLabel } from './vega-lite-dates.ts';
-import { datePattern, plainNumber } from './vega-lite-format.ts';
-import type { Params } from './vega-lite-report.ts';
-import { additive, keyOf, low } from './vega-lite-statistics.ts';
-import {
-  binReader,
-  clean,
-  impute,
-  measure,
-  stackRows,
-  unitIn,
-  unitReader,
-} from './vega-lite-transform.ts';
-import type { Channel, UnitView } from './vega-lite-view.ts';
+  categoryOf,
+  isDiscrete,
+  numberAt,
+  overlapError,
+  splitters,
+  stackOf,
+  type AxisKind,
+  type Tuple,
+  type UnitData,
+} from './vega-lite-tuples.ts';
+import type { UnitView } from './vega-lite-view.ts';
 
-// Turns a unit's rows into marks: their values, then their places.
+// Places marks on their scales, in the data's own terms.
 
-/** One mark's data: a row, or the group of rows an aggregate reduces. */
-export type Tuple = {
-  datum: Row;
-  rows: readonly Row[];
-  values: Map<Channel, unknown>;
-  /** Where a value's bin or time unit ends. */
-  ends: Map<Channel, unknown>;
-  /** Fills a gap in a stack, and has nothing to read. */
-  filler?: boolean;
-};
 export type Place = number | string;
-export type AxisKind = 'band' | 'number' | 'time';
 export type Mark = {
   tuple: Tuple;
   x?: Place | undefined;
@@ -45,217 +29,7 @@ export type Mark = {
   theta?: number | undefined;
   theta2?: number | undefined;
 };
-
-export function channelsOf(unit: UnitView): Channel[] {
-  const own = [
-    ...Object.values(unit.channels),
-    ...unit.detail,
-    ...unit.order,
-    ...(unit.tooltip ?? []),
-  ];
-  return own.flatMap(channel => [
-    channel,
-    ...channel.conditions.map(({ channel }) => channel),
-  ]);
-}
-
-export function kindOf(channel: Channel): AxisKind {
-  if (channel.scale.type === 'band') return 'band';
-  if (channel.type === 'quantitative') return 'number';
-  return channel.type === 'temporal' ? 'time' : 'band';
-}
-
-export function isDiscrete(channel: Channel) {
-  return kindOf(channel) === 'band';
-}
-
-/** Channels that split a layer into series, by a field that is no measure. */
-export function splitters(unit: UnitView): Channel[] {
-  const { color, shape, strokeDash, opacity, size, strokeWidth } =
-    unit.channels;
-  return [
-    ...[color, shape, strokeDash, opacity, size, strokeWidth].filter(
-      (channel): channel is Channel =>
-        channel !== undefined &&
-        !channel.aggregate &&
-        (channel.field !== undefined || channel.datum !== undefined) &&
-        isDiscrete(channel)
-    ),
-    ...unit.detail.filter(channel => !channel.aggregate),
-  ];
-}
-
-/** The values each mark draws, after inline units, bins and aggregates. */
-export function readTuples(
-  unit: UnitView,
-  given: readonly Row[],
-  params: Params
-): Tuple[] {
-  const channels = channelsOf(unit);
-  requireColumns(
-    channels.flatMap(channel => [channel.field, channel.best]),
-    given
-  );
-  const rows = imputeRows(unit, given);
-  const readers = new Map(
-    channels
-      .filter(channel => !channel.aggregate)
-      .map(channel => [channel, valueReader(channel, rows, params)])
-  );
-  const measures = channels.filter(channel => channel.aggregate);
-
-  function tupleOf(group: readonly Row[], datum: Row): Tuple {
-    const first = group[0] ?? {};
-    const tuple: Tuple = {
-      datum,
-      rows: group,
-      values: new Map(),
-      ends: new Map(),
-    };
-    for (const [channel, read] of readers) {
-      const [value, end] = read(first, datum);
-      tuple.values.set(channel, value);
-      if (end !== undefined) tuple.ends.set(channel, end);
-    }
-    for (const channel of measures) {
-      const { aggregate: op, field, best } = channel;
-      if (!op) continue;
-      const value = measure({ op, field }, group);
-      tuple.values.set(
-        channel,
-        best ? (value ? best.read(value as Row) : null) : value
-      );
-    }
-    return tuple;
-  }
-
-  if (!measures.length) return rows.map(row => tupleOf([row], row));
-  const dims = [...readers].filter(([channel]) => channel.field);
-  if (!rows.length) return [];
-  return groupRows(rows, row =>
-    JSON.stringify(dims.map(([, read]) => keyOf(read(row, row)[0])))
-  ).map(group => {
-    // Named as Vega-Lite names them, for conditions that read them.
-    const datum: Row = {};
-    for (const [channel, read] of dims) {
-      const { field, unit, bin } = channel;
-      if (!field) continue;
-      const [value] = read(group[0] ?? {}, {});
-      const prefix =
-        unit && 'unit' in unit ? `${unit.unit.name}_` : bin ? 'bin_' : '';
-      datum[`${prefix}${field.name}`] = value;
-      datum[field.name] ??= value;
-    }
-    for (const { aggregate: op, field } of measures)
-      if (op)
-        datum[op === 'count' ? '__count' : `${op}_${field?.name}`] = measure(
-          { op, field },
-          group
-        );
-    return tupleOf(group, datum);
-  });
-}
-
-function imputeRows(unit: UnitView, rows: readonly Row[]): readonly Row[] {
-  let result = rows;
-  for (const [name, other] of [
-    ['y', 'x'],
-    ['x', 'y'],
-  ] as const) {
-    const channel = unit.channels[name];
-    const key = unit.channels[other]?.field;
-    if (!channel?.impute || !channel.field || !key) continue;
-    result = impute(result, {
-      ...channel.impute,
-      field: channel.field,
-      key,
-      groupby: splitters(unit).flatMap(splitter => splitter.field ?? []),
-    });
-  }
-  return result;
-}
-
-type Reader = (row: Row, datum: Row) => [value: unknown, end?: unknown];
-
-function valueReader(
-  channel: Channel,
-  rows: readonly Row[],
-  params: Params
-): Reader {
-  const { field, unit, bin } = channel;
-  const constant = channel.datum ?? channel.value;
-  if (!field)
-    return (_, datum) => {
-      const value = constant?.(datum, params);
-      return [
-        channel.type === 'temporal' && channel.datum
-          ? (toDate(value) ?? value)
-          : value,
-      ];
-    };
-  if (unit) return unitReader(unit, field, rows);
-  if (bin && !bin.binned) return binReader(bin, field, rows, params);
-  if (channel.type === 'temporal') return row => [dateIn(field, row)];
-  if (channel.type === 'quantitative') return row => [numberIn(field, row)];
-  return row => [field.read(row) ?? null];
-}
-
-/** A value's name on an axis, in a legend, and in a reading. */
-export function nameReader(channel: Channel, rows: readonly Row[]) {
-  const { unit, field, guide } = channel;
-  const label =
-    unit && field && !guide.format
-      ? unitLabel(unitIn(unit, field, rows))
-      : undefined;
-  return (value: unknown, end?: unknown): string => {
-    if (value === null || value === undefined) return categoryText(null);
-    if (guide.format && end === undefined) return guide.format(value);
-    if (label && value instanceof Date) return label(value);
-    if (guide.format && channel.unit) return guide.format(value);
-    if (typeof value === 'number' && typeof end === 'number') {
-      const write =
-        guide.format ?? ((edge: unknown) => plainNumber(Number(edge)));
-      return `${write(value)}${value < 0 ? ' to ' : '–'}${write(end)}`;
-    }
-    if (value instanceof Date) return dayName(value);
-    if (typeof value === 'number' && channel.type === 'quantitative')
-      return plainNumber(value);
-    return categoryText(value);
-  };
-}
-
-export function dayName(date: Date) {
-  return datePattern(
-    date.getTime() % 86_400_000 ? '%b %-d, %Y, %H:%M' : '%b %-d, %Y'
-  )(date);
-}
-
-export const pixelHint =
-  'positions in pixels do not fit every width. Use datum, 0, "width" or "height".';
-
-/** A category's identity on a band: its name, or a date's own text. */
-export function categoryOf(
-  channel: Channel,
-  tuple: Tuple,
-  read: (value: unknown, end?: unknown) => string
-): string {
-  const value = tuple.values.get(channel);
-  if (value instanceof Date && !channel.unit) return dateText(value);
-  if (channel.guide.format && !channel.bin && !channel.unit)
-    return categoryText(value);
-  return read(value, tuple.ends.get(channel));
-}
-
-export function numberAt(value: unknown): number | undefined {
-  if (value instanceof Date) return value.getTime();
-  return typeof value === 'number' && Number.isFinite(value)
-    ? value
-    : undefined;
-}
-
-// Places ------------------------------------------------------------------
-
-type Kinds = { x: AxisKind | undefined; y: AxisKind | undefined };
+export type Kinds = Partial<Record<'x' | 'y', AxisKind>>;
 
 /** The direction bars grow and lines fill. */
 export function orientOf(
@@ -276,20 +50,17 @@ export function orientOf(
   return kinds.y === 'band' && kinds.x !== 'band' ? 'horizontal' : 'vertical';
 }
 
-export type Placer = (channel: Channel, tuple: Tuple) => string;
-
 /** Place every mark on the scales' own terms, before any pixels. */
 export function placeMarks(
-  unit: UnitView,
-  tuples: readonly Tuple[],
+  data: UnitData,
   kinds: Kinds,
   orient: 'horizontal' | 'vertical',
-  category: Placer,
   rank: (tuple: Tuple) => number
 ): Mark[] {
+  const { unit, tuples } = data;
   const { mark, channels } = unit;
   if (channels.theta || channels.radius || mark === 'arc')
-    return placeArcs(unit, tuples, category, rank);
+    return placeArcs(data, rank);
   const [along, across] =
     orient === 'vertical' ? (['x', 'y'] as const) : (['y', 'x'] as const);
   const filled = mark === 'bar' || mark === 'area';
@@ -304,14 +75,16 @@ export function placeMarks(
           throw new Error(
             `${own.path}.value: an axis of categories has no place for this. Use datum with a category.`
           );
-      const start = category(channel, tuple);
-      return second ? { x: start, x2: category(second, tuple) } : { x: start };
+      const start = categoryOf({ data, channel, tuple });
+      return second
+        ? { x: start, x2: categoryOf({ data, channel: second, tuple }) }
+        : { x: start };
     }
-    const edge = edgeOf(channel, tuple);
+    const edge = edgeOf(name, channel, tuple);
     if (second)
       return {
         x: edge ?? numberAt(tuple.values.get(channel)),
-        x2: edgeOf(second, tuple) ?? numberAt(tuple.values.get(second)),
+        x2: edgeOf(name, second, tuple) ?? numberAt(tuple.values.get(second)),
       };
     const value = edge ?? numberAt(tuple.values.get(channel));
     const end = numberAt(tuple.ends.get(channel));
@@ -329,7 +102,7 @@ export function placeMarks(
     kinds[across] === 'number' && value && (filled || Boolean(value.stack));
   const stacked = length ? stackOf(unit, across, along) : undefined;
   if (length && !channels[`${across}2`])
-    checkOverlaps(unit, tuples, along, across, Boolean(stacked), category);
+    checkOverlaps(data, along, across, Boolean(stacked));
 
   const complete =
     stacked && mark === 'area'
@@ -381,12 +154,11 @@ export function placeMarks(
     widen(placed, along, kinds[along]);
   return placed;
 
-  function edgeOf(channel: Channel, tuple: Tuple) {
+  function edgeOf(name: 'x' | 'y', channel: Channel, tuple: Tuple) {
     // Vega-Lite's "width" and "height" name the plot's far edge.
     if (!channel.value) return undefined;
     const raw = tuple.values.get(channel);
-    if (raw === 'width' || (raw === 0 && channel.path.includes('.y')))
-      return Infinity;
+    if (raw === 'width' || (raw === 0 && name === 'y')) return Infinity;
     if (raw === 'height' || raw === 0) return -Infinity;
     throw new Error(`${channel.path}.value: ${pixelHint}`);
   }
@@ -397,36 +169,14 @@ function offsets({ channels }: UnitView, along: 'x' | 'y') {
   return offset ? [offset] : [];
 }
 
-/** How a unit's bars or areas stack along `across`, if they do. */
-export function stackOf(
-  unit: UnitView,
-  across: 'x' | 'y' | 'theta',
-  along?: 'x' | 'y'
-) {
-  const channel = unit.channels[across];
-  if (!channel || channel.stack === false) return undefined;
-  if (across !== 'theta' && unit.channels[`${across}2`]) return undefined;
-  const beside = along ? offsets(unit, along)[0]?.field?.name : undefined;
-  const split = splitters(unit).some(
-    splitter => splitter.field && splitter.field.name !== beside
-  );
-  if (channel.stack) return channel.stack;
-  if (!split && across !== 'theta') return undefined;
-  if (channel.aggregate && !additive.has(channel.aggregate)) return undefined;
-  const { type } = channel.scale;
-  if (type && type !== 'linear') return undefined;
-  return 'zero' as const;
-}
-
 /** Marks drawn over each other would hide a mistake in the query. */
 function checkOverlaps(
-  unit: UnitView,
-  tuples: readonly Tuple[],
+  data: UnitData,
   along: 'x' | 'y',
   across: 'x' | 'y',
-  stacked: boolean,
-  category: Placer
+  stacked: boolean
 ) {
+  const { unit, tuples } = data;
   const [place, value] = [unit.channels[along], unit.channels[across]];
   if (!place || !value?.field || value.aggregate || stacked) return;
   const seen = new Set<string>();
@@ -436,9 +186,7 @@ function checkOverlaps(
       [place, ...series].map(channel => keyOf(tuple.values.get(channel)))
     );
     if (seen.has(key))
-      throw new Error(
-        `${value.path}: several rows share a mark for "${value.field.name}", such as at "${category(place, tuple)}". Add an aggregate, or group in SQL.`
-      );
+      throw overlapError(value, categoryOf({ data, channel: place, tuple }));
     seen.add(key);
   }
 }
@@ -494,7 +242,7 @@ function widen(
   const gap = gaps.length
     ? low(gaps)
     : kind === 'time'
-      ? 86_400_000
+      ? dayLength
       : Math.abs(places[0] ?? 0) / 10 || 1;
   for (const mark of marks) {
     const place = mark[name];
@@ -504,18 +252,17 @@ function widen(
   }
 }
 
-function placeArcs(
-  unit: UnitView,
-  tuples: readonly Tuple[],
-  category: Placer,
-  rank: (tuple: Tuple) => number
-): Mark[] {
+function placeArcs(data: UnitData, rank: (tuple: Tuple) => number): Mark[] {
+  const { unit, tuples } = data;
   const { theta, theta2 } = unit.channels;
   if (!theta) return tuples.map(tuple => ({ tuple, theta: 0, theta2: 1 }));
   if (isDiscrete(theta)) {
-    const keys = [...new Set(tuples.map(tuple => category(theta, tuple)))];
-    return tuples.map(tuple => {
-      const start = keys.indexOf(category(theta, tuple)) / keys.length;
+    const own = tuples.map(tuple =>
+      categoryOf({ data, channel: theta, tuple })
+    );
+    const keys = [...new Set(own)];
+    return tuples.map((tuple, index) => {
+      const start = keys.indexOf(own[index] ?? '') / keys.length;
       return { tuple, theta: start, theta2: start + 1 / keys.length };
     });
   }
@@ -532,7 +279,7 @@ function placeArcs(
       read(theta, tuple),
       read(theta2, tuple),
     ]);
-    const most = Math.max(...ends) || 1;
+    const most = high(ends) || 1;
     return tuples.map((tuple, index) => ({
       tuple,
       theta: (ends[index * 2] ?? 0) / most,
@@ -549,17 +296,4 @@ function placeArcs(
     const [start, end] = spans.get(tuple) ?? [0, 0];
     return { tuple, theta: clean(start), theta2: clean(end) };
   });
-}
-
-/** Order tuples by their raw values. */
-export function compareBy(channels: readonly Channel[]) {
-  return (a: Tuple, b: Tuple) => {
-    for (const channel of channels) {
-      const order = compareValues(a.values.get(channel), b.values.get(channel));
-      const descending =
-        channel.sort?.by === 'value' && channel.sort.descending;
-      if (order) return descending ? -order : order;
-    }
-    return 0;
-  };
 }

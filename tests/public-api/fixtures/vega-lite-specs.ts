@@ -100,6 +100,19 @@ export const vegaLiteSpecs = {
       },
     },
   },
+  Heatmap: {
+    rows: ['Mon', 'Tue'].flatMap(day =>
+      [8, 9, 10].map(hour => ({ day, hour, requests: hour * day.length }))
+    ),
+    spec: {
+      mark: 'rect',
+      encoding: {
+        x: { field: 'hour', type: 'ordinal', title: 'Hour' },
+        y: { field: 'day', type: 'ordinal', title: 'Weekday' },
+        color: { field: 'requests', type: 'quantitative' },
+      },
+    },
+  },
   'Grouped points': {
     rows: requests.map((row, index) => ({
       ...row,

@@ -36,6 +36,7 @@ import {
   isContextMenuKey,
   itemTriggerProps,
 } from './action-menu.tsx';
+import { AxisTitles } from './AxisTitles.tsx';
 import { Button, PressButton } from './Button.tsx';
 import { ChartFrameContext } from './chart-frame-context.ts';
 import type { ChartXValue } from './chart-keys.ts';
@@ -877,23 +878,6 @@ export function Chart<Row>({
       </span>
       {copyStatus}
     </figure>
-  );
-}
-
-type AxisTitlesProps = {
-  side: 'top' | 'bottom';
-  start: string | undefined;
-  end?: string;
-};
-
-/** What the axes on one side of the plot measure. */
-function AxisTitles({ side, start, end }: AxisTitlesProps) {
-  if (start === undefined && end === undefined) return null;
-  return (
-    <div className="altertable-chart-axis-titles" data-side={side}>
-      <span>{start}</span>
-      {end !== undefined && <span>{end}</span>}
-    </div>
   );
 }
 
