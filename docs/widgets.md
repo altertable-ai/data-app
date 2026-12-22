@@ -51,7 +51,8 @@ root `@altertable/data-app-react` entry.
 Avoid a pie with more than about five parts, stacks whose parts do not add up
 to a meaningful total, and a second axis for the same unit: use bars or a
 `<RankedList>`, separate series, or one axis. A bar chart whose category names
-do not fit turns horizontal on its own. Bars keep lengths proportional to their
+do not fit turns horizontal on its own; `orientation="vertical"` keeps columns
+for ordered categories, such as hours. Bars keep lengths proportional to their
 values; `<RankedList>` compresses them so a long tail stays visible.
 
 Use widget `views` for alternate representations of one dataset. Check

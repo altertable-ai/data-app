@@ -709,6 +709,18 @@ const teams = [
 ];
 
 /** Charts over the rows a query returns, without reshaping them. */
+const changes = [200, -20, -50, -100].map((change, index) => ({
+  page: `/guides/getting-started/with-a-very-long-section-name/and-a-page/${index}`.repeat(
+    2
+  ),
+  day: ['Mon', 'Tue', 'Wed', 'Thu'][index]!,
+  change,
+}));
+const hours = Array.from({ length: 24 }, (_, hour) => ({
+  hour: `${String(hour).padStart(2, '0')}:00 to ${String(hour).padStart(2, '0')}:59`,
+  views: 24 - hour,
+}));
+
 function RowsExample() {
   const [opened, setOpened] = useState('none');
   const [statuses, setStatuses] = useState(tickets);
@@ -753,6 +765,35 @@ function RowsExample() {
       <button onClick={() => setStatuses([...tickets, ...tickets])}>
         Repeat rows
       </button>
+      <Chart
+        ariaLabel="Change by page"
+        rows={changes}
+        x="page"
+        series={[
+          { id: 'change', label: 'Change', mark: 'bar', value: 'change' },
+        ]}
+      />
+      <Chart
+        ariaLabel="Change by day"
+        rows={changes.slice(-3)}
+        x="day"
+        series={[
+          {
+            id: 'change',
+            label: 'Change',
+            mark: 'bar',
+            value: 'change',
+            callouts: ['min'],
+          },
+        ]}
+      />
+      <Chart
+        ariaLabel="Views by hour"
+        orientation="vertical"
+        rows={hours}
+        x="hour"
+        series={[{ id: 'views', label: 'Views', mark: 'bar', value: 'views' }]}
+      />
       <Chart
         ariaLabel="Tickets by team"
         orientation="horizontal"

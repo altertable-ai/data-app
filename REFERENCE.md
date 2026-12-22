@@ -230,7 +230,7 @@ Chart.x: RowField<Row, ChartXValue> — Each row's place on the horizontal axis:
 Chart.xLabel?: string — Names what `x` holds, such as "Response time (ms)", beside its axis.
 Chart.xFormat?: ChartXFormat — Formats numeric x values on the axis and in readings. Dates label themselves.
 Chart.yLabel?: string | { start: string; end: string; } — Names what the values measure, beside their axis: one name, or one per axis when some series use `axis: 'end'`.
-Chart.orientation?: 'horizontal' | 'vertical' — `horizontal` draws bars across, with a row per x value, for long names or many categories. Every series must be a bar. The chart grows with its rows unless `height` is set. Defaults to `vertical`.
+Chart.orientation?: 'horizontal' | 'vertical' — `horizontal` draws a row per x value, for long names. `vertical` keeps columns and labels those that fit, for ordered categories such as hours.
 Chart.categorical?: boolean — Keeps every x value a category, in row order, even dates and numbers: for date-like labels whose spacing should not follow elapsed time.
 Chart.series: readonly [ChartSeries<Row>, ...ChartSeries<Row>[]] | ChartGroupedSeries<Row> — Measures to draw, in legend and palette order. For rows that hold one group each, as `GROUP BY day, plan` returns, pass one measure with the `group` column instead: each group becomes a series.
 Chart.comparisonLabel?: string — Names the period that series' `previous` values come from.

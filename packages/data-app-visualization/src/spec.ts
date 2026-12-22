@@ -295,9 +295,11 @@ const visualizations = [
         /** Names what the values measure, beside their axis: one name, or one per
          * axis when some series use `axis: 'end'`. */
         yLabel: optional(axisLabels),
-        /** `horizontal` draws bars across, with a row per x value, for long names or
-         * many categories. Every series must be a bar. The chart grows with its rows
-         * unless `height` is set. Defaults to `vertical`. */
+        /** `horizontal` draws a row per x value, for long names. `vertical` keeps
+         * columns and labels those that fit, for ordered categories such as hours. By
+         * default, a single bar series turns horizontal when its names do not fit.
+         * Horizontal charts draw only bars, and grow with their rows unless `height`
+         * is set. */
         orientation: optional(v.picklist(['vertical', 'horizontal'])),
         /** Keeps every x value a category, in row order, even dates and numbers:
          * for date-like labels whose spacing should not follow elapsed time. */

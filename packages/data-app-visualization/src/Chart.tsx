@@ -181,7 +181,7 @@ export function Chart<Row>({
   xLabel,
   yLabel,
   categorical,
-  orientation = 'vertical',
+  orientation,
   series,
   valueFormat,
   comparisonLabel = 'Previous period',
@@ -278,7 +278,8 @@ export function Chart<Row>({
         { ...view, horizontal: false },
         measure
       );
-      if (!namesNeedRows(data, columns)) return columns;
+      if (orientation === 'vertical' || !namesNeedRows(data, columns))
+        return columns;
     }
     return layoutChart(
       data,
@@ -294,6 +295,7 @@ export function Chart<Row>({
     hidden,
     zoom,
     loading,
+    orientation,
     horizontal,
     hasReferences,
   ]);
@@ -941,13 +943,11 @@ function sampleStep(
 
 /** Whether a category chart's columns are too narrow for their names, which
  * would be thinned out or shortened. Rows give each name its own line. Only a
- * single series of non-negative bars turns: others keep the columns their
- * author laid out. */
+ * single series of bars turns: others keep the columns their author laid out. */
 function namesNeedRows<Row>(data: ChartData<Row>, layout: ChartLayout) {
   if (data.scale !== 'category') return false;
   const [only, ...others] = data.series;
   if (!only || others.length > 0 || only.mark !== 'bar') return false;
-  if (only.values.some(value => value < 0)) return false;
   return (
     layout.xTicks.length < layout.end - layout.start ||
     layout.xTicks.some(tick => tick.label.endsWith('…'))
@@ -1600,9 +1600,11 @@ function ChartCallouts({ layout, highlighted }: ChartCalloutsProps) {
       const px = x[index] ?? 0;
       const py = y[index] ?? 0;
       const neighbor = y[index - 1] ?? y[index + 1] ?? py;
+      // Lower, a label below its point would cover the axis labels.
+      const fitsBelow = py < plot.bottom - 28;
       const below =
-        kind === 'min' ||
-        (kind === 'last' && neighbor < py - 1 && py < plot.bottom - 28) ||
+        (fitsBelow &&
+          (kind === 'min' || (kind === 'last' && neighbor < py - 1))) ||
         py < plot.top + 22;
       const anchor =
         px > plot.right - 36 ? 'end' : px < plot.left + 36 ? 'start' : 'middle';

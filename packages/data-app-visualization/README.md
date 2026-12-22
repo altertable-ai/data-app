@@ -119,8 +119,9 @@ A group without a row at an x value has a gap there, not a zero. Pass
 parser accepts at most 10 groups, one per palette color.
 
 Set `orientation: 'horizontal'` to draw bars across, for long names or many
-categories. `xLabel` and `yLabel` name the axes, and `xFormat` formats a
-numeric `x`.
+categories. A single series of bars turns on its own when its names do not
+fit; set `vertical` to keep columns for ordered categories, such as hours.
+`xLabel` and `yLabel` name the axes, and `xFormat` formats a numeric `x`.
 
 For `beeswarm`, use one row per observation. The `x` column must contain
 either finite numbers or ISO dates throughout. Calendar dates use UTC

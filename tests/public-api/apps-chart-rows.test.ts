@@ -57,6 +57,45 @@ test('bars that turn into rows for long names keep lengths proportional to their
   expectProportional(await barLengths(plans), [182, 96.5, 41.2, 12.8]);
 });
 
+test('bars with negative values turn into rows for long names too', async ({
+  page,
+}) => {
+  await page.goto('/charts?rows');
+  const changes = figure(page, 'Change by page');
+  await changes.locator('svg.altertable-chart-svg').waitFor();
+  expectProportional(await barLengths(changes), [200, 20, 50, 100]);
+});
+
+test('vertical bars stay columns and label the categories that fit', async ({
+  page,
+}) => {
+  await page.goto('/charts?rows');
+  const hours = figure(page, 'Views by hour');
+  await hours.getByText('00:00 to 00:59', { exact: true }).waitFor();
+  const labels = hours.getByText(/^\d\d:00 to \d\d:59$/);
+  const shown = await labels.count();
+  expect(shown).toBeGreaterThan(1);
+  expect(shown).toBeLessThan(24);
+  // Columns share one line of labels; rows would have one line each.
+  const tops = await labels.evaluateAll(nodes =>
+    nodes.map(node => Math.round(node.getBoundingClientRect().top))
+  );
+  expect(new Set(tops).size).toBe(1);
+});
+
+test('the label of a lowest bar stays clear of the category names', async ({
+  page,
+}) => {
+  await page.goto('/charts?rows');
+  const chart = figure(page, 'Change by day');
+  const label = chart.locator('.altertable-chart-callout text');
+  await label.waitFor();
+  expect(await label.textContent()).toBe('-100');
+  const value = (await label.boundingBox())!;
+  const name = (await chart.getByText('Thu', { exact: true }).boundingBox())!;
+  expect(value.y + value.height).toBeLessThan(name.y);
+});
+
 test('horizontal bars read, move, and act by row', async ({ page }) => {
   await page.goto('/charts?rows');
   const teams = figure(page, 'Tickets by team');
