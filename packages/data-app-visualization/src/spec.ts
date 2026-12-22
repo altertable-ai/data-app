@@ -318,7 +318,8 @@ const visualizations = [
        * Without it, the chart keeps its own. Every series stays shown if all are given. */
       hiddenSeries: optional(v.array(name)),
       /** Plot height in pixels, without the legend. By default it follows the
-       * chart's width, from 220px in a narrow card to 420px in a wide one. */
+       * chart's width, from 220px in a narrow card to 420px in a wide one. Bars that
+       * turn horizontal on their own ignore it, so every name keeps its row. */
       height: optional(v.pipe(number, v.gtValue(0))),
     })
   ),
