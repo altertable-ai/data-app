@@ -112,6 +112,8 @@ function getAppearance(
   const line = readColor(canvas, 'var(--atbl-border)');
   const background = readColor(canvas, 'var(--atbl-surface)');
   const [red, green, blue] = background;
+  // The surface tells, so custom palettes shade right in either theme.
+  const isDark = 0.2126 * red + 0.7152 * green + 0.0722 * blue < 0.5;
 
   return {
     palette: {
@@ -123,13 +125,18 @@ function getAppearance(
       tone: readColor(canvas, color),
     },
     colors: {
-      onValue: resolveColor(canvas, textColorOn(color)),
+      // Bubbles are darker than the color on light surfaces, and lighter on dark ones.
+      onValue: resolveColor(
+        canvas,
+        textColorOn(
+          `color-mix(in srgb, ${color} 80%, ${isDark ? 'white' : 'black'})`
+        )
+      ),
       text: resolveColor(canvas, 'var(--atbl-text)'),
       background: resolveColor(canvas, 'var(--atbl-surface)'),
     },
     fontFamily: getComputedStyle(canvas).fontFamily,
-    // The surface tells, so custom palettes shade right in either theme.
-    isDark: 0.2126 * red + 0.7152 * green + 0.0722 * blue < 0.5,
+    isDark,
   };
 }
 

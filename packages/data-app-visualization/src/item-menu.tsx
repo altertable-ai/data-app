@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 
 import {
   filledSections,
@@ -8,6 +8,7 @@ import {
   withOrigin,
   type MenuAnchor,
   type MenuOrigin,
+  type MenuRequest,
   type MenuSections,
 } from './action-menu.tsx';
 import { rowMenu, type ItemActions } from './ExplorationActionControl.tsx';
@@ -22,6 +23,10 @@ export type ItemMenuOptions<Item> = {
   describe: (item: Item) => { label: string; reading: string };
   /** Every item as a row of cells under a header row, for "Copy data". */
   table: () => string[][];
+  /** Draws an item's menu, in place of the host's renderer. */
+  renderMenu?: (item: Item, request: MenuRequest) => ReactNode;
+  /** Renders the owner as a menu opens and closes, for `openItem`. */
+  trackOpen?: boolean;
 };
 
 /** One item's menu in a visualization of separate items, such as slices, points,
@@ -33,8 +38,11 @@ export function useItemMenu<Item>({
   menu,
   describe,
   table,
+  renderMenu,
+  trackOpen,
 }: ItemMenuOptions<Item>) {
-  const host = useMenu();
+  const host = useMenu({ trackVisible: trackOpen });
+  const [lastItem, setLastItem] = useState<Item | null>(null);
   const { copy, status } = useCopy();
   const declared = rowMenu(itemActions, menu);
 
@@ -51,8 +59,10 @@ export function useItemMenu<Item>({
   }
 
   function open(item: Item, origin: MenuOrigin, anchor: MenuAnchor) {
+    if (trackOpen) setLastItem(() => item);
     host.open({
       origin,
+      render: renderMenu && (request => renderMenu(item, request)),
       anchor,
       label: describe(item).label,
       sections: withOrigin(sections(item), origin),
@@ -86,6 +96,8 @@ export function useItemMenu<Item>({
     triggerProps,
     /** Whether focus leaving now goes to the menu being opened. */
     isOpen: host.isOpen,
+    /** The item whose menu is open; tracked only with `trackOpen`. */
+    openItem: host.visible ? lastItem : null,
     node: (
       <>
         {host.node}

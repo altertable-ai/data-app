@@ -182,6 +182,48 @@ test('without WebGL, a world map lists its countries', async ({ page }) => {
   expect(await map.locator('canvas').count()).toBe(0);
 });
 
+test('without WebGL, an app can keep its overlay and leave out the list', async ({
+  page,
+}) => {
+  await withoutWebGl(page);
+  await page.goto('/world-map');
+  const map = page.getByRole('figure', { name: 'Signups by country' });
+  await map.getByText('Over the map').waitFor({ state: 'visible' });
+  await expect.poll(() => map.locator('canvas').count()).toBe(0);
+  expect(await map.getByRole('listitem').count()).toBe(0);
+});
+
+test('an app draws the menu and the tooltip of a country itself', async ({
+  page,
+}) => {
+  await page.goto('/world-map');
+  const map = page.getByRole('figure', { name: 'Signups by country' });
+  const country = map.getByRole('button', { name: /^Bharat/ });
+  await page.getByRole('button', { name: 'Toggle rows' }).focus();
+  await page.keyboard.press('Tab');
+  const tooltip = page.getByRole('tooltip');
+  await expect
+    .poll(() => tooltip.getAttribute('class'))
+    .toContain('dressed-tooltip');
+  await page.keyboard.press('Shift+F10');
+  const close = page.getByRole('button', { name: 'Close the menu of Bharat' });
+  await close.waitFor({ state: 'visible' });
+  await expect.poll(() => tooltip.count()).toBe(0);
+  await close.click();
+  await expect
+    .poll(() => country.evaluate(node => node === document.activeElement))
+    .toBe(true);
+});
+
+test('a map told to say nothing shows the plain world', async ({ page }) => {
+  await page.goto('/world-map');
+  const map = page.getByRole('figure', { name: 'Signups by country' });
+  await page.getByRole('button', { name: 'Toggle rows' }).click();
+  await expect.poll(() => map.getByRole('button').count()).toBe(0);
+  expect(await map.getByText('No data').count()).toBe(0);
+  expect(await map.locator('canvas').count()).toBe(2);
+});
+
 test('without WebGL, a capture shows every country at once', async ({
   page,
 }) => {

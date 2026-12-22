@@ -28,6 +28,11 @@
   width: 0;
   height: 0;
 }
+.altertable-world-map-tooltip {
+  z-index: 1300;
+  width: max-content;
+  pointer-events: none;
+}
 /* Without values, the world itself stands in for them. */
 .altertable-world-map[data-state='empty'] .altertable-world-map-plot {
   opacity: 0.5;

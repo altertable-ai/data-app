@@ -23,7 +23,11 @@ import {
   type RefObject,
 } from 'react';
 
-import { runAction, type MenuSections } from './action-menu.tsx';
+import {
+  runAction,
+  type MenuRequest,
+  type MenuSections,
+} from './action-menu.tsx';
 import { Button } from './Button.tsx';
 import {
   chartLinkStore,
@@ -61,7 +65,7 @@ import { useWorldMapRenderer } from './world-map/use-renderer.ts';
 
 export type { WorldMapProjection, WorldMapPulse };
 
-export type WorldMapProps<Row> = DataStateProps & {
+export type WorldMapProps<Row> = Omit<DataStateProps, 'empty'> & {
   ariaLabel: string;
   /** One row per country. */
   rows: readonly Row[];
@@ -83,8 +87,9 @@ export type WorldMapProps<Row> = DataStateProps & {
   /** The value of a full-size bubble, to keep one scale as the rows change,
    * such as while replaying days. Defaults to the largest value. */
   maxValue?: number;
-  /** Countries that read as chosen, such as the active filter; the others recede. */
-  selected?: RowField<Row, boolean>;
+  /** Countries that read as chosen, such as the active filter; the others recede.
+   * A list of codes also holds for countries that have no row right now. */
+  selected?: RowField<Row, boolean> | readonly string[];
   /** Lights the country that linked charts point at by its code, such as the row
    * of a `RankedList` whose `id` is the code, and brings it into view once the
    * reader rests there. Pointing at a country marks it in them. */
@@ -107,12 +112,22 @@ export type WorldMapProps<Row> = DataStateProps & {
   itemActions?: ItemActions<Row>;
   /** More entries for a country's menu, after its actions and before copying. */
   menu?: (row: Row) => MenuSections;
+  /** Draws a country's menu, in place of the provider's `renderMenu`. */
+  renderMenu?: (row: Row, request: MenuRequest) => ReactNode;
   /** Draws the tooltip for a country or a crowd of them; the map places it. Render
    * `<WorldMapTooltipContent reading={reading} />` inside to extend it. */
   tooltip?: (reading: WorldMapReading<Row>) => ReactNode;
+  /** Styles the tooltip's surface, which floats over the page, outside the map. */
+  tooltipClassName?: string;
   /** Laid over the map. Defaults to `<WorldMapZoomControls />` in its corner;
    * render it inside to add to it. */
   overlay?: ReactNode;
+  /** What to say when there is no data. Defaults to "No data"; `null` shows the
+   * plain world, such as behind something else. */
+  empty?: ReactNode;
+  /** Stands in, under the overlay, for a map the browser can't draw; `null` for
+   * nothing. Defaults to a `RankedList` of the rows, without the overlay. */
+  fallback?: ReactNode;
   className?: string;
 };
 
@@ -165,10 +180,13 @@ export function WorldMap<Row>({
   height,
   itemActions,
   menu: menuEntries,
+  renderMenu,
   tooltip = reading => <WorldMapTooltipContent reading={reading} />,
+  tooltipClassName,
   overlay = <WorldMapZoomControls />,
   loading = false,
   empty,
+  fallback,
   className,
 }: WorldMapProps<Row>) {
   const read = useMemo(() => {
@@ -205,10 +223,7 @@ export function WorldMap<Row>({
       }));
     return { countries, total };
   }, [shown, valueFormat, unit]);
-  const selected = selectedField && fieldReader(selectedField);
-  const selectedCodes = selected
-    ? countries.filter(({ row }) => selected(row)).map(({ country }) => country)
-    : [];
+  const selectedCodes = readSelected(selectedField, countries);
 
   const store = link && chartLinkStore(link);
   const { source, point } = usePointLink(store, key =>
@@ -240,6 +255,8 @@ export function WorldMap<Row>({
     ariaLabel,
     itemActions: itemActions && (({ row }) => itemActions(row)),
     menu: menuEntries && (({ row }) => menuEntries(row)),
+    renderMenu: renderMenu && (({ row }, request) => renderMenu(row, request)),
+    trackOpen: true,
     describe: item => ({ label: item.label, reading: readingOf(item) }),
     table: () => [
       ['Country', unitFor(unit), 'Share'],
@@ -261,7 +278,7 @@ export function WorldMap<Row>({
 
   const state = loading
     ? 'loading'
-    : countries.length === 0
+    : countries.length === 0 && empty !== null
       ? 'empty'
       : 'ready';
   const tabStopIndex = Math.max(
@@ -298,6 +315,7 @@ export function WorldMap<Row>({
             maxValue={maxValue}
             selected={selectedCodes}
             highlighted={focused ?? linked}
+            menuCountry={menu.openItem?.country ?? null}
             onPoint={point}
             inView={
               focused ??
@@ -308,6 +326,7 @@ export function WorldMap<Row>({
             pulses={loading ? undefined : pulses}
             color={color}
             tooltip={tooltip}
+            tooltipClassName={tooltipClassName}
             tooltipId={tooltipId}
             overlay={overlay}
             canPress={item => menu.hasActions(item)}
@@ -366,6 +385,11 @@ export function WorldMap<Row>({
             <Placeholder loading={loading} empty={empty} shape={null} />
           )}
         </>
+      ) : fallback !== undefined ? (
+        <>
+          {fallback}
+          <WorldMapOverlay zoom={noZoom}>{overlay}</WorldMapOverlay>
+        </>
       ) : (
         <div className="altertable-world-map-list">
           <RankedList<WorldMapCountry<Row>>
@@ -377,7 +401,8 @@ export function WorldMap<Row>({
             unit={unit}
             valueFormat={valueFormat}
             selected={
-              selected && (({ country }) => selectedCodes.includes(country))
+              selectedField &&
+              (({ country }) => selectedCodes.includes(country))
             }
             itemActions={itemActions && (({ row }) => itemActions(row))}
             menu={menuEntries && (({ row }) => menuEntries(row))}
@@ -391,6 +416,23 @@ export function WorldMap<Row>({
       {menu.node}
     </figure>
   );
+}
+
+function readSelected<Row>(
+  selected: WorldMapProps<Row>['selected'],
+  countries: readonly WorldMapCountry<Row>[]
+): readonly string[] {
+  if (selected === undefined) return nowhere;
+  if (isCodes(selected)) return selected.map(code => code.trim().toUpperCase());
+  const isSelected = fieldReader(selected);
+  return countries
+    .filter(({ row }) => isSelected(row))
+    .map(({ country }) => country);
+}
+
+/** `Array.isArray` does not narrow read-only lists. */
+function isCodes(selected: unknown): selected is readonly string[] {
+  return Array.isArray(selected);
 }
 
 /** Long enough to cross a list without meaning to stop on its rows. */
@@ -455,7 +497,13 @@ function nextIndex(
 
 type WorldMapPlotProps<Row> = Pick<
   WorldMapProps<Row>,
-  'unit' | 'valueFormat' | 'maxValue' | 'daylightAt' | 'pulses' | 'overlay'
+  | 'unit'
+  | 'valueFormat'
+  | 'maxValue'
+  | 'daylightAt'
+  | 'pulses'
+  | 'overlay'
+  | 'tooltipClassName'
 > &
   Required<Pick<WorldMapProps<Row>, 'projection' | 'color' | 'tooltip'>> & {
     /** Largest first. */
@@ -463,6 +511,8 @@ type WorldMapPlotProps<Row> = Pick<
     total: number;
     selected: readonly string[];
     highlighted: string | null;
+    /** Stays lit under its menu, where the pointer no longer reaches the map. */
+    menuCountry: string | null;
     inView: string | null;
     tooltipId: string;
     canPress: (item: WorldMapCountry<Row>) => boolean;
@@ -490,11 +540,13 @@ function WorldMapPlot<Row>({
   maxValue,
   selected,
   highlighted,
+  menuCountry,
   inView,
   daylightAt,
   pulses,
   color,
   tooltip,
+  tooltipClassName,
   tooltipId,
   overlay,
   canPress,
@@ -527,18 +579,23 @@ function WorldMapPlot<Row>({
   // A place may be behind the globe or out of view, where nothing can name it.
   const [placed, setPlaced] = useState(false);
   const anchorRef = useRef<ComponentRef<'span'>>(null);
+  const lit = menuCountry ?? highlighted;
   const highlightedCodes =
-    pointed.length > 0
+    menuCountry === null && pointed.length > 0
       ? pointed
-      : highlighted === null
+      : lit === null
         ? nowhere
-        : [highlighted];
+        : [lit];
   const inspected = highlightedCodes.flatMap(code => byCode.get(code) ?? []);
   const inspectedKey = highlightedCodes.join(' ');
   // Escape hides the tooltip until something else is inspected.
   const [dismissed, setDismissed] = useState<string | null>(null);
   if (dismissed !== null && dismissed !== inspectedKey) setDismissed(null);
-  const open = placed && inspected.length > 0 && dismissed === null;
+  const open =
+    placed &&
+    inspected.length > 0 &&
+    dismissed === null &&
+    menuCountry === null;
 
   const { canvasRef, mapCanvasRef, rendererRef } = useWorldMapRenderer({
     scene: {
@@ -616,13 +673,13 @@ function WorldMapPlot<Row>({
         <span ref={anchorRef} className="altertable-world-map-anchor" />
       </div>
       {children}
-      {overlay && (
-        <WorldMapZoomContext value={zoom}>
-          <div className="altertable-world-map-overlay">{overlay}</div>
-        </WorldMapZoomContext>
-      )}
+      <WorldMapOverlay zoom={zoom}>{overlay}</WorldMapOverlay>
       {open && (
-        <WorldMapTooltip id={tooltipId} anchorRef={anchorRef}>
+        <WorldMapTooltip
+          id={tooltipId}
+          anchorRef={anchorRef}
+          className={tooltipClassName}
+        >
           {tooltip(
             readingFor(inspected, value =>
               amountOf(value, total, formatterFor(valueFormat), unit)
@@ -631,6 +688,17 @@ function WorldMapPlot<Row>({
         </WorldMapTooltip>
       )}
     </>
+  );
+}
+
+type WorldMapOverlayProps = { zoom: WorldMapZoom; children: ReactNode };
+
+function WorldMapOverlay({ zoom, children }: WorldMapOverlayProps) {
+  if (!children) return null;
+  return (
+    <WorldMapZoomContext value={zoom}>
+      <div className="altertable-world-map-overlay">{children}</div>
+    </WorldMapZoomContext>
   );
 }
 
@@ -652,11 +720,17 @@ function readingFor<Row>(
 type WorldMapTooltipProps = {
   id: string;
   anchorRef: RefObject<ComponentRef<'span'> | null>;
+  className?: string;
   children: ReactNode;
 };
 
 /** Floats over the page, following its place as the map moves. */
-function WorldMapTooltip({ id, anchorRef, children }: WorldMapTooltipProps) {
+function WorldMapTooltip({
+  id,
+  anchorRef,
+  className,
+  children,
+}: WorldMapTooltipProps) {
   const [dialog, setDialog] = useState<ComponentRef<'dialog'> | null>(null);
   const { refs, floatingStyles } = useFloating({
     open: true,
@@ -673,15 +747,21 @@ function WorldMapTooltip({ id, anchorRef, children }: WorldMapTooltipProps) {
     return null;
   return (
     <FloatingPortal root={dialog ?? undefined}>
-      <TooltipSurface
+      {/* Placed apart from its surface, whose styles may animate a transform. */}
+      <div
         ref={refs.setFloating}
-        id={id}
-        role="tooltip"
-        data-variant="chart"
+        className="altertable-world-map-tooltip"
         style={floatingStyles}
       >
-        {children}
-      </TooltipSurface>
+        <TooltipSurface
+          id={id}
+          role="tooltip"
+          data-variant="chart"
+          className={className}
+        >
+          {children}
+        </TooltipSurface>
+      </div>
     </FloatingPortal>
   );
 }
@@ -731,6 +811,9 @@ export type WorldMapZoom = {
   /** Zooms a step `in` or `out`, or shows everything again with `fit`. */
   change: (change: 'in' | 'out' | 'fit') => void;
 };
+
+/** Without a map, there is nothing to zoom. */
+const noZoom: WorldMapZoom = { limit: 'min', change: () => {} };
 
 const WorldMapZoomContext = createContext<WorldMapZoom | null>(null);
 

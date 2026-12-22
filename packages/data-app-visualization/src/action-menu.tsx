@@ -286,6 +286,8 @@ export function useMenu({
       ...menu
     }: Omit<MenuRequest, 'onClose'> & {
       origin: HTMLElement | SVGElement | null;
+      /** Draws this menu in place of the host's renderer. */
+      render?: MenuRenderer;
     }) => {
       const sections = filledSections(menu.sections);
       if (sections.length === 0) return;
@@ -328,7 +330,9 @@ export function useMenu({
   };
 }
 
-type ShowMenu = (request: MenuRequest | null) => void;
+type ShownMenu = MenuRequest & { render?: MenuRenderer };
+
+type ShowMenu = (menu: ShownMenu | null) => void;
 
 type MenuSlotProps = {
   showRef: RefObject<ShowMenu | null>;
@@ -336,14 +340,16 @@ type MenuSlotProps = {
 };
 
 function MenuSlot({ showRef, renderMenu }: MenuSlotProps) {
-  const [request, setRequest] = useState<MenuRequest | null>(null);
+  const [menu, setMenu] = useState<ShownMenu | null>(null);
   useLayoutEffect(() => {
-    showRef.current = setRequest;
+    showRef.current = setMenu;
     return () => {
       showRef.current = null;
     };
   }, [showRef]);
-  return request ? renderMenu(request) : null;
+  if (!menu) return null;
+  const { render = renderMenu, ...request } = menu;
+  return render(request);
 }
 
 /** How an element that stands for one item opens its menu, the same in every

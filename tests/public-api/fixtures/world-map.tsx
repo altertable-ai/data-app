@@ -168,9 +168,41 @@ function Closer() {
   );
 }
 
+/** A map that its app dresses: its own menu, tooltip and stand-in. */
+function Dressed() {
+  const [shown, setShown] = useState(true);
+  return (
+    <section aria-label="Dressed" style={{ maxWidth: 640, padding: 24 }}>
+      <button onClick={() => setShown(!shown)}>Toggle rows</button>
+      <WorldMap
+        ariaLabel="Signups by country"
+        rows={shown ? orders : []}
+        country="code"
+        label="name"
+        value="orders"
+        unit="signups"
+        selected={['IN']}
+        tooltipClassName="dressed-tooltip"
+        renderMenu={(row, { onClose }) => (
+          <button
+            style={{ position: 'fixed', inset: '0 auto auto 0' }}
+            onClick={onClose}
+          >
+            Close the menu of {row.name}
+          </button>
+        )}
+        empty={null}
+        fallback={null}
+        overlay={<span>Over the map</span>}
+      />
+    </section>
+  );
+}
+
 createRoot(document.getElementById('root')!).render(
   <>
     <Fixture />
     <Traffic />
+    <Dressed />
   </>
 );

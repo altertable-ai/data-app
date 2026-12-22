@@ -369,6 +369,7 @@ To draw menus yourself, wrap charts in
 `<VisualizationProvider renderMenu={request => …}>` and call
 `request.onClose()` when the menu closes.
 Render `<ActionMenu {...request} sections={…} />` to extend the default.
+A `WorldMap` also takes `renderMenu={(row, request) => …}` for its own countries.
 
 ### Slots
 
