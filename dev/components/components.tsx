@@ -10,10 +10,11 @@ import {
   Stack,
   Tooltip,
   TextContent,
+  mountDataApp,
+  type WidgetEvidence,
 } from '@altertable/data-app-react';
-import { type WidgetEvidence, mountDataApp } from '@altertable/data-app-react';
-import { Breakdown } from '@altertable/data-app-react/ui';
 import {
+  Breakdown,
   HelpPopover,
   Checkbox,
   ChoicePicker,
@@ -25,9 +26,9 @@ import {
   TabPanels,
   TabPanel,
   useViewTab,
+  injectDataAppStyles,
+  BarChart,
 } from '@altertable/data-app-react/ui';
-import { injectDataAppStyles } from '@altertable/data-app-react/ui';
-import { BarChart } from '@altertable/data-app-react/ui';
 import { getDataAppNavigation } from '@altertable/data-app/client';
 import { resolveDataView } from '@altertable/data-app/internal';
 import { useEffect, useState } from 'react';

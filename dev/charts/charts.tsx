@@ -72,6 +72,7 @@ import {
   Examples,
   ExampleSection,
 } from '@/dev/charts/examples.tsx';
+import { random } from '@/dev/charts/random.ts';
 
 // Every chart variant on one page. The controls above the charts switch theme,
 // radius, palette, data, and width, and keep the combination in the URL.
@@ -80,15 +81,6 @@ injectDataAppStyles();
 const day = 86_400_000;
 const hour = 3_600_000;
 const today = Date.UTC(2026, 11, 17);
-
-/** Deterministic noise, so every load renders the same data. */
-function random(seed: number) {
-  let state = seed;
-  return () => {
-    state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
-    return state / 2_147_483_648;
-  };
-}
 
 const noise = random(3);
 const loadTimes = Array.from({ length: 37 }, (_, index) => {

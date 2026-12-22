@@ -5,8 +5,8 @@ import {
   GridItem,
   Stack,
 } from '@altertable/data-app-react';
-import { DataWidget } from '@altertable/data-app-react/ui';
 import {
+  DataWidget,
   ChartLegend,
   ComposedChart,
   injectDataAppStyles,

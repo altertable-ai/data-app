@@ -12,7 +12,6 @@ import {
 import {
   AnnotationBar,
   type AnnotationBarHandle,
-  injectDataAppAnnotationStyles,
   Tooltip,
   TooltipProvider,
 } from '@altertable/data-app-react';
@@ -67,7 +66,6 @@ import {
 import '@/dev/playground/dev-reload';
 
 import '@/dev/playground/host.css';
-injectDataAppAnnotationStyles();
 const iframeLogger: DataAppLogger = {
   log: (...args) => console.debug('[DataApps:Iframe]', ...args),
   info: (...args) => console.info('[DataApps:Iframe]', ...args),
@@ -187,7 +185,6 @@ function Host() {
     setHasUnsavedChanges,
     pending: sending,
   } = annotationsHost;
-  const { selectedAnnotationId, selectionId } = annotationsHost.presentation;
   useShortcut(
     shortcuts.annotate,
     () => setAnnotating(value => !value),
@@ -207,31 +204,8 @@ function Host() {
         surface,
         theme,
         sizing: sizesToContent ? 'content' : 'frame',
-        annotations: {
-          enabled: true,
-          // Without an in-frame toolbar, the host always owns annotation mode.
-          active: annotating,
-          pinsVisible,
-          showHint: annotations.length === 0,
-          readOnly: sending || !annotationsHost.ready,
-          ...(selectedAnnotationId
-            ? {
-                selectedAnnotationId,
-                selectedTargetId: annotations.find(
-                  draft => draft.id === selectedAnnotationId
-                )?.target.id,
-                selectionId,
-              }
-            : {}),
-          targets: annotations.map((draft, index) => ({
-            id: draft.id,
-            targetId: draft.target.id,
-            number: index + 1,
-            comment: draft.comment,
-            anchor: draft.context.anchor,
-            region: draft.context.region,
-          })),
-        },
+        // Without an in-frame toolbar, the host always owns annotation mode.
+        annotations: annotationsHost.presentation,
       } as const)
     : undefined;
   const iframeProps = {

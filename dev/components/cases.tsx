@@ -11,8 +11,6 @@ import {
   Stack,
   Tooltip,
   UpdatedAt,
-} from '@altertable/data-app-react';
-import {
   Comparison,
   DataSection as ViewSection,
 } from '@altertable/data-app-react';
@@ -51,8 +49,7 @@ import {
   type DateTimeRange,
   type DimensionSelection,
 } from '@altertable/data-app/contract';
-import { KEY_SEPARATOR } from '@altertable/data-app/internal';
-import { type DataView } from '@altertable/data-app/internal';
+import { KEY_SEPARATOR, type DataView } from '@altertable/data-app/internal';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
 import { sections, type Category } from '@/dev/components/categories';

@@ -269,7 +269,7 @@ const exampleStyles = `
   gap: var(--atbl-space-sm);
   min-height: 26px;
   padding: 3px 8px;
-  border-radius: var(--atbl-radius-sm, 4px);
+  border-radius: 4px;
   color: var(--atbl-muted);
   text-decoration: none;
   text-wrap: pretty;
