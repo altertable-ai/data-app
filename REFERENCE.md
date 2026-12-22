@@ -68,7 +68,7 @@ AbsoluteOrRelativeDateTime.…: plus props inherited from built-in
 ActionBuilder (class, @altertable/data-app-react): <Row, Input>
 ActionBuilder.detail: <DestinationInput, Own>(config: DetailAction<Row, Input, DestinationInput, Own>) => ActionDeclaration<Row, Input>
 ActionBuilder.filter: <Patch extends object, const Values extends NoInfer<Patch>, Value extends string = never>(config: ActionCondition<Row> & { label: string; target: FilterTarget<Patch>; values: (row: Row) => Values & NoInfer<Patch>; breakdown?: { ...; } | undefined; }) => ActionDeclaration<...>
-ActionMenu (component, @altertable/data-app-react/ui): (props: MenuRequest) — The package's menu, for hosts that wrap or extend it.
+ActionMenu (component, @altertable/data-app-react/ui): (request: MenuRequest) — The package's menu, for hosts that wrap or extend it. It loads as the first one opens, so hosts that draw their own never download it.
 ActionMenu.label: string — Names what the menu is for, such as the inspected sample.
 ActionMenu.sections: MenuSections
 ActionMenu.anchor: MenuAnchor

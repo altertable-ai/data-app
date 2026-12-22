@@ -215,6 +215,25 @@ test('an app draws the menu and the tooltip of a country itself', async ({
     .toBe(true);
 });
 
+test('a menu opened by pointer leaves no ring or tooltip behind', async ({
+  page,
+}) => {
+  await page.goto('/world-map');
+  const map = page.getByRole('figure', { name: 'Signups by country' });
+  const country = map.getByRole('button', { name: /^Bharat/ });
+  await country.dispatchEvent('contextmenu', { clientX: 300, clientY: 300 });
+  await page
+    .getByRole('button', { name: 'Close the menu of Bharat' })
+    .press('Enter');
+  await expect
+    .poll(() => country.evaluate(node => node === document.activeElement))
+    .toBe(true);
+  expect(await country.evaluate(node => node.matches(':focus-visible'))).toBe(
+    false
+  );
+  expect(await page.getByRole('tooltip').count()).toBe(0);
+});
+
 test('a map told to say nothing shows the plain world', async ({ page }) => {
   await page.goto('/world-map');
   const map = page.getByRole('figure', { name: 'Signups by country' });

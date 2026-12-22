@@ -34,7 +34,7 @@ import {
   isContextMenuKey,
   itemTriggerProps,
 } from './action-menu.tsx';
-import { Button, PressButton } from './Button.tsx';
+import { Button } from './Button.tsx';
 import { ChartFrameContext } from './chart-frame-context.ts';
 import {
   chartLinkStore,
@@ -1003,7 +1003,7 @@ const ChartSamples = memo(function ChartSamples<Row>({
         />
         {labels && actionable && (
           // Where samples have room, their axis labels open their menus.
-          <PressButton
+          <Button
             className="altertable-chart-sample-label"
             variant="ghost"
             size="compact"
@@ -1014,18 +1014,14 @@ const ChartSamples = memo(function ChartSamples<Row>({
               top: layout.plot.bottom + 4,
               maxWidth: right - left,
             }}
-            onPress={event =>
-              openMenu(
-                sampleIndex,
-                event.target instanceof HTMLElement ? event.target : null,
-                event.target
-              )
+            onClick={({ currentTarget }) =>
+              openMenu(sampleIndex, currentTarget, currentTarget)
             }
           >
             <span title={label}>{label}</span>
             {/* Narrow samples give the chevron's room to the name. */}
             {right - left >= 56 && <AppIcon name="disclosure" size={12} />}
-          </PressButton>
+          </Button>
         )}
       </div>
     );
