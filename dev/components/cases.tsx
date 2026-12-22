@@ -998,7 +998,7 @@ export function Cases({ category }: CasesProps) {
         <Case title="Grid spans and stacks">
           <Grid columns={3}>
             <GridItem span={2}>
-              <StatusPanel title="Spanning two columns" />
+              <p>Spanning two columns</p>
             </GridItem>
             <GridItem>
               <Stack>

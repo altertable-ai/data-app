@@ -33,6 +33,15 @@
   display: flex;
   flex: none;
   align-items: center;
+  max-width: 100%;
+}
+.altertable-data-widget-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--atbl-space-xs);
+  min-width: 0;
 }
 .altertable-data-widget-help:empty {
   display: none;

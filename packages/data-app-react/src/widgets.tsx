@@ -306,7 +306,7 @@ function VisualizationWidgetContent<Row, Data, Input>(
     }));
   }
   const action = state ? (
-    <>
+    <div className="altertable-data-widget-actions">
       {presentation.action}
       <div ref={controlRef}>
         <Select
@@ -320,7 +320,7 @@ function VisualizationWidgetContent<Row, Data, Input>(
           onChange={id => state.set(id)}
         />
       </div>
-    </>
+    </div>
   ) : (
     presentation.action
   );
