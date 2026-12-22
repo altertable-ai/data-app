@@ -139,16 +139,9 @@ export function filledSections(sections: MenuSections): MenuSections {
  * element that opened it once the menu closes. The open menu lives in its own
  * component, so opening or closing it leaves the owner, such as a table with
  * hundreds of cells, as it was. */
-export function useMenu({
-  trackVisible = false,
-}: {
-  /** Renders the owner as the menu opens and closes, for an owner that draws
-   * differently meanwhile, such as a chart hiding its tooltip. */
-  trackVisible?: boolean;
-} = {}) {
+export function useMenu() {
   const renderMenu = use(MenuRendererContext);
   const showRef = useRef<ShowMenu>(null);
-  const [visible, setVisible] = useState(false);
   // Read during the blur that opening causes, before the state update renders.
   const opening = useRef(false);
   const closeRef = useRef<() => void>(null);
@@ -161,6 +154,7 @@ export function useMenu({
       origin: HTMLElement | SVGElement | null;
       /** Draws this menu in place of the host's renderer. */
       render?: MenuRenderer;
+      /** For an owner that draws differently while the menu is open. */
       onClose?: () => void;
     }) => {
       const sections = filledSections(menu.sections);
@@ -174,10 +168,8 @@ export function useMenu({
       // A mark's control has no focus yet, and the page behind an open menu may
       // be inert until after it closes: menus restore the focus they took.
       origin?.focus(focusOptions);
-      if (trackVisible) setVisible(true);
       function onClose() {
         opening.current = false;
-        if (trackVisible) setVisible(false);
         onClosed?.();
         showRef.current?.(null);
         origin?.removeAttribute('aria-expanded');
@@ -189,7 +181,7 @@ export function useMenu({
         origin.setAttribute('aria-expanded', 'true');
       showRef.current?.({ ...menu, sections, onClose });
     },
-    [trackVisible]
+    []
   );
   // Stable, so memoized children that receive it skip renders.
   const isOpen = useCallback(() => opening.current, []);
@@ -204,8 +196,6 @@ export function useMenu({
     close,
     /** Whether focus leaving now goes to the menu being opened. */
     isOpen,
-    /** Whether a menu is open; tracked only with `trackVisible`. */
-    visible,
     node,
   };
 }

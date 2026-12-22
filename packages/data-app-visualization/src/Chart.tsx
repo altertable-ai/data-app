@@ -34,7 +34,7 @@ import {
   isContextMenuKey,
   itemTriggerProps,
 } from './action-menu.tsx';
-import { Button, PressButton } from './Button.tsx';
+import { Button } from './Button.tsx';
 import { ChartFrameContext } from './chart-frame-context.ts';
 import {
   chartLinkStore,
@@ -343,9 +343,9 @@ export function Chart<Row>({
   const controls = data.keys.length <= SAMPLE_CONTROL_LIMIT;
   const actionControls = controls && rowActions !== undefined;
   const surface = useRef<ComponentRef<'div'>>(null);
-  const menu = useMenu({ trackVisible: true });
+  const menu = useMenu();
   const openMenuRequest = menu.open;
-  const menuOpen = menu.visible;
+  const [menuOpen, setMenuOpen] = useState(false);
   const { copy, status: copyStatus } = useCopy();
   // Every sample has a menu: the row's actions, then copying its label and reading.
   const copySections = useCallback(
@@ -382,7 +382,9 @@ export function Chart<Row>({
           ),
           ...copySections(index),
         ],
+        onClose: () => setMenuOpen(false),
       });
+      setMenuOpen(true);
     },
     [inspect, data, rowActions, copySections, openMenuRequest]
   );
@@ -1003,7 +1005,7 @@ const ChartSamples = memo(function ChartSamples<Row>({
         />
         {labels && actionable && (
           // Where samples have room, their axis labels open their menus.
-          <PressButton
+          <Button
             className="altertable-chart-sample-label"
             variant="ghost"
             size="compact"
@@ -1014,18 +1016,14 @@ const ChartSamples = memo(function ChartSamples<Row>({
               top: layout.plot.bottom + 4,
               maxWidth: right - left,
             }}
-            onPress={event =>
-              openMenu(
-                sampleIndex,
-                event.target instanceof HTMLElement ? event.target : null,
-                event.target
-              )
+            onClick={({ currentTarget }) =>
+              openMenu(sampleIndex, currentTarget, currentTarget)
             }
           >
             <span title={label}>{label}</span>
             {/* Narrow samples give the chevron's room to the name. */}
             {right - left >= 56 && <AppIcon name="disclosure" size={12} />}
-          </PressButton>
+          </Button>
         )}
       </div>
     );
