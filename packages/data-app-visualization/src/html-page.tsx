@@ -11,6 +11,14 @@ export type HtmlRequest = ReturnType<typeof parseVisualization> & {
   theme: 'light' | 'dark';
 };
 
+// A crash also ends the wait, so a capture fails at once with the error instead of
+// timing out. Browser notices, such as resize loops, carry no error.
+window.addEventListener('error', ({ error }) => {
+  if (error) {
+    finish();
+  }
+});
+
 const { spec, rows, title, width, padding, theme }: HtmlRequest = JSON.parse(
   document.querySelector('script[type="application/json"]')?.textContent ?? ''
 );

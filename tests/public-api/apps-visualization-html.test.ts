@@ -159,6 +159,16 @@ test('row text cannot break out of the page data', async ({ page }) => {
   expect(await page.locator('h2').count()).toBe(0);
 });
 
+test('a page that crashes reports the error and ends the wait', async ({
+  page,
+}) => {
+  const html = renderVisualizationHtml(visits, spec);
+  const crash = page.waitForEvent('pageerror');
+  await page.setContent(html.replace('"rows":', '"lost":'));
+  expect((await crash).message).toBeTruthy();
+  await page.waitForFunction('window.__altertableScreenshotReady');
+});
+
 test('a result that cannot be drawn throws', () => {
   expect(() => renderVisualizationHtml({ ...visits, rows: [] }, spec)).toThrow(
     'The query returned no rows to draw.'

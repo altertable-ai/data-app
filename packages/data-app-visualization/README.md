@@ -206,12 +206,17 @@ viewport no larger than the visualization, because a larger one adds blank
 space around it. With [Gotenberg](https://gotenberg.dev), send the page to
 `/forms/chromium/screenshot/html` with:
 
-| Field               | Value                                         |
-| ------------------- | --------------------------------------------- |
-| `width`, `height`   | `1`                                           |
-| `clip`              | `false`                                       |
-| `deviceScaleFactor` | `2`                                           |
-| `waitForExpression` | `window.__altertableScreenshotReady === true` |
+| Field                     | Value                                         |
+| ------------------------- | --------------------------------------------- |
+| `width`, `height`         | `1`                                           |
+| `clip`                    | `false`                                       |
+| `deviceScaleFactor`       | `2`                                           |
+| `waitForExpression`       | `window.__altertableScreenshotReady === true` |
+| `failOnConsoleExceptions` | `true`                                        |
+
+If the page crashes, it becomes ready too and leaves the error uncaught.
+`failOnConsoleExceptions` then fails the capture at once with that error. In
+another browser, check for page errors before you use the image.
 
 Text uses the fonts installed where the browser runs.
 
