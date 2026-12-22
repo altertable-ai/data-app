@@ -17,7 +17,8 @@ import {
   type RefObject,
 } from 'react';
 
-import type { DataContentState } from './content.ts';
+import { defineDataContent, type DataContentState } from './content.ts';
+import { appliedValues } from './exploration.ts';
 import { ownedSource } from './source-owner.ts';
 import { DataSectionBoundary } from './ui/DataSectionBoundary.tsx';
 import { InspectionContext } from './ui/InspectionContext.tsx';
@@ -71,15 +72,9 @@ export class DetailView<Data, Input, Own = Input> {
   ): unknown {
     const filters = target.#filters;
     const shown = (displayedInput ?? {}) as Record<string, unknown>;
-    const params = searchParams();
     const selected = resolveFilterInput(
       filters,
-      Object.fromEntries(
-        Object.entries(filters).map(([name, filter]) => [
-          name,
-          filter.read(params),
-        ])
-      ) as never
+      appliedValues(filters) as never
     ) as Record<string, unknown>;
     const scope = Object.fromEntries(
       Object.keys(filters).map(name => [
@@ -87,7 +82,7 @@ export class DetailView<Data, Input, Own = Input> {
         Object.hasOwn(shown, name) ? shown[name] : selected[name],
       ])
     );
-    return { ...scope, ...(own as object) };
+    return { ...scope, ...own };
   }
 
   /** Render like view content: displayed data, its input, and the derived scope. */
@@ -254,22 +249,23 @@ const DetailNavigationContext = createContext<DetailNavigation | null>(null);
 export function useDetailNavigation(): DetailNavigation {
   const navigation = use(DetailNavigationContext);
   const inspection = use(InspectionOwner);
-  return navigation
-    ? {
-        open(target, input, trigger) {
-          const selection = inspection?.snapshot();
-          const origin =
-            trigger?.closest('dialog') && selection?.open
-              ? (selection.inspection.trigger.current ?? trigger)
-              : trigger;
-          navigation.open(target, input, origin);
-        },
-      }
-    : {
-        open() {
-          assertAuthoring(false, 'Detail navigation requires DataApp details.');
-        },
-      };
+  return useMemo(
+    () => ({
+      open(target, input, trigger) {
+        assertAuthoring(
+          navigation,
+          'Detail navigation requires DataApp details.'
+        );
+        const selection = inspection?.snapshot();
+        const origin =
+          trigger?.closest('dialog') && selection?.open
+            ? (selection.inspection.trigger.current ?? trigger)
+            : trigger;
+        navigation.open(target, input, origin);
+      },
+    }),
+    [navigation, inspection]
+  );
 }
 
 function DetailContentBody<Data, Input>({
@@ -279,6 +275,11 @@ function DetailContentBody<Data, Input>({
   content: DetailContent<Data, Input>;
   result: ViewResult<Data, Input>;
 }) {
+  const { target } = content;
+  const layout = defineDataContent<Data, Input>(
+    source => content.render(ownedSource(target, source)),
+    target.definition.describeInput
+  );
   return (
     <InspectionContext
       value={{
@@ -287,30 +288,11 @@ function DetailContentBody<Data, Input>({
       }}
     >
       <DataSectionBoundary
+        {...layout}
         result={result}
-        loadingFallback={content.render(
-          ownedSource(content.target, {
-            loading: true,
-            scope: { loading: true },
-          })
-        )}
-        emptyFallback={content.target.definition.emptyFallback}
+        emptyFallback={target.definition.emptyFallback}
         notice="inline"
-      >
-        {(data, displayedInput) =>
-          content.render(
-            ownedSource(content.target, {
-              loading: false,
-              data,
-              input: displayedInput,
-              scope: {
-                loading: false,
-                value: content.target.definition.describeInput(displayedInput),
-              },
-            })
-          )
-        }
-      </DataSectionBoundary>
+      />
     </InspectionContext>
   );
 }
@@ -354,7 +336,8 @@ type DetailRoutesProps = {
   children: ReactNode;
 };
 
-/** Mounts one replacement sheet for a stack of detail destinations. */
+/** Mounts one replacement sheet for a stack of detail destinations. The URL holds
+ * the stack; opening and closing write it, and the subscription reads it back. */
 export function DetailRoutes({ details, children }: DetailRoutesProps) {
   const [stack, setStack] = useState<readonly DetailEntry[]>([]);
   const stackRef = useRef(stack);
@@ -380,17 +363,12 @@ export function DetailRoutes({ details, children }: DetailRoutesProps) {
           content,
           'This detail destination is not registered on DataApp.'
         );
-        const parsed = parseDetailInput(content.target, input);
+        const entry = {
+          content,
+          input: parseDetailInput(content.target, input),
+        };
         if (!stackRef.current.length) focusOrigin.current = trigger ?? null;
-        const next = [
-          ...stackRef.current,
-          {
-            content,
-            input: parsed,
-          },
-        ];
-        writeRoute(next);
-        setStack(next);
+        writeRoute([...stackRef.current, entry]);
       },
     }),
     [targets]
@@ -420,15 +398,7 @@ export function DetailRoutes({ details, children }: DetailRoutesProps) {
             key={current.content.target.definition.id}
             entry={current}
             returnFocus={focusOrigin}
-            onClose={() => {
-              const trigger = focusOrigin.current;
-              writeRoute([], 'replace');
-              setStack([]);
-              requestAnimationFrame(() => {
-                if (trigger?.isConnected && trigger.getClientRects().length)
-                  trigger.focus({ preventScroll: true });
-              });
-            }}
+            onClose={() => writeRoute([], 'replace')}
           />
         )}
       </InspectionProvider>

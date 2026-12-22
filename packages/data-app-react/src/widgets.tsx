@@ -9,11 +9,7 @@ import {
 } from '@altertable/data-app-visualization/internal';
 import { ChartRangeContext } from '@altertable/data-app-visualization/internal';
 import { formatMetric } from '@altertable/data-app/format';
-import type {
-  FilterCollection,
-  MetricValues,
-} from '@altertable/data-app/internal';
-import type { DataReading } from '@altertable/data-app/internal';
+import type { DataReading, MetricValues } from '@altertable/data-app/internal';
 import {
   use,
   useEffect,
@@ -25,14 +21,13 @@ import {
 import type { ReactNode } from 'react';
 
 import { resolveActions, type ExplorationActions } from './actions.ts';
-import { RegisteredBinding } from './bindings.ts';
 import {
-  datasetTable,
-  type Dataset,
+  Dataset,
+  MetricRecords,
+  RegisteredBinding,
   type Metric,
   type ViewSource,
 } from './bindings.ts';
-import { MetricRecords } from './bindings.ts';
 import { useDetailNavigation, type AnyDetailType } from './details.tsx';
 import {
   applyPeriod,
@@ -91,7 +86,7 @@ function MetricWidgetContent<Data, Input>({
     metric,
     RegisteredBinding.owner(metric),
     source,
-    (target, input, trigger) => navigation.open(target, input, trigger)
+    navigation
   );
   const [widgetElement, setWidgetElement] =
     useState<ComponentRef<'div'> | null>(null);
@@ -159,7 +154,7 @@ function TableWidgetContent<Row, Data, Input>({
   actions,
   ...presentation
 }: TableWidgetProps<Row, Data, Input>) {
-  const { searchColumns, ...data } = datasetTable(dataset, source);
+  const { searchColumns, ...data } = Dataset.table(dataset, source);
   const navigation = useDetailNavigation();
   // Stable actions keep the table's rows from redrawing on every render.
   const itemActions = useMemo(
@@ -169,7 +164,7 @@ function TableWidgetContent<Row, Data, Input>({
         dataset,
         RegisteredBinding.owner(dataset),
         source,
-        (target, input, trigger) => navigation.open(target, input, trigger)
+        navigation
       ),
     [actions, dataset, source, navigation]
   );
@@ -282,14 +277,14 @@ function VisualizationWidgetContent<Row, Data, Input>(
     initialView: _initialView,
     ...presentation
   } = props;
-  const data = datasetTable(dataset, source);
+  const data = Dataset.table(dataset, source);
   const navigation = useDetailNavigation();
   const itemActions = resolveActions(
     actions,
     dataset,
     RegisteredBinding.owner(dataset),
     source,
-    (target, input, trigger) => navigation.open(target, input, trigger)
+    navigation
   );
   const state =
     breakdown && breakdownState(breakdown, RegisteredBinding.owner(dataset));
@@ -313,15 +308,12 @@ function VisualizationWidgetContent<Row, Data, Input>(
   const action = state ? (
     <div ref={controlRef}>
       <Select
-        label={state.filter.label ?? 'Break down by'}
+        label={state.label}
         labelPlacement="inline"
         icon="breakdown"
         size="compact"
         align="end"
-        options={state.options.map(level => ({
-          id: level.id,
-          label: level.label,
-        }))}
+        options={state.options}
         value={state.value}
         onChange={id => state.set(id)}
       />
@@ -363,12 +355,9 @@ function VisualizationWidgetContent<Row, Data, Input>(
  * the dataset, so the widget and every other reading of the view follow. */
 function periodApplier(owner: object | undefined) {
   if (!(owner instanceof DeclaredView)) return null;
-  const { filters, dateFilter } = DeclaredView.definition(owner) as {
-    filters: FilterCollection;
-    dateFilter?: string;
-  };
+  const { filters, dateFilter } = DeclaredView.definition(owner);
   if (!dateFilter) return null;
-  return (range: ChartRange) => applyPeriod(owner, filters, dateFilter, range);
+  return (range: ChartRange) => applyPeriod(filters, dateFilter, range);
 }
 
 type NarrativeBinding<Data, Input, Row> =

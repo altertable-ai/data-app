@@ -23,10 +23,11 @@ import {
 } from 'react';
 
 import { useDataApp } from '../app-context.ts';
-import { sectionContent, type WidgetTarget } from '../content.ts';
+import { ViewContent, type WidgetTarget } from '../content.ts';
 import { DateFormattingContext } from '../date-formatting.ts';
 import { useDeclaredResult } from '../view-runtime.tsx';
 import { errorPresentation } from './DataSectionBoundary.tsx';
+import { WidgetRender } from './DataWidget.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { LoadingStatus } from './LoadingStatus.tsx';
 import { searchParams, subscribeSearch } from './search.ts';
@@ -213,7 +214,7 @@ class FocusedRenderBoundary extends Component<
 type FocusedWidgetResultProps = { widget: WidgetTarget };
 
 function FocusedWidgetResult({ widget }: FocusedWidgetResultProps) {
-  const section = sectionContent(widget.content);
+  const section = ViewContent.section(widget.content);
   const result = useDeclaredResult(section.view);
   const view = result.view;
   const { kind } = view;
@@ -262,7 +263,7 @@ function FocusedWidgetResult({ widget }: FocusedWidgetResultProps) {
         <Suspense fallback={<WidgetLoading reset={setOutcome} />}>
           <DateFormattingContext value={{ timeZone: result.timeZone }}>
             {/* A component keeps a suspending renderer under this boundary. */}
-            <WidgetContent
+            <WidgetRender
               render={() =>
                 kind === 'ready'
                   ? section.children(view.data, view.input)
@@ -289,12 +290,6 @@ type WidgetLoadingProps = { reset: (state: undefined) => void };
 function WidgetLoading({ reset }: WidgetLoadingProps) {
   useLayoutEffect(() => reset(undefined), [reset]);
   return <LoadingStatus label="Loading widget" />;
-}
-
-type WidgetContentProps = { render: () => ReactNode };
-
-function WidgetContent({ render }: WidgetContentProps) {
-  return render();
 }
 
 type DrawingObserverProps = {

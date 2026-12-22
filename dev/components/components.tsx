@@ -43,7 +43,7 @@ import {
   workspaceRows,
   workspacesView,
 } from '@/dev/components/sample-data';
-import { bindDataset } from '@/packages/data-app-react/src/bindings.ts';
+import { Dataset } from '@/packages/data-app-react/src/bindings.ts';
 import { defineDataContent } from '@/packages/data-app-react/src/content.ts';
 import { ControlBar } from '@/packages/data-app-react/src/ui/ControlBar.tsx';
 import { DataBoundary } from '@/packages/data-app-react/src/ui/DataBoundary.tsx';
@@ -61,7 +61,7 @@ const recordsEvidence: WidgetEvidence = {
 };
 const views = categories.map(category => category.id);
 
-const narrativeRows = bindDataset({
+const narrativeRows = new Dataset({
   name: 'Activity for this selection',
   select: (data: { count: number }, input: { region: string }) => [
     { count: data.count, region: input.region },
@@ -95,7 +95,8 @@ const narrative = defineDataContent<{ count: number }, { region: string }>(
         </TextContent>
       )}
     </DataWidget>
-  )
+  ),
+  input => input.region
 );
 
 function TextExamples() {

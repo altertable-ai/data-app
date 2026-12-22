@@ -285,7 +285,8 @@ function WidgetContent({
 
 type WidgetRenderProps = { render: () => ReactNode };
 
-function WidgetRender({ render }: WidgetRenderProps) {
+/** Renders inside a boundary, which then catches what `render` throws or suspends on. */
+export function WidgetRender({ render }: WidgetRenderProps) {
   return render();
 }
 
@@ -334,20 +335,13 @@ class RenderBoundary extends Component<
     mode: 'widget' | 'body' | 'plain';
     shell?: DataWidgetBaseProps;
   },
-  { failed: boolean; message?: string; error?: unknown }
+  { failed: boolean; error?: unknown }
 > {
-  override state: { failed: boolean; message?: string; error?: unknown } = {
+  override state: { failed: boolean; error?: unknown } = {
     failed: false,
   };
   static getDerivedStateFromError(error: unknown) {
-    return {
-      failed: true,
-      error,
-      message:
-        error instanceof Error
-          ? error.message.slice(0, 240)
-          : 'An unexpected render error occurred.',
-    };
+    return { failed: true, error };
   }
   override componentDidCatch(error: unknown) {
     if (isInvariantError(error)) return;
@@ -365,6 +359,11 @@ class RenderBoundary extends Component<
     if (!this.state.failed) return this.props.children;
     // An SDK bug leaves no state worth showing; the app root fails instead.
     if (isInvariantError(this.state.error)) throw this.state.error;
+    const { error: cause } = this.state;
+    const message =
+      cause instanceof Error
+        ? cause.message.slice(0, 240)
+        : 'An unexpected render error occurred.';
     const { height, width } = this.props.getDimensions();
     const error = (
       <section
@@ -387,7 +386,7 @@ class RenderBoundary extends Component<
       >
         <div className="altertable-widget-error-copy" role="alert">
           <strong>This widget couldn’t render</strong>
-          <p>{this.state.message || 'Other content is still available.'}</p>
+          <p>{message || 'Other content is still available.'}</p>
         </div>
         <RepairButton />
       </section>

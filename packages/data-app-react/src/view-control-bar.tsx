@@ -8,6 +8,7 @@ import { PopoverSurface } from '@altertable/data-app-visualization/internal';
 import { Tooltip } from '@altertable/data-app-visualization/internal';
 import {
   Children,
+  Fragment,
   startTransition,
   useEffect,
   useId,
@@ -37,7 +38,6 @@ type ViewControlBarProps = {
   primaryFilters: ReactNode[];
   allFilters: ReactNode[];
   activeFilters: ActiveFilterControl[];
-  activeFilterCount: number;
   displayOptions: ReactNode[];
   changedDisplayOptionCount: number;
   onClear?: () => void;
@@ -47,7 +47,6 @@ export function ViewControlBar({
   primaryFilters,
   activeFilters,
   allFilters,
-  activeFilterCount,
   displayOptions,
   changedDisplayOptionCount,
   onClear,
@@ -135,12 +134,14 @@ export function ViewControlBar({
                 >
                   <AppIcon name="filters" />
                   Filters
-                  {activeFilterCount > 0 && ' '}
-                  {activeFilterCount > 0 && (
-                    <span className="altertable-control-count">
-                      {activeFilterCount}
-                      <span className="altertable-sr-only"> active</span>
-                    </span>
+                  {activeFilters.length > 0 && (
+                    <>
+                      {' '}
+                      <span className="altertable-control-count">
+                        {activeFilters.length}
+                        <span className="altertable-sr-only"> active</span>
+                      </span>
+                    </>
                   )}
                 </Button>
               )}
@@ -153,11 +154,9 @@ export function ViewControlBar({
               aria-label="Active toolbar filters"
             >
               {secondaryFilters.map(filter => (
-                <ActiveFilterEditor
-                  key={filter.id}
-                  filter={filter}
-                  onClear={() => focusAfterChange()}
-                />
+                <Fragment key={filter.id}>
+                  {filter.renderToolbarControl?.(() => focusAfterChange())}
+                </Fragment>
               ))}
             </fieldset>
           )}
@@ -250,15 +249,6 @@ export function ViewControlBar({
       )}
     </>
   );
-}
-
-type ActiveFilterEditorProps = {
-  filter: ActiveFilterControl;
-  onClear: () => void;
-};
-
-function ActiveFilterEditor({ filter, onClear }: ActiveFilterEditorProps) {
-  return filter.renderToolbarControl?.(onClear);
 }
 
 type ActiveFilterChipProps = {

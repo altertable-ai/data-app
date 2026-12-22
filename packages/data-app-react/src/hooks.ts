@@ -24,15 +24,12 @@ import {
 } from 'react';
 
 import {
-  bindDataset,
-  bindMetric,
-  displayedScope,
   type DatasetColumns,
   type DatasetDefinition,
   type DatasetRows,
   type DatasetSelect,
-  type Dataset,
-  type Metric,
+  Dataset,
+  Metric,
 } from './bindings.ts';
 import {
   registerWidget,
@@ -187,17 +184,10 @@ type DisplayChoiceName<Filters extends FilterCollection> = {
   string;
 
 type BoundView<
-  Name extends string,
   Filters extends FilterCollection,
   Data,
   Context extends AuthoringDataContext,
-> = DeclaredView<
-  Data,
-  FilterInput<Filters>,
-  ResolvedViewDefinition<Name, Filters, Data> & {
-    clientFilters: ClientFilters;
-  }
-> & {
+> = DeclaredView<Data, FilterInput<Filters>> & {
   filter(): FilterTarget<FilterPatch<Filters>>;
   breakdown<Key extends DisplayChoiceName<Filters>>(
     key: Key
@@ -347,7 +337,7 @@ export function createDataHooks<Operations extends DataOperations>(
     });
 
     return {
-      ...query,
+      query,
       /** Abort the current request and restore its prior query state. */
       cancel(this: void) {
         return queryClient.cancelQueries({ queryKey, exact: true });
@@ -359,12 +349,10 @@ export function createDataHooks<Operations extends DataOperations>(
     };
   }
 
-  /** Join a typed request with its displayed-data state. Pass the result to
-   * `DataApp.request` or `DataSection.result`.
+  /** Join a typed request with its displayed-data state.
    * `isEmpty` is app-owned so a measured zero remains valid. Previous-input data
    * stays labeled through refreshes and errors. Input equality uses React Query's
    * stable key hash. */
-
   function useDataView<Name extends keyof Operations & string>({
     name,
     input,
@@ -373,9 +361,13 @@ export function createDataHooks<Operations extends DataOperations>(
     ...request
   }: DataQueryRequest<Name> & {
     isEmpty: (data: OutputOf<Operations[Name]>) => boolean;
-    describeInput?: (input: InputOf<Operations[Name]>) => string;
+    describeInput: (input: InputOf<Operations[Name]>) => string;
   }) {
-    const query = useDataQuery({ name, input, ...request });
+    const { query, cancel, isRefreshUnfinished } = useDataQuery({
+      name,
+      input,
+      ...request,
+    });
     const [last, setLast] = useState<{
       clientScope: string;
       name: Name;
@@ -412,17 +404,19 @@ export function createDataHooks<Operations extends DataOperations>(
       pending: query.isFetching,
       error: query.error instanceof Error ? query.error : undefined,
       sameInput,
-      describe: describeInput ?? (() => 'this view'),
+      describe: describeInput,
       isEmpty,
     });
 
     return {
-      ...query,
       view,
       snapshot: displayedSnapshot(view),
       response,
       queries: response?.queries,
       refreshing: query.isFetching,
+      refetch: query.refetch,
+      cancel,
+      isRefreshUnfinished,
     };
   }
 
@@ -441,7 +435,6 @@ export function createDataHooks<Operations extends DataOperations>(
       dataContext: Context;
     }
   ): BoundView<
-    Name,
     FiltersOf<Operations[Name]>,
     OutputOf<Operations[Name]>,
     Context
@@ -455,10 +448,10 @@ export function createDataHooks<Operations extends DataOperations>(
       clientFilters,
     };
     const view = Object.assign(
-      new DeclaredView<Data, Input, typeof resolved>(
+      new DeclaredView<Data, Input>(
+        resolved,
         // The operation's input is exactly its filters, so the result is typed by them.
-        request => useView(resolved, request) as never,
-        resolved
+        request => useView(resolved, request) as never
       ),
       {
         filter() {
@@ -471,7 +464,7 @@ export function createDataHooks<Operations extends DataOperations>(
           Row = DatasetRows<Data>,
           const Columns extends Record<string, object> = Record<string, object>,
         >(dataset: BoundDatasetDefinition<Data, Input, Row, Columns, Context>) {
-          return bindDataset(
+          return new Dataset(
             {
               ...dataset,
               evidence: definition.dataContext.evidence(dataset.evidence),
@@ -485,7 +478,7 @@ export function createDataHooks<Operations extends DataOperations>(
           metric: Parameters<Context['metric']>[0],
           select: (data: Data, input: Input) => MetricValues
         ) {
-          return bindMetric(
+          return new Metric(
             definition.dataContext.metric(metric),
             select,
             resolved.dateFilter
@@ -507,7 +500,7 @@ export function createDataHooks<Operations extends DataOperations>(
         },
       }
     );
-    return view as unknown as BoundView<Name, Filters, Data, Context>;
+    return view as unknown as BoundView<Filters, Data, Context>;
   }
 
   /** Define a typed destination whose untrusted navigation input is validated before querying. */
@@ -558,7 +551,6 @@ export function createDataHooks<Operations extends DataOperations>(
           view: request.view,
           dataContext: definition.dataContext,
           snapshot: request.snapshot,
-          scope: displayedScope(request.view, resolved.describeInput),
           refetch: request.refetch,
           cancel: request.cancel,
           refreshing: request.refreshing,
@@ -573,7 +565,7 @@ export function createDataHooks<Operations extends DataOperations>(
         Row = DatasetRows<Data>,
         const Columns extends Record<string, object> = Record<string, object>,
       >(dataset: BoundDatasetDefinition<Data, Input, Row, Columns, Context>) {
-        return bindDataset(
+        return new Dataset(
           {
             ...dataset,
             evidence: definition.dataContext.evidence(dataset.evidence),
@@ -587,7 +579,7 @@ export function createDataHooks<Operations extends DataOperations>(
         metric: Parameters<Context['metric']>[0],
         select: (data: Data, input: Input) => MetricValuesWithoutPrevious
       ) {
-        return bindMetric(
+        return new Metric(
           definition.dataContext.metric(metric),
           // The message type only rejects `previous`; values are checked when read.
           select as (data: Data, input: Input) => MetricValues,
@@ -629,7 +621,6 @@ export function createDataHooks<Operations extends DataOperations>(
       view: dataView.view,
       dataContext: definition.dataContext,
       snapshot: dataView.snapshot,
-      scope: displayedScope(dataView.view, definition.describeInput as never),
       refetch() {
         // A new time would change the input that the refresh still has to load.
         if (dataView.isRefreshUnfinished() || !filters.refreshTime())

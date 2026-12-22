@@ -44,11 +44,7 @@ export function DataBoundary<T, Input>({
       className={classNames('altertable-data-boundary', className)}
     >
       {notice === 'inline' && view.kind === 'stale-error' && !refreshing && (
-        <div
-          className="altertable-data-boundary-notice"
-          data-state={view.kind}
-          role="alert"
-        >
+        <div className="altertable-data-boundary-notice" role="alert">
           <AppIcon name="error" size={16} />
           <span className="altertable-data-boundary-message">
             {view.message}

@@ -78,6 +78,16 @@ export function annotationGeometry(element: HTMLElement): AnnotationRect {
   const rect = element.getBoundingClientRect();
   return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
 }
+/** The point an anchor names, from 0 to 1 across each side of its target. */
+export function anchorPosition(
+  rect: AnnotationRect,
+  anchor: AnnotationPoint
+): AnnotationPoint {
+  return {
+    x: rect.x + rect.width * anchor.x,
+    y: rect.y + rect.height * anchor.y,
+  };
+}
 export function annotationPoint(rect: AnnotationRect, point?: AnnotationPoint) {
   const cursor = point ?? {
     x:

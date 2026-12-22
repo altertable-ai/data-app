@@ -37,22 +37,26 @@ export type ViewRequest = {
   background?: boolean;
 };
 
+/** What the page needs to know about a view: its filters, and the client they belong to. */
+export type DeclaredViewDefinition = {
+  filters: FilterCollection;
+  /** The filter that sets the reporting period. */
+  dateFilter?: string;
+  clientFilters: ClientFilters;
+};
+
 /** The executor is private; declarations expose data composition, not subscription hooks. */
-export class DeclaredView<Data, Input, Definition = unknown> {
-  #definition: Definition | undefined;
+export class DeclaredView<Data, Input> {
+  #definition: DeclaredViewDefinition;
   #useResult: (request: ViewRequest) => ViewResult<Data, Input>;
   constructor(
-    useResult: (request: ViewRequest) => ViewResult<Data, Input>,
-    definition?: Definition
+    definition: DeclaredViewDefinition,
+    useResult: (request: ViewRequest) => ViewResult<Data, Input>
   ) {
     this.#definition = definition;
     this.#useResult = useResult;
   }
-  static definition<Data, Input, Definition>(
-    view: DeclaredView<Data, Input, Definition>
-  ): Definition {
-    if (view.#definition === undefined)
-      throw new Error('Missing view definition.');
+  static definition(view: DeclaredView<unknown, unknown>) {
     return view.#definition;
   }
   static useResult<View extends DeclaredView<unknown, unknown>>(
@@ -105,17 +109,8 @@ export function assertAppFilters(
   view: DeclaredView<unknown, unknown>,
   clientFilters: ClientFilters
 ) {
-  const definition = getViewDefinition(view) as {
-    clientFilters?: ClientFilters;
-  };
   assertAuthoring(
-    !definition.clientFilters || definition.clientFilters === clientFilters,
+    DeclaredView.definition(view).clientFilters === clientFilters,
     'Views inside <DataApp> must come from the same createDataHooks() client, which owns their filter controls.'
   );
-}
-
-export function getViewDefinition<Data, Input, Definition>(
-  view: DeclaredView<Data, Input, Definition>
-): Definition {
-  return DeclaredView.definition(view);
 }

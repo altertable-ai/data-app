@@ -1,11 +1,8 @@
 import type { DateTimeRangeInput } from '@altertable/data-app/contract';
 import type { DateFormat } from '@altertable/data-app/format';
 import type { MetricFormat } from '@altertable/data-app/format';
-import type {
-  DataView,
-  DisplayedSnapshot,
-} from '@altertable/data-app/internal';
-import type { DataReading, MetricValues } from '@altertable/data-app/internal';
+import type { DisplayedSnapshot } from '@altertable/data-app/internal';
+import type { MetricValues } from '@altertable/data-app/internal';
 import { assertAuthoring } from '@altertable/data-app/internal';
 import { createElement, type ReactNode } from 'react';
 
@@ -31,8 +28,8 @@ import type { EmptyContent } from './ui/presentation.ts';
 import type { TableCellState, TableWidgetColumn } from './ui/TableWidget.tsx';
 import type { WidgetEvidence } from './ui/WidgetEvidence.ts';
 
-/** Displayed data, or an initial loading reading. Pending filter values are never a source. */
-/** A view's displayed data and input, or its loading state; widgets and bindings read it. */
+/** A view's displayed data and input, or its loading state; widgets and bindings read it.
+ * Pending filter values are never a source. */
 export type ViewSource<Data, Input> =
   | { loading: true }
   | { loading?: false; data: Data; input: Input };
@@ -374,28 +371,6 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
   }
 }
 
-export function bindDataset<Data, Input, Row>(
-  definition: DatasetDefinition<Data, Input, Row>,
-  owner?: object,
-  timeZone?: string,
-  glossary?: Readonly<Record<string, GlossaryEntry>>
-) {
-  return new Dataset(definition, owner, timeZone, glossary);
-}
-
-export function datasetTable<Data, Input, Row>(
-  dataset: Dataset<Data, Input, Row>,
-  source: ViewSource<Data, Input>
-) {
-  return Dataset.table(dataset, source);
-}
-function datasetCsv<Data, Input>(
-  dataset: ExportDataset<Data, Input>,
-  snapshot: DisplayedSnapshot<Data, Input>
-) {
-  return ExportDataset.csv(dataset, snapshot);
-}
-
 export class Metric<Data, Input> extends RegisteredBinding {
   #select: (data: Data, input: Input) => MetricValues;
   #date?: (input: Input) => DateTimeRangeInput | undefined;
@@ -492,28 +467,6 @@ export class MetricRecords<Data, Input, DetailData, DetailInput> {
     return records.render(source, navigation);
   }
 }
-export function bindMetric<Data, Input>(
-  definition: MetricDefinition,
-  select: (data: Data, input: Input) => MetricValues,
-  date?: (input: Input) => DateTimeRangeInput | undefined,
-  owner?: object
-) {
-  return new Metric(definition, select, date, owner);
-}
-
-export function displayedScope<Data, Input>(
-  view: DataView<Data, Input>,
-  describeInput: (input: Input) => string
-): DataReading<string> {
-  if (view.kind === 'loading' || view.kind === 'error')
-    return { loading: true };
-  const input =
-    view.kind === 'updating' || view.kind === 'stale-error'
-      ? view.displayedInput
-      : view.input;
-  return { loading: false, value: describeInput(input) };
-}
-
 type DisplayedTable = {
   dataset: ExportDataset<never, never>;
   snapshot: DisplayedSnapshot<never, never>;
@@ -545,7 +498,7 @@ export function exportDatasets({
     return {
       name: dataset.name,
       read() {
-        return (table ??= datasetCsv(dataset, snapshot));
+        return (table ??= ExportDataset.csv(dataset, snapshot));
       },
     };
   }

@@ -16,9 +16,7 @@ export type DataContentState<Data, Input> = { scope: DataReading<string> } & (
 /** Content receives only displayed data, its original input, and the derived scope. */
 export function defineDataContent<Data, Input>(
   render: (state: DataContentState<Data, Input>) => ReactNode,
-  options: {
-    describeInput?: (input: Input) => string;
-  } = {}
+  describeInput: (input: Input) => string
 ) {
   return {
     loadingFallback: render({
@@ -30,10 +28,7 @@ export function defineDataContent<Data, Input>(
         loading: false,
         data,
         input,
-        scope: {
-          loading: false,
-          value: options.describeInput?.(input) ?? 'this view',
-        },
+        scope: { loading: false, value: describeInput(input) },
       });
     },
   };
@@ -51,15 +46,12 @@ export class ViewContent<Data, Input> {
     this.#view = view;
     this.#layout = defineDataContent(
       source => render(ownedSource(view, source)),
-      { describeInput }
+      describeInput
     );
   }
   static section<Data, Input>(content: ViewContent<Data, Input>) {
     return { view: content.#view, ...content.#layout };
   }
-}
-export function sectionContent<Data, Input>(content: ViewContent<Data, Input>) {
-  return ViewContent.section(content);
 }
 
 export type WidgetContentOptions = {

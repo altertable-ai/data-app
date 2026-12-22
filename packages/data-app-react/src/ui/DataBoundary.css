@@ -16,10 +16,7 @@
   font-size: var(--atbl-type-meta-size);
   line-height: 1.45;
 }
-.altertable-data-boundary-notice[data-state='stale-error'] {
-  border-color: color-mix(in srgb, var(--atbl-danger) 30%, var(--atbl-border));
-}
-.altertable-data-boundary-notice[data-state='stale-error'] > svg {
+.altertable-data-boundary-notice > svg {
   flex: none;
   color: var(--atbl-danger);
 }

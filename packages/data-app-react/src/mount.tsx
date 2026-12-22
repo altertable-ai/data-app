@@ -1,7 +1,4 @@
-import {
-  VisualizationProvider,
-  type WarningReporter,
-} from '@altertable/data-app-visualization';
+import { VisualizationProvider } from '@altertable/data-app-visualization';
 import {
   getDataAppTransport,
   getDataAppNavigation,
@@ -81,7 +78,8 @@ export function DataAppProvider<const Queries extends QueryDefinitions>({
 
   return (
     <DataAppContext value={app}>
-      <VisualizationProvider reportWarning={diagnosticsReporter}>
+      {/* Visualizations report skipped data and broken props as app diagnostics. */}
+      <VisualizationProvider reportWarning={appDiagnostics}>
         <I18nProvider locale={app.dateFormatting?.locale ?? 'en-US'}>
           <QueryClientProvider client={client}>
             <PageRefreshProvider>
@@ -93,10 +91,3 @@ export function DataAppProvider<const Queries extends QueryDefinitions>({
     </DataAppContext>
   );
 }
-
-/** Visualizations report skipped data and broken props as app diagnostics. */
-const diagnosticsReporter: WarningReporter = {
-  warn: (kind, name, message, identity) =>
-    appDiagnostics.warn(kind, name, message, identity),
-  clear: (kind, name, identity) => appDiagnostics.clear(kind, name, identity),
-};

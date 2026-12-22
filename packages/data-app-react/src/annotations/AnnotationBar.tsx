@@ -174,9 +174,10 @@ export function AnnotationBar({
   const { position, reviewOpen, pending, error, discardOpen, previewId } =
     state;
   const preview = annotations.find(annotation => annotation.id === previewId);
+  const barVisible = active && annotations.length > 0;
+  const reviewVisible = barVisible && reviewOpen;
   const locked = disabled || pending;
-  const canSend =
-    active && !locked && !hasUnsavedChanges && annotations.length > 0;
+  const canSend = barVisible && !locked && !hasUnsavedChanges;
   const { refs, floatingStyles } = useFloating({
     placement: 'top',
     strategy: 'fixed',
@@ -246,10 +247,8 @@ export function AnnotationBar({
       <div
         className="altertable-annotation-undo"
         data-theme={theme}
-        data-inline={
-          (active && reviewOpen && annotations.length > 0) || undefined
-        }
-        data-bar-visible={(active && annotations.length > 0) || undefined}
+        data-inline={reviewVisible || undefined}
+        data-bar-visible={barVisible || undefined}
       >
         <output>Annotation deleted</output>
         <Button
@@ -282,7 +281,7 @@ export function AnnotationBar({
 
   return (
     <TooltipProvider>
-      {active && annotations.length > 0 && (
+      {barVisible && (
         <div
           ref={barElementRef}
           className="altertable-annotation-bar"
@@ -345,7 +344,7 @@ export function AnnotationBar({
             className="altertable-annotation-bar-count"
             variant="ghost"
             size="compact"
-            aria-expanded={reviewOpen && annotations.length > 0}
+            aria-expanded={reviewOpen}
             aria-haspopup="dialog"
             disabled={locked || !annotations.length}
             onClick={() => dispatch({ type: 'reviewToggled' })}
@@ -450,12 +449,8 @@ export function AnnotationBar({
           )}
         </div>
       )}
-      {(!active || !reviewOpen || annotations.length === 0) &&
-        undo &&
-        createPortal(undo, document.body)}
-      {active &&
-        reviewOpen &&
-        annotations.length > 0 &&
+      {!reviewVisible && undo && createPortal(undo, document.body)}
+      {reviewVisible &&
         createPortal(
           <dialog
             open

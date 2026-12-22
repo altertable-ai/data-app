@@ -1,6 +1,5 @@
 import { useState, type ReactNode, type ComponentProps } from 'react';
 
-import { ContentSkeletonBody } from './ContentSkeleton.tsx';
 import { DataWidget, type DataWidgetProps } from './DataWidget.tsx';
 import { type BoundWidgetReading } from './presentation.ts';
 import { useSelectedWidgetView } from './widget-views.ts';
@@ -23,11 +22,9 @@ type VisualizationWidgetBaseProps = Pick<
   footer?: ReactNode;
 } & Omit<ComponentProps<'section'>, 'about' | 'title' | 'children'>;
 
-type UnboundVisualizationWidgetProps = VisualizationWidgetBaseProps &
-  (
-    | { loading: true; loadingContent?: ReactNode; visual?: never }
-    | { loading?: false; visual: ReactNode; loadingContent?: never }
-  );
+type UnboundVisualizationWidgetProps = VisualizationWidgetBaseProps & {
+  visual: ReactNode;
+};
 
 export type VisualizationWidgetView<Data> = {
   /** Stable, nonempty identity; unique within this widget. */
@@ -39,7 +36,6 @@ export type VisualizationWidgetView<Data> = {
 type BoundVisualizationWidgetBase<Data> = VisualizationWidgetBaseProps &
   BoundWidgetReading<Data> & {
     visual?: never;
-    loading?: never;
   };
 
 /** DataWidget frame for charts, DataTable, metrics, or a custom data display.
@@ -67,25 +63,10 @@ export function VisualizationWidget<Data>(
   if ('views' in props && props.views)
     return <VisualizationWidgetWithViews {...props} />;
   if ('reading' in props) {
-    const {
-      reading,
-      children,
-      isEmpty,
-      emptyFallback,
-      skeleton,
-      footer,
-      ...shell
-    } = props;
+    const { reading, children, ...shell } = props;
 
     return (
-      <DataWidget
-        {...shell}
-        reading={reading}
-        isEmpty={isEmpty}
-        emptyFallback={emptyFallback}
-        skeleton={skeleton}
-        footer={footer}
-      >
+      <DataWidget {...shell} reading={reading}>
         {data => (
           <div className="altertable-visualization-widget-content">
             {children(data)}
@@ -94,18 +75,10 @@ export function VisualizationWidget<Data>(
       </DataWidget>
     );
   }
-  const { visual, loading = false, loadingContent, footer, ...shell } = props;
-  if (loading)
-    return (
-      <DataWidget {...shell} footer={footer} aria-busy>
-        <div className="altertable-visualization-widget-content">
-          {loadingContent ?? <ContentSkeletonBody variant="panel" />}
-        </div>
-      </DataWidget>
-    );
+  const { visual, ...shell } = props;
 
   return (
-    <DataWidget {...shell} footer={footer}>
+    <DataWidget {...shell}>
       <div className="altertable-visualization-widget-content">{visual}</div>
     </DataWidget>
   );
@@ -116,10 +89,6 @@ function VisualizationWidgetWithViews<Data>({
   views,
   viewLabel,
   initialView,
-  isEmpty,
-  emptyFallback,
-  skeleton,
-  footer,
   ...shell
 }: BoundVisualizationWidgetBase<Data> & {
   views: readonly VisualizationWidgetView<Data>[];
@@ -130,14 +99,7 @@ function VisualizationWidgetWithViews<Data>({
   const selected = useSelectedWidgetView(viewLabel, views, chosen);
 
   return (
-    <DataWidget
-      {...shell}
-      reading={reading}
-      isEmpty={isEmpty}
-      emptyFallback={emptyFallback}
-      skeleton={skeleton}
-      footer={footer}
-    >
+    <DataWidget {...shell} reading={reading}>
       {data => (
         <div className="altertable-visualization-widget-content">
           <WidgetViewTabs
@@ -147,7 +109,7 @@ function VisualizationWidgetWithViews<Data>({
               label: view.label,
               content: view.render(data),
               isEmpty: false,
-              emptyFallback,
+              emptyFallback: shell.emptyFallback,
             }))}
             selectedKey={selected}
             onSelectionChange={setSelected}

@@ -19,8 +19,7 @@ export function ContentSkeleton({
       {...props}
       aria-hidden="true"
       className={classNames(
-        `altertable-${variant === 'metric' ? 'metric-widget' : 'data-widget'}`,
-        'altertable-content-skeleton',
+        'altertable-data-widget altertable-content-skeleton',
         className
       )}
     >

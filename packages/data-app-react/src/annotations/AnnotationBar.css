@@ -5,8 +5,6 @@
   --bar-text: #f2f3f4;
   --bar-muted: #aeb5bc;
   --bar-border: #3b4248;
-  --bar-danger: #ffa6a0;
-  --bar-danger-surface: #572723;
   --atbl-control-selected-surface: var(--atbl-subtle);
   --atbl-control-selected-text: var(--bar-text);
   --atbl-control-disabled-opacity: 1;
@@ -32,8 +30,6 @@
   --bar-text: #151719;
   --bar-muted: #505963;
   --bar-border: #dfe3e6;
-  --bar-danger: #b42318;
-  --bar-danger-surface: #ffe3e3;
 }
 .altertable-annotation-bar {
   position: fixed;

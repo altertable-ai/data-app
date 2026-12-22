@@ -232,7 +232,7 @@ export function InspectionSheet({
       );
     }
   }
-  const hasQueries = (resolvedQueries ?? []).some(
+  const shownQueries = (resolvedQueries ?? []).filter(
     query => !names || names.includes(query.name)
   );
   const heading = title ?? 'About the data';
@@ -293,8 +293,8 @@ export function InspectionSheet({
               )}
             </TabPanel>
             <TabPanel id="queries">
-              {hasQueries ? (
-                <QueryList queries={resolvedQueries} names={names} expanded />
+              {shownQueries.length > 0 ? (
+                <QueryList queries={shownQueries} />
               ) : (
                 <EmptyState {...resolvedEmpty.queries} />
               )}

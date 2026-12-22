@@ -21,9 +21,8 @@ import { ownedSource } from '../source-owner.ts';
 import {
   AppViewResultsContext,
   assertAppFilters,
-  getViewDefinition,
   type ClientFilters,
-  type DeclaredView,
+  DeclaredView,
   type FilterControls,
   type ViewResult,
   useDeclaredResult,
@@ -118,9 +117,7 @@ export function DataApp<
 ): ReactNode;
 export function DataApp(props: DataAppScreenProps | AnyDataAppProps) {
   const clientFilters =
-    props.view &&
-    (getViewDefinition(props.view) as { clientFilters: ClientFilters })
-      .clientFilters;
+    props.view && DeclaredView.definition(props.view).clientFilters;
   const target = useFocusedTarget(clientFilters?.widgets);
   if (target)
     return (
@@ -133,15 +130,15 @@ export function DataApp(props: DataAppScreenProps | AnyDataAppProps) {
   return <ViewDataApp {...props} />;
 }
 
+const noDetails: readonly AnyDetailContent[] = [];
+
 type AnyDataAppProps = DataAppProps<unknown, unknown, readonly AnyView[]>;
 
 function ViewDataApp<Data, Input, SummaryViews extends readonly AnyView[]>(
   props: DataAppProps<Data, Input, SummaryViews>
 ) {
   const { summaryViews = [], ...appProps } = props;
-  const { clientFilters } = getViewDefinition(props.view) as {
-    clientFilters: ClientFilters;
-  };
+  const { clientFilters } = DeclaredView.definition(props.view);
   return (
     <AppFilterControls clientFilters={clientFilters}>
       {controls => (
@@ -215,7 +212,7 @@ function PrimaryDataApp<
     summaries,
     datasets,
     showSearchSuggestions = true,
-    details = [],
+    details = noDetails,
     children,
     ...frame
   } = props;
@@ -228,7 +225,6 @@ function PrimaryDataApp<
     [view, primary],
     ...summaries.map(({ view, result }) => [view, result] as const),
   ]);
-  assertAppFilters(view, clientFilters);
   for (const summary of summaries) {
     assertAuthoring(
       summary.result.dataContext === primary.dataContext,

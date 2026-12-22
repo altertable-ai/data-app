@@ -76,7 +76,6 @@ import { DataSectionBoundary as DataSection } from '@/packages/data-app-react/sr
 import { DataViewToast } from '@/packages/data-app-react/src/ui/DataViewToast.tsx';
 import { Kbd } from '@/packages/data-app-react/src/ui/Kbd.tsx';
 import { StatusPanel } from '@/packages/data-app-react/src/ui/StatusPanel.tsx';
-import { WidgetDisclosure } from '@/packages/data-app-react/src/ui/WidgetDisclosure.tsx';
 import { WidgetViewTabs } from '@/packages/data-app-react/src/ui/WidgetViewTabs.tsx';
 
 import '@/dev/components/components.css';
@@ -890,11 +889,6 @@ export function Cases({ category }: CasesProps) {
               ))}
             </GradientScroll>
           </Sheet>
-        </Case>
-        <Case title="Native disclosure">
-          <WidgetDisclosure label="Additional evidence">
-            <p>Collapsed information remains reachable by keyboard.</p>
-          </WidgetDisclosure>
         </Case>
         <Case title="Standalone tabs">
           <Tabs>

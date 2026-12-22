@@ -6,7 +6,6 @@ import { type ComponentProps, type ReactNode } from 'react';
 import { type CsvExportSource } from './csv-export.ts';
 import { ExportControl } from './ExportControl.tsx';
 import { IconButton } from './IconButton.tsx';
-import { LiveControl, type LiveControlProps } from './LiveControl.tsx';
 import { RefreshControl } from './RefreshControl.tsx';
 import { shortcuts, useShortcut } from './shortcuts.ts';
 import { useDelayedLoading } from './useDelayedLoading.ts';
@@ -23,7 +22,6 @@ export type AppToolbarProps = {
     label?: string;
     tooltip?: ReactNode;
   };
-  live?: LiveControlProps;
   aboutData?: ReactNode;
   /** Null reserves a disabled export action while its data is unavailable. */
   csvExport?: CsvExportSource | null;
@@ -31,7 +29,7 @@ export type AppToolbarProps = {
 
 /** Header actions only. Put reader-controlled inputs in DataApp filters below the header.
  * Observation time, or an initial loading status, sits before Refresh. Children prepend app controls in the right
- * cluster; end follows the built-in actions. Live sits beside Refresh when supplied. Refresh also
+ * cluster; end follows the built-in actions. Refresh also
  * answers Alt/Option+R and uses the button to cancel a running request when onCancel is provided;
  * refresh.tooltip overrides its static label. All built-in controls are optional. */
 export function AppToolbar({
@@ -39,7 +37,6 @@ export function AppToolbar({
   updatedAt,
   requestState,
   refresh,
-  live,
   aboutData,
   csvExport,
   end,
@@ -120,7 +117,6 @@ export function AppToolbar({
             </IconButton>
           </RefreshControl>
         )}
-        {live && <LiveControl {...live} />}
         {aboutData}
         {csvExport !== undefined && (
           <ExportControl csv={csvExport ?? undefined} />
