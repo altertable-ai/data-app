@@ -200,6 +200,9 @@ const html = renderVisualizationHtml(result, spec, {
 The spec can be unchecked JSON: it is parsed against the result, and an invalid
 spec or an empty result throws.
 
+The page holds and draws every row, including all rows of a table, so limit the
+query to what fits in an image.
+
 The page contains only the visualization. Wait until
 `window.__altertableScreenshotReady` is true, then capture the full page from a
 viewport no larger than the visualization, because a larger one adds blank
