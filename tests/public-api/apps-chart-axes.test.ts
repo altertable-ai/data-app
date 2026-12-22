@@ -21,7 +21,7 @@ test('weekly date bars stay clear of value labels and inside both plot edges', a
       await expect
         .poll(async () => {
           const label = await plot
-            .getByText('4k', { exact: true })
+            .getByText('3k', { exact: true })
             .boundingBox();
           const bounds = await plot.boundingBox();
           const image = await readChartImage(plot);

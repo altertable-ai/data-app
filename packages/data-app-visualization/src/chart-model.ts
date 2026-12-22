@@ -5,12 +5,20 @@ import {
   type MetricFormat,
 } from '@altertable/data-app/format';
 
+import {
+  latestLabelRoom,
+  calloutSamples,
+  placeCallouts,
+  type PlacedCallout,
+} from './chart-callouts.ts';
 import { chartKeys, type ChartKeys, type ChartXValue } from './chart-keys.ts';
 import { withUnit } from './chart-unit.ts';
 import { axisValueFormatter, compactValue } from './chart-value-format.ts';
 import { chartItemColor, chartPaletteColor } from './chartColor.ts';
 import { hasLabel } from './data-warnings.ts';
 import { fieldReader } from './row-field.ts';
+import { smoothFloor, smoothPath } from './smooth-path.ts';
+import { lowerBound, upperBound } from './sorted-search.ts';
 import { tickStep } from './tick-step.ts';
 import type {
   ChartMark,
@@ -402,6 +410,8 @@ type ValueAxis = {
   labels: readonly string[];
   /** The pixel of a value: its y, or its x in a horizontal chart. */
   toPixel: (value: number) => number;
+  /** The value at the plot's end: the last tick, or just past the highest value. */
+  high: number;
   width: number;
 };
 
@@ -452,6 +462,8 @@ export type ChartLayout = {
   end: number;
   axes: readonly ValueAxis[];
   xTicks: readonly XTick[];
+  /** Labeled values of a column chart; rows write theirs in `horizontal`. */
+  callouts: readonly PlacedCallout[];
   shapes: readonly SeriesShape[];
   /** Band width on category charts and bar charts; 0 otherwise. */
   band: number;
@@ -480,7 +492,10 @@ type ChartRowsLayout = {
   }[];
 };
 
-export type ChartTextMeasure = (text: string) => number;
+export type ChartTextMeasure = (
+  text: string,
+  variant?: 'value' | 'note'
+) => number;
 
 /** Fit labels and marks for one size. Runs per data change, resize, zoom, or legend toggle,
  * never per pointer move. */
@@ -523,6 +538,7 @@ export function layoutChart<Row>(
       ? Math.floor((size.width - room.left - room.right) / 72)
       : Math.round((height - top - axisRoom) / 56)
   );
+  const hasEndAxis = data.series.some(series => series.axis === 'end');
   const axes: ValueAxis[] = [];
   for (const side of ['start', 'end'] as const) {
     const onAxis = shown.filter(series => series.axis === side);
@@ -554,10 +570,27 @@ export function layoutChart<Row>(
     const format = onAxis[0]?.axisFormat;
     const labels =
       typeof format === 'function'
-        ? ticks.map(format)
+        ? ticks.map(tick => format(tick))
         : ticks.map(axisValueFormatter(ticks, format));
-    const width = Math.ceil(Math.max(...labels.map(measure))) + 12;
-    axes.push({ side, ticks, labels, width, toPixel: () => 0 });
+    const width =
+      Math.ceil(Math.max(...labels.map(label => measure(label)))) + 12;
+    let high = ticks.at(-1) ?? 1;
+    const step = high - (ticks.at(-2) ?? 0);
+    // A mostly empty last step ends just past the highest value instead, so the
+    // data gets the height. Two axes keep sharing gridlines, and a reference
+    // may sit in that step.
+    if (
+      !room &&
+      !hasEndAxis &&
+      !view.hasReferences &&
+      ticks.length >= 4 &&
+      high - max > step / 4
+    ) {
+      ticks.pop();
+      labels.pop();
+      high = max + step / 10;
+    }
+    axes.push({ side, ticks, labels, width, high, toPixel: () => 0 });
   }
 
   const startAxis = axes.find(axis => axis.side === 'start');
@@ -565,7 +598,10 @@ export function layoutChart<Row>(
   // A chart measured before layout, or in a hidden panel, has no room: its
   // plot collapses to a line instead of turning inside out.
   const left = room?.left ?? startAxis?.width ?? 8;
-  const right = room?.right ?? endAxis?.width ?? 16;
+  // The latest values read beside their points when the right side is free.
+  const latestRoom =
+    room || hasEndAxis ? 0 : latestLabelRoom(data, size, measure);
+  const right = room?.right ?? endAxis?.width ?? Math.max(16, latestRoom);
   const plot: PlotRect = {
     left,
     right: Math.max(left, size.width - right),
@@ -576,8 +612,7 @@ export function layoutChart<Row>(
   const plotHeight = Math.max(1, plot.bottom - plot.top);
   for (const axis of axes) {
     const low = axis.ticks[0] ?? 0;
-    const high = axis.ticks.at(-1) ?? 1;
-    const span = high - low || 1;
+    const span = axis.high - low || 1;
     axis.toPixel = room
       ? value => plot.left + ((value - low) / span) * plotWidth
       : value => plot.bottom - ((value - low) / span) * plotHeight;
@@ -612,19 +647,22 @@ export function layoutChart<Row>(
       ? Float64Array.from(series.previous, toPixel)
       : null;
     const isShown = isSeriesShown(series, view.hidden);
-    const { solid, partial } = splitPartial(y, series.partial);
+    const { partial } = series;
+    function isPartial(from: Point, to: Point) {
+      return Boolean(partial?.[from[2]] || partial?.[to[2]]);
+    }
+    // Curves never cross zero between points, as through an axis.
+    const zero = toPixel(0);
+    function drawLine(draws: (from: Point, to: Point) => boolean) {
+      return linePath(x, y, start, end, plotWidth, zero, draws);
+    }
+    const isLine = isShown && series.mark !== 'bar';
     return {
       series,
       y,
       previousY,
-      line:
-        isShown && series.mark !== 'bar'
-          ? linePath(x, solid, start, end, plotWidth)
-          : null,
-      partialLine:
-        isShown && series.mark !== 'bar' && partial
-          ? linePath(x, partial, start, end, plotWidth)
-          : null,
+      line: isLine ? drawLine((from, to) => !isPartial(from, to)) : null,
+      partialLine: isLine && partial ? drawLine(isPartial) : null,
       partialBars: null as string | null,
       area:
         isShown && series.mark === 'area'
@@ -634,7 +672,8 @@ export function layoutChart<Row>(
               Float64Array.from(series.base, toPixel),
               start,
               end,
-              plotWidth
+              plotWidth,
+              zero
             )
           : null,
       bars: null as string | null,
@@ -642,8 +681,8 @@ export function layoutChart<Row>(
       // Bars pair with a comparison bar, or fall back to a dashed line, below.
       previousBars: null as string | null,
       previous:
-        isShown && previousY && series.mark !== 'bar'
-          ? linePath(x, previousY, start, end, plotWidth)
+        isLine && previousY
+          ? linePath(x, previousY, start, end, plotWidth, zero)
           : null,
     };
   });
@@ -717,7 +756,14 @@ export function layoutChart<Row>(
     shape.partialBars = partialPath || null;
     shape.previousBars = pairedPath || null;
     if (shape.previousY && !paired && !room)
-      shape.previous = linePath(x, shape.previousY, start, end, plotWidth);
+      shape.previous = linePath(
+        x,
+        shape.previousY,
+        start,
+        end,
+        plotWidth,
+        toPixel(0)
+      );
   }
   const compared = shapes.filter(
     shape => shape.previousY && isSeriesShown(shape.series, view.hidden)
@@ -738,6 +784,7 @@ export function layoutChart<Row>(
     return {
       ...base,
       horizontal: layoutRows(data, base, room, view.hidden, measure),
+      callouts: [],
       xTicks: [],
       comparison: compared.length === 0 ? null : 'pairs',
       timeToX,
@@ -760,6 +807,7 @@ export function layoutChart<Row>(
   return {
     ...base,
     horizontal: null,
+    callouts: placeCallouts(base, latestRoom > 0, measure),
     xTicks,
     comparison:
       compared.length === 0
@@ -959,33 +1007,6 @@ function rowBarPath(
   );
 }
 
-function lowerBound(
-  values: ArrayLike<number>,
-  target: number,
-  start = 0,
-  end = values.length
-) {
-  let low = start;
-  let high = end;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    if ((values[middle] ?? 0) < target) low = middle + 1;
-    else high = middle;
-  }
-  return low;
-}
-
-function upperBound(values: readonly number[], target: number) {
-  let low = 0;
-  let high = values.length;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    if ((values[middle] ?? 0) <= target) low = middle + 1;
-    else high = middle;
-  }
-  return low;
-}
-
 /** The index in `[start, end)` of the ascending value nearest `target`, the
  * earlier one when two are as near, or undefined for an empty range. */
 export function nearestIndex(
@@ -1009,19 +1030,22 @@ export function nearestSample({ x, start, end }: ChartLayout, pixel: number) {
   return nearestIndex(x, pixel, start, end);
 }
 
-/** Monotone cubic path through finite samples; gaps break the line.
+/** Smooth path through finite samples; gaps break the line.
  * Dense series keep each pixel column's first, lowest, highest, and last
- * sample, so the shape stays exact while the path stays small. */
+ * sample, so the shape stays exact while the path stays small. `draws`
+ * picks stretches of one curve, so solid and dashed strokes meet without a corner. */
 function linePath(
   x: Float64Array,
   y: Float64Array,
   start: number,
   end: number,
-  plotWidth: number
+  plotWidth: number,
+  edge: number,
+  draws?: (from: Point, to: Point) => boolean
 ): string {
   const runs = finiteRuns(x, y, start, end, plotWidth);
   let path = '';
-  for (const run of runs) path += monotonePath(run);
+  for (const run of runs) path += smoothPath(run, edge, draws);
   return path;
 }
 
@@ -1031,32 +1055,25 @@ function areaPath(
   base: Float64Array,
   start: number,
   end: number,
-  plotWidth: number
+  plotWidth: number,
+  edge: number
 ): string {
   let path = '';
   for (const run of finiteRuns(x, y, start, end, plotWidth)) {
-    path += bandPath(
-      run,
-      run.map(([px, , index]): [number, number] => [px, base[index] ?? 0])
-    );
+    const first = run[0];
+    const last = run.at(-1);
+    if (!first || !last) continue;
+    path += smoothPath(run, edge);
+    const floor = run.map(([px, , index]) => [px, base[index] ?? 0] as const);
+    const level = floor[0]?.[1] ?? 0;
+    // A flat base closes straight. A stacked one curves with the series below,
+    // so the two meet without a gap or an overlap.
+    path +=
+      run.length > 1 && floor.every(point => point[1] === level)
+        ? `L${last[0]},${level}L${first[0]},${level}Z`
+        : smoothFloor(floor, edge);
   }
   return path;
-}
-
-type LinePoints = readonly (readonly [
-  x: number,
-  y: number,
-  ...rest: number[],
-])[];
-
-/** The area between two lines. Each curves alike, so stacked areas meet. */
-export function bandPath(high: LinePoints, low: LinePoints): string {
-  const [only] = low;
-  const floor =
-    only && low.length === 1
-      ? `${only[0] + 1},${only[1]}h-2`
-      : monotonePath(low.toReversed()).slice(1);
-  return `${monotonePath(high)}L${floor}Z`;
 }
 
 type Point = [x: number, y: number, index: number];
@@ -1117,58 +1134,6 @@ function finiteRuns(
   flush();
   if (run.length) runs.push(run);
   return runs;
-}
-
-/** Fritsch–Carlson monotone cubic interpolation: smooth, without overshooting the data. */
-export function monotonePath(points: LinePoints): string {
-  const count = points.length;
-  const first = points[0];
-  if (!first) return '';
-  if (count === 1) return `M${first[0] - 1},${first[1]}h2`;
-  if (count === 2 || count > 4000)
-    return `M${points.map(point => `${point[0]},${point[1]}`).join('L')}`;
-  const slopes = new Float64Array(count);
-  const secants = new Float64Array(count - 1);
-  for (let index = 0; index < count - 1; index++) {
-    const a = points[index] as (typeof points)[number];
-    const b = points[index + 1] as (typeof points)[number];
-    const dx = b[0] - a[0];
-    secants[index] = dx === 0 ? 0 : (b[1] - a[1]) / dx;
-  }
-  slopes[0] = secants[0] ?? 0;
-  slopes[count - 1] = secants[count - 2] ?? 0;
-  for (let index = 1; index < count - 1; index++) {
-    const left = secants[index - 1] ?? 0;
-    const right = secants[index] ?? 0;
-    slopes[index] = left * right <= 0 ? 0 : (left + right) / 2;
-  }
-  for (let index = 0; index < count - 1; index++) {
-    const secant = secants[index] ?? 0;
-    if (secant === 0) {
-      slopes[index] = 0;
-      slopes[index + 1] = 0;
-      continue;
-    }
-    const a = (slopes[index] ?? 0) / secant;
-    const b = (slopes[index + 1] ?? 0) / secant;
-    const length = a * a + b * b;
-    if (length > 9) {
-      const scale = 3 / Math.sqrt(length);
-      slopes[index] = scale * a * secant;
-      slopes[index + 1] = scale * b * secant;
-    }
-  }
-  let path = `M${first[0]},${first[1]}`;
-  for (let index = 0; index < count - 1; index++) {
-    const a = points[index] as (typeof points)[number];
-    const b = points[index + 1] as (typeof points)[number];
-    const third = (b[0] - a[0]) / 3;
-    path +=
-      `C${a[0] + third},${a[1] + third * (slopes[index] ?? 0)} ` +
-      `${b[0] - third},${b[1] - third * (slopes[index + 1] ?? 0)} ` +
-      `${b[0]},${b[1]}`;
-  }
-  return path;
 }
 
 /** Keep labels inside the chart, and drop any that would touch its neighbor. */
@@ -1235,18 +1200,6 @@ export function shorten(
     else high = middle - 1;
   }
   return `${label.slice(0, low).trimEnd()}…`;
-}
-
-/** Solid samples, and the partial samples with the solid neighbors they join. */
-function splitPartial(y: Float64Array, partial: Uint8Array | null) {
-  if (!partial) return { solid: y, partial: null };
-  const solid = Float64Array.from(y, (value, index) =>
-    partial[index] ? NaN : value
-  );
-  const dashed = Float64Array.from(y, (value, index) =>
-    partial[index] || partial[index - 1] || partial[index + 1] ? value : NaN
-  );
-  return { solid, partial: dashed };
 }
 
 function formatUtc(time: number, options: Intl.DateTimeFormatOptions) {
@@ -1346,7 +1299,7 @@ export function dateTicks(
     const labels = xLabel ? times.map(xLabel) : labelTimes(times, step.size);
     // Neighbors share the space between them, so one wide label, such as a
     // tick naming its year, does not push every tick apart.
-    const widths = labels.map(measure);
+    const widths = labels.map(label => measure(label));
     const crowded = Math.max(
       0,
       ...widths
@@ -1456,23 +1409,4 @@ export function exactTimeLabel(time: number, wholeDay: boolean): string {
     ...(time % minute !== 0 ? { second: '2-digit' as const } : {}),
     ...(time % 1000 !== 0 ? { fractionalSecondDigits: 3 as const } : {}),
   });
-}
-
-/** Indices of the lowest, highest, and last finite values in view. */
-export function calloutSamples(
-  values: Float64Array,
-  start: number,
-  end: number
-): Record<ChartCallout, number | undefined> {
-  let min: number | undefined;
-  let max: number | undefined;
-  let last: number | undefined;
-  for (let index = start; index < end; index++) {
-    const value = values[index] ?? NaN;
-    if (!Number.isFinite(value)) continue;
-    if (min === undefined || value < (values[min] ?? 0)) min = index;
-    if (max === undefined || value > (values[max] ?? 0)) max = index;
-    last = index;
-  }
-  return { min, max, last };
 }

@@ -1367,7 +1367,7 @@ LineChartItem.label: string
 LineChartItem.value: number
 LineChartItem.time?: number — Optional timestamp in epoch milliseconds for cursor linking; whole days also label the axis, naming the month at both ends and where it changes. Omit for category samples.
 LineChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as LineChart.*
-linePath (function, @altertable/data-app-react/ui): (points: readonly PathPoint[]): string — An SVG path through `points` as `Chart` draws its lines: smooth, but never past the data. A point whose `y` is not finite breaks the line there.
+linePath (function, @altertable/data-app-react/ui): (points: readonly PathPoint[]): string — An SVG path through `points` as `Chart` draws its lines: smooth, and at most a pixel past the data. A point whose `y` is not finite breaks the line there.
 LiveControl (component, @altertable/data-app-react/ui): (props: LiveControlProps) — Toggle an app-owned recurring refresh. The app supplies the timer and its cadence.
 LiveControl.enabled: boolean
 LiveControl.onChange: (enabled: boolean) => void

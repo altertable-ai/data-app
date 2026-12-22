@@ -52,10 +52,6 @@
 .altertable-chart-axis-titles > :last-child:not(:first-child) {
   text-align: end;
 }
-.altertable-chart-axis line {
-  stroke: var(--atbl-border);
-  shape-rendering: crispEdges;
-}
 :is(
   .altertable-chart-line,
   .altertable-chart-partial-line,
@@ -85,14 +81,14 @@
 .altertable-chart-line {
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.25;
+  stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 .altertable-chart-partial-line {
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.25;
+  stroke-width: 2;
   stroke-dasharray: 2 4;
   stroke-linecap: round;
 }

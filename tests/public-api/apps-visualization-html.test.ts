@@ -104,6 +104,51 @@ test('timestamps without a zone draw a UTC time axis, in either row format', asy
   expect(image.equals(categories)).toBe(false);
 });
 
+test('the latest values read beside their lines, clear of each other and the peak', async ({
+  page,
+}) => {
+  const revenue = [1000, 1600, 1100, 1900, 1400, 2370, 1960];
+  const rows = revenue.map((value, index) => ({
+    day: `2026-11-0${index + 1}`,
+    revenue: value,
+    target: value + 30,
+  }));
+  const columns = ['day', 'revenue', 'target'].map(name => ({ name }));
+  const series = [
+    { id: 'r', label: 'Revenue', value: 'revenue', callouts: ['max', 'last'] },
+    { id: 't', label: 'Target', value: 'target', callouts: ['last'] },
+  ];
+  async function draw(references?: { value: number; label: string }[]) {
+    await page.goto('about:blank');
+    await page.setContent(
+      renderVisualizationHtml(
+        { columns, rows },
+        { type: 'chart', x: 'day', series, ...(references && { references }) }
+      )
+    );
+    await page.waitForFunction('window.__altertableScreenshotReady');
+  }
+  async function box(text: string) {
+    return (await page.getByText(text, { exact: true }).boundingBox())!;
+  }
+  await draw();
+  const [peak, latest, target] = [
+    await box('2.37k'),
+    await box('1.96k'),
+    await box('1.99k'),
+  ];
+  expect(latest.x).toBeGreaterThan(peak.x + peak.width);
+  // A line of text apart, though their points are closer.
+  expect(latest.y - target.y).toBeGreaterThanOrEqual(16);
+  // The scale ends just past the peak instead of at an empty 3k.
+  expect(await page.getByText('2k', { exact: true }).count()).toBe(1);
+  expect(await page.getByText('3k', { exact: true }).count()).toBe(0);
+  // A reference above the data keeps its place on the scale.
+  await draw([{ value: 2900, label: 'Goal' }]);
+  expect(await page.getByText('Goal', { exact: true }).count()).toBe(1);
+  expect(await page.getByText('3k', { exact: true }).count()).toBe(1);
+});
+
 test('content that cannot shrink widens the image', async ({ page }) => {
   const path = Array.from({ length: 12 }, (_, step) => `Page ${step + 1}`);
   const png = await render(
