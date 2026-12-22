@@ -195,6 +195,8 @@ Check [REFERENCE.md](../REFERENCE.md) for the inputs each chart accepts.
 - **`loading` and `empty`**: see
   [Loading and empty states](#loading-and-empty-states).
 - **`itemActions` and `menu`**: see [Actions and menus](#actions-and-menus).
+- **Right-to-left pages**: charts follow the nearest `dir`. Lists, legends,
+  tables, funnel flows, and journeys mirror; plots with axes keep them in place.
 
 ### Time series and categories
 

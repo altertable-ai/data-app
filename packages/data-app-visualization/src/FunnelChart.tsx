@@ -176,7 +176,11 @@ export function FunnelChart<Row>(props: FunnelChartProps<Row>) {
     <div className={classNames('altertable-funnel-chart', className)}>
       {firstStep && lastStep && series.length > 0 && (
         <p className="altertable-funnel-path">
-          {firstStep.label} → {lastStep.label}
+          <span>
+            <bdi>{firstStep.label}</bdi>{' '}
+            <span className="altertable-funnel-path-arrow">→</span>{' '}
+            <bdi>{lastStep.label}</bdi>
+          </span>
           <FunnelConversion series={series} />
         </p>
       )}

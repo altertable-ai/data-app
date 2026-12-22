@@ -50,7 +50,7 @@ a.altertable-menu-item {
   color: var(--atbl-muted);
   rotate: -90deg;
 }
-[dir='rtl'] .altertable-menu-submenu-mark {
+.altertable-menu-submenu-mark:dir(rtl) {
   rotate: 90deg;
 }
 .altertable-menu-item[data-destructive],

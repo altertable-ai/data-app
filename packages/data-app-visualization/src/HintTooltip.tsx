@@ -28,6 +28,7 @@ import {
 } from 'react';
 
 import { classNames } from './classNames.ts';
+import { followDirection } from './direction.ts';
 import { type TooltipProps, type TooltipTiming } from './Tooltip.tsx';
 import { TooltipSurface } from './TooltipSurface.tsx';
 
@@ -122,7 +123,13 @@ export function HintTooltip({
     [refs]
   );
   const triggerRef = useMergeRefs([setTrigger, ref]);
-  const floatingRef = useMergeRefs([refs.setFloating]);
+  const floatingRef = useCallback(
+    (element: ComponentRef<'span'> | null) => {
+      followDirection(element, refs.domReference);
+      refs.setFloating(element);
+    },
+    [refs]
+  );
   const describedBy =
     [props['aria-describedby'], visible ? id : undefined]
       .filter(Boolean)

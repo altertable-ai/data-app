@@ -662,6 +662,6 @@ test('a color legend marks its midpoint only inside its values', () => {
       <ColorLegend scale={colorScale({ domain, midpoint: 0 })} />
     );
   }
-  expect(legend([-10, 10])).toContain('left:50%');
+  expect(legend([-10, 10])).toContain('inset-inline-start:50%');
   expect(legend([2, 10])).not.toContain('left:');
 });
