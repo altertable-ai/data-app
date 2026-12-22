@@ -1,9 +1,10 @@
 import { useId, useMemo, type CSSProperties } from 'react';
 
-import { areaPath, linePath, type PathPoint } from './chart-paths.ts';
+import { areaPath, linePath, ringPath, type PathPoint } from './chart-paths.ts';
 import { scaleBand } from './chart-scales.ts';
 import { ChartFrame, type ChartFrameState } from './ChartFrame.tsx';
 import { ChartLegend } from './ChartLegend.tsx';
+import { fitText } from './fit-text.ts';
 import { plotHeight } from './frame-size.ts';
 import { linkAddress, imageAddress } from './plot-address.ts';
 import {
@@ -193,12 +194,7 @@ function KeyMarker({ item, mark }: KeyMarkerProps) {
   const { shape, size, dash, opacity } = item;
   const color =
     item.color ?? (mark === undefined ? defaultColor : 'var(--atbl-muted)');
-  if (
-    shape === undefined &&
-    size === undefined &&
-    dash === undefined &&
-    opacity === undefined
-  )
+  if ([shape, size, dash, opacity].every(setting => setting === undefined))
     return (
       <ChartLegend.Marker
         kind={
@@ -388,12 +384,13 @@ function Axis({ placer, side, box, frame }: AxisProps) {
           }))
         : ticks.filter((_, index) => index % every === 0);
   } else {
+    // From the start of the axis: the left, or the bottom.
+    const placeOf = across ? at : (value: string | number) => -at(value);
     let edge = -Infinity;
-    for (const tick of ticks.toSorted((a, b) => {
-      const order = at(a.value) - at(b.value);
-      return across ? order : -order;
-    })) {
-      const place = across ? at(tick.value) : -at(tick.value);
+    for (const tick of ticks.toSorted(
+      (a, b) => placeOf(a.value) - placeOf(b.value)
+    )) {
+      const place = placeOf(tick.value);
       const half = across ? measure(tick.label) / 2 : 8;
       if (place - half < edge) continue;
       shown.push(tick);
@@ -484,18 +481,6 @@ function Axis({ placer, side, box, frame }: AxisProps) {
   );
 }
 
-/** The longest start of `text` that fits, ending in an ellipsis when cut. */
-function fitText(
-  text: string,
-  width: number,
-  measure: (text: string) => number
-) {
-  if (measure(text) <= width) return text;
-  let end = text.length;
-  while (end > 1 && measure(`${text.slice(0, end)}…`) > width) end -= 1;
-  return `${text.slice(0, end).trimEnd()}…`;
-}
-
 // Layers ------------------------------------------------------------------
 
 type LayerProps = {
@@ -569,6 +554,7 @@ function drawMark(row: PlotRow, { layer, x, y, box, frame }: LayerProps) {
   const [x1, x2] = spanX ?? [left, left + width];
   const [y1, y2] = spanY ?? [top, top + height];
   const [middleX, middleY] = [(x1 + x2) / 2, (y1 + y2) / 2];
+  const inside = isInside(middleX, x) && isInside(middleY, y);
   const turned = row.angle
     ? `rotate(${row.angle} ${middleX} ${middleY})`
     : undefined;
@@ -591,7 +577,7 @@ function drawMark(row: PlotRow, { layer, x, y, box, frame }: LayerProps) {
       );
     }
     case 'point': {
-      if (!isInside(middleX, x) || !isInside(middleY, y)) return undefined;
+      if (!inside) return undefined;
       const radius = row.size ?? 4.5;
       return (
         <g
@@ -615,7 +601,7 @@ function drawMark(row: PlotRow, { layer, x, y, box, frame }: LayerProps) {
       const line = lineOf(row, layer, { x, y, x1, x2, y1, y2 });
       const reference =
         !row.label && layer.mark === 'rule' && !isSet(row.x2) && !isSet(row.y2);
-      const [horizontal, end] = [line.y1 === line.y2, line.x2];
+      const horizontal = line.y1 === line.y2;
       if (reference)
         return (
           <>
@@ -625,27 +611,17 @@ function drawMark(row: PlotRow, { layer, x, y, box, frame }: LayerProps) {
                 style={row.color ? { stroke: color } : undefined}
               />
             </g>
-            {row.text &&
-              (horizontal ? (
-                <PlotLabel
-                  x={end - 8}
-                  y={line.y1}
-                  anchor="end"
-                  placement="above"
-                  variant="note"
-                >
-                  {row.text}
-                </PlotLabel>
-              ) : (
-                <PlotLabel
-                  x={line.x1 + 6}
-                  y={top + 9}
-                  anchor="start"
-                  variant="note"
-                >
-                  {row.text}
-                </PlotLabel>
-              ))}
+            {row.text && (
+              <PlotLabel
+                x={horizontal ? line.x2 - 8 : line.x1 + 6}
+                y={horizontal ? line.y1 : top + 9}
+                anchor={horizontal ? 'end' : 'start'}
+                placement={horizontal ? 'above' : 'center'}
+                variant="note"
+              >
+                {row.text}
+              </PlotLabel>
+            )}
           </>
         );
       return (
@@ -667,8 +643,7 @@ function drawMark(row: PlotRow, { layer, x, y, box, frame }: LayerProps) {
       );
     }
     case 'text':
-      if (!row.text || !isInside(middleX, x) || !isInside(middleY, y))
-        return undefined;
+      if (!row.text || !inside) return undefined;
       return (
         <g
           transform={turned}
@@ -705,8 +680,7 @@ function drawMark(row: PlotRow, { layer, x, y, box, frame }: LayerProps) {
       );
     case 'image': {
       const href = imageAddress(row.image);
-      if (!href || !isInside(middleX, x) || !isInside(middleY, y))
-        return undefined;
+      if (!href || !inside) return undefined;
       const extent = row.size ? row.size * 2 : 28;
       return (
         <image
@@ -753,23 +727,19 @@ function lineOf(
     if (!hasX) return across;
     if (!hasY) return up;
   }
-  // Marks a value on one axis, so it runs along the other.
-  if (layer.orient === 'horizontal')
-    return place.y?.band || !hasY ? short(up, 'y') : ends(up, 'y', middleY);
-  return place.x?.band || !hasX
-    ? short(across, 'x')
-    : ends(across, 'x', middleX);
+  // Marks a value on one axis, so it crosses its category's band on the other.
+  const [line, name, middle] =
+    layer.orient === 'horizontal'
+      ? ([up, 'y', middleY] as const)
+      : ([across, 'x', middleX] as const);
+  return isSet(row[name]) && place[name]?.band
+    ? line
+    : { ...line, [`${name}1`]: middle - 9, [`${name}2`]: middle + 9 };
+}
 
-  function short(line: typeof across, name: 'x' | 'y') {
-    // A tick alone on its axis is a stroke of a rug, not a line across the plot.
-    const own = name === 'x' ? hasX : hasY;
-    return own || layer.mark === 'rule'
-      ? line
-      : ends(line, name, name === 'x' ? middleX : middleY);
-  }
-  function ends(line: typeof across, name: 'x' | 'y', middle: number) {
-    return { ...line, [`${name}1`]: middle - 9, [`${name}2`]: middle + 9 };
-  }
+/** The angle of a share of the circle, which starts at its top. */
+function turn(share: number) {
+  return (share * 2 - 0.5) * Math.PI;
 }
 
 function drawArc(row: PlotRow, layer: PlotLayer, box: PlotBox) {
@@ -783,11 +753,11 @@ function drawArc(row: PlotRow, layer: PlotLayer, box: PlotBox) {
   ];
   const color = row.color ?? defaultColor;
   if (layer.mark !== 'arc') {
-    const angle = (start + end) * Math.PI;
+    const angle = turn((start + end) / 2);
     const radius = row.radius2 === 1 && !row.radius ? reach * 0.68 : outer;
     const [x, y] = [
-      centerX + radius * Math.sin(angle),
-      centerY - radius * Math.cos(angle),
+      centerX + radius * Math.cos(angle),
+      centerY + radius * Math.sin(angle),
     ];
     return layer.mark === 'text' && row.text ? (
       <PlotLabel x={x} y={y} color={row.color ?? undefined}>
@@ -798,21 +768,10 @@ function drawArc(row: PlotRow, layer: PlotLayer, box: PlotBox) {
     );
   }
   if (end <= start) return undefined;
-  const middle = (start + end) / 2;
-  // One arc command cannot close a circle, so every slice takes two.
-  function point(share: number, radius: number) {
-    return `${centerX + radius * Math.sin(share * 2 * Math.PI)},${centerY - radius * Math.cos(share * 2 * Math.PI)}`;
-  }
-  function edge(radius: number, to: number, sweep: 0 | 1) {
-    return `A${radius},${radius} 0 0 ${sweep} ${point(middle, radius)}A${radius},${radius} 0 0 ${sweep} ${point(to, radius)}`;
-  }
-  const path = `M${point(start, outer)}${edge(outer, end, 1)}L${point(end, inner)}${
-    inner > 0 ? edge(inner, start, 0) : ''
-  }Z`;
   return (
     <path
       className="altertable-plot-arc"
-      d={path}
+      d={ringPath([centerX, centerY], inner, outer, turn(start), turn(end))}
       style={{ fill: color, opacity: row.opacity ?? undefined }}
     />
   );
@@ -830,48 +789,48 @@ function Paths(props: LayerProps) {
     else paths.set(key, [row]);
   }
   const sideways = layer.orient === 'horizontal';
-  const [along, across] = sideways ? ([y, x] as const) : ([x, y] as const);
+  // Curves run left to right, so sideways ones are drawn mirrored.
+  const mirror = sideways ? 'matrix(0 1 1 0 0 0)' : undefined;
+  const [first, second] = sideways
+    ? (['y', 'x'] as const)
+    : (['x', 'y'] as const);
+  const [along, across] = sideways ? [y, x] : [x, y];
   if (!along || !across) return null;
 
-  function place(row: PlotRow, name: 'along' | 'across' | 'base') {
-    const [first, second] = sideways
-      ? (['y', 'x'] as const)
-      : (['x', 'y'] as const);
-    const placer = name === 'along' ? along : across;
-    const value =
-      name === 'along'
-        ? row[first]
-        : name === 'across'
-          ? row[second]
-          : row[`${second}2`];
-    return placer && isSet(value) ? placer.at(value) : NaN;
+  function pointOf(row: PlotRow, end: 'x' | 'y' | 'x2' | 'y2'): PathPoint {
+    const [start, value] = [row[first], row[end]];
+    return [
+      along && isSet(start) ? along.at(start) : NaN,
+      across && isSet(value) ? across.at(value) : NaN,
+    ];
   }
 
   return (
     <g>
       <g className="altertable-plot-guide" clipPath={`url(#${clipId})`}>
         {[...paths].map(([key, path]) => {
-          const [first] = path;
+          const [start] = path;
           const color = path.find(row => row.color)?.color ?? defaultColor;
-          const tops = path.map((row): PathPoint => [
-            place(row, 'along'),
-            place(row, 'across'),
-          ]);
+          const tops = path.map(row => pointOf(row, second));
           const style = {
             stroke: color,
-            strokeWidth: first?.size ?? 2,
-            strokeDasharray: first?.dash || undefined,
-            opacity: first?.opacity ?? undefined,
+            strokeWidth: start?.size ?? 2,
+            strokeDasharray: start?.dash || undefined,
+            opacity: start?.opacity ?? undefined,
           };
           return (
             <g
               key={key}
-              {...frame.inGroup(first?.group ?? '')}
-              // Curves run left to right, so sideways ones are drawn mirrored.
-              transform={sideways ? 'matrix(0 1 1 0 0 0)' : undefined}
+              {...frame.inGroup(start?.group ?? '')}
+              transform={mirror}
             >
               {layer.mark === 'area' ? (
-                <Area rows={path} tops={tops} color={color} place={place} />
+                <Area
+                  rows={path}
+                  tops={tops}
+                  bases={path.map(row => pointOf(row, `${second}2`))}
+                  color={color}
+                />
               ) : layer.mark === 'trail' ? (
                 <path
                   d={trailPath(
@@ -892,31 +851,24 @@ function Paths(props: LayerProps) {
         })}
       </g>
       {rows.map((row, index) => {
-        const [a, b] = [place(row, 'along'), place(row, 'across')];
+        const [a, b] = pointOf(row, second);
         if (!row.label || !Number.isFinite(a) || !Number.isFinite(b))
           return null;
         const [cx, cy] = sideways ? [b, a] : [a, b];
         if (!isInside(cx, x) || !isInside(cy, y)) return null;
         // An area is read anywhere below its line, down to its base.
-        const base = layer.mark === 'area' ? place(row, 'base') : NaN;
+        const base =
+          layer.mark === 'area' ? pointOf(row, `${second}2`)[1] : NaN;
         return (
           <g key={index} {...frame.mark(row)}>
             <circle cx={cx} cy={cy} r={9} fill="transparent" />
             {Number.isFinite(base) && Math.abs(base - b) > 9 && (
               <rect
-                {...(sideways
-                  ? {
-                      x: Math.min(base, b),
-                      y: a - 5,
-                      width: Math.abs(base - b),
-                      height: 10,
-                    }
-                  : {
-                      x: a - 5,
-                      y: Math.min(base, b),
-                      width: 10,
-                      height: Math.abs(base - b),
-                    })}
+                x={a - 5}
+                y={Math.min(base, b)}
+                width={10}
+                height={Math.abs(base - b)}
+                transform={mirror}
                 fill="transparent"
               />
             )}
@@ -937,16 +889,12 @@ function Paths(props: LayerProps) {
 type AreaProps = {
   rows: readonly PlotRow[];
   tops: readonly PathPoint[];
+  bases: readonly PathPoint[];
   color: string;
-  place: (row: PlotRow, name: 'along' | 'base') => number;
 };
 
-function Area({ rows, tops, color, place }: AreaProps) {
+function Area({ rows, tops, bases, color }: AreaProps) {
   const opacity = rows.find(row => typeof row.opacity === 'number')?.opacity;
-  const bases = rows.map((row): PathPoint => [
-    place(row, 'along'),
-    place(row, 'base'),
-  ]);
   return (
     <>
       <path
@@ -989,7 +937,7 @@ function trailPath(points: readonly PathPoint[], radii: readonly number[]) {
   for (const [index, [x, y]] of points.entries()) {
     const radius = radii[index] ?? 1;
     if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-    path += `M${x - radius},${y}a${radius},${radius} 0 1 1 ${radius * 2},0a${radius},${radius} 0 1 1 ${-radius * 2},0Z`;
+    path += disc(radius, x, y);
     const next = points[index + 1];
     if (!next || !Number.isFinite(next[0]) || !Number.isFinite(next[1]))
       continue;
@@ -1003,43 +951,30 @@ function trailPath(points: readonly PathPoint[], radii: readonly number[]) {
   return path;
 }
 
-/** A shape around the origin, as large to the eye as a circle of `radius`. */
+function disc(radius: number, x = 0, y = 0) {
+  return `M${x - radius},${y}a${radius},${radius} 0 1 1 ${radius * 2},0a${radius},${radius} 0 1 1 ${-radius * 2},0Z`;
+}
+
+/** Corners for a radius of 1, as large to the eye as a circle. */
+const shapeCorners = new Map([
+  ['square', '-.886,-.886 .886,-.886 .886,.886 -.886,.886'],
+  [
+    'cross',
+    '-1.2,-.4 -.4,-.4 -.4,-1.2 .4,-1.2 .4,-.4 1.2,-.4 1.2,.4 .4,.4 .4,1.2 -.4,1.2 -.4,.4 -1.2,.4',
+  ],
+  ['diamond', '0,-1.25 1.25,0 0,1.25 -1.25,0'],
+  ['triangle-up', '0,-1.3 1.235,.975 -1.235,.975'],
+  ['triangle-right', '1.3,0 -.975,1.235 -.975,-1.235'],
+  ['triangle-down', '0,1.3 -1.235,-.975 1.235,-.975'],
+  ['triangle-left', '-1.3,0 .975,-1.235 .975,1.235'],
+]);
+
+/** A shape around the origin: a circle unless another is named. */
 function shapePath(shape: string | null | undefined, radius: number) {
-  const half = radius * 0.886;
-  switch (shape) {
-    case 'square':
-      return `M${-half},${-half}h${half * 2}v${half * 2}h${-half * 2}Z`;
-    case 'cross': {
-      const arm = radius * 0.4;
-      const reach = radius * 1.2;
-      return `M${-reach},${-arm}H${-arm}V${-reach}H${arm}V${-arm}H${reach}V${arm}H${arm}V${reach}H${-arm}V${arm}H${-reach}Z`;
-    }
-    case 'diamond': {
-      const reach = radius * 1.25;
-      return `M0,${-reach}L${reach},0L0,${reach}L${-reach},0Z`;
-    }
-    case 'triangle-up':
-      return triangle(0);
-    case 'triangle-right':
-      return triangle(1);
-    case 'triangle-down':
-      return triangle(2);
-    case 'triangle-left':
-      return triangle(3);
-    default:
-      return `M${-radius},0a${radius},${radius} 0 1 1 ${radius * 2},0a${radius},${radius} 0 1 1 ${-radius * 2},0Z`;
-  }
-  function triangle(quarters: number) {
-    const side = radius * 1.3;
-    const corners = [
-      [0, -side],
-      [side * 0.95, side * 0.75],
-      [-side * 0.95, side * 0.75],
-    ].map(([a = 0, b = 0]) => {
-      let [x, y] = [a, b];
-      for (let turn = 0; turn < quarters; turn++) [x, y] = [-y, x];
-      return `${x},${y}`;
-    });
-    return `M${corners.join('L')}Z`;
-  }
+  const corners = shapeCorners.get(shape ?? '');
+  if (!corners) return disc(radius);
+  const points = corners.replace(/[-.\d]+/g, value =>
+    String(Number(value) * radius)
+  );
+  return `M${points.replaceAll(' ', 'L')}Z`;
 }

@@ -16,6 +16,7 @@ import { withUnit } from './chart-unit.ts';
 import { axisValueFormatter, compactValue } from './chart-value-format.ts';
 import { chartItemColor, chartPaletteColor } from './chartColor.ts';
 import { hasLabel } from './data-warnings.ts';
+import { fitText } from './fit-text.ts';
 import { fieldReader } from './row-field.ts';
 import { curveSteps, smoothPath } from './smooth-path.ts';
 import { lowerBound, upperBound } from './sorted-search.ts';
@@ -905,7 +906,7 @@ function layoutRows<Row>(
         ? {
             y: center - band / 2 + rowGap / 2 + room.nameHeight / 2 - 3,
             width,
-            label: shorten(label, width, measure),
+            label: fitText(label, width, measure),
           }
         : { y: center, width: plot.left, label }
     );
@@ -1197,26 +1198,13 @@ function sampleTicks<Row>(
   if (data.scale === 'category' && widest > room && room >= 40)
     return labels.map((label, offset) => ({
       x: x[start + offset] ?? 0,
-      label: shorten(label, room, measure),
+      label: fitText(label, room, measure),
     }));
   const stride = Math.max(1, Math.ceil((Math.min(widest, 120) + 12) / step));
   const ticks: Omit<XTick, 'labelX'>[] = [];
   for (let index = start; index < end; index += stride)
     ticks.push({ x: x[index] ?? 0, label: labels[index - start] ?? '' });
   return ticks;
-}
-
-/** The label, cut with an ellipsis to fit `width`. */
-function shorten(label: string, width: number, measure: ChartTextMeasure) {
-  if (measure(label) <= width) return label;
-  let low = 0;
-  let high = label.length;
-  while (low < high) {
-    const middle = Math.ceil((low + high) / 2);
-    if (measure(`${label.slice(0, middle).trimEnd()}…`) <= width) low = middle;
-    else high = middle - 1;
-  }
-  return `${label.slice(0, low).trimEnd()}…`;
 }
 
 function formatUtc(time: number, options: Intl.DateTimeFormatOptions) {

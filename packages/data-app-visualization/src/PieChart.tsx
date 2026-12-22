@@ -10,6 +10,7 @@ import {
 import type { MenuSections } from './action-menu.tsx';
 import { useValueChartItems } from './chart-data.ts';
 import { formatterFor } from './chart-model.ts';
+import { ringPath } from './chart-paths.ts';
 import { unitFor, withUnit } from './chart-unit.ts';
 import { chartItemColor } from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
@@ -122,7 +123,7 @@ export function PieChart<Row>({
       share,
       shareText: percent(share),
       color: chartItemColor(item.id, index),
-      path: ringSlice(start, cursor),
+      path: ringPath([110, 110], inner, outer, start, cursor),
     });
   }
   type Slice = (typeof slices)[number];
@@ -348,21 +349,3 @@ export function PieCenter({
 const placeholderRows = [70, 55, 40, 30];
 const outer = 100;
 const inner = 72;
-
-/** A ring segment from `start` to `end`, in radians, drawn through its middle so
- * a whole ring still closes. */
-function ringSlice(start: number, end: number) {
-  const middle = (start + end) / 2;
-  function point(angle: number, radius: number) {
-    return `${110 + Math.cos(angle) * radius},${110 + Math.sin(angle) * radius}`;
-  }
-  return [
-    `M${point(start, outer)}`,
-    `A${outer},${outer} 0 0 1 ${point(middle, outer)}`,
-    `A${outer},${outer} 0 0 1 ${point(end, outer)}`,
-    `L${point(end, inner)}`,
-    `A${inner},${inner} 0 0 0 ${point(middle, inner)}`,
-    `A${inner},${inner} 0 0 0 ${point(start, inner)}`,
-    'Z',
-  ].join('');
-}

@@ -38,6 +38,30 @@ export function areaPath(
   return path;
 }
 
+/** A ring segment from `start` to `end`, in radians, drawn through its middle so
+ * a whole ring still closes. */
+export function ringPath(
+  center: PathPoint,
+  inner: number,
+  outer: number,
+  start: number,
+  end: number
+) {
+  const middle = (start + end) / 2;
+  function point(angle: number, radius: number) {
+    return `${center[0] + Math.cos(angle) * radius},${center[1] + Math.sin(angle) * radius}`;
+  }
+  return [
+    `M${point(start, outer)}`,
+    `A${outer},${outer} 0 0 1 ${point(middle, outer)}`,
+    `A${outer},${outer} 0 0 1 ${point(end, outer)}`,
+    `L${point(end, inner)}`,
+    `A${inner},${inner} 0 0 0 ${point(middle, inner)}`,
+    `A${inner},${inner} 0 0 0 ${point(start, inner)}`,
+    'Z',
+  ].join('');
+}
+
 function finite(point: PathPoint) {
   return Number.isFinite(point[0]) && Number.isFinite(point[1]);
 }
