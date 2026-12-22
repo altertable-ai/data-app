@@ -238,6 +238,8 @@ for (const { directory, manifest } of packages) {
     fixedExtension: false,
     format: 'esm',
     clean: false,
+    // A file per module, so an app loads only what the components it uses need.
+    unbundle: manifest.name === '@altertable/data-app-visualization',
     deps: { neverBundle: true },
     define,
     dts: {
