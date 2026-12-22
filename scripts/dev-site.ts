@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 
-import { startSqlMock } from '@/dev/sql-mock';
+import { startSqlMock } from '@/tests/fixtures/sql-mock';
 
 const root = resolve(import.meta.dir, '..');
 const sites = ['components', 'charts', 'playground'];

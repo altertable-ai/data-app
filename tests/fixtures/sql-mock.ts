@@ -1,6 +1,6 @@
 import { GenericContainer, Wait } from 'testcontainers';
 
-import { seedStatements } from '@/dev/seed';
+import { seedStatements } from '@/tests/fixtures/commerce-seed';
 import {
   starterMockImage,
   starterSeedStatements,
