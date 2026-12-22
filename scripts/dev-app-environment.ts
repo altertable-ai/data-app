@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { globSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { packages } from '@/scripts/packages';
@@ -31,8 +31,11 @@ export function previewLakehouseEnvironment(input = process.env) {
 export async function ensurePackageBuild() {
   if (
     packages.every(({ directory, manifest }) =>
-      Object.values(manifest.exports).every(target =>
-        existsSync(resolve(checkoutRoot, directory, target.import))
+      // A target can be a pattern, such as `./dist/visualizations/*.json`.
+      Object.values(manifest.exports).every(
+        target =>
+          globSync(target.import, { cwd: resolve(checkoutRoot, directory) })
+            .length > 0
       )
     )
   )
