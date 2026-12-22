@@ -207,7 +207,7 @@ wallClockParser.refiners = wallClockParser.refiners.map(refiner => ({
 function parseAbsoluteResult(
   text: string,
   reference: chrono.ParsingReference
-): chrono.ParsedResult | null | 'ambiguous' {
+): chrono.ParsedResult | null {
   const trimmed = text.trim();
   if (!trimmed) {
     return null;
@@ -229,16 +229,6 @@ function parseAbsoluteResult(
     return null;
   }
 
-  if (results.length > 1) {
-    const firstStart = parsed.start.date().getTime();
-    const hasDistinctInterpretation = results.some(
-      result => result.start.date().getTime() !== firstStart
-    );
-    if (hasDistinctInterpretation) {
-      return 'ambiguous';
-    }
-  }
-
   return parsed;
 }
 
@@ -246,13 +236,9 @@ function parseAbsoluteDateTime(
   text: string,
   reference: chrono.ParsingReference,
   end = false
-): Date | null | 'ambiguous' {
+): Date | null {
   const parsed = parseAbsoluteResult(text, reference);
-  if (!parsed || parsed === 'ambiguous') {
-    return parsed;
-  }
-
-  if (parsed.end) return null;
+  if (!parsed || parsed.end) return null;
   return absoluteBoundary(parsed.start, end);
 }
 
@@ -448,9 +434,6 @@ function tryParseSinceAbsolute(
   const range = tryParseAbsoluteRange(remainder, reference);
   if (range) return { ...range, normalizedInput: normalized };
   const absolute = parseAbsoluteDateTime(remainder, reference);
-  if (absolute === 'ambiguous') {
-    return failure('ambiguous', normalized);
-  }
   if (!absolute) {
     return failure('unrecognized', normalized);
   }
@@ -475,9 +458,6 @@ function tryParseAbsoluteRange(
 
   if (isNowKeyword(toPart)) {
     const from = parseAbsoluteDateTime(fromPart, reference);
-    if (from === 'ambiguous') {
-      return failure('ambiguous', normalized);
-    }
     if (!from) {
       return null;
     }
@@ -487,7 +467,6 @@ function tryParseAbsoluteRange(
 
   // Parse both ends together so an explicit year is shared with the other bound.
   const paired = parseAbsoluteResult(normalized, reference);
-  if (paired === 'ambiguous') return failure('ambiguous', normalized);
   if (paired?.end) {
     const from = absoluteBoundary(paired.start);
     const to = absoluteBoundary(paired.end, true);
@@ -497,14 +476,8 @@ function tryParseAbsoluteRange(
     return success({ from, to }, normalized, 'chrono');
   }
   const from = parseAbsoluteDateTime(fromPart, reference);
-  if (from === 'ambiguous') {
-    return failure('ambiguous', normalized);
-  }
 
   const to = parseAbsoluteDateTime(toPart, reference, true);
-  if (to === 'ambiguous') {
-    return failure('ambiguous', normalized);
-  }
 
   if (!from || !to) {
     return null;
@@ -522,9 +495,6 @@ function tryParseAbsoluteDay(
   reference: chrono.ParsingReference
 ): ParseDateTimeRangeResult | null {
   const parsed = parseAbsoluteResult(normalized, reference);
-  if (parsed === 'ambiguous') {
-    return failure('ambiguous', normalized);
-  }
   if (
     !parsed ||
     parsed.end ||

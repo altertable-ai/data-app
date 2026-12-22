@@ -473,3 +473,12 @@ test('a data source error keeps its host-side cause out of reports', async () =>
     appDiagnostics.clear('operation', 'unavailable');
   }
 });
+
+test('a failure whose name is shortened or redacted clears when it recovers', () => {
+  for (const name of ['usage: token=abc123', 'x'.repeat(1_000)]) {
+    appDiagnostics.record('query', name, new Error('Query failed'));
+    expect(appDiagnostics.snapshot().failures).toHaveLength(1);
+    appDiagnostics.clear('query', name);
+    expect(appDiagnostics.snapshot().failures).toEqual([]);
+  }
+});

@@ -229,7 +229,6 @@ for (const { directory, manifest } of packages) {
   let tsconfig = 'tsconfig.build.json';
   if (development) {
     tsconfig = declarationConfig(directory);
-    await mkdir(staging(directory), { recursive: true });
     await writeFile(
       tsconfig,
       JSON.stringify({

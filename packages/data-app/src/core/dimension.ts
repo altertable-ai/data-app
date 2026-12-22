@@ -200,7 +200,6 @@ export function createDimensionFilter<const T extends DimensionValue>(
 
   function parse(raw: string | null): DimensionSelection<T> {
     if (raw === null) return defaultValue;
-    if (raw.length > 4096) return defaultValue;
     try {
       const parsed = JSON.parse(raw);
       const tokens = Array.isArray(parsed)

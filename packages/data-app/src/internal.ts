@@ -4,6 +4,7 @@ export {
   numberFormat,
   relativeTimeFormat,
 } from './core/intl-cache.ts';
+export { offeredTables } from './core/actions.ts';
 export { downloadBlob } from './client/download.ts';
 export { localFrameBridge } from './client/iframe.ts';
 export { createBridgeEndpoint } from './core/bridge-endpoint.ts';

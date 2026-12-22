@@ -67,12 +67,13 @@ export async function executeDataOperation(
       queryIds: execution.queryIds,
       queries: execution.queries,
     };
-    const serializedBody = JSON.stringify(body);
-    const responseBytes = new TextEncoder().encode(serializedBody).byteLength;
+    const responseBytes = new TextEncoder().encode(
+      JSON.stringify(body)
+    ).byteLength;
     if (responseBytes > (operation.policy.maxResponseBytes ?? 1_000_000))
       throw new Error('Response exceeds byte limit.');
 
-    return { body, serializedBody };
+    return body;
   } catch (error) {
     if (signal.aborted && !(error instanceof DataSourceError))
       throw new OperationTimeoutError(
@@ -225,19 +226,16 @@ export function toDataOperationFailure(error: unknown) {
     error instanceof DimensionMembershipError
   )
     return {
-      status: 400,
       code: 'invalid_input',
       message: "Check this operation's inputs.",
     };
   if (error instanceof DataSourceError)
     return {
-      status: error.reason === 'rate_limited' ? 429 : 502,
       code: `source_${error.reason}`,
       message: sourceErrorMessages[error.reason],
     };
   const timedOut = error instanceof OperationTimeoutError;
   return {
-    status: timedOut ? 504 : 502,
     code: timedOut ? 'timeout' : 'query_failed',
     message: timedOut
       ? 'The data request timed out.'

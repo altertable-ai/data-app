@@ -307,7 +307,7 @@ export function multiChoiceFilter<
         .join(', ') || 'None',
     read(params) {
       const raw = params.get(key);
-      if (raw === null || raw.length > 4096) return defaultValue;
+      if (raw === null) return defaultValue;
       try {
         const values = JSON.parse(raw);
         return valid(values) ? values : defaultValue;

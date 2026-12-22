@@ -160,7 +160,7 @@ export function createDataClient<Operations extends DataOperations>(
           );
 
         try {
-          const { body } = await executeDataOperation(operation, input, {
+          const body = await executeDataOperation(operation, input, {
             lakehouse: forceRefresh ? withForceRefresh(lakehouse) : lakehouse,
             signal: signal ?? new AbortController().signal,
             requestId,
