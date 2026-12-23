@@ -463,7 +463,8 @@ function castQueryCell(
   }
 }
 
-/** Host context supplies protected values; callers and defaults fill the remaining parameters. */
+/** Values come from the caller, then declared defaults. `context` holds the
+ * deprecated `queryParams`, which callers cannot override. */
 export function resolveQueryParameters(
   declarations: Readonly<Record<string, QueryParameter>>,
   values: Readonly<
