@@ -219,6 +219,7 @@ test('each visualization checks its own columns and options', () => {
     funnel: { group: 'visits' },
     retention: { rate: 'active' },
     journey: { path: 'end' },
+    'world-map': { country: 'name' },
     table: { pagination: { pageSize: 0 } },
   } satisfies Record<keyof typeof specs, object>;
   for (const [type, change] of Object.entries(invalid)) {
@@ -242,6 +243,7 @@ test('rows that repeat a mark are rejected with the way to fix them', () => {
     'funnel-flow': /one row per "page"/,
     funnel: /one row per "page"/,
     retention: /one row per "plan" and "week"/,
+    'world-map': /one row per "code"/,
     table: /one row per "account"/,
   };
   for (const [type, message] of Object.entries(repeats)) {
@@ -450,6 +452,58 @@ test('a beeswarm accepts a numeric or ISO date column and keeps JSON values inta
         rows: [{ ...dates[0], joined }],
       })
     ).toThrow(/joined.*numbers.*dates/);
+  }
+});
+
+test('a world map takes country codes, amounts and an ISO moment', () => {
+  const { rows, ...fields } = specs['world-map'];
+  const spec = { type: 'world-map', ...fields };
+  for (const change of [{ code: 'fr' }, { code: 'FRA' }, { visits: -1 }])
+    expect(() =>
+      parseVisualization({ spec, rows: [{ ...rows[0], ...change }] })
+    ).toThrow(/column named/);
+  // Where a row comes from can be unknown, however the source writes it.
+  for (const code of [null, 'XX', 'T1'])
+    expect(() =>
+      parseVisualization({ spec, rows: [{ ...rows[0], code }] })
+    ).not.toThrow();
+  for (const [change, message] of [
+    [{ inView: 'Japan' }, /country code such as "FR"/],
+    [{ daylightAt: 'noon' }, /ISO 8601/],
+    [{ projection: 'mercator' }, /"flat" \| "globe"/],
+    [{ maxValue: 0 }, /0/],
+    [{ height: 'fill' }, /number/],
+    [{ pulses: [] }, /pulses/],
+  ] as const)
+    expect(() => parseVisualizationSpec({ ...spec, ...change })).toThrow(
+      message
+    );
+});
+
+test('a time axis takes a known time zone', () => {
+  const { rows: dates, ...beeswarm } = specs.beeswarm;
+  for (const { spec, rows } of [
+    { spec: { type: 'beeswarm', ...beeswarm }, rows: dates },
+    {
+      spec: {
+        type: 'chart',
+        x: 'day',
+        series: [{ id: 'visits', label: 'Visits', value: 'visits' }],
+      },
+      rows: [{ day: '2026-03-08', visits: 3 }],
+    },
+  ]) {
+    const zoned = { ...spec, timeZone: 'America/New_York' };
+    expect(parseVisualizationSpec(zoned)).toEqual(zoned);
+    expect(parseVisualization({ spec: zoned, rows })).toEqual({
+      spec: zoned,
+      rows,
+    });
+    const unknown = { ...spec, timeZone: 'Europe/Pari' };
+    expect(() => parseVisualizationSpec(unknown)).toThrow(/IANA time zone/);
+    expect(() => parseVisualization({ spec: unknown, rows })).toThrow(
+      /IANA time zone/
+    );
   }
 });
 

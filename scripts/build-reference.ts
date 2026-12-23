@@ -510,9 +510,11 @@ class Reference {
         const owner =
           (await parameterType.getAliasSymbol()) ??
           (await parameterType.getSymbol());
-        if (owner && !this.owners.has(owner.id))
+        const properties = await this.propertyLines(prefix, shapes);
+        // An opaque type, such as a chart link, lists nothing to point to.
+        if (owner && properties.length > 0 && !this.owners.has(owner.id))
           this.owners.set(owner.id, prefix);
-        members.push(...(await this.propertyLines(prefix, shapes)));
+        members.push(...properties);
       }
     }
     // A factory returning an anonymous object of functions lists each one as `name().member`.

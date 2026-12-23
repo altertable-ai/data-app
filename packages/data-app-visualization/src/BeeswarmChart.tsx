@@ -10,7 +10,7 @@ import { axisValueFormatter } from './chart-value-format.ts';
 import { ChartAxis, ChartFrame } from './ChartFrame.tsx';
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
-import { hasLabel, useShownItems } from './data-warnings.ts';
+import { hasLabel, useShownItems, useTimeZone } from './data-warnings.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import { frameHeight, useFrameSize } from './frame-size.ts';
 import type { DataStateProps } from './Placeholder.tsx';
@@ -89,6 +89,7 @@ export function BeeswarmChart<Row>({
   label: labelField,
   x: xField,
   xLabel,
+  timeZone: suppliedTimeZone,
   xUnit,
   xFormat,
   unit,
@@ -101,6 +102,7 @@ export function BeeswarmChart<Row>({
   empty,
   className,
 }: BeeswarmChartProps<Row>) {
+  const timeZone = useTimeZone(ariaLabel, suppliedTimeZone);
   // The first usable x decides the axis; a row whose x is of the other kind,
   // or none, is left out and reported.
   const { read, time } = useMemo(() => {
@@ -157,6 +159,7 @@ export function BeeswarmChart<Row>({
       ? scaleTime({
           domain: low === high ? [low - day, high + day] : [low, high],
           range,
+          timeZone,
         })
       : scaleLinear({
           domain: low === high ? [low - 1, high + 1] : [low, high],
@@ -182,7 +185,7 @@ export function BeeswarmChart<Row>({
       max = Math.max(max, dot.items.length);
     }
     return { scale, layout, height, min, max };
-  }, [points, time, width, requestedHeight]);
+  }, [points, time, timeZone, width, requestedHeight]);
   const height = drawn?.height ?? requestedHeight;
   const plotBottom = height - axisHeight;
   const formatNumber = useMemo(() => formatterFor(xFormat), [xFormat]);
@@ -190,7 +193,7 @@ export function BeeswarmChart<Row>({
   const marks = useMemo(() => {
     if (!drawn) return [];
     function formatX(value: number) {
-      if (time) return exactTimeLabel(value, value % day === 0);
+      if (time) return exactTimeLabel(value, timeZone);
       const text = formatNumber(value);
       return xUnit === undefined ? text : withUnit(text, value, xUnit);
     }
@@ -227,7 +230,7 @@ export function BeeswarmChart<Row>({
         color: groupColor(colors, dot.group),
       };
     });
-  }, [drawn, time, formatNumber, xUnit, xLabel, unit, colors]);
+  }, [drawn, time, timeZone, formatNumber, xUnit, xLabel, unit, colors]);
 
   const grouped = drawn && drawn.max > 1;
   const legend = (colors.size > 0 || grouped) && (

@@ -12,7 +12,7 @@ type ButtonNameProps =
     };
 
 /** Sizes with text content, which names the button, or icon sizes with an explicit name. */
-export type ButtonSizeProps =
+type ButtonSizeProps =
   | { size?: 'default' | 'compact' }
   | ({ size: 'icon' | 'icon-compact' } & ButtonNameProps);
 

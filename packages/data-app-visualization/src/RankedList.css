@@ -53,7 +53,8 @@
   transition: background-color var(--atbl-duration-fast)
     var(--atbl-ease-standard);
 }
-.altertable-ranked-row:is(button, a):is(:hover, :focus-visible) {
+.altertable-ranked-row:is(button, a):is(:hover, :focus-visible),
+[data-linked] > .altertable-ranked-row {
   background: color-mix(in oklab, var(--atbl-text) 5%, transparent);
 }
 .altertable-ranked-row[aria-pressed='true'] {

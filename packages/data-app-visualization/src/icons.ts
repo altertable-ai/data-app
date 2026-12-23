@@ -25,7 +25,9 @@ import {
   EyeOff,
   Info,
   LoaderCircle,
+  Maximize,
   Minus,
+  Plus,
   Ellipsis,
   Workflow,
   Moon,
@@ -90,6 +92,9 @@ const brandedIcons = {
   trendFlat: Minus,
   trendUp: ArrowUpRight,
   goal: Target,
+  zoomIn: Plus,
+  zoomOut: Minus,
+  zoomToFit: Maximize,
 } as const;
 
 export type AppIconName = keyof typeof brandedIcons;

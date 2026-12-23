@@ -7,6 +7,8 @@ import {
   LineChart,
   PieChart,
   VisualizationProvider,
+  WorldMap,
+  WorldMapZoomControls,
   type ComposedChartProps,
   type LineChartProps,
   type MenuAction,
@@ -208,6 +210,49 @@ const swarms = (
 );
 compileOnly(swarms);
 
+type CountryRow = { code: string | null; name: string; visitors: number };
+const countryRows: readonly CountryRow[] = [];
+
+// A map places rows by country code, and its tooltips tell a country from a crowd.
+const maps = (
+  <>
+    <WorldMap
+      ariaLabel="Visitors by country"
+      rows={countryRows}
+      country="code"
+      value="visitors"
+      unit="visitors"
+      projection="globe"
+      selected={row => row.code === 'FR'}
+      tooltip={reading =>
+        reading.kind === 'row' ? reading.row.name : reading.countries.length
+      }
+      overlay={<WorldMapZoomControls />}
+    />
+    <WorldMap
+      ariaLabel="Visitors by country"
+      rows={countryRows}
+      country={row => row.code}
+      label="name"
+      value="visitors"
+      unit="visitors"
+      valueFormat={value => `${value} people`}
+      selected={['FR'] as const}
+      inView={null}
+      daylightAt={new Date()}
+      height="fill"
+    />
+    <WorldMap
+      ariaLabel="Visitors by country"
+      rows={countryRows}
+      // @ts-expect-error A country is named by its code, not by an amount.
+      country="visitors"
+      value="visitors"
+      unit="visitors"
+    />
+  </>
+);
+compileOnly(maps);
 const spec = {
   type: 'chart',
   x: 'label',
@@ -220,6 +265,13 @@ const ranking = {
   value: 'revenue',
   previous: 'target',
 } satisfies VisualizationSpec<Row>;
+const worldMap = {
+  type: 'world-map',
+  country: 'code',
+  value: 'visitors',
+  unit: 'visitors',
+  daylightAt: '2026-06-21T12:00:00Z',
+} satisfies VisualizationSpec<{ code: string; visitors: number }>;
 const journey = {
   type: 'journey',
   path: 'events',
@@ -236,6 +288,7 @@ const wrong = {
 compileOnly(
   wrong,
   journey,
+  worldMap,
   <Visualization spec={ranking} rows={rows} ariaLabel="Revenue" />,
   <Visualization {...checked} ariaLabel="Sales" />,
   <Visualization

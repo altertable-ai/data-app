@@ -68,7 +68,7 @@ AbsoluteOrRelativeDateTime.…: plus props inherited from built-in
 ActionBuilder (class, @altertable/data-app-react): <Row, Input>
 ActionBuilder.detail: <DestinationInput, Own>(config: DetailAction<Row, Input, DestinationInput, Own>) => ActionDeclaration<Row, Input>
 ActionBuilder.filter: <Patch extends object, const Values extends NoInfer<Patch>, Value extends string = never>(config: ActionCondition<Row> & { label: string; target: FilterTarget<Patch>; values: (row: Row) => Values & NoInfer<Patch>; breakdown?: { ...; } | undefined; }) => ActionDeclaration<...>
-ActionMenu (component, @altertable/data-app-react/ui): (props: MenuRequest) — The package's menu, for hosts that wrap or extend it.
+ActionMenu (component, @altertable/data-app-react/ui): (request: MenuRequest) — The package's menu, for hosts that wrap or extend it. It loads as the first one opens, so hosts that draw their own never download it.
 ActionMenu.label: string — Names what the menu is for, such as the inspected sample.
 ActionMenu.sections: MenuSections
 ActionMenu.anchor: MenuAnchor
@@ -116,7 +116,7 @@ AppIcon (function, @altertable/data-app-react/ui): (options: AppIconProps): Func
 AppIcon.options.name: AppIconName
 AppIcon.options.size?: string | number
 AppIcon.options.…: plus props inherited from lucide-react, React
-AppIconName (type, @altertable/data-app-react/ui): = 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'columns' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | 'export' | 'filters' | 'goal' | 'hiddenColumns' | 'hide' | 'info' | 'inspect' | 'lightTheme' | 'live' | 'loading' | 'moreActions' | 'next' | 'nextMonth' | 'openDetails' | 'previous' | 'previousMonth' | 'refresh' | 'reset' | 'search' | 'show' | 'sortAscending' | 'sortDescending' | 'sql' | 'stop' | 'table' | 'trendDown' | 'trendFlat' | 'trendUp' | 'wrap'
+AppIconName (type, @altertable/data-app-react/ui): = 'annotate' | 'breakdown' | 'calendar' | 'cancel' | 'check' | 'clearFilters' | 'clock' | 'close' | 'columns' | 'copy' | 'darkTheme' | 'disclosure' | 'displayOptions' | 'error' | 'explore' | 'export' | 'filters' | 'goal' | 'hiddenColumns' | 'hide' | 'info' | 'inspect' | 'lightTheme' | 'live' | 'loading' | 'moreActions' | 'next' | 'nextMonth' | 'openDetails' | 'previous' | 'previousMonth' | 'refresh' | 'reset' | 'search' | 'show' | 'sortAscending' | 'sortDescending' | 'sql' | 'stop' | 'table' | 'trendDown' | 'trendFlat' | 'trendUp' | 'wrap' | 'zoomIn' | 'zoomOut' | 'zoomToFit'
 AppIconProps (type, @altertable/data-app-react/ui): = props listed as AppIcon.options.*
 AreaChart (component, @altertable/data-app-react/ui): <Row extends AreaChartItem>(props: AreaChartProps<Row>) — Deprecated: Use `<Chart>` with `mark: 'area'`, which reads rows directly and draws several series, comparisons, and callouts. One measure filled to zero over items with times, or over item labels.
 AreaChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
@@ -163,6 +163,7 @@ BeeswarmChart.className?: string — A CSS class, for a page with its own styles
 BeeswarmChart.label: RowField<Row, string> — The item's name, as shown in its tooltip.
 BeeswarmChart.x: RowField<Row, number | Date> — The item's position on the axis. The whole column holds either numbers or dates, never both.
 BeeswarmChart.xLabel: string — Names what `x` measures, such as "Duration" or "Joined".
+BeeswarmChart.timeZone?: string — The IANA time zone whose hours and days a time axis follows, such as "Europe/Paris". Defaults to UTC.
 BeeswarmChart.xUnit?: ChartUnit — The unit of a numeric `x`, such as "ms". Leave it out for dates.
 BeeswarmChart.xFormat?: ChartValueFormat — How to write a numeric `x`, without its unit.
 BeeswarmChart.unit: ChartUnit — What one row is, such as `{ one: 'person', other: 'people' }`.
@@ -232,6 +233,7 @@ Chart.xFormat?: ChartXFormat — How to write a numeric `x`. Dates and categorie
 Chart.yLabel?: string | { start: string; end: string; } — Names what the values measure, beside their axis: one name, or one per axis when some series use `axis: 'end'`.
 Chart.orientation?: 'horizontal' | 'vertical' — `horizontal` draws bars across, a row per x value, for long names, and draws only bars. `vertical` keeps columns, for ordered categories such as hours.
 Chart.categorical?: boolean — Treats dates and numbers as categories: evenly spaced, in row order.
+Chart.timeZone?: string — The IANA time zone whose hours and days a time axis follows, such as "Europe/Paris". Defaults to UTC.
 Chart.series: readonly [ChartSeries<Row>, ...ChartSeries<Row>[]] | ChartGroupedSeries<Row> — The measures to draw, in legend order. When each row holds one group, as `GROUP BY day, plan` returns, pass one measure with its `group` column instead of a list: each group becomes a series.
 Chart.comparisonLabel?: string — Names what the series' `previous` values are, such as "Previous month", "Plan" or "Control group".
 Chart.references?: readonly { value: number; label: string; axis?: 'end' | 'start' | undefined; }[] — Horizontal lines at meaningful values, such as a target or a limit.
@@ -239,7 +241,7 @@ Chart.hiddenSeries?: readonly string[] — IDs of series to hide. They stay in t
 Chart.height?: number — Plot height in pixels, without the legend. By default it follows the width, from 220px to 420px, and horizontal bars grow with their rows.
 Chart.rows: readonly Row[] — Rows to draw, in display order except on time axes.
 Chart.ariaLabel: string — Names the measures and scope for assistive technology.
-Chart.link?: ChartLink — Moves with other charts given the same link: hover, highlight, and zoom.
+Chart.link?: ChartLink — Moves with other charts given the same link: hover, highlight, and zoom. Read where it points with `useChartLinkPosition`.
 Chart.itemActions?: ((row: Row, rows: readonly Row[]) => readonly (ExplorationAction | MenuAction)[]) — Actions for the row under the reader's pointer or keyboard focus. A sole action, or the one marked `primary`, runs when the reader clicks the sample.
 Chart.tooltip?: ((reading: ChartReading<Row>) => ReactNode) — Draws the tooltip's content for the inspected sample; the chart places it. Wrap `ChartTooltipContent` to add to the default.
 Chart.toolbar?: ((state: ChartToolbarState) => ReactNode) — Draws controls over the plot's top end, such as Reset zoom.
@@ -328,6 +330,8 @@ ChartLegendMarkerProps.hollow?: boolean — Draws the mark open, as the plot dra
 ChartLegendMarkerProps.…: plus props inherited from React
 ChartLegendProps (type, @altertable/data-app-react/ui): = props listed as ChartLegend.*
 ChartLink (type, @altertable/data-app-react/ui): Charts that move together. Create with `useChartLink` and pass to each chart's `link`.
+ChartLinkOptions (type, @altertable/data-app-react/ui)
+ChartLinkOptions.resting?: ChartXValue | null — Where the link points while no reader does, such as at each frame of a replay. On a time axis, pass a `Date` or epoch milliseconds: a string names a category, even one that reads as a date.
 ChartMark (type, @altertable/data-app-react/ui): = 'area' | 'bar' | 'line'
 ChartMarkProps (type, @altertable/data-app-react/ui)
 ChartMarkProps.className: string
@@ -1780,6 +1784,8 @@ RankedList.rows: readonly Row[] — Rows to draw, in display order except on tim
 RankedList.ariaLabel: string
 RankedList.itemActions?: ItemActions<Row> — Actions for a row. A sole action, or the one marked `primary`, runs on press.
 RankedList.menu?: ((row: Row) => MenuSections) — More entries for a row's menu, after its actions.
+RankedList.renderMenu?: ((row: Row, request: MenuRequest) => ReactNode) — Draws a row's menu, in place of the provider's `renderMenu`.
+RankedList.link?: ChartLink — Pointing at a row lights its `id` in linked charts, such as its country on a `WorldMap`, and pointing there marks its row.
 RankedList.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 RankedList.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
 RankedListHeadings (type, @altertable/data-app-react/ui)
@@ -1872,6 +1878,7 @@ scaleLinear.options.tickCount?: number — About how many ticks to aim for. Defa
 scaleTime (function, @altertable/data-app-react/ui): (options: TimeScaleOptions): TimeScale — Times to pixels, for marks placed in time, such as a timeline.
 scaleTime.options.domain: readonly [number | Date, number | Date] — The first and last time, as dates or epoch milliseconds.
 scaleTime.options.range: readonly [number, number]
+scaleTime.options.timeZone?: string — The zone whose hours and days its `<ChartAxis>` labels. Defaults to UTC.
 ScatterChart (component, @altertable/data-app-react/ui): <Row>(props: ScatterChartProps<Row>) — Independent finite X/Y observations on linear axes that include zero. Negative and constant coordinates are supported.
 ScatterChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 ScatterChart.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".
@@ -2260,7 +2267,7 @@ TextWidget.…: plus props inherited from React
 TextWidgetProps (type, @altertable/data-app-react): <Data, Input, Row> = props listed as TextWidget.*
 Theme (type, @altertable/data-app/appearance): = 'dark' | 'light' — Appearance configured by app authors.
 ThemePreference (type, @altertable/data-app/appearance): = 'system' | Theme
-TimeScale (type, @altertable/data-app-react/ui): = ((value: number | Date) => number) & { readonly kind: 'time'; readonly domain: readonly [number, number]; readonly range: readonly [number, number]; } — Maps a time to a pixel position. `<ChartAxis>` labels it with round dates.
+TimeScale (type, @altertable/data-app-react/ui): = ((value: number | Date) => number) & { readonly kind: 'time'; readonly timeZone: string; readonly domain: readonly [number, number]; readonly range: readonly [number, number]; } — Maps a time to a pixel position. `<ChartAxis>` labels it with round dates.
 TimeScaleOptions (type, @altertable/data-app-react/ui): = props listed as scaleTime.options.*
 Tooltip (component, @altertable/data-app-react, @altertable/data-app-react/ui): (props: TooltipProps) — Supplemental, non-interactive description for one already labeled control. Supply a single child that forwards aria-describedby to its focusable DOM element.
 Tooltip.content: ReactNode
@@ -2293,13 +2300,16 @@ UpdatedAt.timeZone?: string
 UpdatedAtProps (type, @altertable/data-app-react): = props listed as UpdatedAt.*
 useAppFilters (hook, @altertable/data-app-react/ui): <const Collection extends FilterCollection>(definitions: Collection): { values: FilterValues<Collection>; calendarRevision: number; set: <Key extends keyof Collection & string>(name: Key, value: FilterValues<Collection>[Key]) => void; ... 4 more ...; bind: <Key extends keyof Collection & string>(na… — URL is the source of truth for app filters; one update can change dependent values atomically.
 useChartCursorGroup (hook, @altertable/data-app-react/ui): (): ChartLink — Deprecated: Use `useChartLink()`, which also links series highlight and zoom.
-useChartLink (hook, @altertable/data-app-react/ui): (): ChartLink — A link for charts that move together.
+useChartLink (hook, @altertable/data-app-react/ui): (options?: ChartLinkOptions): ChartLink — A link for charts that move together.
+useChartLink.options.resting?: ChartXValue | null — Where the link points while no reader does, such as at each frame of a replay. On a time axis, pass a `Date` or epoch milliseconds: a string names a category, even one that reads as a date.
+useChartLinkPosition (hook, @altertable/data-app-react/ui): (link: ChartLink): string | number | null — Where a link points: a category, a number, or a time in epoch milliseconds, or `null`. Use it to show the moment under the pointer elsewhere on the page.
 useDateFormatting (hook, @altertable/data-app-react, @altertable/data-app-react/ui): (options?: {…}): { locale: string; timeZone: string; } — Resolve date display defaults for custom charts and narrative. Explicit options override the view and app.
 useDateFormatting.options.locale?: string
 useDateFormatting.options.timeZone?: string
 useDetailNavigation (hook, @altertable/data-app-react): (): DetailNavigation — Resolve a detail target from an interaction. The destination validates input before fetching.
 useSvgId (hook, @altertable/data-app-react/ui): (): string — Stable React ID for SVG definitions and their URL references; safe with identifier prefixes.
 useViewTab (hook, @altertable/data-app-react/ui): <View extends string>(views: readonly View[], fallback: View): [View, (key: string | number) => void] — Keep a page-level tab in `?_view=`; reserve `?_tab=` for the inspect sheet.
+useWorldMapZoom (hook, @altertable/data-app-react/ui): (): WorldMapZoom — Zooms the `WorldMap` whose `overlay` the component is in, for controls of your own. `<WorldMapZoomControls />` covers the usual ones.
 ViewSource (type, @altertable/data-app-react): <Data, Input> — A view's displayed data and input, or its loading state; widgets and bindings read it. Pending filter values are never a source.
 ViewSource.loading: true [variant 1 of 2]
 ViewSource.loading?: false [variant 2 of 2]
@@ -2358,4 +2368,65 @@ WidgetStatus.message?: string [variants 2, 3 of 3]
 WidgetStatus.kind: 'error' [variant 3 of 3]
 WidgetStatus.onRetry?: (() => void) [variant 3 of 3]
 WithFilterInput (type, @altertable/data-app/contract): <Filters, Input> = keyof Filters extends never ? Input : FilterInput<Filters> & Input — The full input of an operation with its own fields and optional filters.
+WorldMap (component, @altertable/data-app-react/ui): <Row>(props: WorldMapProps<Row>) — Shows an amount per country as bubbles on a world map or a globe. Crowded countries share a bubble until people zoom in or press it.
+WorldMap.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
+WorldMap.className?: string — A CSS class, for a page with its own styles.
+WorldMap.valueFormat?: ChartValueFormat — How to write the values. Defaults to plain numbers.
+WorldMap.country: RowField<Row, string | null | undefined> — The country's ISO 3166-1 alpha-2 code, such as "FR", or "GB" for the United Kingdom. Rows without a known code count as an unknown location: in the total, but not on the map.
+WorldMap.label?: RowField<Row, string> — Names the country. Defaults to its English name.
+WorldMap.value: RowField<Row, number> — A nonnegative amount that adds up across countries, such as visitors: crowded countries draw as one bubble with their total. Rank averages and rates in a ranked list instead.
+WorldMap.unit: ChartUnit — What the values count, such as "visitors".
+WorldMap.projection?: 'flat' | 'globe' — Lays the world `flat`, or wraps it around a `globe`, which shows one side at a time. Defaults to `flat`.
+WorldMap.maxValue?: number — The value of a full-size bubble, to keep one scale across several maps or as the rows change. Defaults to the largest value.
+WorldMap.inView?: string | null — The code of a country to bring into view: the globe turns to it, and a zoomed map slides to it. Defaults to the first selected country. Without one, a globe opens on the largest value.
+WorldMap.daylightAt?: Date | null — Shades where it is night at this moment.
+WorldMap.color?: string — The color of the values, as a CSS color.
+WorldMap.rows: readonly Row[] — Rows to draw, in display order except on time axes.
+WorldMap.ariaLabel: string
+WorldMap.selected?: readonly string[] | RowField<Row, boolean> — Countries that read as chosen, such as the active filter; the others recede. A list of codes also holds for countries that have no row right now.
+WorldMap.link?: ChartLink — Lights the country that linked charts point at by its code, such as the row of a `RankedList` whose `id` is the code, and brings it into view once the reader rests there.
+WorldMap.pulses?: readonly WorldMapPulse[] — What is happening right now, such as visitors as they arrive. Each one pulses in its country for as long as it is listed.
+WorldMap.height?: number | 'fill' | ((width: number) => number) — The drawing's height in pixels, a function of its width, or `fill` for the height of its parent, such as a full-screen panel. Defaults to half its width, within limits.
+WorldMap.itemActions?: ItemActions<Row> — Actions for a country. A sole action, or the one marked `primary`, runs on press.
+WorldMap.menu?: ((row: Row) => MenuSections) — More entries for a country's menu, after its actions and before copying.
+WorldMap.renderMenu?: ((row: Row, request: MenuRequest) => ReactNode) — Draws a country's menu, in place of the provider's `renderMenu`.
+WorldMap.tooltip?: ((reading: WorldMapReading<Row>) => ReactNode) — Draws the tooltip for a country or a crowd of them; the map places it. Render `<WorldMapTooltipContent reading={reading} />` inside to extend it.
+WorldMap.tooltipClassName?: string — Styles the tooltip's surface, which floats over the page, outside the map.
+WorldMap.overlay?: ReactNode — Laid over the map. Defaults to `<WorldMapZoomControls />` in its corner; render it inside to add to it. A static map says when its daylight is instead.
+WorldMap.empty?: ReactNode — What to say when there is no data. Defaults to "No data"; `null` shows the plain world, such as behind something else.
+WorldMap.fallback?: ReactNode — Stands in, under the overlay, for a map the browser can't draw; `null` for nothing. Defaults to a `RankedList` of the rows, without the overlay.
+WorldMapCountry (type, @altertable/data-app-react/ui): <Row> — One country, with its values formatted.
+WorldMapCountry.label: string
+WorldMapCountry.value: number
+WorldMapCountry.text: string — The value with its unit, such as "5,400 visitors".
+WorldMapCountry.share: number — The fraction of every row's total, from 0 to 1.
+WorldMapCountry.shareText: string — The share as a percentage, such as "54%".
+WorldMapCountry.row: Row
+WorldMapCountry.country: string — Its ISO 3166-1 alpha-2 code.
+WorldMapProjection (type, @altertable/data-app-react/ui): = 'flat' | 'globe'
+WorldMapProps (type, @altertable/data-app-react/ui): <Row> = props listed as WorldMap.*
+WorldMapPulse (type, @altertable/data-app-react/ui): Something happening now in a country, such as a visitor who just arrived.
+WorldMapPulse.id: string — A stable key, which also places the pulse near the country's middle.
+WorldMapPulse.country: string — Its ISO 3166-1 alpha-2 code.
+WorldMapReading (type, @altertable/data-app-react/ui): <Row> — What a tooltip reads: one country, or several drawn as one bubble because they are too close to tell apart until the map zooms in.
+WorldMapReading.label: string
+WorldMapReading.value: number
+WorldMapReading.text: string — The value with its unit, such as "5,400 visitors".
+WorldMapReading.share: number — The fraction of every row's total, from 0 to 1.
+WorldMapReading.shareText: string — The share as a percentage, such as "54%".
+WorldMapReading.kind: 'rows' [variant 1 of 2]
+WorldMapReading.countries: readonly WorldMapCountry<Row>[] [variant 1 of 2] — Largest first.
+WorldMapReading.row: Row [variant 2 of 2]
+WorldMapReading.country: string [variant 2 of 2] — Its ISO 3166-1 alpha-2 code.
+WorldMapReading.kind: 'row' [variant 2 of 2]
+WorldMapTooltipContent (component, @altertable/data-app-react/ui): (props: WorldMapTooltipContentProps) — The map's own tooltip content, for custom tooltips that add to it.
+WorldMapTooltipContent.reading: WorldMapReading<unknown>
+WorldMapTooltipContentProps (type, @altertable/data-app-react/ui): = props listed as WorldMapTooltipContent.*
+WorldMapZoom (type, @altertable/data-app-react/ui)
+WorldMapZoom.limit: 'max' | 'min' | null — `min` shows the whole world, `max` is as close as the map gets, and `null` is in between.
+WorldMapZoom.change: (change: 'fit' | 'in' | 'out') => void — Zooms a step `in` or `out`, or shows everything again with `fit`.
+WorldMapZoomControls (component, @altertable/data-app-react/ui): (props: WorldMapZoomControlsProps) — Zooms the `WorldMap` whose `overlay` it is in, from its bottom corner.
+WorldMapZoomControls.children?: ReactNode — More controls for the map, after the zoom buttons.
+WorldMapZoomControls.className?: string
+WorldMapZoomControlsProps (type, @altertable/data-app-react/ui): = props listed as WorldMapZoomControls.*
 ```

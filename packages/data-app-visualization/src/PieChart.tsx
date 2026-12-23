@@ -1,4 +1,3 @@
-import { numberFormat } from '@altertable/data-app/format';
 import {
   type ComponentRef,
   type CSSProperties,
@@ -11,6 +10,7 @@ import type { MenuSections } from './action-menu.tsx';
 import { useValueChartItems } from './chart-data.ts';
 import { formatterFor } from './chart-model.ts';
 import { unitFor, withUnit } from './chart-unit.ts';
+import { shareText } from './chart-value-format.ts';
 import { chartColor, chartItemColor } from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
@@ -104,12 +104,6 @@ export function PieChart<Row>({
   const [legendId, setLegendId] = useState<string | null>(null);
   const sum = items.reduce((value, item) => value + item.value, 0);
   const slices: (PieReading<Row> & { id: string; path: string })[] = [];
-  function percent(share: number) {
-    return numberFormat('en-US', {
-      style: 'percent',
-      maximumFractionDigits: 1,
-    }).format(share);
-  }
   let cursor = -Math.PI / 2;
   for (const [index, item] of drawn.entries()) {
     const share = sum > 0 ? item.value / sum : 0;
@@ -122,7 +116,7 @@ export function PieChart<Row>({
       value: item.value,
       text: withUnit(formatValue(item.value), item.value, unit),
       share,
-      shareText: percent(share),
+      shareText: shareText(share),
       color: chartItemColor(item.id, index),
       path: ringSlice(start, cursor),
     });
@@ -326,7 +320,7 @@ export function PieChart<Row>({
                   <span className="altertable-sr-only"> {unitFor(unit)},</span>
                 </strong>
                 <span className="altertable-pie-share">
-                  {percent(sum > 0 ? others.value / sum : 0)}
+                  {shareText(sum > 0 ? others.value / sum : 0)}
                 </span>
               </ChartLegend.Item>
             )}

@@ -229,7 +229,7 @@
 .altertable-chart-sample-label:is(
   :hover,
   [aria-expanded='true'],
-  [data-pressed],
+  :active,
   :focus-visible
 ) {
   color: var(--atbl-text);

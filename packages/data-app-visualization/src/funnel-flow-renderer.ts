@@ -1,5 +1,7 @@
 import type { ComponentRef } from 'react';
 
+import type { CanvasPlayback } from './canvas-playback.ts';
+
 export type FunnelFlowRenderer = {
   /** How many reached each step, in order. */
   update: (counts: readonly number[]) => void;
@@ -14,7 +16,7 @@ type FunnelFlowOptions = {
   canvas: ComponentRef<'canvas'>;
   /** The colors to draw with; call `redraw` when they change. */
   colors: () => { flow: string; drop: string };
-  playback: 'animated' | 'still' | 'immediate';
+  playback: CanvasPlayback;
 };
 
 /** Someone on their way through the funnel. */

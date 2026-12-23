@@ -158,6 +158,7 @@ export function colorScale({
 /** Maps a time to a pixel position. `<ChartAxis>` labels it with round dates. */
 export type TimeScale = ((value: Date | number) => number) & {
   readonly kind: 'time';
+  readonly timeZone: string;
   /** The first and last time, in epoch milliseconds. */
   readonly domain: readonly [number, number];
   readonly range: readonly [number, number];
@@ -167,10 +168,16 @@ export type TimeScaleOptions = {
   /** The first and last time, as dates or epoch milliseconds. */
   domain: readonly [Date | number, Date | number];
   range: readonly [number, number];
+  /** The zone whose hours and days its `<ChartAxis>` labels. Defaults to UTC. */
+  timeZone?: string;
 };
 
 /** Times to pixels, for marks placed in time, such as a timeline. */
-export function scaleTime({ domain, range }: TimeScaleOptions): TimeScale {
+export function scaleTime({
+  domain,
+  range,
+  timeZone = 'UTC',
+}: TimeScaleOptions): TimeScale {
   const low = Number(domain[0]);
   const high = Number(domain[1]);
   invariant(
@@ -183,6 +190,7 @@ export function scaleTime({ domain, range }: TimeScaleOptions): TimeScale {
   }
   return Object.assign(scale, {
     kind: 'time' as const,
+    timeZone,
     domain: [low, high] as const,
     range,
   });

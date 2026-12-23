@@ -62,6 +62,19 @@ export function isChromium(page: Page) {
   return page.context().browser()?.browserType().name() === 'chromium';
 }
 
+/** Opens later documents in `page` as a browser without WebGL 2 does. */
+export function withoutWebGl(page: Page) {
+  return page.addInitScript(() => {
+    const canvas = HTMLCanvasElement.prototype;
+    const { value } = Object.getOwnPropertyDescriptor(canvas, 'getContext')!;
+    Object.defineProperty(canvas, 'getContext', {
+      value(this: HTMLCanvasElement, type: string, ...options: unknown[]) {
+        return type === 'webgl2' ? null : value.call(this, type, ...options);
+      },
+    });
+  });
+}
+
 async function withPage(
   options: BrowserContextOptions,
   use: (page: Page) => Promise<void>

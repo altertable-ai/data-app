@@ -1,14 +1,11 @@
-import {
-  dateTimeFormat,
-  type DateFormat,
-  type MetricFormat,
-} from '@altertable/data-app/format';
+import type { DateFormat, MetricFormat } from '@altertable/data-app/format';
 import * as v from 'valibot';
 
 import { chartKeys } from './chart-keys.ts';
 import { parseChartTime } from './chart-time.ts';
 import type { ChartUnit } from './chart-unit.ts';
 import type { Column, FieldOf } from './row-field.ts';
+import { isTimeZone, knownTimeZone } from './time-zone.ts';
 
 /** A reusable chart or list. Supply the query's row type to check column names. */
 export type VisualizationSpec<Row = Record<string, never>> = ResolveColumns<
@@ -44,6 +41,17 @@ type ReadonlyCell<T> = T extends readonly unknown[] ? Readonly<T> : T;
 const name = v.pipe(v.string(), v.nonEmpty());
 const number = v.pipe(v.number(), v.finite());
 const label = v.union([name, number]);
+const countryCode = v.pipe(
+  v.string(),
+  v.regex(
+    /^[A-Z]{2}$/,
+    'Expected an ISO 3166-1 alpha-2 country code such as "FR"'
+  )
+);
+
+/** Where rows come from can be unknown, which some sources write as a code, such as
+ * "XX", or "T1" for Tor. */
+const rowCountry = v.nullish(v.pipe(v.string(), v.regex(/^[A-Z][A-Z0-9]$/)));
 
 function cell<T>(schema: v.GenericSchema<T, T>) {
   return (value: unknown): value is T => v.is(schema, value);
@@ -69,6 +77,7 @@ const cells = {
   href: cell(v.optional(name)),
   value: cell(v.nullish(v.union([v.string(), number, v.boolean()]))),
   moment: cell(v.nullish(v.pipe(v.string(), v.check(isDate)))),
+  country: cell(rowCountry),
 };
 
 function isDate(value: string) {
@@ -96,6 +105,8 @@ const contents: Record<keyof typeof cells, string> = {
   href: 'URLs',
   value: 'text, numbers or booleans, or null',
   moment: 'ISO 8601 dates or timestamps, or null',
+  country:
+    'ISO 3166-1 alpha-2 country codes in capitals, or null where unknown',
 };
 
 type Cell<Check> = Check extends ((value: unknown) => value is infer T)
@@ -135,6 +146,15 @@ const locale = v.optional(
       }
     }, 'Expected a valid locale such as "en-US"')
   )
+);
+const timeZone = v.pipe(
+  name,
+  v.check(isTimeZone, 'Expected an IANA time zone such as "Europe/Paris"')
+);
+const moment = v.pipe(
+  v.string(),
+  v.check(isDate, 'Expected an ISO 8601 date or timestamp'),
+  v.description('An ISO 8601 date or timestamp, read as UTC without a zone.')
 );
 const maximumFractionDigits = v.optional(
   v.pipe(number, v.integer(), v.minValue(0), v.maxValue(100))
@@ -180,18 +200,7 @@ const dateFormat: Schema<DateFormat> = v.variant('kind', [
     locale,
     missing,
     precision: v.optional(v.picklist(['minute', 'second'])),
-    timeZone: v.optional(
-      v.pipe(
-        name,
-        v.check(value => {
-          try {
-            return Boolean(dateTimeFormat('en-US', { timeZone: value }));
-          } catch {
-            return false;
-          }
-        }, 'Expected a valid time zone such as "Europe/Paris"')
-      )
-    ),
+    timeZone: v.optional(timeZone),
   }),
 ]);
 
@@ -351,6 +360,9 @@ const visualizations = [
         orientation: optional(v.picklist(['vertical', 'horizontal'])),
         /** Treats dates and numbers as categories: evenly spaced, in row order. */
         categorical: optional(v.boolean()),
+        /** The IANA time zone whose hours and days a time axis follows, such as
+         * "Europe/Paris". Defaults to UTC. */
+        timeZone: optional(timeZone),
         /** The measures to draw, in legend order. When each row holds one group, as
          * `GROUP BY day, plan` returns, pass one measure with its `group` column
          * instead of a list: each group becomes a series. */
@@ -407,6 +419,9 @@ const visualizations = [
         ),
         /** Names what `x` measures, such as "Duration" or "Joined". */
         xLabel: prop(name),
+        /** The IANA time zone whose hours and days a time axis follows, such as
+         * "Europe/Paris". Defaults to UTC. */
+        timeZone: optional(timeZone),
         /** The unit of a numeric `x`, such as "ms". Leave it out for dates. */
         xUnit: optional(unit),
         /** How to write a numeric `x`, without its unit. */
@@ -621,6 +636,47 @@ const visualizations = [
       })
   ),
   visualization(
+    'world-map',
+    'An amount per country, as bubbles on a flat map or a globe. Use it to show where visitors, orders or revenue come from; use `ranked-list` to compare countries closely, or for averages and rates. One row per country.',
+    oneRowPer('country'),
+    field =>
+      combine(base, {
+        /** The country's ISO 3166-1 alpha-2 code, such as "FR", or "GB" for the
+         * United Kingdom. Rows without a known code count as an unknown location:
+         * in the total, but not on the map. */
+        country: prop(field('country')),
+        /** Names the country. Defaults to its English name. */
+        label: optional(field('text')),
+        /** A nonnegative amount that adds up across countries, such as visitors:
+         * crowded countries draw as one bubble with their total. Rank averages and
+         * rates in a ranked list instead. */
+        value: prop(field('amount')),
+        /** What the values count, such as "visitors". */
+        unit: prop(unit),
+        /** Lays the world `flat`, or wraps it around a `globe`, which shows one
+         * side at a time. Defaults to `flat`. */
+        projection: optional(v.picklist(['flat', 'globe'])),
+        /** The value of a full-size bubble, to keep one scale across several maps or
+         * as the rows change. Defaults to the largest value. */
+        maxValue: optional(v.pipe(number, v.gtValue(0))),
+        /** True for countries that read as chosen, such as the active filter; the
+         * others recede. */
+        selected: optional(field('flag')),
+        /** The code of a country to bring into view: the globe turns to it, and a
+         * zoomed map slides to it. Defaults to the first selected country. Without
+         * one, a globe opens on the largest value. A static flat map shows the part
+         * of the world that has values, or all of it with `inView`. */
+        inView: optional(countryCode),
+        /** Shades where it is night at this moment. */
+        daylightAt: optional(moment),
+        /** The color of the values, as a CSS color. */
+        color: optional(name),
+        /** The drawing's height in pixels. Defaults to half its width, within
+         * limits. */
+        height: optional(v.pipe(number, v.gtValue(0))),
+      })
+  ),
+  visualization(
     'table',
     'Rows and columns of text, numbers and dates. Use it when people need to read exact values or several facts per item; use `ranked-list` to compare one number. One row per item.',
     checkTable,
@@ -695,6 +751,7 @@ type ChartCheck = {
   x: string;
   xFormat?: unknown;
   categorical?: boolean;
+  timeZone?: string;
   orientation?: 'vertical' | 'horizontal';
   series: [Series, ...Series[]] | GroupedSeries;
 };
@@ -703,7 +760,7 @@ type ChartCheck = {
 const groupLimit = 10;
 
 function checkChart(
-  { x, xFormat, categorical, orientation, series }: ChartCheck,
+  { x, xFormat, categorical, timeZone, orientation, series }: ChartCheck,
   report: Report,
   rows: Rows
 ) {
@@ -720,7 +777,7 @@ function checkChart(
   // The column schema has already checked the cells of `x`: none is blank.
   const { scale, keys } = chartKeys(
     rows.map(row => row[x] as string | number),
-    categorical
+    { categorical, timeZone: knownTimeZone(timeZone) }
   );
   if (xFormat !== undefined && rows.length > 0 && scale !== 'linear')
     report(

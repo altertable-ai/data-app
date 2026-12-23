@@ -674,7 +674,8 @@ export function ChartAxis<Scale extends ChartAxisScale>({
       ? dateTicks(
           scale.domain,
           Math.abs(scale.range[1] - scale.range[0]),
-          side === 'bottom' ? frame.measure : () => lineHeight
+          side === 'bottom' ? frame.measure : () => lineHeight,
+          scale.timeZone
         )
       : undefined;
   const values: readonly (number | string)[] = band

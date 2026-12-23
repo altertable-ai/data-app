@@ -108,9 +108,13 @@ export type {
   ChartCallout,
   ChartXValue,
 } from '@altertable/data-app-visualization';
-export { useChartLink } from '@altertable/data-app-visualization';
+export {
+  useChartLink,
+  useChartLinkPosition,
+} from '@altertable/data-app-visualization';
 export type {
   ChartLink,
+  ChartLinkOptions,
   DataStateProps,
 } from '@altertable/data-app-visualization';
 export { LineChart } from '@altertable/data-app-visualization';
@@ -152,6 +156,22 @@ export type {
   BeeswarmChartProps,
   BeeswarmReading,
   BeeswarmTooltipContentProps,
+} from '@altertable/data-app-visualization';
+export {
+  WorldMap,
+  WorldMapTooltipContent,
+  WorldMapZoomControls,
+  useWorldMapZoom,
+} from '@altertable/data-app-visualization';
+export type {
+  WorldMapCountry,
+  WorldMapProjection,
+  WorldMapProps,
+  WorldMapPulse,
+  WorldMapReading,
+  WorldMapTooltipContentProps,
+  WorldMapZoom,
+  WorldMapZoomControlsProps,
 } from '@altertable/data-app-visualization';
 export {
   Heatmap,

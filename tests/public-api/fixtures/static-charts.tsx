@@ -17,6 +17,7 @@ import {
   ScatterChart,
   Table,
   VisualizationProvider,
+  WorldMap,
 } from '@altertable/data-app-react/ui';
 import { useState, type ReactElement } from 'react';
 
@@ -171,6 +172,21 @@ const examples: Examples = {
       xUnit="users"
       yUnit="USD"
       yFormat={value => value.toLocaleString('en-US') + ' USD/month'}
+    />
+  ),
+  WorldMap: (
+    <WorldMap
+      ariaLabel="World"
+      rows={[
+        { country: 'US', value: 100 },
+        { country: 'FR', value: 60 },
+        { country: 'BE', value: 20 },
+      ]}
+      country="country"
+      value="value"
+      unit="users"
+      projection="globe"
+      pulses={[{ id: 'a', country: 'US' }]}
     />
   ),
 };

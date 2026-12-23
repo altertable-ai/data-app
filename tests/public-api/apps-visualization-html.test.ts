@@ -9,7 +9,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect } from 'vitest';
 
 import { startSqlMock } from '@/tests/fixtures/sql-mock';
-import { test } from '@/tests/public-api/browser';
+import { test, withoutWebGl } from '@/tests/public-api/browser';
 import { backgroundOf, readImage } from '@/tests/public-api/chart-image';
 import { visualizationQueries } from '@/tests/public-api/fixtures/visualization-queries';
 
@@ -36,6 +36,20 @@ const spec = {
   type: 'chart',
   x: 'day',
   series: [{ id: 'visits', label: 'Visits', value: 'visits', mark: 'bar' }],
+};
+const visitors = {
+  columns: [{ name: 'country' }, { name: 'visitors' }],
+  rows: [
+    ['BR', 500],
+    ['US', 200],
+    ['FR', 50],
+  ],
+};
+const worldMap = {
+  type: 'world-map',
+  country: 'country',
+  value: 'visitors',
+  unit: 'visitors',
 };
 
 test('SQL results become images', async ({ page }) => {
@@ -147,6 +161,128 @@ test('the latest values read beside their lines, clear of each other and the pea
   await draw([{ value: 2900, label: 'Goal' }]);
   expect(await page.getByText('Goal', { exact: true }).count()).toBe(1);
   expect(await page.getByText('3K', { exact: true }).count()).toBe(1);
+});
+
+test('a world map is painted once ready, without its controls', async ({
+  page,
+}) => {
+  const image = await readImage(
+    page,
+    await render(page, visitors, { ...worldMap, inView: 'BR' }, { scale: 1 })
+  );
+  // Where places draw, as fractions of the 512px map beside its list.
+  function colorAt(x: number, y: number) {
+    const column = 16 + Math.round(512 * x);
+    const row = 16 + Math.round(260 * y);
+    const pixel = image.pixels[row * image.width + column]!;
+    return { red: pixel >> 16, blue: pixel & 0xff };
+  }
+  expect(image).toMatchObject({ width: 800, height: 292 });
+  // The bars of the list that stands in for the map are far paler.
+  const brazil = colorAt(0.345, 0.646);
+  expect(brazil.blue - brazil.red).toBeGreaterThan(60);
+  const russia = colorAt(0.75, 0.2);
+  expect(russia.red).toBeLessThan(220);
+  expect(russia.blue - russia.red).toBeLessThan(20);
+
+  await page.setContent(renderVisualizationHtml(visitors, worldMap));
+  await page.waitForFunction('window.__altertableScreenshotReady');
+  await page.getByRole('figure', { name: 'Visualization' }).waitFor();
+  expect(await page.getByRole('group', { name: 'Zoom' }).count()).toBe(0);
+});
+
+test('a world map draws as a globe, and with night where it is night', async ({
+  page,
+}) => {
+  const night = { ...worldMap, daylightAt: '2026-06-21T12:00:00' };
+  const [flat, globe, dark, zoned] = await Promise.all([
+    render(page, visitors, worldMap),
+    render(page, visitors, { ...worldMap, projection: 'globe' }),
+    render(page, visitors, night),
+    render(page, visitors, { ...night, daylightAt: '2026-06-21T14:00+02:00' }),
+  ]);
+  expect(globe.equals(flat)).toBe(false);
+  expect(dark.equals(flat)).toBe(false);
+  expect(zoned.equals(dark)).toBe(true);
+});
+
+async function open(page: Page, rows: unknown[][], spec: object, width = 800) {
+  await page.goto('about:blank');
+  await page.setContent(
+    renderVisualizationHtml({ ...visitors, rows }, spec, { width })
+  );
+  await page.waitForFunction('window.__altertableScreenshotReady');
+  return page.getByRole('figure', { name: 'Visualization' });
+}
+
+test('a world map lists what pointing at it would tell', async ({ page }) => {
+  const codes = ['US', 'UK', 'EL', 'RE', 'GI', 'JP', 'IN', 'BR', 'AU', 'CA'];
+  const rows: unknown[][] = codes.map((code, index) => [code, 100 - index]);
+  rows.push(['XX', 25], [null, 20]);
+  for (const width of [800, 320]) {
+    const map = await open(page, rows, worldMap, width);
+    await map.getByText('1,000 visitors', { exact: true }).waitFor();
+    expect(await map.getByRole('listitem').allTextContents()).toEqual([
+      'United States, 10%, 100',
+      'United Kingdom, 9.9%, 99',
+      'Greece, 9.8%, 98',
+      'Réunion, 9.7%, 97',
+      'Gibraltar, 9.6%, 96',
+    ]);
+    await map.getByText('5 others', { exact: true }).waitFor();
+    await map.getByText('Unknown location', { exact: true }).waitFor();
+    await map.getByText('4.5%', { exact: true }).waitFor();
+    const drawing = (await map.locator('canvas').first().boundingBox())!;
+    const list = (await map.getByRole('list').boundingBox())!;
+    if (width === 800)
+      expect(list.x).toBeGreaterThan(drawing.x + drawing.width);
+    else expect(list.y).toBeGreaterThan(drawing.y + drawing.height);
+  }
+  const short = await open(page, rows, { ...worldMap, height: 120 });
+  expect(await short.getByRole('listitem').count()).toBe(0);
+});
+
+test('a world map says when its daylight is', async ({ page }) => {
+  const daylightAt = '2026-06-21T14:00:00Z';
+  const map = await open(page, visitors.rows, { ...worldMap, daylightAt });
+  await map.getByText('Daylight at Jun 21, 14:00 UTC').waitFor();
+});
+
+test('a flat world map shows the part of the world that has values', async ({
+  page,
+}) => {
+  const rows = [
+    ['FR', 50],
+    ['DE', 40],
+    ['US', 0],
+  ];
+  async function draw(spec: object) {
+    const map = await open(page, rows, spec);
+    return map.locator('canvas').first().screenshot();
+  }
+  const near = await readImage(page, await draw(worldMap));
+  const world = await readImage(
+    page,
+    await draw({ ...worldMap, inView: 'FR' })
+  );
+  function ink({ pixels }: typeof near) {
+    return pixels.filter(pixel => (pixel & 0xff) - (pixel >> 16) > 60).length;
+  }
+  expect(ink(near)).toBeGreaterThan(ink(world) * 1.5);
+});
+
+test('without WebGL, a world map becomes a list of every country', async ({
+  page,
+}) => {
+  await withoutWebGl(page);
+  await page.goto('about:blank');
+  await page.setContent(renderVisualizationHtml(visitors, worldMap));
+  await page.waitForFunction('window.__altertableScreenshotReady');
+  expect(await page.getByRole('listitem').allTextContents()).toEqual([
+    'Brazil, 66.7%, 500',
+    'United States, 26.7%, 200',
+    'France, 6.7%, 50',
+  ]);
 });
 
 test('content that cannot shrink widens the image', async ({ page }) => {

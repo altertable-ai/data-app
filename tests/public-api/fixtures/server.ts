@@ -50,7 +50,9 @@ import searchCatalog from '@/tests/public-api/fixtures/search-catalog.html';
 import staticApp from '@/tests/public-api/fixtures/static.html';
 import styles from '@/tests/public-api/fixtures/styles.html';
 import timeApp from '@/tests/public-api/fixtures/time-app.html';
+import timeZones from '@/tests/public-api/fixtures/time-zones.html';
 import tooltips from '@/tests/public-api/fixtures/tooltips.html';
+import worldMap from '@/tests/public-api/fixtures/world-map.html';
 
 const localSmokeQueries = {
   connection: {
@@ -133,6 +135,8 @@ const server = Bun.serve({
     '/charts': charts,
     '/chart-grids': chartGrids,
     '/custom-charts': customCharts,
+    '/time-zones': timeZones,
+    '/world-map': worldMap,
     '/time-app': timeApp,
     '/clients': clients,
     '/diagnostics': diagnosticsHost,

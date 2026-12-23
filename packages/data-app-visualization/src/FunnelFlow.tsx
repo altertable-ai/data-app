@@ -5,7 +5,6 @@ import {
   useEffectEvent,
   useMemo,
   useRef,
-  useSyncExternalStore,
   type ComponentRef,
   type CSSProperties,
   type ReactNode,
@@ -13,6 +12,7 @@ import {
 
 import { itemTriggerProps, type MenuSections } from './action-menu.tsx';
 import { observeAppearance } from './appearance-change.ts';
+import { useCanvasPlayback } from './canvas-playback.ts';
 import { CaptureContext } from './capture.ts';
 import { formatterFor } from './chart-model.ts';
 import { unitFor, withUnit } from './chart-unit.ts';
@@ -25,7 +25,6 @@ import { nodeText } from './node-text.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 import { fieldReader } from './row-field.ts';
 import type { SharedProps, SpecProps } from './visualization-props.ts';
-import { useStaticMode } from './VisualizationProvider.tsx';
 
 /** Words for what the funnel counts, such as visits or users. */
 export type FunnelFlowProps<Step> = SharedProps<
@@ -250,16 +249,8 @@ type FlowCanvasProps = { counts: readonly number[]; still: boolean };
 function FlowCanvas({ counts, still: alwaysStill }: FlowCanvasProps) {
   const canvas = useRef<ComponentRef<'canvas'>>(null);
   const update = useRef<((counts: readonly number[]) => void) | null>(null);
-  const prefersStill = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const staticMode = useStaticMode();
-  const still = alwaysStill || prefersStill;
+  const playback = useCanvasPlayback(alwaysStill);
   const capture = use(CaptureContext);
-  const playback =
-    staticMode || (still && capture)
-      ? 'immediate'
-      : still
-        ? 'still'
-        : 'animated';
   const key = counts.join(' ');
 
   const sync = useEffectEvent(() => {
@@ -316,18 +307,6 @@ function FlowCanvas({ counts, still: alwaysStill }: FlowCanvasProps) {
 function resolvedColor(element: HTMLElement, value: string) {
   element.style.color = value;
   return getComputedStyle(element).color;
-}
-
-function useMediaQuery(query: string) {
-  return useSyncExternalStore(
-    change => {
-      const list = matchMedia(query);
-      list.addEventListener('change', change);
-      return () => list.removeEventListener('change', change);
-    },
-    () => matchMedia(query).matches,
-    () => false
-  );
 }
 
 type StepHeadingProps = {

@@ -3,16 +3,24 @@ import {
   useMemo,
   useState,
   type CSSProperties,
+  type FocusEvent,
   type ReactNode,
 } from 'react';
 
 import {
   itemTriggerProps,
   type MenuAction,
+  type MenuRequest,
   type MenuSections,
 } from './action-menu.tsx';
 import { Button } from './Button.tsx';
 import { changeOf, type Change } from './change.ts';
+import {
+  chartLinkStore,
+  useLinkState,
+  usePointLink,
+  type ChartLink,
+} from './chart-link.ts';
 import { formatterFor } from './chart-model.ts';
 import { withUnit } from './chart-unit.ts';
 import { classNames } from './classNames.ts';
@@ -33,6 +41,11 @@ export type RankedListProps<Row> = SharedProps<Row, RankedSpec> & {
   itemActions?: ItemActions<Row>;
   /** More entries for a row's menu, after its actions. */
   menu?: (row: Row) => MenuSections;
+  /** Draws a row's menu, in place of the provider's `renderMenu`. */
+  renderMenu?: (row: Row, request: MenuRequest) => ReactNode;
+  /** Pointing at a row lights its `id` in linked charts, such as its country on
+   * a `WorldMap`, and pointing there marks its row. */
+  link?: ChartLink;
 } & DataStateProps;
 
 /** Ranks things by their share of the largest one, such as top pages or sources.
@@ -53,6 +66,8 @@ export function RankedList<Row>({
   href: hrefField,
   itemActions,
   menu: menuEntries,
+  renderMenu,
+  link,
   limit,
   color,
   loading = false,
@@ -60,8 +75,17 @@ export function RankedList<Row>({
   className,
 }: RankedListProps<Row>) {
   const [revealed, setRevealed] = useState(0);
+  const store = link && chartLinkStore(link);
   const format = useMemo(() => formatterFor(valueFormat), [valueFormat]);
   const id = fieldReader(idField);
+  const visible = useStaticMode()
+    ? rows
+    : rows.slice(0, (limit ?? Infinity) + revealed);
+  const { source, point } = usePointLink(store, key =>
+    visible.some(row => id(row) === key)
+  );
+  const { position } = useLinkState(store);
+  const linkedId = position?.source === source ? undefined : position?.key;
   const label = fieldReader(labelField);
   const value = fieldReader(valueField);
   const previous = previousField && fieldReader(previousField);
@@ -75,6 +99,7 @@ export function RankedList<Row>({
     ariaLabel,
     itemActions,
     menu: menuEntries,
+    renderMenu,
     describe: row => ({
       label: nameOf(row),
       // With a unit the value reads alone, as "12 pages"; else after its heading.
@@ -87,12 +112,20 @@ export function RankedList<Row>({
       ...rows.map(row => [nameOf(row), format(value(row))]),
     ],
   });
+  function pointing(row: Row) {
+    return {
+      // Rows that move under a pointer at rest are not pointed at.
+      onPointerMove: () => point(id(row)),
+      onPointerLeave: () => point(null),
+      onFocus: (event: FocusEvent) => {
+        if (event.target.matches(':focus-visible')) point(id(row));
+      },
+      onBlur: () => point(null),
+    };
+  }
   const values = rows.map(value);
   const max = Math.max(0, ...values);
   const hasChange = previous !== undefined;
-  const visible = useStaticMode()
-    ? rows
-    : rows.slice(0, (limit ?? Infinity) + revealed);
   const hidden = rows.length - visible.length;
   const step = limit ?? hidden;
   const placeholder = loading || rows.length === 0;
@@ -127,7 +160,11 @@ export function RankedList<Row>({
       ) : (
         <ul aria-label={ariaLabel}>
           {visible.map((row, index) => (
-            <li key={id(row)}>
+            <li
+              key={id(row)}
+              data-linked={id(row) === linkedId || undefined}
+              {...(link && pointing(row))}
+            >
               <RankedRow
                 headings={headings}
                 fill={fillPercent(values[index] ?? 0, max)}

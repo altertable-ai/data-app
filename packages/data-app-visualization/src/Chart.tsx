@@ -35,14 +35,15 @@ import {
   isContextMenuKey,
   itemTriggerProps,
 } from './action-menu.tsx';
-import { Button, PressButton } from './Button.tsx';
+import { Button } from './Button.tsx';
 import { ChartFrameContext } from './chart-frame-context.ts';
 import type { ChartXValue } from './chart-keys.ts';
 import {
   chartLinkStore,
   useChartLink,
-  type ChartLink,
   useLinkState,
+  usePointLink,
+  type ChartLink,
 } from './chart-link.ts';
 import {
   buildChartData,
@@ -75,7 +76,11 @@ import {
 } from './chart-reading.tsx';
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
-import { useAuthoringWarning, useDataWarning } from './data-warnings.ts';
+import {
+  useAuthoringWarning,
+  useDataWarning,
+  useTimeZone,
+} from './data-warnings.ts';
 import { followDirection } from './direction.ts';
 import {
   actionSections,
@@ -88,6 +93,7 @@ import { useOutsidePointerDown } from './outside-pointer.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 import { PlotLabel } from './PlotLabel.tsx';
 import { PlotShape } from './PlotShape.tsx';
+import { toZoneClock } from './time-zone.ts';
 import { TooltipSurface } from './TooltipSurface.tsx';
 import type { SharedProps, SpecProps } from './visualization-props.ts';
 
@@ -117,7 +123,8 @@ export type ChartProps<Row> = SharedProps<
 > & {
   /** Names the measures and scope for assistive technology. */
   ariaLabel: string;
-  /** Moves with other charts given the same link: hover, highlight, and zoom. */
+  /** Moves with other charts given the same link: hover, highlight, and zoom.
+   * Read where it points with `useChartLinkPosition`. */
   link?: ChartLink;
   /** Actions for the row under the reader's pointer or keyboard focus. A sole
    * action, or the one marked `primary`, runs when the reader clicks the sample.
@@ -182,6 +189,7 @@ export function Chart<Row>({
   xLabel,
   yLabel,
   categorical,
+  timeZone: suppliedTimeZone,
   orientation,
   series,
   valueFormat,
@@ -204,7 +212,6 @@ export function Chart<Row>({
 }: ChartProps<Row>) {
   const ownLink = useChartLink();
   const store = chartLinkStore(suppliedLink ?? ownLink);
-  const source = useId();
   const frameRef = useRef<ComponentRef<'div'>>(null);
   const size = useFrameSize(frameRef);
   const [ownHidden, setOwnHidden] = useState(emptyHidden);
@@ -214,10 +221,19 @@ export function Chart<Row>({
   );
   const [inspection, setInspection] = useState<Inspection>({ kind: 'idle' });
 
+  const timeZone = useTimeZone(ariaLabel, suppliedTimeZone);
   const built = useMemo(
     () =>
-      buildChartData({ rows, x, xFormat, categorical, series, valueFormat }),
-    [rows, x, xFormat, categorical, series, valueFormat]
+      buildChartData({
+        rows,
+        x,
+        xFormat,
+        categorical,
+        timeZone,
+        series,
+        valueFormat,
+      }),
+    [rows, x, xFormat, categorical, timeZone, series, valueFormat]
   );
   useDataWarning(
     ariaLabel,
@@ -249,6 +265,8 @@ export function Chart<Row>({
       : new Set(kept.map(item => item.id));
   }, [legendSeries, hiddenIds]);
   const data = useMemo(() => stackShown(built, hidden), [built, hidden]);
+  const keySet = useMemo(() => new Set(data.keys), [data.keys]);
+  const { source, point } = usePointLink(store, key => keySet.has(key));
   const link = useLinkState(store);
   const zoomStart = suppliedZoom?.start.getTime();
   const zoomEnd = suppliedZoom?.end.getTime();
@@ -323,18 +341,14 @@ export function Chart<Row>({
         next.kind === 'pointer' || next.kind === 'keyboard'
           ? next.index
           : undefined;
-      const key = index === undefined ? undefined : keys[index];
-      store?.update({
-        position: key === undefined ? null : { source, key },
-      });
+      point(index === undefined ? null : (keys[index] ?? null));
     },
-    [keys, store, source]
+    [keys, point]
   );
   const clear = useCallback(() => {
     setInspection({ kind: 'idle' });
-    if (store?.read().position?.source === source)
-      store.update({ position: null });
-  }, [store, source]);
+    point(null);
+  }, [point]);
   const inspectSample = useCallback(
     (index: number) => inspect({ kind: 'keyboard', index }),
     [inspect]
@@ -362,14 +376,6 @@ export function Chart<Row>({
     window.addEventListener('scroll', onScroll, options);
     return () => window.removeEventListener('scroll', onScroll, options);
   }, [pointing]);
-  // A chart that unmounts while inspected must not leave its mark in linked charts.
-  useEffect(
-    () => () => {
-      if (store?.read().position?.source === source)
-        store.update({ position: null });
-    },
-    [store, source]
-  );
   const applyRange = use(ChartRangeContext);
   function zoomTo(range: readonly [number, number] | null) {
     store?.update({ zoom: range });
@@ -400,9 +406,9 @@ export function Chart<Row>({
   const controls = data.keys.length <= SAMPLE_CONTROL_LIMIT;
   const actionControls = controls && sampleActions !== undefined;
   const surface = useRef<ComponentRef<'div'>>(null);
-  const menu = useMenu({ trackVisible: true });
+  const menu = useMenu();
   const openMenuRequest = menu.open;
-  const menuOpen = menu.visible;
+  const [menuOpen, setMenuOpen] = useState(false);
   const { copy, status: copyStatus } = useCopy();
   // Every sample has a menu: the row's actions, then copying its label and reading.
   const copySections = useCallback(
@@ -446,7 +452,9 @@ export function Chart<Row>({
           ...withOrigin(sampleActions?.(index) ?? [], origin ?? undefined),
           ...copySections(index),
         ],
+        onClose: () => setMenuOpen(false),
       });
+      setMenuOpen(true);
     },
     [inspect, data, sampleActions, copySections, openMenuRequest]
   );
@@ -539,9 +547,12 @@ export function Chart<Row>({
       clear();
       swallowClick.current = true;
       if (right - left < 8 || end - start < data.interval) return;
-      // Inside a widget with a date filter, the range filters the period.
-      if (!applyRange?.({ start: new Date(start), end: new Date(end) }))
-        zoomTo([start, end]);
+      // Inside a widget with a date filter, the range filters the period, whose
+      // bounds carry the zone's clock.
+      const [from, to] = [start, end].map(
+        time => new Date(toZoneClock(time, data.timeZone))
+      ) as [Date, Date];
+      if (!applyRange?.({ start: from, end: to })) zoomTo([start, end]);
       return;
     }
     if (event.pointerType === 'mouse' && !press.dragged && !controls)
@@ -1077,12 +1088,7 @@ const ChartSamples = memo(function ChartSamples<Row>({
             label={label}
             onOpen={
               actionable
-                ? target =>
-                    openMenu(
-                      sampleIndex,
-                      target instanceof HTMLElement ? target : null,
-                      target
-                    )
+                ? target => openMenu(sampleIndex, target, target)
                 : undefined
             }
           />
@@ -1098,7 +1104,7 @@ type SampleLabelProps = {
   index: number;
   label: string;
   /** Opens the sample's menu; without it, the label is only text. */
-  onOpen: ((target: Element) => void) | undefined;
+  onOpen: ((target: HTMLElement) => void) | undefined;
 };
 
 /** A category's axis label, which opens its menu when it has actions. */
@@ -1125,17 +1131,17 @@ function SampleLabel({ layout, index, label, onOpen }: SampleLabelProps) {
   // A name before its bars has its own width only, and a narrow column none.
   const hasChevron = row ? width === layout.width : width >= 56;
   return (
-    <PressButton
+    <Button
       {...shared}
       variant="ghost"
       size="compact"
       aria-haspopup="menu"
       aria-label={`${label}: Actions`}
-      onPress={event => onOpen(event.target)}
+      onClick={({ currentTarget }) => onOpen(currentTarget)}
     >
       <span title={label}>{label}</span>
       {hasChevron && <AppIcon name="disclosure" size={12} />}
-    </PressButton>
+    </Button>
   );
 }
 

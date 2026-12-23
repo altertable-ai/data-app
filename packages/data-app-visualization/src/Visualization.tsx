@@ -14,6 +14,8 @@ import { ScatterChart } from './ScatterChart.tsx';
 import type { VisualizationSpec } from './spec.ts';
 import type { TableColumn } from './table-columns.tsx';
 import { Table } from './Table.tsx';
+import { knownTimeZone } from './time-zone.ts';
+import { WorldMap } from './WorldMap.tsx';
 
 type VisualizationProps<Row> = {
   spec: VisualizationSpec<NoInfer<Row>>;
@@ -27,6 +29,9 @@ export function Visualization<Row>({
   rows,
   ariaLabel,
 }: VisualizationProps<Row>) {
+  const timeZone = knownTimeZone(
+    'timeZone' in spec ? spec.timeZone : undefined
+  );
   const readLabel = fieldReader<Row, string | number>;
   switch (spec.type) {
     case 'chart':
@@ -50,7 +55,7 @@ export function Visualization<Row>({
             const value = row[spec.x];
             return typeof value === 'number'
               ? value
-              : new Date(parseChartTime(String(value)) ?? NaN);
+              : new Date(parseChartTime(String(value), timeZone) ?? NaN);
           }}
         />
       );
@@ -90,6 +95,16 @@ export function Visualization<Row>({
             spec.detail === undefined ? undefined : readLabel(spec.detail)
           }
           label={readLabel(spec.label)}
+          rows={rows}
+          ariaLabel={ariaLabel}
+        />
+      );
+    case 'world-map':
+      return (
+        <WorldMap
+          {...spec}
+          country={fieldReader<Row, string | null | undefined>(spec.country)}
+          daylightAt={readInstant(spec.daylightAt)}
           rows={rows}
           ariaLabel={ariaLabel}
         />
@@ -140,6 +155,10 @@ function readMoment(value: string | null | undefined) {
   if (!value || value.length === 10) {
     return value;
   }
-  const time = parseChartTime(value);
+  return readInstant(value);
+}
+
+function readInstant(value: string | undefined) {
+  const time = value === undefined ? null : parseChartTime(value);
   return time === null ? null : new Date(time);
 }

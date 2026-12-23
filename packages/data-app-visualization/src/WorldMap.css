@@ -1,0 +1,155 @@
+.altertable-world-map {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 260px;
+  max-height: 560px;
+  aspect-ratio: 2;
+  margin: 0;
+  font: var(--atbl-type-meta-weight)
+    var(--atbl-type-meta-size)/var(--atbl-type-label-leading) var(--atbl-font);
+}
+/* Measures the width of the map with its list. */
+.altertable-world-map-measure {
+  position: absolute;
+  inset-inline: 0;
+}
+/* Everything on the map is placed over it. */
+.altertable-world-map-drawing {
+  position: absolute;
+  inset: 0;
+}
+/* A static map and the list of its countries take the height they need. */
+.altertable-world-map[data-summary] {
+  display: grid;
+  gap: var(--atbl-space-md);
+}
+.altertable-world-map[data-summary='end'] {
+  grid-template-columns: minmax(0, 1fr) 240px;
+  column-gap: 16px;
+  align-items: center;
+}
+.altertable-world-map[data-summary] > .altertable-world-map-drawing {
+  position: relative;
+  inset: auto;
+}
+.altertable-world-map-plot,
+.altertable-world-map-plot > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Takes the pointer: one finger still scrolls the page past the whole map. */
+.altertable-world-map-plot > canvas:last-of-type {
+  touch-action: pan-y;
+}
+.altertable-world-map-anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+.altertable-world-map-tooltip {
+  z-index: 1300;
+  width: max-content;
+  pointer-events: none;
+}
+/* Without values, the world itself stands in for them. */
+.altertable-world-map[data-state='empty'] .altertable-world-map-plot {
+  opacity: 0.5;
+}
+.altertable-world-map[data-state='loading'] .altertable-world-map-plot {
+  animation: altertable-skeleton-pulse 1.4s ease-in-out infinite alternate;
+}
+.altertable-world-map-drawing > .altertable-placeholder {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.altertable-world-map-drawing > .altertable-placeholder > * {
+  pointer-events: auto;
+}
+.altertable-world-map-drawing
+  > .altertable-placeholder
+  > .altertable-placeholder-ghost {
+  pointer-events: none;
+}
+/* One control per country, as large as the map and out of the pointer's way:
+   focus rings the map, and scrolls it into view. */
+.altertable-world-map-country {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--atbl-radius-control);
+  background: none;
+  pointer-events: none;
+}
+.altertable-world-map-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.altertable-world-map-overlay > * {
+  pointer-events: auto;
+}
+.altertable-world-map-controls {
+  position: absolute;
+  inset-inline-end: var(--atbl-space-sm);
+  bottom: var(--atbl-space-sm);
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--atbl-border);
+  border-radius: var(--atbl-radius-control);
+  background: var(--atbl-surface);
+}
+/* On the surface's color, so it reads over land and night alike. */
+.altertable-world-map-caption {
+  position: absolute;
+  bottom: 0;
+  inset-inline-start: 0;
+  padding: 2px 6px;
+  border-radius: var(--atbl-radius-control);
+  background: color-mix(in oklab, var(--atbl-surface) 80%, transparent);
+  color: var(--atbl-muted);
+}
+.altertable-world-map-total {
+  margin: 0 0 var(--atbl-space-xs);
+  padding-inline: 10px;
+  font-size: var(--atbl-type-body-size);
+  font-weight: var(--atbl-type-label-weight);
+  font-variant-numeric: tabular-nums;
+}
+/* A row without a bar: it is no country. */
+.altertable-world-map-rest {
+  margin-top: 4px;
+  color: var(--atbl-muted);
+}
+/* One width for every row, so the shares line up too. */
+.altertable-world-map .altertable-ranked-value {
+  min-width: 4rem;
+}
+.altertable-world-map-summary .altertable-ranked-row {
+  height: 28px;
+  font-size: var(--atbl-type-meta-size);
+}
+/* Without WebGL, a list of the same rows scrolls in the map's place. */
+.altertable-world-map-list {
+  height: 100%;
+  overflow: auto;
+}
+.altertable-world-map[data-expanded] {
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .altertable-world-map[data-state='loading'] .altertable-world-map-plot {
+    animation: none;
+  }
+}

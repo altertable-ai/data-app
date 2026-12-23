@@ -17,28 +17,36 @@ export type ChartKeys = {
  * so specs and charts agree on which rows repeat. */
 export function chartKeys(
   xs: readonly ChartXValue[],
-  categorical = false
+  { categorical = false, timeZone }: { categorical?: boolean; timeZone: string }
 ): ChartKeys {
-  const scale = categorical ? 'category' : scaleOf(xs);
-  return { scale, keys: xs.map(value => keyOn(scale, value, categorical)) };
+  const scale = categorical ? 'category' : scaleOf(xs, timeZone);
+  return {
+    scale,
+    keys: xs.map(value => keyOn(scale, value, { categorical, timeZone })),
+  };
 }
 
 /** The scale every usable x value fits. A blank one is skipped and never decides it. */
-function scaleOf(xs: readonly ChartXValue[]): ChartKeys['scale'] {
+function scaleOf(
+  xs: readonly ChartXValue[],
+  timeZone: string
+): ChartKeys['scale'] {
   const values = xs.filter(value => !isBlank(value));
   if (values.length === 0) return 'category';
   if (values.every(value => typeof value === 'number')) return 'linear';
-  return values.every(value => toTime(value) !== null) ? 'time' : 'category';
+  return values.every(value => toTime(value, timeZone) !== null)
+    ? 'time'
+    : 'category';
 }
 
 /** The value's place on `scale`, or null when the scale cannot place it. */
 function keyOn(
   scale: ChartKeys['scale'],
   value: ChartXValue,
-  categorical: boolean
+  { categorical, timeZone }: { categorical: boolean; timeZone: string }
 ) {
   if (isBlank(value)) return null;
-  if (scale === 'time') return toTime(value);
+  if (scale === 'time') return toTime(value, timeZone);
   if (categorical)
     return value instanceof Date ? value.toISOString() : String(value);
   return typeof value === (scale === 'linear' ? 'number' : 'string')
@@ -52,8 +60,8 @@ function isBlank(value: ChartXValue | null | undefined) {
   return typeof value === 'number' && !Number.isFinite(value);
 }
 
-function toTime(value: ChartXValue): number | null {
+function toTime(value: ChartXValue, timeZone: string): number | null {
   if (typeof value === 'number') return null;
   if (value instanceof Date) return parseDateTime(value)?.getTime() ?? null;
-  return parseChartTime(value);
+  return parseChartTime(value, timeZone);
 }
