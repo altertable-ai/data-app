@@ -1,5 +1,5 @@
-import { MessageRoutingError } from '@altertable/data-app/contract';
 import {
+  MessageRoutingError,
   parseDataAppAnnotationDraft,
   type DataAppAnnotationDraft,
 } from '@altertable/data-app/contract';
@@ -8,14 +8,14 @@ import type { AnnotationDraftSnapshot } from '@/dev/playground/annotation-storag
 
 export function createAnnotationDraftStore(
   sourceVersion: string,
-  persistence?: {
+  persistence: {
     load: () => Promise<AnnotationDraftSnapshot | undefined>;
     save: (snapshot: AnnotationDraftSnapshot) => Promise<void>;
   }
 ) {
   let state = {
     drafts: [] as DataAppAnnotationDraft[],
-    ready: !persistence,
+    ready: false,
     storageError: false,
     persisting: false,
     deleted: undefined as DataAppAnnotationDraft | undefined,
@@ -29,32 +29,28 @@ export function createAnnotationDraftStore(
     for (const listener of listeners) listener();
   }
   function commitChange() {
-    if (persistence) {
-      pendingSaveCount++;
-      state = { ...state, persisting: true };
-    }
+    pendingSaveCount++;
+    state = { ...state, persisting: true };
     publish();
-    if (persistence) {
-      const snapshot = { sourceVersion, drafts: state.drafts };
-      saveQueue = saveQueue
-        .then(async () => {
-          if (!persistenceEnabled) return;
-          await persistence.save(snapshot);
-          if (state.storageError) {
-            state = { ...state, storageError: false };
-            publish();
-          }
-        })
-        .catch(() => {
-          state = { ...state, storageError: true };
+    const snapshot = { sourceVersion, drafts: state.drafts };
+    saveQueue = saveQueue
+      .then(async () => {
+        if (!persistenceEnabled) return;
+        await persistence.save(snapshot);
+        if (state.storageError) {
+          state = { ...state, storageError: false };
           publish();
-        })
-        .finally(() => {
-          pendingSaveCount--;
-          state = { ...state, persisting: pendingSaveCount > 0 };
-          publish();
-        });
-    }
+        }
+      })
+      .catch(() => {
+        state = { ...state, storageError: true };
+        publish();
+      })
+      .finally(() => {
+        pendingSaveCount--;
+        state = { ...state, persisting: pendingSaveCount > 0 };
+        publish();
+      });
   }
   function admit(drafts: DataAppAnnotationDraft[]) {
     const bytes = drafts.reduce(
@@ -86,7 +82,7 @@ export function createAnnotationDraftStore(
   }
   function restore() {
     persistenceEnabled = true;
-    if (!persistence || state.ready) return Promise.resolve();
+    if (state.ready) return Promise.resolve();
     recoveryPromise ??= (async () => {
       try {
         const snapshot = await persistence.load();

@@ -69,3 +69,17 @@ test('scatter tick labels fit their gutter in full', async ({ page }) => {
     .toBe(true);
   expect(await ticks.allTextContents()).toContain('1,000,000');
 });
+
+test('Escape ends a reading on a chart whose samples have actions', async ({
+  page,
+}) => {
+  await page.goto('/charts');
+  const sample = page
+    .getByRole('figure', { name: 'Revenue by country', exact: true })
+    .locator('.altertable-chart-sample-column')
+    .first();
+  await sample.focus();
+  await expect.poll(() => page.getByRole('tooltip').count()).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => page.getByRole('tooltip').count()).toBe(0);
+});

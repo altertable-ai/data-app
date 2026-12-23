@@ -132,7 +132,7 @@
   position: absolute;
   top: 0;
   width: 16rem;
-  max-height: var(--available-height, 32rem);
+  max-height: 32rem;
   overflow-y: auto;
   box-sizing: border-box;
   padding: 1rem;
@@ -173,7 +173,7 @@
 }
 .altertable-datetime-calendar-panel {
   padding: 0.75rem;
-  max-height: var(--available-height, 32rem);
+  max-height: 32rem;
   overflow-y: auto;
 }
 .altertable-datetime-actions {
@@ -184,7 +184,7 @@
 }
 @media (max-width: 680px) {
   .altertable-datetime-popover {
-    max-height: var(--available-height, calc(100dvh - 2rem));
+    max-height: calc(100dvh - 2rem);
     overflow-y: auto;
   }
   .altertable-datetime-help {
@@ -277,7 +277,7 @@
 .altertable-datetime-popover:has(
   .altertable-datetime-help[data-side='inline']
 ) {
-  max-height: var(--available-height, calc(100dvh - 2rem));
+  max-height: calc(100dvh - 2rem);
   overflow-y: auto;
 }
 @media (prefers-reduced-motion: reduce) {

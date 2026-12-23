@@ -1,5 +1,6 @@
 import { Kbd } from '../ui/Kbd.tsx';
 import {
+  anchorPosition,
   type AnnotationPoint,
   type AnnotationRect,
 } from './annotation-targets.ts';
@@ -49,25 +50,25 @@ export function AnnotationMarkers({
         />
       )}
       {pinsVisible &&
-        pins.map(pin => (
-          <button
-            data-atbl-focus="ring"
-            data-atbl-control="action"
-            type="button"
-            data-annotation-ui
-            key={pin.id}
-            disabled={disabled}
-            onClick={() => onOpenAnnotation(pin.id)}
-            className="altertable-annotation-pin"
-            aria-label={`Annotation ${pin.number}`}
-            style={{
-              left: pin.rect.x + pin.rect.width * pin.anchor.x - 12,
-              top: pin.rect.y + pin.rect.height * pin.anchor.y - 12,
-            }}
-          >
-            {pin.number}
-          </button>
-        ))}
+        pins.map(pin => {
+          const { x, y } = anchorPosition(pin.rect, pin.anchor);
+          return (
+            <button
+              data-atbl-focus="ring"
+              data-atbl-control="action"
+              type="button"
+              data-annotation-ui
+              key={pin.id}
+              disabled={disabled}
+              onClick={() => onOpenAnnotation(pin.id)}
+              className="altertable-annotation-pin"
+              aria-label={`Annotation ${pin.number}`}
+              style={{ left: x - 12, top: y - 12 }}
+            >
+              {pin.number}
+            </button>
+          );
+        })}
       {showHint && (
         <output data-annotation-ui className="altertable-annotation-hint">
           {hasDuplicateIds ? (

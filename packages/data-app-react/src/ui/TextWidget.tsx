@@ -38,7 +38,6 @@ export function TextWidget<Data>(props: TextWidgetProps<Data>) {
     <DataWidget
       {...shell}
       className={classNames('altertable-text-widget', className)}
-      evidence={shell.evidence}
       aria-busy={loading || shell['aria-busy']}
     >
       <TextContent>

@@ -82,6 +82,15 @@ test('ChartFrame draws ongoing marks and reference lines, and asks for legends i
   await expect
     .poll(() => chart.locator('.altertable-chart-reference').textContent())
     .toBe('Now');
+  // The legend asks for the end edge, where its last entry stops.
+  const legendGap = await chart
+    .getByRole('list')
+    .evaluate(
+      list =>
+        list.getBoundingClientRect().right -
+        list.lastElementChild!.getBoundingClientRect().right
+    );
+  expect(legendGap).toBeCloseTo(0, 0);
   // The open task fades through a gradient the frame defines beside it.
   const fill = await chart
     .getByRole('button', { name: 'Audit: Ongoing' })
@@ -311,13 +320,13 @@ test('a crowded beeswarm stands each dot for several rows, inside its height, an
   const counts = [];
   for (const label of labels) {
     if (
-      /^(GET|POST) \/query: Duration: \d+ ms, (ok|error)$/.test(label ?? '')
+      /^(GET|POST) \/query: Duration: [\d,]+ ms, (ok|error)$/.test(label ?? '')
     ) {
       counts.push(1);
       continue;
     }
     const match =
-      /^(\d+) requests: Duration: \d+ ms( – \d+ ms)?, (ok|error)/.exec(
+      /^(\d+) requests: Duration: [\d,]+ ms( – [\d,]+ ms)?, (ok|error)/.exec(
         label ?? ''
       );
     expect(match, label ?? '').not.toBeNull();
@@ -328,6 +337,8 @@ test('a crowded beeswarm stands each dot for several rows, inside its height, an
   expect(await key.first().textContent()).toBe(
     `Up to ${Math.max(...counts)} requests per dot`
   );
+  // Axis ticks shorten; readings keep the full number.
+  await chart.getByText('1.2K', { exact: true }).waitFor();
   const { dots: placed, height } = await dotsOf(chart);
   expect(overlaps(placed)).toBe(false);
   for (const dot of placed) {

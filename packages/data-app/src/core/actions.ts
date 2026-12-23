@@ -1,4 +1,5 @@
 import { isRecord } from './record.ts';
+import { isTimestamp } from './timestamp.ts';
 
 /** Page actions an embedded app offers its host, replaced as a whole on every change.
  * An absent key means the app does not offer that action. */
@@ -28,6 +29,23 @@ export type DataAppAction =
   | { type: 'aboutData' };
 
 const MAX_TABLES = 64;
+const MAX_TABLE_NAME_LENGTH = 256;
+
+function listable(tables: readonly unknown[]): tables is readonly string[] {
+  return (
+    tables.length <= MAX_TABLES &&
+    tables.every(
+      table =>
+        typeof table === 'string' && table.length <= MAX_TABLE_NAME_LENGTH
+    )
+  );
+}
+
+/** The tables to offer a host by name: all of them, or none when there are more
+ * than it accepts. Exporting every table works either way. */
+export function offeredTables(names: readonly string[]): readonly string[] {
+  return listable(names) ? names : [];
+}
 
 export function parseDataAppActions(value: unknown): DataAppActions {
   if (!isRecord(value)) throw new Error('Invalid actions.');
@@ -38,9 +56,7 @@ export function parseDataAppActions(value: unknown): DataAppActions {
       !isRecord(refresh) ||
       typeof refresh.refreshing !== 'boolean' ||
       typeof refresh.cancellable !== 'boolean' ||
-      (refresh.updatedAt !== undefined &&
-        (typeof refresh.updatedAt !== 'string' ||
-          !Number.isFinite(Date.parse(refresh.updatedAt))))
+      (refresh.updatedAt !== undefined && !isTimestamp(refresh.updatedAt))
     )
       throw new Error('Invalid refresh action.');
     actions.refresh = {
@@ -62,15 +78,12 @@ export function parseDataAppActions(value: unknown): DataAppActions {
       !isRecord(exportCsv) ||
       typeof exportCsv.enabled !== 'boolean' ||
       !Array.isArray(exportCsv.tables) ||
-      exportCsv.tables.length > MAX_TABLES ||
-      !exportCsv.tables.every(
-        table => typeof table === 'string' && table.length <= 256
-      )
+      !listable(exportCsv.tables)
     )
       throw new Error('Invalid export action.');
     actions.exportCsv = {
       enabled: exportCsv.enabled,
-      tables: [...(exportCsv.tables as string[])],
+      tables: [...exportCsv.tables],
     };
   }
   const { aboutData } = value;

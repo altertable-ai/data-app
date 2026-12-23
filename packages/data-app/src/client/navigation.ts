@@ -1,10 +1,8 @@
-import {
-  navigationUpdateRoute,
-  type NavigationUpdate,
-} from '../core/messages.ts';
+import { navigationUpdateRoute } from '../core/messages.ts';
 import {
   type AppLocation,
   type HistoryMode,
+  type NavigationUpdate,
   validLocation,
 } from '../core/navigation.ts';
 import {

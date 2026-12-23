@@ -7,6 +7,8 @@ import {
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
 
+import { readText } from '@/tests/public-api/markup';
+
 const parts = [
   { id: 'organic', label: 'Organic', value: 60 },
   { id: 'paid', label: 'Paid', value: 40 },
@@ -74,11 +76,3 @@ test('a journey card slot extends each event heading inside its menu button', ()
     'Step 1: Trial started 30 users · 100% Entry'
   );
 });
-
-/** The text a reader gets from markup, including screen-reader-only text. */
-function readText(html: string) {
-  return html
-    .replace(/<!-- -->/g, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ');
-}

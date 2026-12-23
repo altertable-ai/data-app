@@ -6,6 +6,7 @@ import {
   Stack,
 } from '@altertable/data-app-react';
 import {
+  Chart,
   ChartLegend,
   BarChart,
   LineChart,
@@ -730,23 +731,6 @@ createRoot(document.getElementById('root')!).render(
           />
         </Example>
       ))}
-      {selectedExamples.includes('Minute bars') && (
-        <Example
-          name="Minute bars"
-          description="One-minute samples use sparse time ticks and fit the chart width."
-        >
-          <BarChart
-            ariaLabel="Minute bars"
-            unit="requests"
-            items={Array.from({ length: 60 }, (_, index) => ({
-              id: String(index),
-              label: `12:${String(index).padStart(2, '0')}`,
-              time: Date.UTC(2026, 0, 1, 12, index),
-              value: 20 + (index % 12),
-            }))}
-          />
-        </Example>
-      )}
       <Example
         name="Standalone bar"
         description="Original category input contract."
@@ -1134,6 +1118,30 @@ createRoot(document.getElementById('root')!).render(
             />
           ))}
         </ComposedChart>
+      </Example>
+      <Example
+        name="Rows without a time"
+        description="Blank times are skipped, and dates still space the axis."
+      >
+        <Chart
+          ariaLabel="Rows without a time"
+          rows={[
+            { day: '2026-11-01', signups: 400_000 },
+            { day: null, signups: 5_000_000 },
+            { day: '2026-11-02', signups: 999_600 },
+            { day: '', signups: 5_000_000 },
+            { day: '2026-11-08', signups: 700_000 },
+          ]}
+          x={row => row.day ?? ''}
+          series={[
+            {
+              id: 'signups',
+              label: 'Signups',
+              value: 'signups',
+              callouts: ['max'],
+            },
+          ]}
+        />
       </Example>
     </Grid>
   </Stack>

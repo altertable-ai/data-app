@@ -68,6 +68,21 @@ test('single and multiple searchable values preserve their selection behavior', 
   ).toBe(1);
 });
 
+test('a selection past its limit shrinks one value at a time', async ({
+  page,
+}) => {
+  await page.goto('/controls?over-limit');
+  await page.getByRole('button', { name: /^Countries / }).click();
+  await page
+    .getByRole('listbox', { name: 'Countries values' })
+    .getByRole('option', { name: 'France' })
+    .click();
+  await page.getByRole('searchbox').press('Escape');
+  await page
+    .getByRole('button', { name: 'Countries United Kingdom, de, es' })
+    .waitFor();
+});
+
 test('menus distinguish exclusive choices, toggles, and commands with keyboard focus return', async ({
   page,
 }) => {
@@ -156,4 +171,32 @@ test('mobile text controls retain a 16px floor and picker search keeps a stable 
       parseFloat(getComputedStyle(element).fontSize)
     )
   ).toBeGreaterThanOrEqual(16);
+});
+
+test('right-to-left tabs fade only the edge they continue past', async ({
+  page,
+}) => {
+  await page.goto('/focus-rings');
+  const tabs = page.getByRole('tablist', { name: 'Sections', exact: true });
+  await tabs.evaluate(element => {
+    element.style.width = '60px';
+    element.setAttribute('dir', 'rtl');
+  });
+  function mask() {
+    return tabs.evaluate(element => getComputedStyle(element).maskImage);
+  }
+  // The first tab sits at the right, so the left edge fades into the rest.
+  await expect
+    .poll(mask)
+    .toMatch(
+      /^linear-gradient\(to left, rgb\(0, 0, 0\).*rgba\(0, 0, 0, 0\)\)$/
+    );
+  await tabs.evaluate(element =>
+    element.scrollTo({ left: -element.scrollWidth })
+  );
+  await expect
+    .poll(mask)
+    .toMatch(
+      /^linear-gradient\(to left, rgba\(0, 0, 0, 0\).*rgb\(0, 0, 0\)\)$/
+    );
 });

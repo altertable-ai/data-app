@@ -10,7 +10,6 @@ import type { FacetFilter } from './facets.ts';
 import type { NumberFilter, BooleanFilter } from './filters.ts';
 import { assertAuthoring } from './invariant.ts';
 import type { HistoryMode } from './navigation.ts';
-import type { IsUnion } from './queries.ts';
 import { isRecord } from './record.ts';
 export type { HistoryMode } from './navigation.ts';
 
@@ -67,18 +66,6 @@ export type FilterValues<Collection> = {
       ? Value
       : never;
 };
-
-/** Keep conditional declarations narrowed so every dependency has one contract. */
-export type CheckedFilterDeclarations<Collection extends FilterCollection> =
-  true extends IsUnion<Collection>
-    ? never
-    : string extends keyof Collection
-      ? Collection
-      : {
-          [Name in keyof Collection]: true extends IsUnion<Collection[Name]>
-            ? never
-            : Collection[Name];
-        };
 
 /** Name filters once in the app. URL keys must be unique across its controls. */
 export function defineAppFilters<const Collection extends FilterCollection>(
@@ -184,7 +171,7 @@ export function searchFilter({
 }
 
 /** Validate labeled choices before controls or URL state consume them. */
-export function validateChoiceOptions(options: readonly ChoiceOption[]) {
+function validateChoiceOptions(options: readonly ChoiceOption[]) {
   assertAuthoring(
     options.length > 0 &&
       options.every(option => !!option.id.trim() && !!option.label.trim()) &&
@@ -320,7 +307,7 @@ export function multiChoiceFilter<
         .join(', ') || 'None',
     read(params) {
       const raw = params.get(key);
-      if (raw === null || raw.length > 4096) return defaultValue;
+      if (raw === null) return defaultValue;
       try {
         const values = JSON.parse(raw);
         return valid(values) ? values : defaultValue;

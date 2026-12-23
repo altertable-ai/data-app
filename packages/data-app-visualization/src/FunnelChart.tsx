@@ -165,7 +165,7 @@ export function FunnelChart<Row>(props: FunnelChartProps<Row>) {
     const [head, ...tail] = chartSeries;
     return head
       ? [head, ...tail]
-      : [{ id: 'none', label: unitFor(unit), value: noValue }];
+      : [{ mark: 'bar', id: 'none', label: unitFor(unit), value: noValue }];
   }, [chartSeries, unit]);
   // Steps are unique by ID, not label: two steps may read the same.
   const stepLabel = useMemo(() => {

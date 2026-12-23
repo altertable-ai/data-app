@@ -38,7 +38,7 @@ function increment(id: string) {
   const output = document.getElementById(id)!;
   output.textContent = String(Number(output.textContent) + 1);
 }
-/** `?secondSearch` adds a search and `?noSearch` removes the workspace search. */
+/** `?secondSearch` adds a search beside the workspace search. */
 const searchFilters: Record<string, SearchFilter> = {
   q: searchFilter({ key: 'q', label: 'Search workspace' }),
 };
@@ -47,9 +47,6 @@ if (new URLSearchParams(location.search).has('secondSearch')) {
     key: 'notes',
     label: 'Search notes',
   });
-}
-if (new URLSearchParams(location.search).has('noSearch')) {
-  delete searchFilters.q;
 }
 const client = createTransportFixtureClient<{
   catalog: DataOperation<FilterInput<typeof searchFilters>, typeof catalog> & {

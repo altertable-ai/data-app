@@ -10,10 +10,11 @@ import {
   Stack,
   Tooltip,
   TextContent,
+  mountDataApp,
+  type WidgetEvidence,
 } from '@altertable/data-app-react';
-import { type WidgetEvidence, mountDataApp } from '@altertable/data-app-react';
-import { Breakdown } from '@altertable/data-app-react/ui';
 import {
+  Breakdown,
   HelpPopover,
   Checkbox,
   ChoicePicker,
@@ -25,9 +26,9 @@ import {
   TabPanels,
   TabPanel,
   useViewTab,
+  injectDataAppStyles,
+  BarChart,
 } from '@altertable/data-app-react/ui';
-import { injectDataAppStyles } from '@altertable/data-app-react/ui';
-import { BarChart } from '@altertable/data-app-react/ui';
 import { getDataAppNavigation } from '@altertable/data-app/client';
 import { resolveDataView } from '@altertable/data-app/internal';
 import { useEffect, useState } from 'react';
@@ -43,7 +44,7 @@ import {
   workspaceRows,
   workspacesView,
 } from '@/dev/components/sample-data';
-import { bindDataset } from '@/packages/data-app-react/src/bindings.ts';
+import { Dataset } from '@/packages/data-app-react/src/bindings.ts';
 import { defineDataContent } from '@/packages/data-app-react/src/content.ts';
 import { ControlBar } from '@/packages/data-app-react/src/ui/ControlBar.tsx';
 import { DataBoundary } from '@/packages/data-app-react/src/ui/DataBoundary.tsx';
@@ -61,7 +62,7 @@ const recordsEvidence: WidgetEvidence = {
 };
 const views = categories.map(category => category.id);
 
-const narrativeRows = bindDataset({
+const narrativeRows = new Dataset({
   name: 'Activity for this selection',
   select: (data: { count: number }, input: { region: string }) => [
     { count: data.count, region: input.region },
@@ -95,7 +96,8 @@ const narrative = defineDataContent<{ count: number }, { region: string }>(
         </TextContent>
       )}
     </DataWidget>
-  )
+  ),
+  input => input.region
 );
 
 function TextExamples() {
@@ -109,8 +111,7 @@ function TextExamples() {
   >('ready');
   const view = resolveDataView({
     requestedInput: { region },
-    current: state === 'ready' ? shown : undefined,
-    previous: state === 'loading' ? undefined : shown,
+    shown: state === 'loading' ? undefined : shown,
     pending: state === 'loading' || state === 'updating',
     error: state === 'failed' ? new Error('Fixture unavailable') : undefined,
     sameInput: (left, right) => left.region === right.region,

@@ -1,5 +1,5 @@
 import { type ThemeController } from '@altertable/data-app/appearance';
-import { useCallback, useSyncExternalStore, type RefObject } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 import { IconButton } from './IconButton.tsx';
 
@@ -33,10 +33,9 @@ function useResolvedTheme(theme: ThemeController) {
 
 type ThemeToggleProps = {
   theme: ThemeController;
-  portalRoot?: RefObject<HTMLElement | null>;
 };
 
-export function ThemeToggle({ theme, portalRoot }: ThemeToggleProps) {
+export function ThemeToggle({ theme }: ThemeToggleProps) {
   const selected = useResolvedTheme(theme);
   const next = selected === 'dark' ? 'light' : 'dark';
   const icon = next === 'dark' ? 'darkTheme' : 'lightTheme';
@@ -46,7 +45,6 @@ export function ThemeToggle({ theme, portalRoot }: ThemeToggleProps) {
       icon={icon}
       variant="ghost"
       label={`Switch to ${next} theme`}
-      portalRoot={portalRoot}
       onClick={() => theme.setTheme(next)}
     />
   );

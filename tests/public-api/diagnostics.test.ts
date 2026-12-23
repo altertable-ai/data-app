@@ -292,7 +292,7 @@ test('live diagnostics tolerate large malformed stacks and retain normal frame l
   malformed.stack = `Error: Broken chart\n    at ${'!'.repeat(100_000)}`;
   const located = new Error('Broken chart');
   located.stack =
-    'Error: Broken chart\n    at render (https://example.test/private/chart.js:42:7)';
+    'Error: Broken chart\n    at render (https://example.test/private/chart.js?v=1:42:7)';
   try {
     appDiagnostics.record('render', 'Malformed stack', malformed);
     appDiagnostics.record('render', 'Located stack', located);
@@ -471,5 +471,14 @@ test('a data source error keeps its host-side cause out of reports', async () =>
   } finally {
     appDiagnostics.clear('query', 'unavailable: unavailable');
     appDiagnostics.clear('operation', 'unavailable');
+  }
+});
+
+test('a failure whose name is shortened or redacted clears when it recovers', () => {
+  for (const name of ['usage: token=abc123', 'x'.repeat(1_000)]) {
+    appDiagnostics.record('query', name, new Error('Query failed'));
+    expect(appDiagnostics.snapshot().failures).toHaveLength(1);
+    appDiagnostics.clear('query', name);
+    expect(appDiagnostics.snapshot().failures).toEqual([]);
   }
 });

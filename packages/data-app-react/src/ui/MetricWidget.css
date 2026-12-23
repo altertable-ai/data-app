@@ -1,20 +1,6 @@
 .altertable-metric-widget {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  /* Optional surface padding is independent of the surrounding layout gap. */
-  padding: var(
-    --atbl-surface-padding,
-    clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
-  );
-  border: 1px solid var(--atbl-border);
-  border-radius: calc(var(--atbl-radius-surface) * 1.5);
-  corner-shape: squircle;
-  background: var(--atbl-surface);
-  box-shadow: var(--atbl-shadow-surface);
-}
-.altertable-metric-widget.altertable-data-widget {
-  padding: 0;
 }
 .altertable-metric-widget > .altertable-data-widget-header {
   min-height: 0;

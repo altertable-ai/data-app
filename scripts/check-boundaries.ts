@@ -11,6 +11,11 @@ import { RUNTIME_MODULES } from '@/packages/data-app-runtime/src/modules';
 import release from '@/release-please-config.json';
 import { packages } from '@/scripts/packages';
 
+const starters = [
+  ['starter-local-data-app', starter],
+  ['starter-local-metric-data-app', metricStarter],
+  ['starter-local-finding-data-app', findingStarter],
+] as const;
 const builtins = new Set([...builtinModules, 'bun', 'bun:sqlite']);
 const names = new Set(packages.map(pkg => pkg.manifest.name));
 assert(workspace.private, 'The workspace root must never publish');
@@ -30,11 +35,7 @@ function releaseVersion(path: string, field: string) {
     `Release Please does not update ${path}:${field}`
   );
 }
-for (const id of [
-  'starter-local-data-app',
-  'starter-local-metric-data-app',
-  'starter-local-finding-data-app',
-]) {
+for (const [id] of starters) {
   for (const filename of ['AGENTS.md', 'README.md']) {
     const path = `packages/data-app-examples/templates/${id}/${filename}`;
     assert(
@@ -72,18 +73,13 @@ for (const { directory } of packages)
   releaseVersion(`${directory}/package.json`, '$.version');
 for (const [path, manifest] of [
   ['package.json', workspace],
-  [
-    'packages/data-app-examples/templates/starter-local-data-app/package.json',
-    starter,
-  ],
-  [
-    'packages/data-app-examples/templates/starter-local-metric-data-app/package.json',
-    metricStarter,
-  ],
-  [
-    'packages/data-app-examples/templates/starter-local-finding-data-app/package.json',
-    findingStarter,
-  ],
+  ...starters.map(
+    ([id, manifest]) =>
+      [
+        `packages/data-app-examples/templates/${id}/package.json`,
+        manifest,
+      ] as const
+  ),
   ...packages.map(
     pkg => [`${pkg.directory}/package.json`, pkg.manifest] as const
   ),

@@ -6,6 +6,7 @@ import { groupColor, groupColors, groupItems } from './chart-groups.tsx';
 import { exactTimeLabel, formatterFor } from './chart-model.ts';
 import { scaleLinear, scaleTime } from './chart-scales.ts';
 import { withUnit, type ChartUnit } from './chart-unit.ts';
+import { axisValueFormatter } from './chart-value-format.ts';
 import { ChartAxis, ChartFrame } from './ChartFrame.tsx';
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
@@ -279,15 +280,15 @@ export function BeeswarmChart<Row>({
           if (!drawn) return null;
           const center = plotTop + (plotBottom - plotTop) / 2;
           const { radius } = drawn.layout;
+          const formatTick =
+            'kind' in drawn.scale
+              ? undefined
+              : axisValueFormatter(drawn.scale.ticks, xFormat);
           return (
             <>
               <ChartAxis
                 scale={drawn.scale}
-                format={
-                  !time && xFormat
-                    ? value => formatNumber(Number(value))
-                    : undefined
-                }
+                format={formatTick && (value => formatTick(Number(value)))}
                 side="bottom"
                 at={plotBottom}
                 grid={plotBottom}

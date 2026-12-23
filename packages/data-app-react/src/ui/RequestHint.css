@@ -8,7 +8,6 @@
   font: var(--atbl-type-meta-size)/var(--atbl-type-label-leading)
     var(--atbl-font);
 }
-.altertable-request-hint > svg,
 .altertable-request-hint > button {
   flex: none;
 }
@@ -18,25 +17,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.altertable-request-hint[data-state='error']
-  .altertable-request-hint-copy
-  > svg {
-  color: var(--atbl-danger);
-}
-.altertable-request-hint-spinner {
-  animation: altertable-request-hint-spin 900ms linear infinite;
-}
-@keyframes altertable-request-hint-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .altertable-request-hint-spinner {
-    animation: altertable-busy-pulse 1.2s ease-in-out infinite alternate;
-  }
-}
-
 .altertable-widget-status {
   display: flex;
   align-items: center;
@@ -54,15 +34,6 @@
 .altertable-widget-status .altertable-button svg {
   color: var(--atbl-danger);
 }
-.altertable-widget-status-announcement {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 .altertable-request-hint-copy {
   display: inline-flex;
   align-items: center;
@@ -71,4 +42,5 @@
 }
 .altertable-request-hint-copy > svg {
   flex: none;
+  color: var(--atbl-danger);
 }

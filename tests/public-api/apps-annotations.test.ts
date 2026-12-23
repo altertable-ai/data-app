@@ -788,3 +788,88 @@ test('a narrative retains its legacy evidence identity from loading through read
   await pin.press('Enter');
   expect(await comment.inputValue()).toBe('Feedback while loading');
 });
+
+test('sending annotations shows a spinner in place of the label', async ({
+  page,
+}) => {
+  await page.goto(
+    '/annotations-host?annotations&annotation-existing&annotation-send&annotation-send-pending'
+  );
+  await page.getByRole('button', { name: 'Annotate', exact: true }).click();
+  const send = page.getByRole('button', {
+    name: 'Send annotations',
+    exact: true,
+  });
+  await expect.poll(() => send.isEnabled()).toBe(true);
+  const idle = (await send.boundingBox())!;
+  await send.click();
+  const spinner = send.locator('svg');
+  await expect
+    .poll(() => spinner.evaluate(icon => getComputedStyle(icon).animationName))
+    .toBe('altertable-spin');
+  expect((await send.boundingBox())!.width).toBe(idle.width);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect
+    .poll(() => spinner.evaluate(icon => getComputedStyle(icon).animationName))
+    .toBe('altertable-busy-pulse');
+});
+
+test('keyboard selection keeps its target when another appears before it', async ({
+  page,
+}) => {
+  await page.goto('/annotations-host?annotations');
+  const app = page.frameLocator('iframe');
+  await page.getByRole('button', { name: 'Annotate', exact: true }).click();
+  const selection = app.getByRole('button', {
+    name: 'Annotation selection',
+    exact: true,
+  });
+  await selection.press('End');
+  // The app is inert while annotating, but its data still changes it.
+  await app
+    .getByText('Toggle explicit target')
+    .evaluate(button => (button as HTMLElement).click());
+  await expect
+    .poll(() => app.getByText('Author-controlled identity.').count())
+    .toBe(1);
+  await selection.press('Enter');
+  await app
+    .getByRole('textbox', { name: 'Annotation text', exact: true })
+    .fill('Which quarter?');
+  await app
+    .getByRole('button', { name: 'Add annotation', exact: true })
+    .click();
+  const drafts = page.getByRole('status', { name: 'Annotation drafts' });
+  await expect.poll(() => drafts.textContent()).toContain('Which quarter?');
+  const [draft] = JSON.parse((await drafts.textContent())!);
+  expect(draft.target.label).toBe('Introduction');
+});
+
+test('review stays closed for a new annotation after the last is deleted', async ({
+  page,
+}) => {
+  await page.goto(
+    '/annotations-host?annotations&annotation-existing&annotation-send'
+  );
+  const app = page.frameLocator('iframe');
+  await page.getByRole('button', { name: 'Annotate', exact: true }).click();
+  const review = page.getByRole('button', { name: /review annotations$/ });
+  await review.click();
+  const remove = page.getByRole('button', { name: /^Delete annotation/ });
+  await expect.poll(() => remove.count()).toBeGreaterThan(0);
+  while (await remove.count()) await remove.first().click();
+  const selection = app.getByRole('button', {
+    name: 'Annotation selection',
+    exact: true,
+  });
+  await selection.press('End');
+  await selection.press('Enter');
+  await app
+    .getByRole('textbox', { name: 'Annotation text', exact: true })
+    .fill('A new start');
+  await app
+    .getByRole('button', { name: 'Add annotation', exact: true })
+    .click();
+  await expect.poll(() => review.count()).toBe(1);
+  expect(await review.getAttribute('aria-expanded')).toBe('false');
+});

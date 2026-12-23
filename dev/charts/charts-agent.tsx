@@ -141,5 +141,5 @@ function reading(step: Step): string {
 
 function formatK(value: number, signed = false): string {
   const sign = value < 0 ? '−' : signed ? '+' : '';
-  return `${sign}${Math.abs(value) / 1000}k`;
+  return `${sign}${Math.abs(value) / 1000}K`;
 }

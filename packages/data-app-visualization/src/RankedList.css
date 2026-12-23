@@ -130,6 +130,7 @@
   color: var(--atbl-muted);
 }
 .altertable-ranked-more {
+  min-height: 24px;
   margin-top: 4px;
   padding: 4px 10px;
   border: 0;
@@ -189,9 +190,7 @@
     height: 44px;
   }
   .altertable-ranked-more {
-    min-height: 44px;
-  }
-  .altertable-ranked-more {
     min-width: 44px;
+    min-height: 44px;
   }
 }

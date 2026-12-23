@@ -37,6 +37,7 @@ import {
   findAnnotationTarget,
   normalizeAnnotationRect,
   projectAnnotationRect,
+  anchorPosition,
   annotationGeometry,
   annotationPoint,
   type AnnotationRect,
@@ -138,13 +139,11 @@ export function AnnotationControls({
     return {
       contextElement: selectedTarget.element,
       getBoundingClientRect() {
-        const rect = annotationGeometry(selectedTarget.element);
-        return new DOMRect(
-          rect.x + rect.width * anchor.x,
-          rect.y + rect.height * anchor.y,
-          0,
-          0
+        const { x, y } = anchorPosition(
+          annotationGeometry(selectedTarget.element),
+          anchor
         );
+        return new DOMRect(x, y, 0, 0);
       },
     };
   }, [selectedTarget, anchor]);
@@ -312,12 +311,7 @@ export function AnnotationControls({
     if (!annotation || !target || pending) return;
     setAnnotationMode(true);
     const rect = annotationGeometry(target.element);
-    const cursor = annotation.anchor
-      ? {
-          x: rect.x + rect.width * annotation.anchor.x,
-          y: rect.y + rect.height * annotation.anchor.y,
-        }
-      : undefined;
+    const cursor = annotation.anchor && anchorPosition(rect, annotation.anchor);
     const pointY = cursor?.y ?? rect.y + rect.height / 2;
     if (pointY < 0 || pointY > window.innerHeight) {
       window.scrollBy({
@@ -341,12 +335,7 @@ export function AnnotationControls({
     openEditor({
       target: editor.target,
       comment: editor.comment,
-      cursor: anchor
-        ? {
-            x: rect.x + rect.width * anchor.x,
-            y: rect.y + rect.height * anchor.y,
-          }
-        : undefined,
+      cursor: anchor && anchorPosition(rect, anchor),
       region: region ? projectAnnotationRect(region, rect) : undefined,
     });
   }
@@ -406,14 +395,8 @@ export function AnnotationControls({
         if (!capture || capture.draftId !== editor.draft.id)
           throw new Error('Annotation capture is unavailable.');
         const image = await capture.result;
-        if (!image) {
-          dispatch({
-            type: 'captureCompleted',
-            draftId: editor.draft.id,
-            succeeded: false,
-          });
-          return;
-        }
+        // The failed capture has already offered a retry.
+        if (!image) return;
         await annotationClient.addAnnotation({
           ...editor.draft,
           comment: editor.comment,

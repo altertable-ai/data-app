@@ -18,17 +18,14 @@ export type DataAppPresentation = {
 export function isDataAppPresentation(
   value: unknown
 ): value is DataAppPresentation {
-  if (!isRecord(value)) return false;
-  const presentation = value;
-
   return (
-    (presentation.surface === 'embedded' ||
-      presentation.surface === 'standalone') &&
-    (presentation.theme === 'light' || presentation.theme === 'dark') &&
-    (presentation.annotations === undefined ||
-      isAnnotationPresentation(presentation.annotations)) &&
-    (presentation.sizing === undefined ||
-      presentation.sizing === 'frame' ||
-      presentation.sizing === 'content')
+    isRecord(value) &&
+    (value.surface === 'embedded' || value.surface === 'standalone') &&
+    (value.theme === 'light' || value.theme === 'dark') &&
+    (value.annotations === undefined ||
+      isAnnotationPresentation(value.annotations)) &&
+    (value.sizing === undefined ||
+      value.sizing === 'frame' ||
+      value.sizing === 'content')
   );
 }

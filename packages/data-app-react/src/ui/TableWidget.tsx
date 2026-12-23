@@ -264,10 +264,14 @@ function readValue<Row>(column: FilterableColumn<Row>, row: Row) {
     : (row as Record<string, TableCellValue>)[column.value];
 }
 
+function isText<Row>(column: TableWidgetColumn<Row>) {
+  return (column.type ?? 'text') === 'text';
+}
+
 /** Text columns as search fields, named after their columns. */
 function textAttributes<Row>(columns: readonly TableWidgetColumn<Row>[]) {
   return columns.flatMap(column =>
-    isFilterable(column) && (column.type ?? 'text') === 'text'
+    isFilterable(column) && isText(column)
       ? [
           {
             name: column.id,
@@ -552,14 +556,14 @@ function TableWidgetContent<Row>({
     if (!column || !isFilterable(column)) return [];
     const filter = valueFilter(column, row);
     const current = filters[id];
-    const text = column.type ? '' : textKey(readValue(column, row));
+    const text = isText(column) ? textKey(readValue(column, row)) : '';
     return [
       [
         ...(filter
           ? [
               {
                 id: '$filter-value',
-                label: `Show only “${describeFilter(filter, locale) || '(Empty)'}”`,
+                label: `Show only “${describeFilter(filter, locale)}”`,
                 icon: <AppIcon name="filters" />,
                 disabled: JSON.stringify(current) === JSON.stringify(filter),
                 onSelect: () => setColumnFilter(id, filter),
@@ -697,18 +701,14 @@ function TableWidgetContent<Row>({
               label={editedColumn.label}
               kind={editedColumn.type ?? 'text'}
               triggerRef={{ current: filterEditor.anchor }}
-              placement={editedColumn.type ? 'bottom end' : 'bottom start'}
-              open
-              onOpenChange={open => {
-                if (open) return;
+              placement={isText(editedColumn) ? 'bottom start' : 'bottom end'}
+              onClose={() => {
                 setFilterEditor(null);
                 if (filterEditor.anchor instanceof HTMLElement)
                   filterEditor.anchor.focus();
               }}
               value={filters[editedColumn.id]}
-              summary={() =>
-                summarizeColumn(columnValues(editedColumn), collator)
-              }
+              summary={summarizeColumn(columnValues(editedColumn), collator)}
               onChange={filter => setColumnFilter(editedColumn.id, filter)}
             />
           )}
@@ -822,8 +822,7 @@ function TableWidgetTable<Row>({
     rowCount === 0 && !!pageQuery && !onClearFilters;
   const columnFiltersHaveNoMatches =
     searchCount > 0 && rows.length === 0 && !!onClearColumnFilters;
-  const canClearSearch =
-    searchHasNoMatches && search.value !== (search.resetValue ?? '');
+  const canClearSearch = searchHasNoMatches && searching;
   function clearSearch() {
     search?.onChange(search.resetValue ?? '');
     requestAnimationFrame(() =>

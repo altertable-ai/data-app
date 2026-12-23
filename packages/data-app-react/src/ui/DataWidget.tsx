@@ -1,10 +1,10 @@
-import { Button } from '@altertable/data-app-visualization/internal';
-import { classNames } from '@altertable/data-app-visualization/internal';
 import {
+  Button,
+  classNames,
   HiddenItemsContext,
   useHiddenItemCount,
+  AppIcon,
 } from '@altertable/data-app-visualization/internal';
-import { AppIcon } from '@altertable/data-app-visualization/internal';
 import {
   appDiagnostics,
   getDataAppTransport,
@@ -26,8 +26,7 @@ import {
 } from 'react';
 
 import { getAnnotationProps } from '../annotations/getAnnotationProps.ts';
-import type { InspectionRecords } from './AboutData.tsx';
-import { AboutData } from './AboutData.tsx';
+import { AboutData, type InspectionRecords } from './AboutData.tsx';
 import { ContentSkeletonBody } from './ContentSkeleton.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { InspectionVisual } from './InspectionProvider.tsx';
@@ -35,6 +34,7 @@ import { LoadingStatus } from './LoadingStatus.tsx';
 import type { EmptyContent, BoundWidgetReading } from './presentation.ts';
 import {
   WidgetStatusControl,
+  DisplayedDataContext,
   WidgetStatusContext,
   type WidgetStatus,
 } from './RequestHint.tsx';
@@ -285,7 +285,8 @@ function WidgetContent({
 
 type WidgetRenderProps = { render: () => ReactNode };
 
-function WidgetRender({ render }: WidgetRenderProps) {
+/** Renders inside a boundary, which then catches what `render` throws or suspends on. */
+export function WidgetRender({ render }: WidgetRenderProps) {
   return render();
 }
 
@@ -325,29 +326,40 @@ function RepairButton() {
   );
 }
 
+type RenderBoundaryProps = {
+  name: string;
+  identity: string;
+  /** What the content draws; a change retries content that failed. */
+  data: unknown;
+  children: ReactNode;
+  getDimensions: () => { height: number; width: number };
+  mode: 'widget' | 'body' | 'plain';
+  shell?: DataWidgetBaseProps;
+};
+type RenderBoundaryState = {
+  failed: boolean;
+  data: unknown;
+  error?: unknown;
+};
+
 class RenderBoundary extends Component<
-  {
-    name: string;
-    identity: string;
-    children: ReactNode;
-    getDimensions: () => { height: number; width: number };
-    mode: 'widget' | 'body' | 'plain';
-    shell?: DataWidgetBaseProps;
-  },
-  { failed: boolean; message?: string; error?: unknown }
+  RenderBoundaryProps,
+  RenderBoundaryState
 > {
-  override state: { failed: boolean; message?: string; error?: unknown } = {
+  override state: RenderBoundaryState = {
     failed: false,
+    data: this.props.data,
   };
+  static getDerivedStateFromProps(
+    { data }: RenderBoundaryProps,
+    state: RenderBoundaryState
+  ): RenderBoundaryState | null {
+    return data === state.data
+      ? null
+      : { failed: false, data, error: undefined };
+  }
   static getDerivedStateFromError(error: unknown) {
-    return {
-      failed: true,
-      error,
-      message:
-        error instanceof Error
-          ? error.message.slice(0, 240)
-          : 'An unexpected render error occurred.',
-    };
+    return { failed: true, error };
   }
   override componentDidCatch(error: unknown) {
     if (isInvariantError(error)) return;
@@ -358,6 +370,13 @@ class RenderBoundary extends Component<
       this.props.identity
     );
   }
+  override componentDidUpdate(
+    _: RenderBoundaryProps,
+    previous: RenderBoundaryState
+  ) {
+    if (previous.failed && !this.state.failed)
+      appDiagnostics.clear('render', this.props.name, this.props.identity);
+  }
   override componentWillUnmount() {
     appDiagnostics.clear('render', this.props.name, this.props.identity);
   }
@@ -365,6 +384,11 @@ class RenderBoundary extends Component<
     if (!this.state.failed) return this.props.children;
     // An SDK bug leaves no state worth showing; the app root fails instead.
     if (isInvariantError(this.state.error)) throw this.state.error;
+    const { error: cause } = this.state;
+    const message =
+      cause instanceof Error
+        ? cause.message.slice(0, 240)
+        : 'An unexpected render error occurred.';
     const { height, width } = this.props.getDimensions();
     const error = (
       <section
@@ -387,7 +411,7 @@ class RenderBoundary extends Component<
       >
         <div className="altertable-widget-error-copy" role="alert">
           <strong>This widget couldn’t render</strong>
-          <p>{this.state.message || 'Other content is still available.'}</p>
+          <p>{message || 'Other content is still available.'}</p>
         </div>
         <RepairButton />
       </section>
@@ -432,6 +456,7 @@ function WidgetBoundary({
   shell,
 }: WidgetBoundaryProps) {
   const framed = use(WidgetFrameContext);
+  const data = use(DisplayedDataContext);
   const identity = useId();
   const ref = useRef<ComponentRef<'div'>>(null);
   const dimensions = useRef({ height: 0, width: 0 });
@@ -470,6 +495,7 @@ function WidgetBoundary({
       <RenderBoundary
         name={name}
         identity={identity}
+        data={data}
         getDimensions={() => dimensions.current}
         mode={mode}
         shell={shell}

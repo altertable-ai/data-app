@@ -4,17 +4,16 @@ import {
   type DataAppAnnotationDraft,
   type DataAppAnnotationPresentation,
 } from '@altertable/data-app/contract';
-import { KEY_SEPARATOR } from '@altertable/data-app/internal';
 import { useRef, useState } from 'react';
 
 import { useAnnotationDrafts } from '@/dev/playground/use-annotation-drafts';
 
-if (typeof document !== 'undefined') injectDataAppAnnotationStyles();
+injectDataAppAnnotationStyles();
 
 /** Annotation collection and persistence belong to this playground host. */
 type AnnotationHostOptions = {
   sourceVersion: string;
-  storageKey?: string;
+  storageKey: string;
 };
 
 export function useAnnotationHost(options: AnnotationHostOptions) {
@@ -24,17 +23,6 @@ export function useAnnotationHost(options: AnnotationHostOptions) {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string>();
   const [selectionId, setSelectionId] = useState<string>();
-  const scopeKey = [options.storageKey ?? '', options.sourceVersion].join(
-    KEY_SEPARATOR
-  );
-  const [previousScopeKey, setPreviousScopeKey] = useState(scopeKey);
-  if (previousScopeKey !== scopeKey) {
-    setPreviousScopeKey(scopeKey);
-    setActive(false);
-    setHasUnsavedChanges(false);
-    setSelectedAnnotationId(undefined);
-    setSelectionId(undefined);
-  }
   const submitting = useRef(false);
   const [pending, setPending] = useState(false);
   function writable() {

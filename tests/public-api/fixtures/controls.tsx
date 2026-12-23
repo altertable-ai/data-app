@@ -39,7 +39,11 @@ const inputStyle = {
 } satisfies DataAppStyle;
 function App() {
   const [country, setCountry] = useState('uk');
-  const [countries, setCountries] = useState<string[]>(['fr']);
+  const [countries, setCountries] = useState<string[]>(
+    new URLSearchParams(location.search).has('over-limit')
+      ? ['fr', 'uk', 'de', 'es']
+      : ['fr']
+  );
   const [sort, setSort] = useState('highest');
   const [actions, setActions] = useState(0);
   const [currency, setCurrency] = useState('eur');

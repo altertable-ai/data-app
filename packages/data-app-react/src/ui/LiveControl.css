@@ -89,15 +89,6 @@
 .altertable-live-frequency-popover [role='option']:not([data-selected]) svg {
   visibility: hidden;
 }
-.altertable-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* Touch targets inside the group's 1px border reach 44px. */
 @media (any-pointer: coarse) {
   .altertable-live-control .altertable-button[data-size='icon'] {

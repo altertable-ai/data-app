@@ -183,7 +183,6 @@ svg:has(path[data-related]) .altertable-journey-flow:not([data-related]) {
 /* Outcomes, such as Drop-off, read quieter than events. */
 .altertable-journey-node:not([data-event]) .altertable-journey-name {
   color: var(--atbl-muted);
-  font-weight: var(--atbl-type-label-weight);
 }
 .altertable-journey-expand {
   position: absolute;

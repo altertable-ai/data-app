@@ -12,8 +12,13 @@ import {
   JourneyChart,
   RankedList,
 } from '@altertable/data-app-react/ui';
+import {
+  ColorLegend,
+  colorScale,
+  Table,
+} from '@altertable/data-app-visualization';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 type ScatterPoint = { id: string; label: string; x: number; y: number };
 
@@ -61,6 +66,27 @@ test('standalone charts skip items they cannot draw and keep the rest', () => {
       expect(negative).not.toContain('Negative');
     else expect(negative).toContain('Negative');
   }
+});
+
+test('scatter axes shorten thousands as value axes and metrics do', () => {
+  const markup = renderToStaticMarkup(
+    <ScatterChart
+      rows={[{ id: 'a', label: 'Account A', x: 2000, y: 4000 }]}
+      id="id"
+      label="label"
+      x="x"
+      y="y"
+      xLabel="Orders"
+      yLabel="Revenue"
+      xUnit="orders"
+      yUnit="total"
+      yFormat={{ kind: 'currency', currency: 'USD', maximumFractionDigits: 0 }}
+      ariaLabel="Revenue by orders"
+    />
+  );
+  expect(markup).toContain('>2K<');
+  expect(markup).toContain('>$4K<');
+  expect(markup).toContain('Orders 2,000 orders, Revenue $4,000 total');
 });
 
 test('scatter charts skip observations without a unique ID or finite coordinates', () => {
@@ -409,6 +435,37 @@ test('a unit with singular and plural forms fits each count', () => {
   expect(text).not.toContain('1 people');
 });
 
+test('a funnel step without a count reads as zero in its actions', () => {
+  const steps: { id: string; label: string; value: number }[] = JSON.parse(
+    '[{"id":"visit","label":"Visit","value":3},{"id":"signup","label":"Signup","value":null}]'
+  );
+  const html = renderToStaticMarkup(
+    <FunnelFlow
+      ariaLabel="Signup"
+      rows={steps}
+      id="id"
+      label="label"
+      value="value"
+      valueFormat={value => value.toFixed(1)}
+      itemActions={step => [{ id: 'open', label: step.label, onSelect() {} }]}
+    />
+  );
+  expect(html).toContain('0.0');
+});
+
+test('a loading funnel outlines the bars it will draw', () => {
+  const html = renderToStaticMarkup(
+    <FunnelChart
+      loading
+      unit="users"
+      ariaLabel="Signup"
+      steps={[]}
+      series={[]}
+    />
+  );
+  expect(html).toContain('data-mark="bar"');
+});
+
 test('a ranked list colors changes only when told which way is good', () => {
   function tones(favorableDirection?: 'up' | 'down') {
     const html = renderToStaticMarkup(
@@ -537,4 +594,95 @@ test('funnel, retention, and journey charts draw rows as they drew their own sha
       />
     )
   );
+});
+
+test('a table shows what a row cannot do and values it cannot read', () => {
+  const markup = renderToStaticMarkup(
+    <Table
+      ariaLabel="Accounts"
+      rows={[{ id: 'a', name: 'Acme', renewal: new Date(NaN) }]}
+      id="id"
+      columns={[
+        { id: 'name', label: 'Name', value: 'name' },
+        { id: 'renewal', label: 'Renewal', value: 'renewal' },
+      ]}
+      itemActions={() => [
+        { id: 'open', label: 'Open', disabled: true, onSelect: () => {} },
+      ]}
+    />
+  );
+  expect(markup).toContain('No value');
+  // The row has no direct button for its disabled action, so its menu shows it.
+  expect(markup).toMatch(/<button(?![^>]*aria-hidden)[^>]*more actions"/);
+});
+
+test('a journey keeps paths that differ only in how they ended', () => {
+  const markup = renderToStaticMarkup(
+    <JourneyChart
+      ariaLabel="Paths"
+      unit="users"
+      rows={[
+        { path: ['Signed up'], count: 40, outcome: 'converted' as const },
+        { path: ['Signed up'], count: 60, outcome: 'dropped' as const },
+      ]}
+      path="path"
+      count="count"
+      outcome="outcome"
+    />
+  );
+  expect(markup).toContain('Converted');
+  expect(markup).toContain('Drop-off');
+});
+
+test('decimal parts that make up the whole leave no rest', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  for (const [total, values] of [
+    [1, [0.7, 0.2, 0.1]],
+    [0.3, [0.1, 0.2]],
+  ] as const)
+    expect(
+      renderToStaticMarkup(
+        <Breakdown
+          ariaLabel="Share"
+          total={total}
+          rows={values.map(value => ({ id: `${value}`, value }))}
+          id="id"
+          label="id"
+          value="value"
+        />
+      )
+    ).not.toContain('Rest');
+  expect(warn).not.toHaveBeenCalled();
+  warn.mockRestore();
+});
+
+test('a table keeps its sort while the sorted column is hidden', () => {
+  const markup = renderToStaticMarkup(
+    <Table
+      ariaLabel="Accounts"
+      rows={[
+        { id: 'a', name: 'Low', seats: 1 },
+        { id: 'b', name: 'High', seats: 9 },
+      ]}
+      id="id"
+      columns={[
+        { id: 'name', label: 'Name', value: 'name' },
+        { id: 'seats', label: 'Seats', type: 'number', value: 'seats' },
+      ]}
+      defaultSort={{ column: 'seats', direction: 'descending' }}
+      columnVisibility={{ seats: false }}
+    />
+  );
+  expect(markup).not.toContain('Seats');
+  expect(markup.indexOf('High')).toBeLessThan(markup.indexOf('Low'));
+});
+
+test('a color legend marks its midpoint only inside its values', () => {
+  function legend(domain: readonly [number, number]) {
+    return renderToStaticMarkup(
+      <ColorLegend scale={colorScale({ domain, midpoint: 0 })} />
+    );
+  }
+  expect(legend([-10, 10])).toContain('inset-inline-start:50%');
+  expect(legend([2, 10])).not.toContain('inset-inline-start:');
 });

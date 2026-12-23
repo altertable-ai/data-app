@@ -78,6 +78,15 @@ test('text typed after Enter survives the page update, and clearing removes it',
   const input = page.getByRole('combobox');
   await input.fill('zzz');
   await input.press('Enter');
+  await expect
+    .poll(() =>
+      input.evaluate(
+        element =>
+          getComputedStyle(element.parentElement!.querySelector('svg')!)
+            .animationName
+      )
+    )
+    .toBe('altertable-spin');
   // Keep typing before the search reaches the page.
   await input.pressSequentially(' top');
   await expect

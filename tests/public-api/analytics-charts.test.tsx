@@ -13,6 +13,8 @@ import {
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
 
+import { readText } from '@/tests/public-api/markup';
+
 const shared = {
   ariaLabel: 'Product analytics',
   unit: 'users',
@@ -168,14 +170,6 @@ test('retention renders nothing it cannot read from valid cohorts', () => {
     )
   ).not.toContain('Copy');
 });
-
-/** The text a reader gets from markup, including screen-reader-only text. */
-function readText(html: string) {
-  return html
-    .replace(/<!-- -->/g, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ');
-}
 
 test('expanded visualizations show all branches, legend entries and ranked rows', () => {
   const rows = Array.from({ length: 9 }, (_, i) => ({

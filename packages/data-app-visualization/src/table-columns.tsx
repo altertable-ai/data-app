@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import { changeOf, type Change } from './change.ts';
 import { formatterFor } from './chart-model.ts';
+import { calendarDay } from './chart-time.ts';
 import { withUnit } from './chart-unit.ts';
 import { chartColor } from './chartColor.ts';
 import { nodeText } from './node-text.ts';
@@ -88,8 +89,6 @@ export type PreparedColumn<Row> = {
 /** Rows read to line up a number column. The slots are minimums, so a wider
  * value in a later row still fits. */
 const SLOT_SAMPLE_ROWS = 200;
-
-const calendarDay = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Readers, formatters, bar scales, and totals for each column, once per rows. */
 export function prepareColumns<Row>(

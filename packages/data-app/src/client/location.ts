@@ -22,10 +22,6 @@ export function createAppLocation(
   let disposed = false;
   const listeners = new Set<() => void>();
 
-  function notify() {
-    for (const listener of listeners) listener();
-  }
-
   function snapshot(): AppLocation {
     if (virtual) return state;
     const url = new URL(frame.location.href);
@@ -39,8 +35,10 @@ export function createAppLocation(
   function apply(next: AppLocation) {
     const previous = snapshot();
     if (previous.search === next.search && previous.hash === next.hash) return;
-    if (virtual) state = next;
-    else {
+    if (virtual) {
+      state = next;
+      for (const listener of listeners) listener();
+    } else {
       const url = new URL(frame.location.href);
       const parent = url.searchParams.get(PARENT_PARAM);
       url.search = next.search;
@@ -49,7 +47,6 @@ export function createAppLocation(
       frame.history.replaceState(null, '', url);
       frame.dispatchEvent(new Event('popstate'));
     }
-    if (virtual) notify();
   }
 
   const location: DataAppLocation = {

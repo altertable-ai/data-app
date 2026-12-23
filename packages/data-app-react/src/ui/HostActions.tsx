@@ -3,6 +3,7 @@ import {
   type DataAppActions,
 } from '@altertable/data-app/client';
 import { type DisclosedQuery } from '@altertable/data-app/contract';
+import { offeredTables } from '@altertable/data-app/internal';
 import { useEffect, useEffectEvent, useState } from 'react';
 
 import { AboutData } from './AboutData.tsx';
@@ -51,7 +52,7 @@ export function HostActions({
     ...(csvExport !== undefined && {
       exportCsv: {
         enabled: !!csvExport?.tables.length && exporter.status !== 'pending',
-        tables: csvExport?.tables.map(table => table.name) ?? [],
+        tables: offeredTables(csvExport?.tables.map(table => table.name) ?? []),
       },
     }),
     aboutData: { enabled: true },

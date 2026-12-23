@@ -1,36 +1,7 @@
 .altertable-query-list {
   display: grid;
-  gap: 20px;
+  gap: 16px;
   min-width: 0;
-}
-.altertable-query-list summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
-  border-radius: 4px;
-  color: var(--atbl-muted);
-  font-size: var(--atbl-type-meta-size);
-  font-weight: var(--atbl-type-label-weight);
-  list-style: none;
-  transition: color var(--atbl-duration-fast) var(--atbl-ease-standard);
-}
-.altertable-query-list summary::-webkit-details-marker {
-  display: none;
-}
-.altertable-query-list summary::before {
-  width: 0;
-  height: 0;
-  border-block: 4px solid transparent;
-  border-inline-start: 5px solid currentColor;
-  content: '';
-  transition: rotate var(--atbl-duration-fast) var(--atbl-ease-standard);
-}
-.altertable-query-list[open] summary::before {
-  rotate: 90deg;
-}
-.altertable-query-list summary:hover {
-  color: var(--atbl-text);
 }
 .altertable-query-list figure {
   display: grid;
@@ -139,15 +110,7 @@
   color: var(--atbl-code-keyword, var(--atbl-accent));
   font-weight: var(--atbl-type-heading-weight);
 }
-.altertable-query-unavailable {
-  margin: 0;
-  color: var(--atbl-muted);
-  font-size: var(--atbl-type-label-size);
-}
-.altertable-query-notebook {
-  gap: 16px;
-}
-.altertable-query-notebook-header {
+.altertable-query-list-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -155,28 +118,19 @@
   gap: 8px;
   padding: 0 0 4px;
 }
-.altertable-query-notebook-header > span {
+.altertable-query-list-header > span {
   color: var(--atbl-muted);
   font-size: var(--atbl-type-label-size);
   font-weight: 400;
 }
-.altertable-query-notebook-header small {
-  margin-inline-start: 8px;
-  color: var(--atbl-muted);
-  font-size: var(--atbl-type-meta-size);
-  font-weight: var(--atbl-type-meta-weight);
-}
-.altertable-query-notebook-header .altertable-button {
+.altertable-query-list-header .altertable-button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 30px;
   font-size: var(--atbl-type-meta-size);
 }
-.altertable-query-notebook figure {
-  border-radius: 10px;
-}
-.altertable-query-notebook-error {
+.altertable-query-list-error {
   padding: 8px 12px;
   color: var(--atbl-danger);
   font-size: var(--atbl-type-meta-size);
@@ -195,8 +149,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .altertable-query-list summary,
-  .altertable-query-list summary::before,
   .altertable-query-actions .altertable-query-action {
     transition: none;
   }

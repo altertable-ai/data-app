@@ -62,16 +62,5 @@ export function navigateNewWindowOrTab(
   event: ExternalLinkModifiers,
   options?: NavigationOptions
 ): Promise<ExternalLinkResult> {
-  return navigate(
-    {
-      url,
-      target: 'event',
-      keys: {
-        shiftKey: event.shiftKey,
-        metaKey: event.metaKey,
-        ctrlKey: event.ctrlKey,
-      },
-    },
-    options
-  );
+  return navigate({ url, target: 'event', keys: event }, options);
 }

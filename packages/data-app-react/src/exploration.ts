@@ -1,14 +1,13 @@
-import type {
-  DateTimeRangeRequest,
-  DateTimeRangeSelection,
+import {
+  assertAuthoring,
+  invariant,
+  type DateTimeRangeRequest,
+  type DateTimeRangeSelection,
+  type AppFilter,
+  type FilterValues,
+  type FilterCollection,
+  type ChoiceFilter,
 } from '@altertable/data-app/internal';
-import type {
-  AppFilter,
-  FilterValues,
-  FilterCollection,
-} from '@altertable/data-app/internal';
-import type { ChoiceFilter } from '@altertable/data-app/internal';
-import { assertAuthoring, invariant } from '@altertable/data-app/internal';
 
 import { searchParams, writeSearch } from './ui/search.ts';
 
@@ -33,11 +32,10 @@ export type FilterPatch<Collection extends FilterCollection> = Partial<{
 type TargetDefinition = {
   owner: object;
   filters: FilterCollection;
+  /** The display choice a breakdown target changes. */
   key?: string;
 };
-type BreakdownDefinition = TargetDefinition & { key: string };
 const targets = new WeakMap<object, TargetDefinition>();
-const breakdowns = new WeakMap<object, BreakdownDefinition>();
 export function createFilterTarget<Collection extends FilterCollection>(
   definition: TargetDefinition
 ): FilterTarget<FilterPatch<Collection>> {
@@ -46,43 +44,39 @@ export function createFilterTarget<Collection extends FilterCollection>(
   return target;
 }
 export function createBreakdownTarget<Value extends string>(
-  definition: TargetDefinition
+  definition: TargetDefinition & { key: string }
 ): BreakdownTarget<Value> {
-  const { key } = definition;
-  const filter = key === undefined ? undefined : definition.filters[key];
+  const filter = definition.filters[definition.key];
   assertAuthoring(
-    key !== undefined &&
-      filter?.kind === 'choice' &&
-      filter.presentation?.group === 'display',
+    filter?.kind === 'choice' && filter.presentation?.group === 'display',
     'Choose a displayChoice() filter.'
   );
   const target = new BreakdownTarget<Value>();
-  const breakdown = { ...definition, key };
-  targets.set(target, breakdown);
-  breakdowns.set(target, breakdown);
+  targets.set(target, definition);
   return target;
 }
 function breakdownDefinition(target: BreakdownTarget<string>) {
-  const definition = breakdowns.get(target);
-  invariant(definition, 'Breakdown targets come from defineBreakdown.');
-  return definition;
+  const definition = targets.get(target);
+  const key = definition?.key;
+  invariant(
+    definition && key !== undefined,
+    'Breakdown targets come from view.breakdown().'
+  );
+  return { ...definition, key };
 }
-function readInput(key: string, input: unknown) {
-  return (input as Record<string, unknown>)[key];
-}
-function appliedValues(definition: TargetDefinition) {
+/** Each filter's value in the current URL. */
+export function appliedValues(
+  filters: FilterCollection
+): Record<string, unknown> {
   const params = searchParams();
   return Object.fromEntries(
-    Object.entries(definition.filters).map(([name, filter]) => [
-      name,
-      filter.read(params),
-    ])
+    Object.entries(filters).map(([name, filter]) => [name, filter.read(params)])
   );
 }
-function commit(definition: TargetDefinition, values: Record<string, unknown>) {
+function commit(filters: FilterCollection, values: Record<string, unknown>) {
   const changes = Object.assign(
     {},
-    ...Object.entries(definition.filters).map(([name, filter]) =>
+    ...Object.entries(filters).map(([name, filter]) =>
       (filter as AppFilter<unknown>).write(values[name])
     )
   );
@@ -98,13 +92,11 @@ export function targetAvailable(
     definition && definition.owner === owner,
     'Exploration targets must belong to the dataset view.'
   );
-  const applied = appliedValues(definition);
+  const applied = appliedValues(definition.filters);
   return Object.entries(definition.filters).every(([key, filter]) => {
-    if (filter.presentation?.group === 'display') {
-      if (!(target instanceof BreakdownTarget && key === definition.key))
-        return true;
-    }
-    const shown = readInput(key, displayedInput);
+    if (filter.presentation?.group === 'display' && key !== definition.key)
+      return true;
+    const shown = (displayedInput as Record<string, unknown>)[key];
     if (filter.kind === 'dateTimeRange')
       return (
         !!shown &&
@@ -124,7 +116,6 @@ export function applyFilter(
 ) {
   const definition = targets.get(target);
   invariant(definition, 'Callers check targetAvailable first.');
-  const values = appliedValues(definition);
   for (const [key, value] of Object.entries(patch)) {
     const filter = definition.filters[key];
     assertAuthoring(
@@ -141,50 +132,45 @@ export function applyFilter(
     );
     patch = { ...patch, [choice.key]: breakdown.value };
   }
-  commit(definition, { ...values, ...patch });
+  commit(definition.filters, {
+    ...appliedValues(definition.filters),
+    ...patch,
+  });
 }
 /** Narrow a view's date filter to an absolute range, keeping its comparison, in
  * one history entry. Returns false when the filter rejects the range. */
 export function applyPeriod(
-  owner: object,
   filters: FilterCollection,
   key: string,
   range: { start: Date; end: Date }
 ): boolean {
-  const definition = { owner, filters };
-  const values = appliedValues(definition);
+  const values = appliedValues(filters);
   const current = values[key] as DateTimeRangeSelection | undefined;
   const next: DateTimeRangeSelection = {
     range: { from: range.start, to: range.end },
     ...(current?.comparison && { comparison: current.comparison }),
   };
   if (!filters[key]?.valid(next)) return false;
-  commit(definition, { ...values, [key]: next });
+  commit(filters, { ...values, [key]: next });
   return true;
 }
 export function breakdownState(
   target: BreakdownTarget<string>,
-  owner: object | undefined,
-  input?: unknown
+  owner: object | undefined
 ) {
-  const definition = breakdownDefinition(target);
+  const { filters, key, ...definition } = breakdownDefinition(target);
   assertAuthoring(
     definition.owner === owner,
     'Breakdown targets must belong to the dataset view.'
   );
-  const filter = definition.filters[definition.key] as ChoiceFilter;
-  const values = appliedValues(definition);
-  const value = (
-    input === undefined
-      ? values[definition.key]
-      : readInput(definition.key, input)
-  ) as string;
+  const filter = filters[key] as ChoiceFilter;
+  const values = appliedValues(filters);
   return {
-    filter,
-    value,
+    label: filter.label ?? 'Break down by',
     options: filter.options,
+    value: values[key] as string,
     set(id: string) {
-      commit(definition, { ...values, [definition.key]: id });
+      commit(filters, { ...values, [key]: id });
     },
   };
 }

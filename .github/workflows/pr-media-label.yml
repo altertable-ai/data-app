@@ -43,7 +43,7 @@ jobs:
             const changesUi = files.some(
               file =>
                 file.status !== 'removed' &&
-                /^packages\/data-app-react\/src\/.+\.(tsx|css)$/.test(file.filename)
+                /^packages\/data-app-(?:react|visualization)\/src\/.+\.(tsx|css)$/.test(file.filename)
             );
             const hasMedia = /user-attachments\//.test(body);
             const noVisibleChange = /^\s*-\s*\[x\]\s*No visible UI change/im.test(

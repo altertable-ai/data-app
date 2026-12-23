@@ -1,20 +1,12 @@
-import type { Page } from 'playwright';
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
-import { openChartExamples } from '@/tests/public-api/chart-examples';
+import { openChartExamples, plotOf } from '@/tests/public-api/chart-examples';
 import {
   backgroundOf,
   paints,
   readChartImage,
 } from '@/tests/public-api/chart-image';
-
-/** The plot drawing of the chart named `name`: axes, marks, and labels. */
-function plotOf(page: Page, name: string) {
-  return page
-    .getByRole('figure', { name, exact: true })
-    .locator('svg.altertable-chart-svg');
-}
 
 test('weekly date bars stay clear of value labels and inside both plot edges', async ({
   page,
@@ -29,7 +21,7 @@ test('weekly date bars stay clear of value labels and inside both plot edges', a
       await expect
         .poll(async () => {
           const label = await plot
-            .getByText('3k', { exact: true })
+            .getByText('3K', { exact: true })
             .boundingBox();
           const bounds = await plot.boundingBox();
           const image = await readChartImage(plot);
@@ -60,7 +52,7 @@ test('currency semantics give compact ticks and precise keyboard readings', asyn
   const plot = plotOf(page, 'Automatic currency plot');
   for (const width of [1280, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const label of ['-€100k', '€0', '€100k', '€200k'])
+    for (const label of ['-€100K', '€0', '€100K', '€200K'])
       await expect
         .poll(() => plot.getByText(label, { exact: true }).isVisible())
         .toBe(true);
@@ -89,7 +81,7 @@ test('automatic axis precision keeps close, fractional, and localized ticks dist
     ['Close large ticks', ['1M', '1.0001M', '1.0002M']],
     ['Small ratios', ['0%', '0.01%', '0.02%']],
     ['Fractional ticks', ['0', '0.0001', '0.0002']],
-    ['German currency', ['0 €', '1k €', '3k €']],
+    ['German currency', ['0 €', '1K €', '3K €']],
   ] as const) {
     const plot = plotOf(page, `${name} plot`);
     for (const label of labels)
@@ -101,6 +93,22 @@ test('automatic axis precision keeps close, fractional, and localized ticks dist
       .allTextContents();
     expect(new Set(ticks).size).toBe(ticks.length);
   }
+});
+
+test('rows without a time leave dates on the axis and out of the plot', async ({
+  page,
+}) => {
+  await openChartExamples(page, ['Rows without a time']);
+  const plot = plotOf(page, 'Rows without a time');
+  // The highest dated value, rounded up to the next unit.
+  await expect
+    .poll(() => plot.locator('.altertable-chart-callout').textContent())
+    .toBe('1M');
+  expect(
+    await plot
+      .locator('.altertable-chart-axis[data-side="bottom"] text')
+      .allTextContents()
+  ).toEqual(expect.arrayContaining(['Nov 1', 'Nov 4']));
 });
 
 test('long currency axis labels fit inside the chart at desktop and phone widths', async ({
@@ -246,4 +254,14 @@ test('chart plots grow taller as their card widens, unless an app sets a height'
   expect(narrow).toBe(220);
   expect(wide).toBeGreaterThan(narrow + 60);
   expect(wide).toBeLessThanOrEqual(420);
+});
+
+test('a time axis is labeled when samples are more than a decade apart', async ({
+  page,
+}) => {
+  await page.goto('/charts');
+  const chart = page.getByRole('figure', { name: 'Censuses', exact: true });
+  await expect
+    .poll(() => chart.locator('svg').first().textContent())
+    .toMatch(/20[12]\d/);
 });

@@ -76,6 +76,18 @@ export function matchesShortcut(
     : mod && !event.altKey && !(apple ? event.ctrlKey : event.metaKey);
 }
 
+/** Whether a dialog, list, or menu is open and owns the keyboard. */
+export function hasOpenLayer(document: Document): boolean {
+  return (
+    !!document.querySelector('dialog:modal') ||
+    Array.from(
+      document.querySelectorAll(
+        '[role="dialog"], [role="listbox"], [role="menu"]'
+      )
+    ).some(element => element.getClientRects().length > 0)
+  );
+}
+
 /** Bind a page-level shortcut. Ignored while typing or while a modal layer is open. */
 export function useShortcut(
   shortcut: Shortcut,
@@ -90,12 +102,7 @@ export function useShortcut(
     function onKeyDown(event: KeyboardEvent) {
       if (
         !matchesShortcut(event, shortcut) ||
-        document.querySelector('dialog:modal') ||
-        Array.from(
-          document.querySelectorAll(
-            '[role="dialog"], [role="listbox"], [role="menu"]'
-          )
-        ).some(element => element.getClientRects().length > 0) ||
+        hasOpenLayer(document) ||
         (!allowWhileEditing && isEditingTarget(event.target))
       )
         return;

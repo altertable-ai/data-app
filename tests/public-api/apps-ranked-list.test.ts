@@ -92,3 +92,13 @@ test('a row whose primary action is a link follows it on press', async ({
     .poll(() => page.evaluate(() => location.hash))
     .toBe('#exit-pricing');
 });
+
+test('a ranked list follows a changed limit', async ({ page }) => {
+  await page.goto('/charts');
+  const items = page
+    .getByRole('list', { name: 'Growing list' })
+    .getByRole('listitem');
+  await expect.poll(() => items.count()).toBe(2);
+  await page.getByRole('button', { name: 'Load visits' }).click();
+  await expect.poll(() => items.count()).toBe(3);
+});

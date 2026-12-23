@@ -5,7 +5,11 @@ import {
 import type { DateTimeRange } from './date-time-range.ts';
 import type { DimensionSelection } from './dimension.ts';
 import { assertAuthoring } from './invariant.ts';
-import type { QueryResult } from './operation-types.ts';
+import type {
+  HostedLakehouse,
+  OperationContext,
+  QueryResult,
+} from './operation-types.ts';
 import { unsupportedParameterReference } from './parameter-sql.ts';
 import { isRecord } from './record.ts';
 
@@ -326,28 +330,23 @@ export function snapshotQueries<const Queries extends QueryDefinitions>(
                 );
                 return [key, Object.freeze({ ...declaration })];
               }
+              if (declaration.type === 'dateTimeRange') {
+                if (!Object.hasOwn(declaration, 'defaultValue'))
+                  return [key, Object.freeze({ ...declaration })];
+                return [
+                  key,
+                  Object.freeze({
+                    ...declaration,
+                    defaultValue: parseDateTimeRange(declaration.defaultValue),
+                  }),
+                ];
+              }
               assertAuthoring(
                 !Object.hasOwn(declaration, 'defaultValue') ||
-                  (declaration.type === 'dateTimeRange'
-                    ? !!parseDateTimeRange(declaration.defaultValue)
-                    : isQueryParameterValue(declaration.defaultValue)),
+                  isQueryParameterValue(declaration.defaultValue),
                 `Invalid default for parameter ${key} in query ${name}.`
               );
-              return [
-                key,
-                declaration.type === 'dateTimeRange'
-                  ? Object.freeze({
-                      ...declaration,
-                      ...(declaration.defaultValue === undefined
-                        ? {}
-                        : {
-                            defaultValue: parseDateTimeRange(
-                              declaration.defaultValue
-                            ),
-                          }),
-                    })
-                  : snapshotField(declaration),
-              ];
+              return [key, snapshotField(declaration)];
             })
           )
         );
@@ -379,7 +378,7 @@ export function snapshotQueries<const Queries extends QueryDefinitions>(
 }
 
 /** Decode each returned cell once, matching aliases independently of result order. */
-export function decodeQueryResult<Projections extends QueryProjections>(
+function decodeQueryResult<Projections extends QueryProjections>(
   /** The lakehouse adapter's response, untrusted until decoded here. */
   result: unknown,
   projections: Projections
@@ -400,9 +399,7 @@ export function decodeQueryResult<Projections extends QueryProjections>(
   }
   const returnedColumns = Array.from(columns, column => {
     if (
-      !column ||
-      typeof column !== 'object' ||
-      Array.isArray(column) ||
+      !isRecord(column) ||
       typeof column.name !== 'string' ||
       (column.type !== undefined && typeof column.type !== 'string')
     ) {
@@ -466,7 +463,8 @@ function castQueryCell(
   }
 }
 
-/** Host context supplies protected values; callers and defaults fill the remaining parameters. */
+/** Values come from the caller, then declared defaults. `context` holds the
+ * deprecated `queryParams`, which callers cannot override. */
 export function resolveQueryParameters(
   declarations: Readonly<Record<string, QueryParameter>>,
   values: Readonly<
@@ -501,9 +499,7 @@ export function resolveQueryParameters(
         return [
           key,
           serializeDateTimeRange(
-            parseDateTimeRange(
-              typeof value === 'string' ? JSON.parse(value) : value
-            )
+            typeof value === 'string' ? JSON.parse(value) : value
           ),
         ];
       const nullable =
@@ -517,4 +513,24 @@ export function resolveQueryParameters(
       return [key, value as QueryParameterValue];
     })
   );
+}
+
+/** Runs a registered query by ID, and decodes its rows to its projections. */
+export async function runRegisteredQuery(
+  lakehouse: HostedLakehouse,
+  name: string,
+  definition: QueryDefinitions[string],
+  values: Parameters<typeof resolveQueryParameters>[1],
+  {
+    limit,
+    signal,
+    queryParams = {},
+  }: Pick<OperationContext, 'signal' | 'queryParams'> & { limit: number }
+) {
+  const result = await lakehouse.queryAllById(name, {
+    params: resolveQueryParameters(definition.params, values, queryParams),
+    limit,
+    signal,
+  });
+  return decodeQueryResult(result, definition.projections);
 }

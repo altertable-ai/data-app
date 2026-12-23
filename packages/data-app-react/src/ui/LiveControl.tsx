@@ -1,6 +1,8 @@
-import { classNames } from '@altertable/data-app-visualization/internal';
-import { AppIcon } from '@altertable/data-app-visualization/internal';
-import { PopoverSurface } from '@altertable/data-app-visualization/internal';
+import {
+  classNames,
+  AppIcon,
+  PopoverSurface,
+} from '@altertable/data-app-visualization/internal';
 import { type ComponentProps } from 'react';
 import {
   Button as AriaButton,
@@ -75,7 +77,7 @@ export function LiveControl({
           data-atbl-control="action"
           aria-label={`Live update frequency: ${frequency}`}
         >
-          <SelectValue className="altertable-visually-hidden" />
+          <SelectValue className="altertable-sr-only" />
           <AppIcon name="disclosure" size={14} />
         </AriaButton>
         <PopoverSurface

@@ -177,7 +177,7 @@ const group = dataApp.defineDimension({
 Declare the source query in `defineDataApp()` with a nullable `member` parameter
 matching `valueType`. Its nonnullable projections are `value` (same type),
 `label` (string), and optional `count` (number). Null requests options; a selected
-member requests exact lookup. Other parameters need defaults or trusted values:
+member requests exact lookup. Other parameters need defaults:
 
 ```sql
 SELECT DISTINCT group_name AS value, group_name AS label

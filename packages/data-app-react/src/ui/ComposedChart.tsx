@@ -1,16 +1,15 @@
-import type {
-  ChartSeries,
-  ChartXValue,
+import {
+  Chart,
+  type ChartSeries,
+  type ChartXValue,
+  type ChartReference,
+  type ChartCursorGroup,
 } from '@altertable/data-app-visualization';
-import { Chart, type ChartReference } from '@altertable/data-app-visualization';
-import type { ChartCursorGroup } from '@altertable/data-app-visualization';
 import {
   chartField,
-  type HorizontalGridProps,
-} from '@altertable/data-app-visualization/internal';
-import {
   classNames,
   useAuthoringWarning,
+  type HorizontalGridProps,
 } from '@altertable/data-app-visualization/internal';
 import type { MetricFormat } from '@altertable/data-app/format';
 import {

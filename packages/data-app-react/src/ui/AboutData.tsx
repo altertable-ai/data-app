@@ -1,9 +1,9 @@
 import {
   Button,
+  AppIcon,
+  Tooltip,
   type ButtonProps,
 } from '@altertable/data-app-visualization/internal';
-import { AppIcon } from '@altertable/data-app-visualization/internal';
-import { Tooltip } from '@altertable/data-app-visualization/internal';
 import { type DisclosedQuery } from '@altertable/data-app/contract';
 import { assertAuthoring } from '@altertable/data-app/internal';
 import { useMergeRefs } from '@floating-ui/react';
@@ -179,7 +179,6 @@ function GlossaryDetail({ entry }: GlossaryDetailProps) {
  * page-level trigger.
  */
 export function InspectionSheet({
-  id,
   title,
   description,
   visual,
@@ -208,16 +207,7 @@ export function InspectionSheet({
   const resolvedContext = dataContext ?? defaults?.dataContext;
   const resolvedQueries = queries ?? defaults?.queries;
   const resolvedEmpty = empty ?? defaults?.empty ?? defaultAboutEmpty;
-  const subject = {
-    id,
-    title,
-    description,
-    visual,
-    dataContext: resolvedContext,
-    references,
-    queries: resolvedQueries,
-    empty: resolvedEmpty,
-  };
+  const subject = { references, dataContext: resolvedContext };
   const listed = listedGlossaryEntries(subject);
   const names = glossaryQueries(subject);
   // A registered context knows every app query, including views that have not loaded yet.
@@ -232,7 +222,7 @@ export function InspectionSheet({
       );
     }
   }
-  const hasQueries = (resolvedQueries ?? []).some(
+  const shownQueries = (resolvedQueries ?? []).filter(
     query => !names || names.includes(query.name)
   );
   const heading = title ?? 'About the data';
@@ -293,8 +283,8 @@ export function InspectionSheet({
               )}
             </TabPanel>
             <TabPanel id="queries">
-              {hasQueries ? (
-                <QueryList queries={resolvedQueries} names={names} expanded />
+              {shownQueries.length > 0 ? (
+                <QueryList queries={shownQueries} />
               ) : (
                 <EmptyState {...resolvedEmpty.queries} />
               )}

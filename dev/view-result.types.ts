@@ -12,8 +12,8 @@ type BetaInput = { search: string };
 
 // Compile-only calls: result inference follows each supplied declaration.
 function verifyViewResults(
-  alpha: DeclaredView<Alpha, AlphaInput, { operation: 'alpha' }>,
-  beta: DeclaredView<Beta, BetaInput, { operation: 'beta' }>,
+  alpha: DeclaredView<Alpha, AlphaInput>,
+  beta: DeclaredView<Beta, BetaInput>,
   chooseAlpha: boolean,
   mismatched: ViewResult<Alpha, BetaInput>
 ) {

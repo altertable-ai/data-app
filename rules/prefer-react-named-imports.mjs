@@ -1,6 +1,6 @@
 import { addReactTypeImportFix } from './rules.lib.mjs';
 
-const DEFAULT_REACT_TYPE_EXPORTS = [
+const REACT_TYPE_EXPORTS = new Set([
   'ReactNode',
   'ReactElement',
   'FC',
@@ -11,16 +11,16 @@ const DEFAULT_REACT_TYPE_EXPORTS = [
   'RefObject',
   'RefCallback',
   'Key',
-];
+]);
 
-function getReactTypeExportName(node, allowedExports) {
+function getReactTypeExportName(node) {
   if (node?.type !== 'TSQualifiedName') return null;
   if (node.left.type !== 'Identifier' || node.left.name !== 'React')
     return null;
   if (node.right.type !== 'Identifier') return null;
 
   const exportName = node.right.name;
-  return allowedExports.has(exportName) ? exportName : null;
+  return REACT_TYPE_EXPORTS.has(exportName) ? exportName : null;
 }
 
 export const rule = {
@@ -34,18 +34,7 @@ export const rule = {
       category: 'Best Practices',
     },
     fixable: 'code',
-    schema: [
-      {
-        type: 'object',
-        properties: {
-          types: {
-            type: 'array',
-            items: { type: 'string' },
-          },
-        },
-        additionalProperties: false,
-      },
-    ],
+    schema: [],
     messages: {
       preferNamedImport:
         'Import {{exportName}} from "react" instead of using React.{{exportName}}.',
@@ -53,12 +42,9 @@ export const rule = {
   },
 
   create(context) {
-    const allowedExports = new Set(
-      context.options[0]?.types ?? DEFAULT_REACT_TYPE_EXPORTS
-    );
     return {
       TSQualifiedName(node) {
-        const exportName = getReactTypeExportName(node, allowedExports);
+        const exportName = getReactTypeExportName(node);
         if (!exportName) return;
 
         context.report({

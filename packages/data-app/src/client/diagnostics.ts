@@ -16,9 +16,18 @@ let pending = 0;
 function publish() {
   for (const listener of listeners) listener();
 }
-function observe(entry: AppFailure | AppWarning, identity?: string) {
+type Kind = AppFailure['kind'] | AppWarning['kind'];
+/** An entry's own name is redacted and shortened, so keys use the reported one. */
+function observedKey(kind: Kind, name: string, identity?: string) {
+  return `${kind}:${identity ?? name}`;
+}
+function observe(
+  entry: AppFailure | AppWarning,
+  name: string,
+  identity?: string
+) {
   if (identity) entry.id = identity;
-  observed.set(`${entry.kind}:${identity ?? entry.name}`, entry);
+  observed.set(observedKey(entry.kind, name, identity), entry);
   publish();
 }
 
@@ -40,11 +49,7 @@ type Diagnostics = {
     message: string,
     identity?: string
   ) => void;
-  clear: (
-    kind: AppFailure['kind'] | AppWarning['kind'],
-    name: string,
-    identity?: string
-  ) => void;
+  clear: (kind: Kind, name: string, identity?: string) => void;
   begin: () => () => void;
 };
 function installed(): Diagnostics | undefined {
@@ -94,7 +99,7 @@ export const appDiagnostics: Required<Diagnostics> = {
   ) {
     const host = installed();
     if (host) return host.record(kind, name, error, identity);
-    observe(appFailure(kind, name, error), identity);
+    observe(appFailure(kind, name, error), name, identity);
   },
   warn(
     kind: AppWarning['kind'],
@@ -104,16 +109,12 @@ export const appDiagnostics: Required<Diagnostics> = {
   ) {
     const host = installed();
     if (host) return host.warn?.(kind, name, message, identity);
-    observe(appWarning(kind, name, message), identity);
+    observe(appWarning(kind, name, message), name, identity);
   },
-  clear(
-    kind: AppFailure['kind'] | AppWarning['kind'],
-    name: string,
-    identity?: string
-  ) {
+  clear(kind: Kind, name: string, identity?: string) {
     const host = installed();
     if (host) return host.clear(kind, name, identity);
-    if (observed.delete(`${kind}:${identity ?? name}`)) publish();
+    if (observed.delete(observedKey(kind, name, identity))) publish();
   },
   begin() {
     const host = installed();

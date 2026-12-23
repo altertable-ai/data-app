@@ -1,3 +1,4 @@
+import { validLocation, type NavigationUpdate } from './navigation.ts';
 import {
   type TransportResponse,
   type QueryResult,
@@ -14,13 +15,6 @@ import {
 } from './queries.ts';
 import { isRecord } from './record.ts';
 import { isTimestamp } from './timestamp.ts';
-export {
-  type OperationContracts,
-  type DataQueryInput,
-  type DataQueryBody,
-} from './operation-types.ts';
-import { validLocation, type NavigationUpdate } from './navigation.ts';
-export { type NavigationUpdate } from './navigation.ts';
 
 export type MessageContext = { signal: AbortSignal };
 export type RoutedMessage = { route: string; payload: unknown };
@@ -108,22 +102,17 @@ export function createMessageRouter<const Routes extends MessageRoutes>(
     value: unknown,
     context: MessageContext
   ): Promise<unknown> {
-    if (
-      !value ||
-      typeof value !== 'object' ||
-      typeof (value as RoutedMessage).route !== 'string'
-    )
+    if (!isRecord(value) || typeof value.route !== 'string')
       throw new MessageRoutingError(
         'invalid_message',
         'Invalid routed message.'
       );
-    const message = value as RoutedMessage;
-    const entry = registered.get(message.route);
+    const entry = registered.get(value.route);
     if (!entry)
       throw new MessageRoutingError('unknown_route', 'Unknown message route.');
     let payload: unknown;
     try {
-      payload = entry.contract.input(message.payload);
+      payload = entry.contract.input(value.payload);
     } catch (error) {
       if (error instanceof MessageRoutingError) throw error;
       throw new MessageRoutingError(
@@ -175,10 +164,8 @@ export function defineDataOperationRoute<
 >(operations?: Operations): DataOperationRoute<Operations> {
   return {
     operations,
-    input(value) {
-      if (!value || typeof value !== 'object')
-        throw new Error('Invalid query.');
-      const request = value as { operation?: unknown; input?: unknown };
+    input(request) {
+      if (!isRecord(request)) throw new Error('Invalid query.');
       if (
         typeof request.operation !== 'string' ||
         !request.operation ||
@@ -283,16 +270,9 @@ export type RegisteredQueryInput = {
 
 /** Run a SQL query already registered by the app's defineDataApp manifest. */
 export const registeredQueryRoute = /* @__PURE__ */ defineMessageRoute({
-  input(value: unknown): RegisteredQueryInput {
-    if (!value || typeof value !== 'object')
-      throw new Error('Invalid registered query.');
-    const query = value as {
-      queryId?: unknown;
-      limit?: unknown;
-      params?: unknown;
-      forceRefresh?: unknown;
-    };
+  input(query: unknown): RegisteredQueryInput {
     if (
+      !isRecord(query) ||
       typeof query.queryId !== 'string' ||
       !REGISTERED_QUERY_ID_PATTERN.test(query.queryId) ||
       typeof query.limit !== 'number' ||

@@ -2,6 +2,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  flex-shrink: 0;
   gap: var(--atbl-space-sm);
   width: 100%;
 }
@@ -18,7 +19,4 @@
   flex-wrap: wrap;
   gap: var(--atbl-space-xs);
   margin-inline-start: auto;
-}
-.altertable-app-toolbar {
-  flex-shrink: 0;
 }

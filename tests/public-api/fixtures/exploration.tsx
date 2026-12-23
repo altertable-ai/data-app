@@ -589,6 +589,7 @@ const content = sales.content(source => (
         source={source}
         actions={menuActions}
         breakdown={sales.breakdown('revenueBy')}
+        action={<button type="button">Export places</button>}
         views={revenueViews}
         viewLabel="Revenue display"
       />

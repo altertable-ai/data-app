@@ -74,11 +74,13 @@ export function RankedList<Row>({
   empty,
   className,
 }: RankedListProps<Row>) {
-  const [shown, setShown] = useState(limit ?? Infinity);
+  const [revealed, setRevealed] = useState(0);
   const store = link && chartLinkStore(link);
   const format = useMemo(() => formatterFor(valueFormat), [valueFormat]);
   const id = fieldReader(idField);
-  const visible = useStaticMode() ? rows : rows.slice(0, shown);
+  const visible = useStaticMode()
+    ? rows
+    : rows.slice(0, (limit ?? Infinity) + revealed);
   const { source, point } = usePointLink(store, key =>
     visible.some(row => id(row) === key)
   );
@@ -195,7 +197,7 @@ export function RankedList<Row>({
           type="button"
           className="altertable-ranked-more"
           data-atbl-focus="ring"
-          onClick={() => setShown(count => count + step)}
+          onClick={() => setRevealed(count => count + step)}
         >
           Show {Math.min(step, hidden)} more
           {hidden > step ? ` of ${hidden}` : ''}

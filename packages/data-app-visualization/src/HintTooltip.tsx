@@ -123,7 +123,7 @@ export function HintTooltip({
     [refs]
   );
   const triggerRef = useMergeRefs([setTrigger, ref]);
-  const setFloating = useCallback(
+  const floatingRef = useCallback(
     (element: ComponentRef<'span'> | null) => {
       followDirection(element, refs.domReference);
       refs.setFloating(element);
@@ -196,7 +196,7 @@ export function HintTooltip({
                 event.preventDefault();
               },
             })}
-            ref={setFloating}
+            ref={floatingRef}
             id={id}
             role="tooltip"
             data-variant={variant}

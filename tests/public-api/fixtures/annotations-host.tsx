@@ -157,6 +157,8 @@ function Host() {
             onClose={() => setActive(false)}
             onSend={async snapshot => {
               setSendAttempts(value => value + 1);
+              if (params.has('annotation-send-pending'))
+                await new Promise(() => {});
               if (sendFailed) throw new Error('Submission rejected');
               setSubmitted(snapshot);
               setDrafts([]);

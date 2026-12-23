@@ -1,25 +1,20 @@
-import type { DateTimeRangeSelection } from '@altertable/data-app/contract';
-import type {
-  NumberFilter,
-  NumberSelection,
-  BooleanSelection,
-} from '@altertable/data-app/contract';
 import {
   parseFacetOptions,
+  type DateTimeRangeSelection,
+  type NumberFilter,
+  type NumberSelection,
+  type BooleanSelection,
   type DimensionSelection,
 } from '@altertable/data-app/contract';
 import {
   referenceStep,
   resolveFilterInput,
-  type FilterInput,
-} from '@altertable/data-app/internal';
-import { facetSource, type FacetFilter } from '@altertable/data-app/internal';
-import {
+  facetSource,
   dimensionSource,
+  type FilterInput,
+  type FacetFilter,
   type SourceDimensionFilter,
-} from '@altertable/data-app/internal';
-import type { AppFilter } from '@altertable/data-app/internal';
-import {
+  type AppFilter,
   type DimensionSelectionFilter,
   type DimensionValue,
 } from '@altertable/data-app/internal';
@@ -313,7 +308,6 @@ export function useFilterControls<Collection extends FilterCollection>(
   };
   const allFilters: ReactNode[] = [];
   const activeFilters: ActiveFilterControl[] = [];
-  let activeFilterCount = 0;
   let changedDisplayOptionCount = 0;
   let hasActiveFilters = false;
   const clearedFilters: Partial<FilterValues<Collection>> = {};
@@ -478,7 +472,6 @@ export function useFilterControls<Collection extends FilterCollection>(
         }
         control = (
           <DateTimeRangePicker
-            key={name}
             label={definition.label}
             labelPlacement={labelPlacement}
             value={selection.range}
@@ -513,7 +506,6 @@ export function useFilterControls<Collection extends FilterCollection>(
         const facet = dimensionState(name, dimension);
         control = (
           <DimensionPicker
-            key={name}
             labelPlacement={labelPlacement}
             filter={dimension}
             value={value as DimensionSelection}
@@ -530,7 +522,6 @@ export function useFilterControls<Collection extends FilterCollection>(
       } else if (definition.kind === 'numberFilter') {
         control = (
           <NumberFilterPicker
-            key={name}
             labelPlacement={labelPlacement}
             filter={definition as NumberFilter}
             value={value as NumberSelection}
@@ -543,7 +534,6 @@ export function useFilterControls<Collection extends FilterCollection>(
         const selected = value as BooleanSelection;
         control = (
           <Select
-            key={name}
             labelPlacement={labelPlacement}
             align={group === 'display' ? 'end' : 'start'}
             label={definition.label}
@@ -568,7 +558,6 @@ export function useFilterControls<Collection extends FilterCollection>(
       } else if (definition.kind === 'multiChoice') {
         control = (
           <ChoicePicker
-            key={name}
             labelPlacement={labelPlacement}
             selectionMode="multiple"
             label={definition.label ?? name}
@@ -584,7 +573,6 @@ export function useFilterControls<Collection extends FilterCollection>(
       } else if (definition.kind === 'choice') {
         control = (
           <Select
-            key={name}
             labelPlacement={labelPlacement}
             align={group === 'display' ? 'end' : 'start'}
             label={definition.label ?? name}
@@ -628,15 +616,12 @@ export function useFilterControls<Collection extends FilterCollection>(
       }
       if (!widgetControl && prominence === 'primary')
         primaryFilters.push(renderControl('inline'));
-      if (active) activeFilterCount++;
     }
   }
   const orderedDisplayOptions = [
     ...displayOptions.primary,
     ...displayOptions.secondary,
   ];
-  const hasControls = allFilters.length > 0 || orderedDisplayOptions.length > 0;
-
   const primarySearch = searchName;
   return {
     searchName,
@@ -650,12 +635,11 @@ export function useFilterControls<Collection extends FilterCollection>(
             ),
     searchControls: searchControls.length ? searchControls : null,
     filterControls:
-      hasControls || hasActiveFilters ? (
+      allFilters.length > 0 || orderedDisplayOptions.length > 0 ? (
         <ViewControlBar
           primaryFilters={primaryFilters}
           activeFilters={activeFilters}
           allFilters={allFilters}
-          activeFilterCount={activeFilterCount}
           displayOptions={orderedDisplayOptions}
           changedDisplayOptionCount={changedDisplayOptionCount}
           onClear={

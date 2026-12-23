@@ -125,7 +125,7 @@ export async function serveAppFile({
         build.onResolve(
           {
             filter:
-              /^(?:@altertable\/data-app(?:-react|-embed|-bun|-worker)?|react|react-dom)(?:\/.*)?$/,
+              /^(?:@altertable\/data-app(?:-react|-visualization|-embed|-bun|-worker)?|react|react-dom)(?:\/.*)?$/,
           },
           args => ({
             path: (resolveDependency ?? resolvePreviewDependency)(args.path),
@@ -330,9 +330,8 @@ export async function serveAppFile({
           const body = await readRequestBody(request, 100_000);
           query = registeredQueryRoute.input(JSON.parse(body));
         } catch (error) {
-          if (error instanceof RequestBodyTooLargeError)
-            return Response.json({ reason: 'query_rejected' }, { status: 413 });
-          return Response.json({ reason: 'query_rejected' }, { status: 400 });
+          const status = error instanceof RequestBodyTooLargeError ? 413 : 400;
+          return Response.json({ reason: 'query_rejected' }, { status });
         }
         const definition = Object.hasOwn(lastSuccessfulQueries, query.queryId)
           ? lastSuccessfulQueries[query.queryId]

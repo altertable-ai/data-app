@@ -13,7 +13,6 @@ export const PARENT_PARAM = '__altertable_parent';
  * The host enforces its own limit because frames can send messages directly. */
 export const MAX_PENDING = 128;
 export const REQUEST_TIMEOUT_MS = 60_000;
-export { type TransportResponse } from './operation-types.ts';
 
 export function validId(value: unknown): value is string {
   return typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value);
@@ -328,11 +327,10 @@ export function bridgeEventName(wire: string) {
 
 /** Envelope parsing precedes authentication; event-specific fields remain untrusted. */
 export function parseBridgeEnvelope(
-  value: unknown
+  fields: unknown
 ): (BridgeEnvelope & Fields & { type: string }) | undefined {
-  if (!value || typeof value !== 'object') return;
-  const fields = value as Fields;
   if (
+    !isRecord(fields) ||
     fields.channel !== BRIDGE ||
     fields.version !== bridgeProtocol.version ||
     typeof fields.type !== 'string' ||

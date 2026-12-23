@@ -99,7 +99,7 @@ export function PieChart<Row>({
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [plotOpen, setPlotOpen] = useState(false);
   const [legendId, setLegendId] = useState<string | null>(null);
-  const sum = items.reduce((value, item) => value + Math.max(0, item.value), 0);
+  const sum = items.reduce((value, item) => value + item.value, 0);
   const slices: (PieReading<Row> & { id: string; path: string })[] = [];
   let cursor = -Math.PI / 2;
   for (const [index, item] of items.entries()) {

@@ -13,8 +13,8 @@ import {
   SegmentedControl,
   Select,
 } from '@altertable/data-app-react/ui';
-import { createDataClient } from '@altertable/data-app/client';
 import {
+  createDataClient,
   getDataAppTransport,
   getDataAppNavigation,
 } from '@altertable/data-app/client';

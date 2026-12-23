@@ -18,6 +18,7 @@ import {
   sampleProps,
 } from './chart-sample-window.tsx';
 import { unitFor, withUnit } from './chart-unit.ts';
+import { axisValueFormatter } from './chart-value-format.ts';
 import { ChartLegend } from './ChartLegend.tsx';
 import { ChartTooltip } from './ChartTooltip.tsx';
 import { classNames } from './classNames.ts';
@@ -52,15 +53,7 @@ type Point<Row> = {
 };
 
 function formatNumber(value: number) {
-  return numberFormat(undefined, { maximumFractionDigits: 1 }).format(value);
-}
-
-/** Axis ticks read compact, such as "10k", as on every other chart. */
-function formatTick(value: number) {
-  return numberFormat(undefined, {
-    notation: 'compact',
-    maximumFractionDigits: 1,
-  }).format(value);
+  return numberFormat('en-US', { maximumFractionDigits: 1 }).format(value);
 }
 
 /** Round ticks from zero past every value, so no point sits on the edge. */
@@ -105,8 +98,6 @@ export function ScatterChart<Row>({
 }: ScatterChartProps<Row>) {
   const formatX = xFormat ? formatterFor(xFormat) : formatNumber;
   const formatY = yFormat ? formatterFor(yFormat) : formatNumber;
-  const tickX = xFormat ? formatX : formatTick;
-  const tickY = yFormat ? formatY : formatTick;
   const points = useMemo(() => {
     const [id, label, x, y] = [
       fieldReader(idField),
@@ -133,18 +124,41 @@ export function ScatterChart<Row>({
     () => groupColors(items.map(item => item.group)),
     [items]
   );
-  function reading(item: Point<Row>) {
-    const group = item.group === undefined ? '' : `, ${item.group}`;
-    return `${xLabel} ${withUnit(formatX(item.x), item.x, xUnit)}, ${yLabel} ${withUnit(formatY(item.y), item.y, yUnit)}${group}`;
+  function readingOf({
+    row,
+    label,
+    x,
+    y,
+    group,
+  }: Point<Row>): ScatterReading<Row> {
+    return {
+      row,
+      label,
+      x,
+      y,
+      xText: withUnit(formatX(x), x, xUnit),
+      yText: withUnit(formatY(y), y, yUnit),
+      xLabel,
+      yLabel,
+      group,
+    };
+  }
+  /** The point's name for screen readers. */
+  function nameOf(item: Point<Row>) {
+    const { label, xText, yText, group } = readingOf(item);
+    return `${label}: ${xLabel} ${xText}, ${yLabel} ${yText}${group === undefined ? '' : `, ${group}`}`;
   }
   const itemMenu = useItemMenu<Point<Row>>({
     ariaLabel,
     itemActions: itemActions && (item => itemActions(item.row)),
     menu: menu && (item => menu(item.row)),
-    describe: item => ({
-      label: item.label,
-      reading: `${xLabel}: ${withUnit(formatX(item.x), item.x, xUnit)}\n${yLabel}: ${withUnit(formatY(item.y), item.y, yUnit)}${item.group === undefined ? '' : `\n${item.group}`}`,
-    }),
+    describe: item => {
+      const { label, xText, yText, group } = readingOf(item);
+      return {
+        label,
+        reading: `${xLabel}: ${xText}\n${yLabel}: ${yText}${group === undefined ? '' : `\n${group}`}`,
+      };
+    },
     table: () => [
       [
         'Label',
@@ -162,6 +176,8 @@ export function ScatterChart<Row>({
   });
   const xScale = scale(items.map(item => item.x));
   const yScale = scale(items.map(item => item.y));
+  const tickX = axisValueFormatter(xScale.ticks, xFormat);
+  const tickY = axisValueFormatter(yScale.ticks, yFormat);
   const plotRef = useRef<ComponentRef<'div'>>(null);
   // One point is in the tab order; arrow keys move between points from left
   // to right, so every point and its actions are reachable by keyboard.
@@ -258,7 +274,6 @@ export function ScatterChart<Row>({
                 </span>
               ))}
               <ChartTooltip
-                variant="chart"
                 className="altertable-chart-samples"
                 samples={{
                   at: event =>
@@ -267,19 +282,7 @@ export function ScatterChart<Row>({
                 }}
                 content={index => {
                   const item = items[index];
-                  return item
-                    ? tooltip({
-                        row: item.row,
-                        label: item.label,
-                        x: item.x,
-                        y: item.y,
-                        xText: `${withUnit(formatX(item.x), item.x, xUnit)}`,
-                        yText: `${withUnit(formatY(item.y), item.y, yUnit)}`,
-                        xLabel,
-                        yLabel,
-                        group: item.group,
-                      })
-                    : null;
+                  return item ? tooltip(readingOf(item)) : null;
                 }}
               >
                 {items.map((item, index) => {
@@ -300,7 +303,7 @@ export function ScatterChart<Row>({
                         type="button"
                         tabIndex={index === tabStop ? 0 : -1}
                         className="altertable-scatter-point"
-                        aria-label={`${item.label}: ${reading(item)}`}
+                        aria-label={nameOf(item)}
                         {...trigger}
                         onFocus={() => setFocused(index)}
                         onKeyDown={event => {

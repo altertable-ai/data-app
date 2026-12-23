@@ -55,7 +55,7 @@ const hires = [
 // exact x, so about 120 requests on each duration stack higher than 100 pixels.
 const requests = Array.from({ length: 597 }, (_, index) => ({
   route: index % 2 ? 'GET /query' : 'POST /query',
-  ms: 100 + (index % 5) * 10,
+  ms: 1000 + (index % 5) * 100,
   status: index % 7 === 0 ? 'error' : 'ok',
 }));
 
@@ -166,7 +166,7 @@ function Fixture() {
             height={100}
             group={task => (task.end === null ? 'ongoing' : 'done')}
             legend={
-              <ChartLegend>
+              <ChartLegend align="end">
                 <ChartLegend.Item group="done">
                   <ChartLegend.Marker kind="square" />
                   <ChartLegend.Label>Done</ChartLegend.Label>

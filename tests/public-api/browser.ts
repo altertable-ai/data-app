@@ -1,6 +1,13 @@
 import { spawn } from 'node:child_process';
 
-import { chromium, firefox, webkit, type Browser, type Page } from 'playwright';
+import {
+  chromium,
+  firefox,
+  webkit,
+  type Browser,
+  type BrowserContextOptions,
+  type Page,
+} from 'playwright';
 import { afterAll, beforeAll, inject, vi, test as vitestTest } from 'vitest';
 
 let browser: Browser;
@@ -68,36 +75,32 @@ export function withoutWebGl(page: Page) {
   });
 }
 
+async function withPage(
+  options: BrowserContextOptions,
+  use: (page: Page) => Promise<void>
+) {
+  const context = await browser.newContext({ baseURL, ...options });
+  const page = await context.newPage();
+  page.setDefaultTimeout(10000);
+  try {
+    await use(page);
+  } finally {
+    await context.close();
+  }
+}
+
 export const test = vitestTest.extend<{ page: Page; mobilePage: Page }>({
   // eslint-disable-next-line no-empty-pattern -- Vitest fixture dependencies use destructuring.
-  page: async ({}, use) => {
-    const context = await browser.newContext({
-      baseURL,
-      viewport: { width: 1280, height: 900 },
-    });
-    const page = await context.newPage();
-    page.setDefaultTimeout(10000);
-    try {
-      await use(page);
-    } finally {
-      await context.close();
-    }
-  },
+  page: ({}, use) => withPage({ viewport: { width: 1280, height: 900 } }, use),
   // eslint-disable-next-line no-empty-pattern -- Vitest fixture dependencies use destructuring.
-  mobilePage: async ({}, use) => {
-    const context = await browser.newContext({
-      baseURL,
-      viewport: { width: 375, height: 812 },
-      isMobile: true,
-      hasTouch: true,
-      deviceScaleFactor: 3,
-    });
-    const page = await context.newPage();
-    page.setDefaultTimeout(10000);
-    try {
-      await use(page);
-    } finally {
-      await context.close();
-    }
-  },
+  mobilePage: ({}, use) =>
+    withPage(
+      {
+        viewport: { width: 375, height: 812 },
+        isMobile: true,
+        hasTouch: true,
+        deviceScaleFactor: 3,
+      },
+      use
+    ),
 });

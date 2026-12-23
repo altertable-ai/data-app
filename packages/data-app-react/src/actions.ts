@@ -5,6 +5,7 @@ import {
   DetailView,
   type AnyDetailType,
   type AnyDetailView,
+  type DetailNavigation,
 } from './details.tsx';
 import {
   FilterTarget,
@@ -100,11 +101,7 @@ export function resolveActions<Row, Input>(
   binding: object,
   viewOwner: object | undefined,
   source: { loading?: boolean; input?: Input },
-  open: (
-    target: AnyDetailView,
-    input: unknown,
-    trigger?: HTMLElement | SVGElement
-  ) => void
+  navigation: DetailNavigation
 ): (row: Row) => readonly MenuAction[] {
   if (!set) return () => [];
   // Each set is stored under its own ExplorationActions<Row, Input>.
@@ -116,16 +113,17 @@ export function resolveActions<Row, Input>(
   return row => {
     if (source.loading) return [];
     const input = source.input as Input;
+    function available(action: ActionDeclaration<Row, Input>) {
+      return (
+        action.kind === 'detail' ||
+        (targetAvailable(action.target, input, viewOwner) &&
+          (!action.breakdown ||
+            targetAvailable(action.breakdown.target, input, viewOwner)))
+      );
+    }
     return Object.entries(declaration.actions).flatMap(
       ([id, action]): MenuAction[] => {
-        if (action.when && !action.when(row)) return [];
-        if (
-          action.kind === 'filter' &&
-          (!targetAvailable(action.target, input, viewOwner) ||
-            (action.breakdown &&
-              !targetAvailable(action.breakdown.target, input, viewOwner)))
-        )
-          return [];
+        if ((action.when && !action.when(row)) || !available(action)) return [];
         return [
           {
             id,
@@ -137,7 +135,7 @@ export function resolveActions<Row, Input>(
                   ? origin
                   : undefined;
               if (action.kind === 'detail') {
-                open(
+                navigation.open(
                   action.target,
                   DetailView.inputFrom(
                     action.target,
@@ -152,11 +150,7 @@ export function resolveActions<Row, Input>(
                 );
                 return;
               }
-              if (
-                targetAvailable(action.target, input, viewOwner) &&
-                (!action.breakdown ||
-                  targetAvailable(action.breakdown.target, input, viewOwner))
-              )
+              if (available(action))
                 applyFilter(
                   action.target,
                   action.values(row) as Record<string, unknown>,

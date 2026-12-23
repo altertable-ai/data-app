@@ -9,7 +9,7 @@ import {
 /** Host collection is independent of agent submission. Supply an account/app-scoped key for recovery. */
 type AnnotationDraftsOptions = {
   sourceVersion: string;
-  storageKey?: string;
+  storageKey: string;
 };
 
 export function useAnnotationDrafts({
@@ -18,15 +18,10 @@ export function useAnnotationDrafts({
 }: AnnotationDraftsOptions) {
   const store = useMemo(
     () =>
-      createAnnotationDraftStore(
-        sourceVersion,
-        storageKey
-          ? {
-              load: () => loadAnnotationDrafts(storageKey),
-              save: snapshot => saveAnnotationDrafts(storageKey, snapshot),
-            }
-          : undefined
-      ),
+      createAnnotationDraftStore(sourceVersion, {
+        load: () => loadAnnotationDrafts(storageKey),
+        save: snapshot => saveAnnotationDrafts(storageKey, snapshot),
+      }),
     [sourceVersion, storageKey]
   );
   const state = useSyncExternalStore(
@@ -40,7 +35,6 @@ export function useAnnotationDrafts({
   }, [store]);
   return {
     drafts: state.drafts,
-    count: state.drafts.length,
     ready: state.ready,
     storageError: state.storageError,
     persisting: state.persisting,

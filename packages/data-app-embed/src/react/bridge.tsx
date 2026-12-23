@@ -1,4 +1,3 @@
-import { assertAuthoring } from '@altertable/data-app/internal';
 import {
   useImperativeHandle,
   useRef,
@@ -134,30 +133,17 @@ function getHostOptions(
 }
 
 function SourceBridge(props: SourceBridgeProps) {
-  const { source, title, iframeProps, startupTimeoutMs } = props;
+  const { title, iframeProps, startupTimeoutMs } = props;
+  // A source change remounts this component, so an equal new object is ignored.
+  const [source] = useState(props.source);
   const [iframe, setIframe] = useState<ComponentRef<'iframe'> | null>(null);
   const { hostRef, handlers } = useBridgeState(props);
-  const type = source.type;
-  const url = source.type === 'url' ? source.url : source.bootstrapUrl;
-  const javascript = source.type === 'bundle' ? source.javascript : undefined;
-
   useEffect(() => {
     if (!iframe) return;
 
-    let bridgeSource: DataAppSource;
-    if (type === 'url') {
-      assertAuthoring(url !== undefined, 'A URL source needs a URL.');
-      bridgeSource = { type, url };
-    } else {
-      assertAuthoring(
-        javascript !== undefined,
-        'A bundle source needs JavaScript.'
-      );
-      bridgeSource = { type, bootstrapUrl: url, javascript };
-    }
     const bridge = attachDataAppBridge({
       iframe,
-      source: bridgeSource,
+      source,
       startupTimeoutMs,
       ...getHostOptions(handlers),
     });
@@ -169,9 +155,7 @@ function SourceBridge(props: SourceBridgeProps) {
     };
   }, [
     iframe,
-    type,
-    url,
-    javascript,
+    source,
     startupTimeoutMs,
     hostRef,
     handlers,

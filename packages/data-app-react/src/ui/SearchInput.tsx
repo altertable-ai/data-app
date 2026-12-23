@@ -1,5 +1,7 @@
-import { classNames } from '@altertable/data-app-visualization/internal';
-import { AppIcon } from '@altertable/data-app-visualization/internal';
+import {
+  classNames,
+  AppIcon,
+} from '@altertable/data-app-visualization/internal';
 import { type ReactNode, type ComponentProps } from 'react';
 
 /** One search control surface for picker search and table/page search. */
@@ -27,7 +29,7 @@ export function SearchInput({
     >
       <AppIcon
         name={loading ? 'loading' : 'search'}
-        className={loading ? 'altertable-search-input-spinner' : undefined}
+        className={loading ? 'altertable-spinner' : undefined}
       />
       <input
         data-atbl-control="text"

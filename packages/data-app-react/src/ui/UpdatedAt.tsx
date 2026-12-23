@@ -1,16 +1,18 @@
+import { classNames } from '@altertable/data-app-visualization/internal';
 import {
   formatDateTime,
   formatTime,
   parseDateTime,
 } from '@altertable/data-app/format';
 import { relativeTimeFormat } from '@altertable/data-app/internal';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { useDateFormatting } from '../date-formatting.ts';
 import {
   DateTimeTooltip,
   type DateTimeTooltipProps,
 } from './DateTimeTooltip.tsx';
+import { useNow } from './useNow.ts';
 
 export type UpdatedAtProps = {
   timestamp: number;
@@ -28,13 +30,7 @@ export function UpdatedAt({
   ...props
 }: UpdatedAtProps) {
   const defaults = useDateFormatting({ locale, timeZone: props.timeZone });
-  const [now, setNow] = useState(Date.now);
-
-  useEffect(() => {
-    const interval = window.setInterval(() => setNow(Date.now()), 30_000);
-
-    return () => window.clearInterval(interval);
-  }, []);
+  const now = useNow();
 
   const elapsedMinutes = Math.floor(Math.max(0, now - timestamp) / 60_000);
   const relative = relativeTimeFormat(defaults.locale, {
@@ -58,9 +54,7 @@ export function UpdatedAt({
       date={date}
       triggerProps={{
         ...triggerProps,
-        className: ['altertable-updated-at', triggerProps?.className]
-          .filter(Boolean)
-          .join(' '),
+        className: classNames('altertable-updated-at', triggerProps?.className),
       }}
     >
       {children ?? (
@@ -74,15 +68,13 @@ export function UpdatedAt({
 
 type DataAsOfProps = {
   timestamp: number;
-  locale?: string;
-  timeZone?: string;
 };
 
 /** The time a rounded relative date range resolved from, shown as a time rather
  * than an age: it bounds the data, which may have been read since. Earlier days
  * include their date. */
-export function DataAsOf({ timestamp, locale, timeZone }: DataAsOfProps) {
-  const defaults = useDateFormatting({ locale, timeZone });
+export function DataAsOf({ timestamp }: DataAsOfProps) {
+  const defaults = useDateFormatting({});
   const [now] = useState(Date.now);
   const date = new Date(timestamp);
   const text =

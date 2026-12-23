@@ -1,5 +1,4 @@
-import { Button } from '@altertable/data-app-visualization/internal';
-import { AppIcon } from '@altertable/data-app-visualization/internal';
+import { Button, AppIcon } from '@altertable/data-app-visualization/internal';
 import { type ComponentRef, type Ref } from 'react';
 
 import { Kbd } from '../ui/Kbd.tsx';

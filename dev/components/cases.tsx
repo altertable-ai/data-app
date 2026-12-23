@@ -11,8 +11,6 @@ import {
   Stack,
   Tooltip,
   UpdatedAt,
-} from '@altertable/data-app-react';
-import {
   Comparison,
   DataSection as ViewSection,
 } from '@altertable/data-app-react';
@@ -51,8 +49,7 @@ import {
   type DateTimeRange,
   type DimensionSelection,
 } from '@altertable/data-app/contract';
-import { KEY_SEPARATOR } from '@altertable/data-app/internal';
-import { type DataView } from '@altertable/data-app/internal';
+import { KEY_SEPARATOR, type DataView } from '@altertable/data-app/internal';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
 import { sections, type Category } from '@/dev/components/categories';
@@ -76,8 +73,6 @@ import { DataSectionBoundary as DataSection } from '@/packages/data-app-react/sr
 import { DataViewToast } from '@/packages/data-app-react/src/ui/DataViewToast.tsx';
 import { Kbd } from '@/packages/data-app-react/src/ui/Kbd.tsx';
 import { StatusPanel } from '@/packages/data-app-react/src/ui/StatusPanel.tsx';
-import { WidgetDisclosure } from '@/packages/data-app-react/src/ui/WidgetDisclosure.tsx';
-import { WidgetViewTabs } from '@/packages/data-app-react/src/ui/WidgetViewTabs.tsx';
 
 import '@/dev/components/components.css';
 
@@ -211,7 +206,6 @@ export function Cases({ category }: CasesProps) {
   const [uncached, setUncached] = useState<'error' | 'loading' | 'ready'>(
     'error'
   );
-  const [notice, setNotice] = useState(false);
   const [cycle, setCycle] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [dateTimeRange, setDateTimeRange] = useState<DateTimeRange>({
@@ -233,7 +227,6 @@ export function Cases({ category }: CasesProps) {
         };
   const [live, setLive] = useState(false);
   const [interval, setInterval] = useState<LiveIntervalSeconds>(60);
-  const [view, setView] = useState<'ready' | 'empty'>('ready');
   const [request, setRequest] = useState<
     'loading' | 'ready' | 'empty' | 'error' | 'updating' | 'stale-error'
   >('ready');
@@ -770,7 +763,6 @@ export function Cases({ category }: CasesProps) {
             emptyFallback={<EmptyState {...empty} />}
             error={() => (
               <StatusPanel
-                status="error"
                 title="Request failed"
                 action={
                   <Button onClick={() => setRequest('ready')}>
@@ -819,11 +811,9 @@ export function Cases({ category }: CasesProps) {
         </Case>
         <Case title="Initial failure">
           <StatusPanel
-            status="error"
             title="Couldn’t load this view"
             description="Check the connection and try again."
             action={<Button>Retry initial request</Button>}
-            details="Optional technical details"
           />
         </Case>
       </Section>
@@ -891,11 +881,6 @@ export function Cases({ category }: CasesProps) {
             </GradientScroll>
           </Sheet>
         </Case>
-        <Case title="Native disclosure">
-          <WidgetDisclosure label="Additional evidence">
-            <p>Collapsed information remains reachable by keyboard.</p>
-          </WidgetDisclosure>
-        </Case>
         <Case title="Standalone tabs">
           <Tabs>
             <TabList aria-label="Example tabs">
@@ -907,31 +892,6 @@ export function Cases({ category }: CasesProps) {
               <TabPanel id="second">Second panel</TabPanel>
             </TabPanels>
           </Tabs>
-        </Case>
-        <Case title="Independent empty view">
-          <WidgetViewTabs
-            label="Empty view tabs"
-            selectedKey={view}
-            onSelectionChange={key =>
-              setView(key === 'empty' ? 'empty' : 'ready')
-            }
-            views={[
-              {
-                id: 'ready',
-                label: 'Ready',
-                content: <p>Recorded content</p>,
-                isEmpty: false,
-                emptyFallback: empty,
-              },
-              {
-                id: 'empty',
-                label: 'Empty',
-                content: null,
-                isEmpty: true,
-                emptyFallback: empty,
-              },
-            ]}
-          />
         </Case>
       </Section>
       <Section id="chrome" title="Page chrome and typed controls">
@@ -967,22 +927,11 @@ export function Cases({ category }: CasesProps) {
             />
           </ControlBar>
         </Case>
-        <Case title="Page notice and delayed request feedback">
-          <Button onClick={() => setNotice(!notice)}>
-            {notice ? 'Hide page notice' : 'Show page notice'}
-          </Button>
-          <DataViewToast
-            view={dataView}
-            notice={
-              notice
-                ? 'A page-level notice keeps the content in place.'
-                : undefined
-            }
-            onRetry={() => setRequest('ready')}
-          />
+        <Case title="Delayed request feedback">
+          <DataViewToast view={dataView} onRetry={() => setRequest('ready')} />
         </Case>
-        <Case title="Footer with custom attribution">
-          <AppFooter attribution={<span>Fixture attribution</span>}>
+        <Case title="Footer with an action">
+          <AppFooter>
             <Button variant="ghost">Footer action</Button>
           </AppFooter>
         </Case>
@@ -1049,7 +998,7 @@ export function Cases({ category }: CasesProps) {
         <Case title="Grid spans and stacks">
           <Grid columns={3}>
             <GridItem span={2}>
-              <StatusPanel status="empty" title="Spanning two columns" />
+              <p>Spanning two columns</p>
             </GridItem>
             <GridItem>
               <Stack>

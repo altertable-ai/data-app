@@ -1,7 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
 
 import {
-  filledSections,
   itemTriggerProps,
   primaryAction,
   useMenu,
@@ -45,14 +44,14 @@ export function useItemMenu<Item>({
 
   function sections(item: Item): MenuSections {
     const { label, reading } = describe(item);
-    return filledSections([
+    return [
       ...(declared?.(item) ?? []),
       ...copyEntries(copy, {
         label,
         summary: `${ariaLabel} · ${label}\n${reading}`,
         table,
       }),
-    ]);
+    ];
   }
 
   function open(item: Item, origin: MenuOrigin, anchor: MenuAnchor) {
@@ -74,7 +73,7 @@ export function useItemMenu<Item>({
 
   /** Whether the item has actions of its own, beyond copying. */
   function hasActions(item: Item) {
-    return filledSections(declared?.(item) ?? []).length > 0;
+    return (declared?.(item) ?? []).length > 0;
   }
 
   /** Handlers for an element that stands for `item`, as `itemTriggerProps`. */
@@ -92,8 +91,6 @@ export function useItemMenu<Item>({
     primary,
     hasActions,
     triggerProps,
-    /** Whether focus leaving now goes to the menu being opened. */
-    isOpen: host.isOpen,
     /** The item whose menu is open. */
     openItem,
     node: (

@@ -4,12 +4,14 @@ import type {
   DimensionOption,
   DimensionSelection,
 } from '@altertable/data-app/contract';
-import type {
-  DimensionValue,
-  DimensionSelectionFilter,
+import { formatNumber } from '@altertable/data-app/format';
+import {
+  dimensionMemberKey,
+  type DimensionValue,
+  type DimensionSelectionFilter,
 } from '@altertable/data-app/internal';
-import { dimensionMemberKey } from '@altertable/data-app/internal';
 
+import { useDateFormatting } from '../date-formatting.ts';
 import { ChoicePicker, type ChoiceOption } from './ChoicePicker.tsx';
 import { FilterBar } from './FilterBar.tsx';
 import type { ControlLabelPlacement } from './PickerField.tsx';
@@ -42,6 +44,7 @@ export function DimensionPicker<T extends DimensionValue>({
 }) {
   const members = value.kind === 'all' ? [] : value.members;
   const mode = value.kind === 'exclude' ? 'exclude' : 'include';
+  const { locale } = useDateFormatting();
   const available = [...(suppliedOptions ?? filter.options)];
   for (const member of members)
     if (
@@ -72,7 +75,7 @@ export function DimensionPicker<T extends DimensionValue>({
     description:
       option.count === undefined
         ? undefined
-        : `${option.count.toLocaleString()} matches`,
+        : `${formatNumber(option.count, { locale })} ${option.count === 1 ? 'match' : 'matches'}`,
   }));
   let missingOption: ChoiceOption | undefined;
   if (filter.allowMissing) {
@@ -106,7 +109,6 @@ export function DimensionPicker<T extends DimensionValue>({
         error={error}
         onOpen={onOpen}
         onRetry={onRetry}
-        emptyMessage={error ? 'Couldn’t load values' : 'No matching values'}
       />
     ) : (
       <ChoicePicker

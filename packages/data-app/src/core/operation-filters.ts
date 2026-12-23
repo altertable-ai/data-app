@@ -99,10 +99,9 @@ export function resolveFilterInput<Filters extends FilterCollection>(
 /** Validate untrusted operation input against the declared filters. */
 export function parseFilterInput<Filters extends FilterCollection>(
   filters: Filters,
-  value: unknown
+  fields: unknown
 ): FilterInput<Filters> {
-  assertInput(isRecord(value), 'Expected filter input.');
-  const fields = value;
+  assertInput(isRecord(fields), 'Expected filter input.');
   for (const name of Object.keys(fields))
     assertInput(Object.hasOwn(filters, name), `Unknown filter input: ${name}.`);
   const input: Record<string, unknown> = {};

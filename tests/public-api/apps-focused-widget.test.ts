@@ -495,7 +495,7 @@ describe('widget URL', () => {
       });
     }
     await expect.poll(captureFitsFrame).toBe(true);
-    const topTick = app.getByText('2k', { exact: true });
+    const topTick = app.getByText('2K', { exact: true });
     function tickIsInsidePlotSvg() {
       return topTick.evaluate(tick => {
         const svg = tick.closest('svg')!;

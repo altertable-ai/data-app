@@ -1,16 +1,7 @@
+import { getCalleeName } from './rules.lib.mjs';
+
 const STATUS_FLAG_PATTERN =
   /^(is|has)(Loading|Pending|Submitting|Saving|Fetching|Running|Error|Errored|Failed|Success|Succeeded|Done|Complete|Completed|Idle)$/;
-
-function isUseStateCall(node) {
-  const callee = node?.callee;
-  return (
-    node?.type === 'CallExpression' &&
-    ((callee.type === 'Identifier' && callee.name === 'useState') ||
-      (callee.type === 'MemberExpression' &&
-        callee.property.type === 'Identifier' &&
-        callee.property.name === 'useState'))
-  );
-}
 
 function getStateName(declarator) {
   if (declarator.id.type !== 'ArrayPattern') return null;
@@ -62,7 +53,7 @@ export const rule = {
       FunctionExpression: enter,
       'FunctionExpression:exit': exit,
       VariableDeclarator(node) {
-        if (!isUseStateCall(node.init)) return;
+        if (getCalleeName(node.init) !== 'useState') return;
 
         const name = getStateName(node);
         if (name && STATUS_FLAG_PATTERN.test(name)) {

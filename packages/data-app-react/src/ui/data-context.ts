@@ -43,36 +43,6 @@ export type AuthoringDataContext = DataContext & {
   evidence(definition: EvidenceDeclaration): WidgetEvidence;
 };
 
-function evidenceFor<
-  const Context extends DataContext,
-  const Names extends Record<string, string> = Record<string, string>,
->(context: Context, names?: Names) {
-  function validateEvidence(evidence: {
-    id: string;
-    glossaryIds?: readonly (keyof Context['glossary'] & string)[];
-    queryNames?: readonly Names[keyof Names][];
-  }) {
-    for (const id of evidence.glossaryIds ?? []) {
-      assertAuthoring(context.glossary[id], `Unknown glossary entry: ${id}.`);
-    }
-    if (names)
-      for (const name of evidence.queryNames ?? []) {
-        assertAuthoring(
-          Object.values(names).includes(name),
-          `Unknown query name: ${name}.`
-        );
-      }
-
-    return {
-      id: evidence.id,
-      glossaryIds: evidence.glossaryIds ? [...evidence.glossaryIds] : undefined,
-      queryNames: evidence.queryNames ? [...evidence.queryNames] : undefined,
-    };
-  }
-
-  return validateEvidence;
-}
-
 /** Bind glossary query references and card evidence to the same registry. */
 export function createDataContext<const Names extends Record<string, string>>(
   queryNames: Names
@@ -98,7 +68,6 @@ export function createDataContext<const Names extends Record<string, string>>(
         );
       }
     }
-    const references = evidenceFor(context, queryNames);
     type GlossaryId = keyof Context['glossary'] & string;
     type QueryName = Names[keyof Names];
 
@@ -115,24 +84,33 @@ export function createDataContext<const Names extends Record<string, string>>(
       )
     ): WidgetEvidence {
       assertAuthoring(!!input.id.trim(), 'Evidence needs a nonempty ID.');
-      const validated = references(input);
-      const [firstGlossaryId, ...otherGlossaryIds] =
-        validated.glossaryIds ?? [];
-      if (firstGlossaryId !== undefined)
-        return {
-          ...validated,
-          glossaryIds: [firstGlossaryId, ...otherGlossaryIds],
-        };
+      const { id, glossaryIds = [], queryNames = [] } = input;
+      for (const glossaryId of glossaryIds)
+        assertAuthoring(
+          context.glossary[glossaryId],
+          `Unknown glossary entry: ${glossaryId}.`
+        );
+      for (const name of queryNames)
+        assertAuthoring(known.has(name), `Unknown query name: ${name}.`);
 
-      const [firstQueryName, ...otherQueryNames] = validated.queryNames ?? [];
+      const [glossaryId, ...otherGlossaryIds] = glossaryIds;
+      const [queryName, ...otherQueryNames] = queryNames;
+      if (glossaryId !== undefined)
+        return {
+          id,
+          glossaryIds: [glossaryId, ...otherGlossaryIds],
+          queryNames: [...queryNames],
+        };
       // The input type requires one; untyped callers can still omit both.
       assertAuthoring(
-        firstQueryName !== undefined,
-        `Evidence ${input.id} needs a glossary entry or query name.`
+        queryName !== undefined,
+        `Evidence ${id} needs a glossary entry or query name.`
       );
+      // An explicit empty list says no glossary term applies; omitting it lists them all.
       return {
-        ...validated,
-        queryNames: [firstQueryName, ...otherQueryNames],
+        id,
+        glossaryIds: input.glossaryIds && [],
+        queryNames: [queryName, ...otherQueryNames],
       };
     }
 

@@ -411,8 +411,6 @@ test('a journey wider than its card fades only the edges it continues past', asy
   // test scrolls elsewhere; interrupted midway, it can rest a few pixels off.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 760, height: 900 });
-  // Revealing a step scrolls to it; without motion that scroll lands at once.
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await openChartExamples(page, ['JourneyChart']);
   const journey = page.getByRole('figure', {
     name: 'Onboarding journey',

@@ -36,7 +36,6 @@ export function reviewCharts(source: string): string | undefined {
   if (!/Chart|Breakdown|recharts/.test(source)) return;
   const file = ts.createSourceFile('app.tsx', source, ts.ScriptTarget.Latest);
   const messages = new Set<string>();
-  const otherImports = new Set<string>();
   const aliases = new Map<string, string>();
   const namespaces = new Map<string, string>();
   const moved =
@@ -54,15 +53,7 @@ export function reviewCharts(source: string): string | undefined {
       );
     const root = moduleName === '@altertable/data-app-react';
     const bindings = statement.importClause?.namedBindings;
-    if (!root && moduleName !== '@altertable/data-app-react/ui') {
-      if (statement.importClause?.name)
-        otherImports.add(statement.importClause.name.text);
-      if (bindings && ts.isNamespaceImport(bindings))
-        otherImports.add(bindings.name.text);
-      else if (bindings)
-        for (const item of bindings.elements) otherImports.add(item.name.text);
-      continue;
-    }
+    if (!root && moduleName !== '@altertable/data-app-react/ui') continue;
     if (!bindings) continue;
     if (ts.isNamespaceImport(bindings)) {
       namespaces.set(bindings.name.text, moduleName);
@@ -83,10 +74,10 @@ export function reviewCharts(source: string): string | undefined {
   function visit(node: ts.Node): void {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const [local = '', member, part] = node.tagName.getText(file).split('.');
-      if (otherImports.has(local)) return ts.forEachChild(node, visit);
       const namespace = namespaces.get(local);
-      const name = namespace ? member : (aliases.get(local) ?? local);
-      if (!name) return;
+      const name = namespace ? member : aliases.get(local);
+      // Only the SDK's own charts changed, not the app's or another package's.
+      if (!name) return ts.forEachChild(node, visit);
       if (namespace === '@altertable/data-app-react' && name === 'Breakdown')
         messages.add(moved);
       const props = new Set(

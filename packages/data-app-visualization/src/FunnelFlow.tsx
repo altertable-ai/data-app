@@ -65,12 +65,14 @@ export function FunnelFlow<Step>({
   const format = useMemo(() => formatterFor(valueFormat), [valueFormat]);
   const id = fieldReader(idField);
   const label = fieldReader(labelField);
-  const counts = steps.map(fieldReader(countField));
+  const count = fieldReader(countField);
+  const counts = steps.map(count);
   function nameOf(step: Step) {
     return nodeText(label(step)) || id(step);
   }
   function reachedText(step: Step) {
-    const reached = counts[steps.indexOf(step)] ?? 0;
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- Raw query rows can hold a null count.
+    const reached = count(step) ?? 0;
     return unit ? withUnit(format(reached), reached, unit) : format(reached);
   }
   const menu = useItemMenu<Step>({

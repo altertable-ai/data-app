@@ -95,6 +95,7 @@ function ControlledChart() {
 
 function Example() {
   const link = useChartLink();
+  const planLink = useChartLink();
   const [opened, setOpened] = useState('none');
   const [arrived, setArrived] = useState(false);
   return (
@@ -294,6 +295,7 @@ function Example() {
       />
       <Chart
         ariaLabel="Revenue by plan"
+        link={planLink}
         rows={plans}
         x={row => row.plan}
         valueFormat={{ kind: 'currency', currency: 'USD' }}
@@ -306,6 +308,30 @@ function Example() {
             value: row => row.revenue,
           },
         ]}
+      />
+      <Chart
+        ariaLabel="Plan trend"
+        link={planLink}
+        rows={plans}
+        x="plan"
+        series={[{ id: 'trend', label: 'Trend', value: 'revenue' }]}
+      />
+      <Chart
+        ariaLabel="Censuses"
+        rows={[
+          { taken: '2010-01-01', people: 40 },
+          { taken: '2025-01-01', people: 52 },
+        ]}
+        x="taken"
+        series={[{ id: 'people', label: 'People', value: 'people' }]}
+      />
+      <RankedList
+        ariaLabel="Growing list"
+        rows={plans}
+        id="plan"
+        label="plan"
+        value="revenue"
+        limit={arrived ? 3 : 2}
       />
       <button
         type="button"

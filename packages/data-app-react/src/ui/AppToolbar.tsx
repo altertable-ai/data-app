@@ -1,29 +1,26 @@
-import { classNames } from '@altertable/data-app-visualization/internal';
-import { AppIcon } from '@altertable/data-app-visualization/internal';
+import {
+  classNames,
+  AppIcon,
+} from '@altertable/data-app-visualization/internal';
 import { type DataView } from '@altertable/data-app/internal';
 import { type ComponentProps, type ReactNode } from 'react';
 
 import { type CsvExportSource } from './csv-export.ts';
 import { ExportControl } from './ExportControl.tsx';
 import { IconButton } from './IconButton.tsx';
-import { LiveControl, type LiveControlProps } from './LiveControl.tsx';
 import { RefreshControl } from './RefreshControl.tsx';
 import { shortcuts, useShortcut } from './shortcuts.ts';
 import { useDelayedLoading } from './useDelayedLoading.ts';
 
 export type AppToolbarProps = {
   children?: ReactNode;
-  end?: ReactNode;
   updatedAt?: ReactNode;
   requestState?: DataView<unknown, unknown>['kind'];
   refresh?: {
     refreshing: boolean;
     onRefresh: () => void;
     onCancel?: () => void;
-    label?: string;
-    tooltip?: ReactNode;
   };
-  live?: LiveControlProps;
   aboutData?: ReactNode;
   /** Null reserves a disabled export action while its data is unavailable. */
   csvExport?: CsvExportSource | null;
@@ -31,18 +28,15 @@ export type AppToolbarProps = {
 
 /** Header actions only. Put reader-controlled inputs in DataApp filters below the header.
  * Observation time, or an initial loading status, sits before Refresh. Children prepend app controls in the right
- * cluster; end follows the built-in actions. Live sits beside Refresh when supplied. Refresh also
- * answers Alt/Option+R and uses the button to cancel a running request when onCancel is provided;
- * refresh.tooltip overrides its static label. All built-in controls are optional. */
+ * cluster. Refresh also
+ * answers Alt/Option+R and uses the button to cancel a running request when onCancel is provided. All built-in controls are optional. */
 export function AppToolbar({
   children,
   updatedAt,
   requestState,
   refresh,
-  live,
   aboutData,
   csvExport,
-  end,
   className,
   role = 'group',
   'aria-label': ariaLabel = 'Page actions',
@@ -92,7 +86,7 @@ export function AppToolbar({
                 ? 'Loading data'
                 : requestState === 'updating'
                   ? 'Updating data'
-                  : refresh.label
+                  : undefined
             }
           >
             <IconButton
@@ -103,12 +97,15 @@ export function AppToolbar({
               tooltip={
                 refresh.refreshing && refresh.onCancel
                   ? 'Cancel refresh'
-                  : refresh.tooltip
+                  : undefined
               }
               onClick={activateRefresh}
             >
               <AppIcon name="refresh" className="altertable-refresh-idle" />
-              <AppIcon name="loading" className="altertable-refresh-loading" />
+              <AppIcon
+                name="loading"
+                className="altertable-spinner altertable-refresh-loading"
+              />
               {refresh.onCancel && (
                 <AppIcon
                   name="stop"
@@ -120,12 +117,10 @@ export function AppToolbar({
             </IconButton>
           </RefreshControl>
         )}
-        {live && <LiveControl {...live} />}
         {aboutData}
         {csvExport !== undefined && (
           <ExportControl csv={csvExport ?? undefined} />
         )}
-        {end}
       </div>
     </div>
   );

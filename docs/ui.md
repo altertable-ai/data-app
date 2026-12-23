@@ -187,7 +187,9 @@ Check [REFERENCE.md](../REFERENCE.md) for the inputs each chart accepts.
   `{ kind: 'ratio' }` for fractions
   shown as percentages (`signed: true` for a change, as `+2.4%`),
   `{ kind: 'currency', currency: 'USD' }` (`compact: true` for `$1.2K`), or a
-  function such as `` value => `${value.toFixed(2)}s` ``.
+  function such as `` value => `${value.toFixed(2)}s` ``. Value axes shorten
+  thousands, as `2K`, unless a count sets `compact: false` or a function writes
+  the text.
 - **`unit`**: a plural such as `'visits'`, or
   `{ one: 'visit', other: 'visits' }`; readings and menus add it to values.
   On each `<Chart>` series, omit `unit` when the format already names the

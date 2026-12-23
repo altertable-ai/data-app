@@ -158,18 +158,16 @@
       color-mix(in oklab, var(--atbl-text) 55%, transparent)
     );
   --atbl-focus-ring-inset: 4px;
+  position: absolute;
+  touch-action: pan-y;
+  border-radius: var(--atbl-radius-control);
+  outline-offset: 2px;
 }
 .altertable-chart-selection {
   fill: var(--atbl-chart-1);
   fill-opacity: 0.1;
   stroke: var(--atbl-chart-1);
   stroke-opacity: 0.4;
-}
-.altertable-chart-surface {
-  position: absolute;
-  touch-action: pan-y;
-  border-radius: var(--atbl-radius-control);
-  outline-offset: 2px;
 }
 /* The cursor says what a press does: a time plot selects a range, so it
    shows a crosshair; another plot runs or offers its marks' actions, or
@@ -362,9 +360,6 @@
   font: inherit;
   cursor: var(--atbl-cursor-action);
 }
-.altertable-chart-key-toggle[aria-pressed='false'] .altertable-chart-key-label {
-  text-decoration: line-through;
-}
 .altertable-chart-tooltip {
   /* Undo the popover's default centering: Floating UI places it. */
   inset: auto;
@@ -412,6 +407,8 @@
   text-align: end;
 }
 .altertable-chart-tooltip-more {
+  display: block;
+  padding-top: 2px;
   color: var(--atbl-muted);
 }
 .altertable-chart-tooltip:has(.altertable-chart-tooltip-rows[data-single]) {

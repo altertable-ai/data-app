@@ -1,8 +1,8 @@
 import {
   AppIcon,
+  PopoverContainerContext,
   type AppIconName,
 } from '@altertable/data-app-visualization/internal';
-import { PopoverContainerContext } from '@altertable/data-app-visualization/internal';
 import {
   autoUpdate,
   flip,

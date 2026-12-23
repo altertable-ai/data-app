@@ -76,10 +76,8 @@ export function createDateTimeRangePolicy({
     };
   }
   function resolve(value: unknown, now = new Date()): ResolvedDateTimeRange {
-    const range = resolveDateTimeRange(
-      parseDateTimeRange(value),
-      reference(now)
-    );
+    // Resolving parses the value first.
+    const range = resolveDateTimeRange(value as DateTimeRange, reference(now));
     const limits = bounds(now);
     assertInput(range.from, 'Choose a bounded datetime range.');
     assertInput(

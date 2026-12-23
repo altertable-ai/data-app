@@ -3,70 +3,32 @@
   min-height: 0;
   overflow: auto;
   --atbl-scroll-fade-size: 1.5rem;
+  --atbl-internal-scroll-fade-start: black;
+  --atbl-internal-scroll-fade-end: black;
 }
 .altertable-gradient-scroll[data-axis='vertical'] {
+  --atbl-internal-scroll-fade-direction: to bottom;
   overflow-x: hidden;
 }
 .altertable-gradient-scroll[data-axis='horizontal'] {
+  --atbl-internal-scroll-fade-direction: to right;
   overflow-y: hidden;
-  --atbl-internal-scroll-end: right;
 }
 .altertable-gradient-scroll[data-axis='horizontal']:dir(rtl) {
-  --atbl-internal-scroll-end: left;
+  --atbl-internal-scroll-fade-direction: to left;
 }
-.altertable-gradient-scroll[data-axis='vertical'][data-fade-start][data-fade-end] {
+.altertable-gradient-scroll[data-fade-start] {
+  --atbl-internal-scroll-fade-start: transparent;
+}
+.altertable-gradient-scroll[data-fade-end] {
+  --atbl-internal-scroll-fade-end: transparent;
+}
+.altertable-gradient-scroll:is([data-fade-start], [data-fade-end]) {
   mask-image: linear-gradient(
-    to bottom,
-    transparent,
+    var(--atbl-internal-scroll-fade-direction),
+    var(--atbl-internal-scroll-fade-start),
     black var(--atbl-scroll-fade-size),
     black calc(100% - var(--atbl-scroll-fade-size)),
-    transparent
-  );
-}
-.altertable-gradient-scroll[data-axis='vertical'][data-fade-start]:not(
-    [data-fade-end]
-  ) {
-  mask-image: linear-gradient(
-    to bottom,
-    transparent,
-    black var(--atbl-scroll-fade-size)
-  );
-}
-.altertable-gradient-scroll[data-axis='vertical'][data-fade-end]:not(
-    [data-fade-start]
-  ) {
-  mask-image: linear-gradient(
-    to bottom,
-    black,
-    black calc(100% - var(--atbl-scroll-fade-size)),
-    transparent
-  );
-}
-.altertable-gradient-scroll[data-axis='horizontal'][data-fade-start][data-fade-end] {
-  mask-image: linear-gradient(
-    to var(--atbl-internal-scroll-end),
-    transparent,
-    black var(--atbl-scroll-fade-size),
-    black calc(100% - var(--atbl-scroll-fade-size)),
-    transparent
-  );
-}
-.altertable-gradient-scroll[data-axis='horizontal'][data-fade-start]:not(
-    [data-fade-end]
-  ) {
-  mask-image: linear-gradient(
-    to var(--atbl-internal-scroll-end),
-    transparent,
-    black var(--atbl-scroll-fade-size)
-  );
-}
-.altertable-gradient-scroll[data-axis='horizontal'][data-fade-end]:not(
-    [data-fade-start]
-  ) {
-  mask-image: linear-gradient(
-    to var(--atbl-internal-scroll-end),
-    black,
-    black calc(100% - var(--atbl-scroll-fade-size)),
-    transparent
+    var(--atbl-internal-scroll-fade-end)
   );
 }

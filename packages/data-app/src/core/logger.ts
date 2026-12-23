@@ -1,3 +1,5 @@
+import { isRecord } from './record.ts';
+
 /** Host-owned log sink; compatible with console and frontend createLogger(). */
 export type DataAppLogger = {
   log: (...args: unknown[]) => void;
@@ -12,14 +14,13 @@ export type LogEntry = {
 };
 
 export function isLogEntry(value: unknown): value is LogEntry {
-  if (!value || typeof value !== 'object') return false;
-  const entry = value as Record<string, unknown>;
   return (
-    (entry.method === 'log' ||
-      entry.method === 'info' ||
-      entry.method === 'warn' ||
-      entry.method === 'error') &&
-    Array.isArray(entry.args) &&
-    entry.args.length <= 128
+    isRecord(value) &&
+    (value.method === 'log' ||
+      value.method === 'info' ||
+      value.method === 'warn' ||
+      value.method === 'error') &&
+    Array.isArray(value.args) &&
+    value.args.length <= 128
   );
 }

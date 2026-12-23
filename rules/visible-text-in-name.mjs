@@ -41,9 +41,7 @@ function findAttribute(openingElement, name) {
 }
 
 function isNamedFromContent(openingElement) {
-  const role = openingElement.attributes.find(
-    attribute => attributeName(attribute) === 'role'
-  );
+  const role = findAttribute(openingElement, 'role');
   if (role?.value?.type === 'Literal')
     return NAMED_FROM_CONTENT_ROLES.has(role.value.value);
   if (openingElement.name.type !== 'JSXIdentifier') return false;
@@ -104,11 +102,10 @@ function hasWords(text) {
 }
 
 function isScreenReaderOnly(element) {
-  return element.openingElement.attributes.some(
-    attribute =>
-      attributeName(attribute) === 'className' &&
-      attribute.value?.type === 'Literal' &&
-      attribute.value.value.split(/\s+/).includes('altertable-sr-only')
+  const value = findAttribute(element.openingElement, 'className')?.value;
+  return (
+    value?.type === 'Literal' &&
+    value.value.split(/\s+/).includes('altertable-sr-only')
   );
 }
 
@@ -196,7 +193,7 @@ export const rule = {
   },
 
   create(context) {
-    const sourceCode = context.sourceCode ?? context.getSourceCode();
+    const sourceCode = context.sourceCode;
     function checkPopoverTrigger(openingElement) {
       if (
         openingElement.name.type !== 'JSXIdentifier' ||
@@ -243,9 +240,7 @@ export const rule = {
             node: node.openingElement,
             messageId: 'unnamedChildrenTrigger',
           });
-        const attribute = node.openingElement.attributes.find(
-          attribute => attributeName(attribute) === 'aria-label'
-        );
+        const attribute = findAttribute(node.openingElement, 'aria-label');
         if (!attribute || !isNamedFromContent(node.openingElement)) return;
         const words = new Map();
         const visible = collectText(node.children, sourceCode, words);

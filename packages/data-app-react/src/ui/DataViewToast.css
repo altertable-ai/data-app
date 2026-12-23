@@ -35,9 +35,6 @@
 }
 .altertable-data-view-toast > svg {
   flex: none;
-  color: var(--atbl-muted);
-}
-.altertable-data-view-toast[data-state='error'] > svg {
   color: var(--atbl-danger);
 }
 .altertable-data-view-toast > span {
@@ -46,17 +43,4 @@
 .altertable-data-view-toast .altertable-button {
   flex: none;
   min-height: 32px;
-}
-.altertable-data-view-toast-spinner {
-  animation: altertable-data-view-toast-spin 900ms linear infinite;
-}
-@keyframes altertable-data-view-toast-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .altertable-data-view-toast-spinner {
-    animation: altertable-busy-pulse 1.2s ease-in-out infinite alternate;
-  }
 }

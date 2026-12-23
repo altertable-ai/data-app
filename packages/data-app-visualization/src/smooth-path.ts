@@ -37,6 +37,17 @@ export function smoothPath<
   return path;
 }
 
+/** Closes an area back along its lower line, which curves as that line draws it. */
+export function smoothFloor(
+  points: readonly (readonly [x: number, y: number, ...rest: number[]])[],
+  edge?: number
+): string {
+  const [only] = points;
+  return only && points.length === 1
+    ? `L${only[0] + 1},${only[1]}h-2Z`
+    : `L${smoothPath(points.toReversed(), edge).slice(1)}Z`;
+}
+
 /** How far a curve may bulge past the data between two points, in pixels. It
  * lets peaks round off between samples without inventing a visible one. */
 const curveBulge = 1;

@@ -19,13 +19,10 @@
   width: 0.25em;
   height: 0.4375em;
   margin-top: -0.125em;
-  border: solid currentColor;
+  border: solid var(--atbl-on-accent);
   border-width: 0 0.125em 0.125em 0;
   content: '';
   transform: rotate(45deg);
-}
-.altertable-selection-mark[data-multiple][data-selected]::after {
-  border-color: var(--atbl-on-accent);
 }
 /* Forced colors drop the fill, so the check mark carries the state. */
 @media (forced-colors: active) {

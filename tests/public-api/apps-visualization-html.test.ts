@@ -147,20 +147,20 @@ test('the latest values read beside their lines, clear of each other and the pea
   }
   await draw();
   const [peak, latest, target] = [
-    await box('2.37k'),
-    await box('1.96k'),
-    await box('1.99k'),
+    await box('2.37K'),
+    await box('1.96K'),
+    await box('1.99K'),
   ];
   expect(latest.x).toBeGreaterThan(peak.x + peak.width);
   // A line of text apart, though their points are closer.
   expect(latest.y - target.y).toBeGreaterThanOrEqual(16);
   // The scale ends just past the peak instead of at an empty 3k.
-  expect(await page.getByText('2k', { exact: true }).count()).toBe(1);
-  expect(await page.getByText('3k', { exact: true }).count()).toBe(0);
+  expect(await page.getByText('2K', { exact: true }).count()).toBe(1);
+  expect(await page.getByText('3K', { exact: true }).count()).toBe(0);
   // A reference above the data keeps its place on the scale.
   await draw([{ value: 2900, label: 'Goal' }]);
   expect(await page.getByText('Goal', { exact: true }).count()).toBe(1);
-  expect(await page.getByText('3k', { exact: true }).count()).toBe(1);
+  expect(await page.getByText('3K', { exact: true }).count()).toBe(1);
 });
 
 test('a world map is painted once ready, without its controls', async ({

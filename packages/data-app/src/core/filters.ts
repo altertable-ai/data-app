@@ -87,7 +87,7 @@ export function numberFilter({
   }
   function encode(value: NumberSelection) {
     return value.kind === 'all'
-      ? null
+      ? 'all'
       : value.kind === 'range'
         ? JSON.stringify({ kind: 'range', min: value.min, max: value.max })
         : JSON.stringify({
@@ -133,12 +133,7 @@ export function numberFilter({
     },
     write(value) {
       return {
-        [key]:
-          encode(value) === encode(defaultValue)
-            ? null
-            : value.kind === 'all'
-              ? 'all'
-              : encode(value),
+        [key]: encode(value) === encode(defaultValue) ? null : encode(value),
       };
     },
   };

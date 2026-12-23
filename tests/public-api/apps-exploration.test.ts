@@ -147,6 +147,12 @@ test('selected-label failures are visible and retry recovers the picker and summ
   await expect
     .poll(() => page.getByRole('alert').allTextContents())
     .toContain('Couldn’t load valuesTry again');
+  // The popover is narrow, so the button sits below the message.
+  const message = await page.getByText('Couldn’t load values').boundingBox();
+  const retry = await page
+    .getByRole('button', { name: 'Try again', exact: true })
+    .boundingBox();
+  expect(retry!.y).toBeGreaterThanOrEqual(message!.y + message!.height);
   await page.evaluate(() => {
     document.body.dataset.retryLabels = 'true';
   });
@@ -961,6 +967,10 @@ test('alternate visualization views retain detail and atomic filter actions', as
   page,
 }) => {
   await page.goto('/exploration?alternate-views=1&menus=1');
+  // The widget's own action stays beside its breakdown.
+  await expect
+    .poll(() => page.getByRole('button', { name: 'Export places' }).count())
+    .toBe(1);
   await page.getByRole('tab', { name: 'Shares', exact: true }).click();
   const chart = page.getByRole('figure', {
     name: 'Alternate shares',

@@ -45,6 +45,11 @@ describe('parseDateTimeRangeInput', () => {
     ['Jul', '2026-07-01T00:00:00.000Z', '2026-08-01T00:00:00.000Z'],
     ['February 2024', '2024-02-01T00:00:00.000Z', '2024-03-01T00:00:00.000Z'],
     [
+      'jan 5 to feb 2026',
+      '2026-01-05T00:00:00.000Z',
+      '2026-03-01T00:00:00.000Z',
+    ],
+    [
       '  DECEMBER  2025  ',
       '2025-12-01T00:00:00.000Z',
       '2026-01-01T00:00:00.000Z',
@@ -104,6 +109,19 @@ describe('parseDateTimeRangeInput', () => {
       });
     }
   );
+
+  it('ends a counted month offset on that day, not at the end of its month', () => {
+    const result = parseDateTimeRangeInput('6 months ago to 3 months ago', {
+      now: new Date('2026-06-17T00:00:00Z'),
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      range: {
+        from: new Date('2025-12-17T00:00:00Z'),
+        to: new Date('2026-03-18T00:00:00Z'),
+      },
+    });
+  });
 
   it('uses UTC reference fields to infer the current year', () => {
     const result = parseDateTimeRangeInput('Jan', {

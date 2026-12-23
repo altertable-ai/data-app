@@ -178,26 +178,43 @@ const pie = <Pie ariaLabel="Orders" items={orders} unit="orders" />;`,
     'rows',
   ],
   [
-    '<ScatterChart items={points} xLabel="Week" yLabel="Total" xUnit="weeks" yUnit="orders" ariaLabel="Totals" />',
+    `import { ScatterChart } from '@altertable/data-app-react/ui';
+const chart = <ScatterChart items={points} xLabel="Week" yLabel="Total" xUnit="weeks" yUnit="orders" ariaLabel="Totals" />;`,
     'rows',
   ],
-  ['<Breakdown total={100} items={parts} />', 'ariaLabel'],
   [
-    '<FunnelChart steps={steps} series={series} formatValue={formatCount} />',
+    `import { Breakdown } from '@altertable/data-app-react/ui';
+const chart = <Breakdown total={100} items={parts} />;`,
+    'ariaLabel',
+  ],
+  [
+    `import { FunnelChart } from '@altertable/data-app-react/ui';
+const chart = <FunnelChart steps={steps} series={series} formatValue={formatCount} />;`,
     'valueFormat',
   ],
   [
-    '<RetentionChart series={series} formatValue={formatCount} />',
+    `import { RetentionChart } from '@altertable/data-app-react/ui';
+const chart = <RetentionChart series={series} formatValue={formatCount} />;`,
     'valueFormat',
   ],
-  ['<JourneyChart paths={paths} formatValue={formatCount} />', 'valueFormat'],
-  ['<ScatterChart formatY={percent} />', 'yFormat'],
   [
-    '<ComposedChart data={rows} ariaLabel="Sales" layout="vertical" />',
+    `import { JourneyChart } from '@altertable/data-app-react/ui';
+const chart = <JourneyChart paths={paths} formatValue={formatCount} />;`,
+    'valueFormat',
+  ],
+  [
+    `import { ScatterChart } from '@altertable/data-app-react/ui';
+const chart = <ScatterChart formatY={percent} />;`,
+    'yFormat',
+  ],
+  [
+    `import { ComposedChart } from '@altertable/data-app-react/ui';
+const chart = <ComposedChart data={rows} ariaLabel="Sales" layout="vertical" />;`,
     'ComposedChart',
   ],
   [
-    '<ComposedChart.Bar dataKey="count"><ComposedChart.Cell fill="red" /></ComposedChart.Bar>',
+    `import { ComposedChart } from '@altertable/data-app-react/ui';
+const chart = <ComposedChart.Bar dataKey="count"><ComposedChart.Cell fill="red" /></ComposedChart.Bar>;`,
     'ComposedChart',
   ],
   [
@@ -210,12 +227,25 @@ const chart = <Plot ariaLabel="Sales" data={rows}>
     'ComposedChart',
   ],
   [
-    '<ComposedChart.ReferenceLine segment={[{x:1,y:2},{x:2,y:4}]} />',
+    `import { ComposedChart } from '@altertable/data-app-react/ui';
+const chart = <ComposedChart.ReferenceLine segment={[{x:1,y:2},{x:2,y:4}]} />;`,
     'ReferenceLine',
   ],
-  ['<ComposedChart.YAxis domain={[0, 100]} />', 'ComposedChart'],
-  ['<ComposedChart.Tooltip content={renderDetails} />', 'ComposedChart'],
-  ['<ComposedChart.Tooltip axisId="date" />', 'ComposedChart'],
+  [
+    `import { ComposedChart } from '@altertable/data-app-react/ui';
+const chart = <ComposedChart.YAxis domain={[0, 100]} />;`,
+    'ComposedChart',
+  ],
+  [
+    `import { ComposedChart } from '@altertable/data-app-react/ui';
+const chart = <ComposedChart.Tooltip content={renderDetails} />;`,
+    'ComposedChart',
+  ],
+  [
+    `import { ComposedChart } from '@altertable/data-app-react/ui';
+const chart = <ComposedChart.Tooltip axisId="date" />;`,
+    'ComposedChart',
+  ],
   ["import { ReferenceArea } from 'recharts';", 'Recharts'],
 ])('flags legacy charts without rewriting %s', (source, hint) => {
   const result = upgradeDataApp({ ...target, source });
@@ -227,6 +257,13 @@ const chart = <Plot ariaLabel="Sales" data={rows}>
       message: expect.stringContaining(hint),
     })
   );
+});
+
+test('leaves charts the app declares itself alone', () => {
+  const source = `function Breakdown({ items }) { return items.length; }
+const parts = <Breakdown items={rows} formatValue={formatCount} />;`;
+  const result = upgradeDataApp({ ...target, source });
+  expect(result.steps.filter(step => step.status !== 'unchanged')).toEqual([]);
 });
 
 test('keeps supported UI chart imports, parts and unrelated items props', () => {

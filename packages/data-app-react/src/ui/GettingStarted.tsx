@@ -1,5 +1,4 @@
-import { Button } from '@altertable/data-app-visualization/internal';
-import { AppIcon } from '@altertable/data-app-visualization/internal';
+import { Button, AppIcon } from '@altertable/data-app-visualization/internal';
 import type { DataClient } from '@altertable/data-app/client';
 import type { ConnectionOperation } from '@altertable/data-app/contract';
 import { useMemo } from 'react';
@@ -7,8 +6,10 @@ import { useMemo } from 'react';
 import { createDataHooks } from '../hooks.ts';
 import { usePageRefresh } from '../page-refresh.tsx';
 import { useDeclaredResult } from '../view-runtime.tsx';
-import { createDataContext as registerContext } from './data-context.ts';
-import type { DataContext } from './data-context.ts';
+import {
+  createDataContext as registerContext,
+  type DataContext,
+} from './data-context.ts';
 import { DataApp } from './StaticDataApp.tsx';
 
 const connectionContext = registerContext({})({
@@ -68,6 +69,7 @@ export function GettingStarted({ dataContext, client }: GettingStartedProps) {
                   : 'loading'
             }
             size={24}
+            className={state === 'checking' ? 'altertable-spinner' : undefined}
           />
         </div>
         <div className="starter-connection-copy">

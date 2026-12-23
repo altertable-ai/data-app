@@ -1,5 +1,7 @@
-import { classNames } from '@altertable/data-app-visualization/internal';
-import { AppIcon } from '@altertable/data-app-visualization/internal';
+import {
+  classNames,
+  AppIcon,
+} from '@altertable/data-app-visualization/internal';
 import { type ReportingPeriod } from '@altertable/data-app/contract';
 import {
   formatDateRange,
@@ -30,7 +32,7 @@ function duration(
 
 function label(
   period: ReportingPeriod,
-  options: DateTimeFormatOptions = {}
+  options: DateTimeFormatOptions
 ): string {
   if (period.kind === 'rolling') return `Last ${duration(period)}`;
 
@@ -56,7 +58,7 @@ function comparisonLabel(
 
 function reportingPeriodText(
   period: ReportingPeriod,
-  options: DateTimeFormatOptions = {}
+  options: DateTimeFormatOptions
 ): string {
   if (period.kind === 'calendar')
     return `${label(period, options)} in ${period.timeZone}`;

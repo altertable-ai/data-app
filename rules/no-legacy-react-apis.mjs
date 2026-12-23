@@ -1,3 +1,5 @@
+import { getCalleeName } from './rules.lib.mjs';
+
 const LEGACY_HOOKS = new Map([
   [
     'forwardRef',
@@ -15,17 +17,6 @@ function getProviderObjectName(node) {
     node.object.type === 'JSXIdentifier'
     ? node.object.name
     : null;
-}
-
-function isCreateContextCall(node) {
-  if (node?.type !== 'CallExpression') return false;
-  const { callee } = node;
-  if (callee.type === 'Identifier') return callee.name === 'createContext';
-  return (
-    callee.type === 'MemberExpression' &&
-    callee.property.type === 'Identifier' &&
-    callee.property.name === 'createContext'
-  );
 }
 
 export const rule = {
@@ -103,7 +94,10 @@ export const rule = {
         }
       },
       VariableDeclarator(node) {
-        if (node.id.type === 'Identifier' && isCreateContextCall(node.init))
+        if (
+          node.id.type === 'Identifier' &&
+          getCalleeName(node.init) === 'createContext'
+        )
           localContexts.add(node.id.name);
       },
       JSXOpeningElement: collectProvider,

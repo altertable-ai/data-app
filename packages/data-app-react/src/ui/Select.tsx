@@ -1,10 +1,12 @@
-import { PressButton } from '@altertable/data-app-visualization/internal';
-import { classNames } from '@altertable/data-app-visualization/internal';
-import { useAuthoringWarning } from '@altertable/data-app-visualization/internal';
-import type { AppIconName } from '@altertable/data-app-visualization/internal';
-import { PopoverSurface } from '@altertable/data-app-visualization/internal';
-import { SelectionMark } from '@altertable/data-app-visualization/internal';
-import { Tooltip } from '@altertable/data-app-visualization/internal';
+import {
+  PressButton,
+  classNames,
+  useAuthoringWarning,
+  PopoverSurface,
+  SelectionMark,
+  Tooltip,
+  type AppIconName,
+} from '@altertable/data-app-visualization/internal';
 import { type ChoiceOption } from '@altertable/data-app/internal';
 import { useId } from 'react';
 import {

@@ -57,9 +57,22 @@ figure:where([class^='altertable-'], [class*=' altertable-']) {
   white-space: nowrap;
   border: 0;
 }
-/* Reduced motion keeps a busy signal: spinners pulse instead of turning. */
+@keyframes altertable-spin {
+  to {
+    rotate: 360deg;
+  }
+}
 @keyframes altertable-busy-pulse {
   to {
     opacity: 0.35;
+  }
+}
+.altertable-spinner {
+  animation: altertable-spin 900ms linear infinite;
+}
+/* Reduced motion keeps a busy signal: spinners pulse instead of turning. */
+@media (prefers-reduced-motion: reduce) {
+  .altertable-spinner {
+    animation: altertable-busy-pulse 1.2s ease-in-out infinite alternate;
   }
 }

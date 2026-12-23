@@ -57,9 +57,13 @@ export type DataAppAnnotationPresentation = {
 };
 
 function object(value: unknown): Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new Error('Invalid annotation.');
-  return value as Record<string, unknown>;
+  if (!isRecord(value)) throw new Error('Invalid annotation.');
+  return value;
+}
+/** Every annotation request is answered with null. */
+function acknowledged(value: unknown): null {
+  if (value !== null) throw new Error('Invalid annotation response.');
+  return null;
 }
 function text(value: unknown, limit: number, required = false): string {
   if (
@@ -217,10 +221,7 @@ export function parseDataAppAnnotationDraft(
 
 export const annotationDraftRoute = /* @__PURE__ */ defineMessageRoute({
   input: parseDataAppAnnotationDraft,
-  output(value: unknown): null {
-    if (value !== null) throw new Error('Invalid annotation response.');
-    return null;
-  },
+  output: acknowledged,
 });
 
 export const annotationEditorStateRoute = /* @__PURE__ */ defineMessageRoute({
@@ -230,10 +231,7 @@ export const annotationEditorStateRoute = /* @__PURE__ */ defineMessageRoute({
       throw new Error('Invalid annotation editor state.');
     return { hasUnsavedChanges: input.hasUnsavedChanges };
   },
-  output(value: unknown): null {
-    if (value !== null) throw new Error('Invalid annotation response.');
-    return null;
-  },
+  output: acknowledged,
 });
 
 /** Request host-owned batch submission without transferring ownership of drafts. */
@@ -242,10 +240,7 @@ export const annotationSendRoute = /* @__PURE__ */ defineMessageRoute({
     if (value !== null) throw new Error('Invalid annotation send request.');
     return null;
   },
-  output(value: unknown): null {
-    if (value !== null) throw new Error('Invalid annotation response.');
-    return null;
-  },
+  output: acknowledged,
 });
 
 export const annotationUpdateRoute = /* @__PURE__ */ defineMessageRoute({
@@ -256,10 +251,7 @@ export const annotationUpdateRoute = /* @__PURE__ */ defineMessageRoute({
       comment: text(input.comment, 2000, true).trim(),
     };
   },
-  output(value: unknown): null {
-    if (value !== null) throw new Error('Invalid annotation response.');
-    return null;
-  },
+  output: acknowledged,
 });
 
 /** A controlled shell acknowledges local exits (for example Escape). */
@@ -270,80 +262,80 @@ export const annotationModeRoute = /* @__PURE__ */ defineMessageRoute({
       throw new Error('Invalid annotation mode.');
     return { active: input.active };
   },
-  output(value: unknown): null {
-    if (value !== null) throw new Error('Invalid annotation response.');
-    return null;
-  },
+  output: acknowledged,
 });
+
+type Check = (value: unknown) => boolean;
+
+function isOptional(value: unknown, check: Check) {
+  return value === undefined || check(value);
+}
+function isBoolean(value: unknown) {
+  return typeof value === 'boolean';
+}
+function isId(value: unknown) {
+  return typeof value === 'string' && value.length <= 128;
+}
+/** A fraction of the document or target, from 0 to 1. */
+function isFraction(value: unknown): value is number {
+  return typeof value === 'number' && value >= 0 && value <= 1;
+}
+function isAnchor(value: unknown) {
+  return isRecord(value) && isFraction(value.x) && isFraction(value.y);
+}
+function isRegion(value: unknown) {
+  if (!isRecord(value)) return false;
+  const { x, y, width, height } = value;
+  return (
+    isFraction(x) &&
+    isFraction(y) &&
+    isFraction(width) &&
+    isFraction(height) &&
+    width > 0 &&
+    height > 0 &&
+    x + width <= 1.000001 &&
+    y + height <= 1.000001
+  );
+}
+function isDismissal(value: unknown) {
+  return isRecord(value) && isId(value.id) && Number.isFinite(value.occurredAt);
+}
+function isPresentedTarget(value: unknown) {
+  return (
+    isRecord(value) &&
+    isId(value.id) &&
+    isId(value.targetId) &&
+    Number.isSafeInteger(value.number) &&
+    Number(value.number) > 0 &&
+    isOptional(value.anchor, isAnchor) &&
+    isOptional(value.region, isRegion) &&
+    isOptional(
+      value.comment,
+      comment => typeof comment === 'string' && comment.length <= 2000
+    )
+  );
+}
 
 export function isAnnotationPresentation(
   value: unknown
 ): value is DataAppAnnotationPresentation {
-  if (!isRecord(value)) return false;
-  const input = value;
   return (
-    typeof input.enabled === 'boolean' &&
-    (input.active === undefined || typeof input.active === 'boolean') &&
-    (input.pinsVisible === undefined ||
-      typeof input.pinsVisible === 'boolean') &&
-    (input.showHint === undefined || typeof input.showHint === 'boolean') &&
-    (input.readOnly === undefined || typeof input.readOnly === 'boolean') &&
-    (input.selectedAnnotationId === undefined ||
-      (typeof input.selectedAnnotationId === 'string' &&
-        input.selectedAnnotationId.length <= 128)) &&
-    (input.dismissal === undefined ||
-      (isRecord(input.dismissal) &&
-        typeof input.dismissal.id === 'string' &&
-        input.dismissal.id.length <= 128 &&
-        typeof input.dismissal.occurredAt === 'number' &&
-        Number.isFinite(input.dismissal.occurredAt))) &&
-    (input.selectionId === undefined ||
-      (typeof input.selectionId === 'string' &&
-        input.selectionId.length <= 128)) &&
-    (input.selectedTargetId === undefined ||
-      (typeof input.selectedTargetId === 'string' &&
-        input.selectedTargetId.length <= 128)) &&
-    (input.targets === undefined ||
-      (Array.isArray(input.targets) &&
-        input.targets.length <= 50 &&
-        input.targets.every(
-          target =>
-            target &&
-            typeof target.id === 'string' &&
-            target.id.length <= 128 &&
-            typeof target.targetId === 'string' &&
-            target.targetId.length <= 128 &&
-            Number.isSafeInteger(target.number) &&
-            target.number > 0 &&
-            (target.anchor === undefined ||
-              (typeof target.anchor === 'object' &&
-                target.anchor !== null &&
-                typeof target.anchor.x === 'number' &&
-                Number.isFinite(target.anchor.x) &&
-                target.anchor.x >= 0 &&
-                target.anchor.x <= 1 &&
-                typeof target.anchor.y === 'number' &&
-                Number.isFinite(target.anchor.y) &&
-                target.anchor.y >= 0 &&
-                target.anchor.y <= 1)) &&
-            (target.region === undefined ||
-              (isRecord(target.region) &&
-                ['x', 'y', 'width', 'height'].every(key => {
-                  const value = (target.region as Record<string, unknown>)[key];
-                  return (
-                    typeof value === 'number' &&
-                    Number.isFinite(value) &&
-                    value >= 0 &&
-                    value <= 1
-                  );
-                }) &&
-                target.region.width > 0 &&
-                target.region.height > 0 &&
-                target.region.x + target.region.width <= 1.000001 &&
-                target.region.y + target.region.height <= 1.000001)) &&
-            (target.comment === undefined ||
-              (typeof target.comment === 'string' &&
-                target.comment.length <= 2000))
-        )))
+    isRecord(value) &&
+    isBoolean(value.enabled) &&
+    isOptional(value.active, isBoolean) &&
+    isOptional(value.pinsVisible, isBoolean) &&
+    isOptional(value.showHint, isBoolean) &&
+    isOptional(value.readOnly, isBoolean) &&
+    isOptional(value.selectedAnnotationId, isId) &&
+    isOptional(value.selectedTargetId, isId) &&
+    isOptional(value.selectionId, isId) &&
+    isOptional(value.dismissal, isDismissal) &&
+    isOptional(
+      value.targets,
+      targets =>
+        Array.isArray(targets) &&
+        targets.length <= 50 &&
+        targets.every(isPresentedTarget)
+    )
   );
 }

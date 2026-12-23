@@ -46,12 +46,6 @@
 .altertable-grid[data-gap='md'] {
   --atbl-grid-gap: var(--atbl-space-md);
 }
-.altertable-grid[data-gap='lg'] {
-  --atbl-grid-gap: var(
-    --atbl-layout-gap,
-    clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
-  );
-}
 .altertable-grid[data-min-item-width='compact'] {
   --atbl-grid-min-item-width: 224px;
 }

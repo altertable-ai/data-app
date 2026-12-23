@@ -1,12 +1,10 @@
 import {
   Button,
-  type ButtonProps,
-} from '@altertable/data-app-visualization/internal';
-import {
   AppIcon,
+  Tooltip,
+  type ButtonProps,
   type AppIconName,
 } from '@altertable/data-app-visualization/internal';
-import { Tooltip } from '@altertable/data-app-visualization/internal';
 import { type ReactNode, type RefObject, type ComponentProps } from 'react';
 
 import { Kbd } from './Kbd.tsx';

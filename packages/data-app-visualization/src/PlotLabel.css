@@ -25,5 +25,4 @@
   filter: none;
   /* Without relative colors, where textColorOn does not apply. */
   fill: var(--atbl-text);
-  font-weight: var(--atbl-type-label-weight);
 }

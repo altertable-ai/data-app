@@ -64,15 +64,10 @@ function diagnosticText(value: string, limit = 800) {
   return text.length > limit ? `${text.slice(0, limit)}… [truncated]` : text;
 }
 
-const warningKinds = new Set<unknown>([
-  'data',
-  'authoring',
-] satisfies AppWarning['kind'][]);
-
 export function isAppWarning(
   entry: AppFailure | AppWarning
 ): entry is AppWarning {
-  return warningKinds.has(entry.kind);
+  return entry.kind === 'data' || entry.kind === 'authoring';
 }
 
 export function appWarning(
@@ -178,14 +173,11 @@ function sourceLocation(stack?: string): AppFailure['source'] {
 
   return undefined;
 }
-function withoutQuery(path: string): string {
-  const end = path.search(/[?#]/);
-  return end === -1 ? path : path.slice(0, end);
-}
-
+/** The file name of a path or URL, without its query or fragment. */
 function baseName(path: string): string {
-  return path.slice(
-    Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1
+  const [file = ''] = path.split(/[?#]/, 1);
+  return file.slice(
+    Math.max(file.lastIndexOf('/'), file.lastIndexOf('\\')) + 1
   );
 }
 
@@ -202,7 +194,7 @@ function parseSource(value: unknown): AppFailure['source'] {
   )
     throw new Error('Invalid source location');
   return {
-    file: diagnosticText(baseName(withoutQuery(source.file)), 200),
+    file: diagnosticText(baseName(source.file), 200),
     line: source.line,
     column: source.column,
   };

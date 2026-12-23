@@ -3,13 +3,6 @@
   min-width: max(var(--trigger-width), 180px);
   max-width: min(340px, calc(100vw - 24px));
   padding: var(--atbl-dropdown-padding);
-  border: 1px solid var(--atbl-border);
-  border-radius: var(--atbl-radius-surface);
-  background: var(--atbl-surface);
-  color: var(--atbl-text);
-  box-shadow: var(--atbl-shadow-overlay);
-  font: var(--atbl-type-label-size)/var(--atbl-type-label-leading)
-    var(--atbl-font);
 }
 .altertable-menu {
   display: flex;
@@ -111,10 +104,6 @@ a.altertable-menu-item {
   position: absolute;
 }
 
-.altertable-chart,
-.altertable-pie-chart {
-  position: relative;
-}
 .altertable-chart-copy-status {
   position: absolute;
   inset-inline-end: 8px;

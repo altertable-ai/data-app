@@ -1,37 +1,22 @@
 .altertable-status-panel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--atbl-space-lg);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: 18px 14px;
+  width: min(100%, 520px);
+  margin: clamp(16px, 4vw, 48px) auto 0;
   padding: var(--atbl-space-lg);
-  border: 1px solid var(--atbl-border);
   border-radius: var(--atbl-radius-surface);
-  background: var(--atbl-surface);
   color: var(--atbl-muted);
   font-size: var(--atbl-type-label-size);
   line-height: 1.5;
 }
-.altertable-status-panel[data-status='error'] {
-  box-sizing: border-box;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
-  align-items: start;
-  column-gap: 14px;
-  row-gap: 18px;
-  width: min(100%, 520px);
-  margin: clamp(16px, 4vw, 48px) auto 0;
-}
-.altertable-status-panel[data-status='error'] > svg {
+.altertable-status-panel > svg {
   margin-top: 1px;
   color: var(--atbl-danger);
 }
-.altertable-status-panel[data-status='error'] .altertable-status-action {
-  grid-column: 2;
-}
-.altertable-status-panel[data-status='error'] .altertable-status-copy {
+.altertable-status-copy {
   min-width: 0;
 }
 .altertable-status-panel strong {
@@ -41,17 +26,6 @@
 .altertable-status-panel p {
   margin: 4px 0 0;
 }
-.altertable-status-panel small {
-  display: block;
-  margin-top: 6px;
-  overflow-wrap: anywhere;
-}
 .altertable-status-action {
-  flex: none;
-}
-@media (max-width: 600px) {
-  .altertable-status-panel:not([data-status='error']) {
-    align-items: flex-start;
-    flex-direction: column;
-  }
+  grid-column: 2;
 }

@@ -30,7 +30,7 @@ function scrollFadeEdges(
   metrics: ScrollMetrics,
   axis: 'vertical' | 'horizontal'
 ) {
-  // Right-to-left scrolling counts down from 0.
+  // Right-to-left scrollers count left from zero.
   const position =
     axis === 'vertical' ? metrics.scrollTop : Math.abs(metrics.scrollLeft);
   const viewport =

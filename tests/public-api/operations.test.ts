@@ -220,6 +220,23 @@ test('browser execution keeps run failures private and enforces row and response
   }
 });
 
+test('an operation can recover from a query name it does not have', async () => {
+  const recovering = defineOperation({
+    queries: {},
+    policy: { maxQueryRows: 1 },
+    async run({ query }) {
+      const lookup = query as unknown as (name: string) => Promise<unknown>;
+      return lookup('missing').catch(() => 'recovered');
+    },
+  });
+  await expect(
+    recovering.run(
+      { lakehouse: lakehouse(), signal: new AbortController().signal },
+      {}
+    )
+  ).resolves.toBe('recovered');
+});
+
 test('browser operations settle ignored deadlines and preserve caller cancellation', async () => {
   const base = operation();
   const hanging: HostedLakehouse = {

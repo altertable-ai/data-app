@@ -154,7 +154,7 @@ BarChartItem (type, @altertable/data-app-react/ui)
 BarChartItem.id: string
 BarChartItem.label: string
 BarChartItem.value: number
-BarChartItem.time?: number — Milliseconds since the Unix epoch. Enables adaptive time ticks when no item actions are supplied; whole days also label the axis.
+BarChartItem.time?: number — Optional timestamp in epoch milliseconds for cursor linking; whole days also label the axis, naming the month at both ends and where it changes. Omit for category samples.
 BarChartProps (type, @altertable/data-app-react/ui): <Row> = props listed as BarChart.*
 BeeswarmChart (component, @altertable/data-app-react/ui): <Row>(props: BeeswarmChartProps<Row>) — Shows the distribution of individual observations on a date or numeric axis, combining nearby rows within each group when dots cannot fit.
 BeeswarmChart.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
@@ -2310,7 +2310,7 @@ useDetailNavigation (hook, @altertable/data-app-react): (): DetailNavigation —
 useSvgId (hook, @altertable/data-app-react/ui): (): string — Stable React ID for SVG definitions and their URL references; safe with identifier prefixes.
 useViewTab (hook, @altertable/data-app-react/ui): <View extends string>(views: readonly View[], fallback: View): [View, (key: string | number) => void] — Keep a page-level tab in `?_view=`; reserve `?_tab=` for the inspect sheet.
 useWorldMapZoom (hook, @altertable/data-app-react/ui): (): WorldMapZoom — Zooms the `WorldMap` whose `overlay` the component is in, for controls of your own. `<WorldMapZoomControls />` covers the usual ones.
-ViewSource (type, @altertable/data-app-react): <Data, Input> — A view's displayed data and input, or its loading state; widgets and bindings read it.
+ViewSource (type, @altertable/data-app-react): <Data, Input> — A view's displayed data and input, or its loading state; widgets and bindings read it. Pending filter values are never a source.
 ViewSource.loading: true [variant 1 of 2]
 ViewSource.loading?: false [variant 2 of 2]
 ViewSource.data: Data [variant 2 of 2]

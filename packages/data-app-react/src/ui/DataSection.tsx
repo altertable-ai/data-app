@@ -7,7 +7,7 @@ import {
   type ComponentRef,
 } from 'react';
 
-import { sectionContent, type ViewContent } from '../content.ts';
+import { ViewContent } from '../content.ts';
 import { DateFormattingContext } from '../date-formatting.ts';
 import { usePageRefresh } from '../page-refresh.tsx';
 import {
@@ -36,7 +36,7 @@ type SectionProps<Data, Input> = Omit<
   DataSectionProps<Data, Input>,
   'content'
 > &
-  Omit<ReturnType<typeof sectionContent<Data, Input>>, 'view'>;
+  Omit<ReturnType<typeof ViewContent.section<Data, Input>>, 'view'>;
 
 /** Sections of views that `<DataApp>` runs share its results; every other section
  * requests its own view once it nears the viewport. */
@@ -45,7 +45,7 @@ export function DataSection<Data, Input>({
   ...presentation
 }: DataSectionProps<Data, Input>) {
   const app = use(AppViewResultsContext);
-  const { view, ...section } = sectionContent(content);
+  const { view, ...section } = ViewContent.section(content);
   // Identity proves the shared result belongs to this content's declaration.
   const appResult = app?.results.get(view) as
     | ViewResult<Data, Input>

@@ -11,6 +11,8 @@ import {
 import { applyAppearance } from '@altertable/data-app/appearance';
 import { createRoot } from 'react-dom/client';
 
+import { random } from '@/dev/charts/random.ts';
+
 // The workload `bun run perf` measures: a dashboard with many long charts,
 // like the pages behind #169, #201, and #204. `?samples=` changes the length.
 const samples = Number(
@@ -21,15 +23,6 @@ const hour = 3_600_000;
 
 injectDataAppStyles();
 applyAppearance({ theme: 'light' });
-
-/** Deterministic noise, so every run renders the same data. */
-function random(seed: number) {
-  let state = seed;
-  return () => {
-    state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
-    return state / 2_147_483_648;
-  };
-}
 
 function hourlySeries(seed: number) {
   const next = random(seed);

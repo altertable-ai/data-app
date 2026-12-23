@@ -66,7 +66,7 @@ export async function previewDirectory(
     `export default {
     name: 'data-app-checkout',
     setup(build) {
-      build.onResolve({ filter: /^(?:@altertable\\/data-app(?:-react|-embed|-bun|-worker)?|react|react-dom)(?:\\/.*)?$/ },
+      build.onResolve({ filter: /^(?:@altertable\\/data-app(?:-react|-visualization|-embed|-bun|-worker)?|react|react-dom)(?:\\/.*)?$/ },
         ({ path }) => ({ path: Bun.resolveSync(path, ${JSON.stringify(checkoutRoot)}) }));
     },
   };`

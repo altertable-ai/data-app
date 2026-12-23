@@ -342,3 +342,34 @@ test('a date range can start with its comparison on and readers can turn it off'
   expect(period.write(period.defaultValue)).toMatchObject({ compare: null });
   expect(period.request(period.defaultValue).comparison).not.toBeNull();
 });
+
+test('selections longer than four thousand characters survive the URL', () => {
+  const many = Array.from({ length: 50 }, (_, index) => ({
+    id: `${index}-${'x'.repeat(100)}`,
+    label: `Option ${index}`,
+  }));
+  const choices = multiChoiceFilter({ key: 'tags', options: many });
+  const ids = many.map(option => option.id);
+  expect(
+    choices.read(
+      new URLSearchParams(choices.write(ids) as Record<string, string>)
+    )
+  ).toEqual(ids);
+  const dimension = dimensionFilter({
+    key: 'tag',
+    label: 'Tag',
+    valueType: 'string',
+    options: many.map(option => ({ value: option.id, label: option.label })),
+    selectionMode: 'multiple',
+    maxSelected: 50,
+  });
+  const selection = {
+    kind: 'include' as const,
+    members: ids.map(value => ({ kind: 'value' as const, value })),
+  };
+  expect(
+    dimension.read(
+      new URLSearchParams(dimension.write(selection) as Record<string, string>)
+    )
+  ).toEqual(selection);
+});

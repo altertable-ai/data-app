@@ -26,7 +26,6 @@ export async function readRequestBody(
       }
       abort = rejectAborted;
       request.signal.addEventListener('abort', rejectAborted, { once: true });
-      if (request.signal.aborted) rejectAborted();
     });
     while (true) {
       const { done, value } = await Promise.race([reader.read(), cancelled]);
