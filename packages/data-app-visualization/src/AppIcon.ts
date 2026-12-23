@@ -1,0 +1,117 @@
+import {
+  ArrowDownRight,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  BookOpenText,
+  CalendarDays,
+  CircleAlert,
+  Clock3,
+  FileCode2,
+  ListFilter,
+  FilterX,
+  SlidersHorizontal,
+  Download,
+  Info,
+  LoaderCircle,
+  Minus,
+  Workflow,
+  Moon,
+  Radio,
+  RotateCw,
+  Search,
+  Square,
+  SquareDashedMousePointer,
+  Sun,
+  TextWrap,
+  X,
+} from 'lucide-react';
+import { createElement } from 'react';
+
+import {
+  ControlIcon,
+  CheckIcon,
+  CloseIcon,
+  ColumnsIcon,
+  CopyIcon,
+  DisclosureIcon,
+  GoalIcon,
+  HiddenColumnsIcon,
+  HideIcon,
+  MoreActionsIcon,
+  NextPageIcon,
+  OpenDetailsIcon,
+  PreviousPageIcon,
+  ResetIcon,
+  ShowIcon,
+  SortAscendingIcon,
+  SortDescendingIcon,
+  TableIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
+  ZoomToFitIcon,
+  type ControlIconProps,
+} from './icons.ts';
+
+/** Use semantic names to keep icon meaning and optical size consistent across controls. */
+const brandedIcons = {
+  annotate: SquareDashedMousePointer,
+  cancel: X,
+  calendar: CalendarDays,
+  clock: Clock3,
+  check: CheckIcon,
+  disclosure: DisclosureIcon,
+  breakdown: Workflow,
+  moreActions: MoreActionsIcon,
+  previousMonth: PreviousPageIcon,
+  nextMonth: NextPageIcon,
+  explore: BookOpenText,
+  /** @deprecated Use openDetails for inspection triggers. */
+  inspect: OpenDetailsIcon,
+  info: Info,
+  openDetails: OpenDetailsIcon,
+  export: Download,
+  error: CircleAlert,
+  close: CloseIcon,
+  filters: ListFilter,
+  clearFilters: FilterX,
+  displayOptions: SlidersHorizontal,
+  columns: ColumnsIcon,
+  hide: HideIcon,
+  show: ShowIcon,
+  hiddenColumns: HiddenColumnsIcon,
+  previous: ArrowLeft,
+  next: ArrowRight,
+  lightTheme: Sun,
+  darkTheme: Moon,
+  live: Radio,
+  loading: LoaderCircle,
+  refresh: RotateCw,
+  stop: Square,
+  reset: ResetIcon,
+  search: Search,
+  sortAscending: SortAscendingIcon,
+  sortDescending: SortDescendingIcon,
+  copy: CopyIcon,
+  table: TableIcon,
+  sql: FileCode2,
+  wrap: TextWrap,
+  trendDown: ArrowDownRight,
+  trendFlat: Minus,
+  trendUp: ArrowUpRight,
+  goal: GoalIcon,
+  zoomIn: ZoomInIcon,
+  zoomOut: ZoomOutIcon,
+  zoomToFit: ZoomToFitIcon,
+} as const;
+
+export type AppIconName = keyof typeof brandedIcons;
+export type AppIconProps = Omit<ControlIconProps, 'icon'> & {
+  name: AppIconName;
+};
+
+// Choosing by name bundles every icon, so visualizations draw a `ControlIcon`.
+/** Defaults to the shared control icon size so icons follow density tokens. */
+export function AppIcon({ name, ...props }: AppIconProps) {
+  return createElement(ControlIcon, { ...props, icon: brandedIcons[name] });
+}

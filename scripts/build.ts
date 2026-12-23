@@ -44,30 +44,50 @@ const aliases: Record<string, string> = {};
 const declarationPaths: Record<string, string[]> = {};
 
 async function bundle(options: Parameters<typeof Bun.build>[0]) {
-  const result = await Bun.build({
+  return Bun.build({
     ...options,
-    plugins: development
-      ? [
-          {
-            name: 'staged-workspace',
-            setup(builder) {
-              builder.onResolve({ filter: /^@altertable\// }, ({ path }) => {
-                if (
-                  options.external?.some(
-                    name => path === name || path.startsWith(`${name}/`)
-                  )
-                )
-                  return { path, external: true };
-                if (aliases[path]) return { path: aliases[path] };
-                return undefined;
-              });
-            },
-          },
-        ]
-      : [],
+    plugins: [
+      ...(options.plugins ?? []),
+      ...(development ? [stagedWorkspace(options.external)] : []),
+    ],
   });
-  return result;
 }
+
+function stagedWorkspace(external: string[] = []): Bun.BunPlugin {
+  return {
+    name: 'staged-workspace',
+    setup(builder) {
+      builder.onResolve({ filter: /^@altertable\// }, ({ path }) => {
+        if (external.some(name => path === name || path.startsWith(`${name}/`)))
+          return { path, external: true };
+        if (aliases[path]) return { path: aliases[path] };
+        return undefined;
+      });
+    },
+  };
+}
+
+/** One script has nothing to load later. Bun would still keep the menu apart by
+ * wrapping every module it shares with the rest, which costs 8 kB, so link it. */
+const linkMenu: Bun.BunPlugin = {
+  name: 'link-menu',
+  setup(builder) {
+    builder.onLoad(
+      { filter: /\/ActionMenu\.(?:js|tsx)$/ },
+      async ({ path }) => {
+        const source = await Bun.file(path).text();
+        const load =
+          /await import\((['"]\.\/ActionMenuPopover\.(?:js|tsx)['"])\)/;
+        const specifier = load.exec(source)?.[1];
+        if (!specifier) throw new Error(`${path} no longer loads its menu.`);
+        return {
+          contents: `import * as linkedMenu from ${specifier};\n${source.replace(load, 'linkedMenu')}`,
+          loader: path.endsWith('.tsx') ? 'tsx' : 'js',
+        };
+      }
+    );
+  },
+};
 
 async function inline(entrypoint: string, define: Record<string, string> = {}) {
   const result = await bundle({
@@ -77,6 +97,7 @@ async function inline(entrypoint: string, define: Record<string, string> = {}) {
     minify: true,
     jsx: { runtime: 'automatic', development: false },
     define: { 'process.env.NODE_ENV': '"production"', ...define },
+    plugins: [linkMenu],
   });
   return result.outputs[0]!.text();
 }
@@ -248,8 +269,12 @@ for (const { directory, manifest } of packages) {
     fixedExtension: false,
     format: 'esm',
     clean: false,
-    // A file per module, so an app loads only what the components it uses need.
-    unbundle: manifest.name === '@altertable/data-app-visualization',
+    // One output module per source module, so that a consumer's bundler drops the
+    // modules it does not use, along with what they import and run on load.
+    unbundle: true,
+    // As every manifest's `sideEffects` declares; otherwise a module that only
+    // re-exports would import its sources again for effects they do not have.
+    treeshake: { moduleSideEffects: false },
     deps: { neverBundle: true },
     define,
     dts: {
@@ -261,10 +286,6 @@ for (const { directory, manifest } of packages) {
     outputOptions: {
       entryFileNames: chunk =>
         chunk.name.endsWith('.d') ? 'types/[name].ts' : '[name].js',
-      chunkFileNames: chunk =>
-        chunk.name.endsWith('.d')
-          ? 'types/chunks/[name].ts'
-          : 'chunks/[name]-[hash].js',
     },
   });
   if (manifest.name === '@altertable/data-app-visualization') {

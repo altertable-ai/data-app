@@ -19,7 +19,7 @@ import { unitFor, withUnit } from './chart-unit.ts';
 import { classNames } from './classNames.ts';
 import { type ItemActions } from './ExplorationActionControl.tsx';
 import { createFunnelFlowRenderer } from './funnel-flow-renderer.ts';
-import { AppIcon } from './icons.ts';
+import { ControlIcon, GoalIcon } from './icons.ts';
 import { useItemMenu } from './item-menu.tsx';
 import { nodeText } from './node-text.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
@@ -331,7 +331,7 @@ function StepHeading({
       <span className="altertable-funnel-step-label">{children}</span>
       {goal && (
         <>
-          <AppIcon name="goal" className="altertable-funnel-goal" />
+          <ControlIcon icon={GoalIcon} className="altertable-funnel-goal" />
           <span className="altertable-sr-only">, goal</span>
         </>
       )}

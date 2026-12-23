@@ -1,12 +1,12 @@
+import { useMergeRefs } from '@floating-ui/react';
+// The positioning alone: the rest of Floating UI is for popups that take focus.
 import {
   autoUpdate,
   flip,
-  FloatingPortal,
   offset,
   shift,
   useFloating,
-  useMergeRefs,
-} from '@floating-ui/react';
+} from '@floating-ui/react-dom';
 import {
   Children,
   cloneElement,
@@ -23,6 +23,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ComponentRef,
 } from 'react';
+import { createPortal } from 'react-dom';
 
 import { classNames } from './classNames.ts';
 import { followDirection } from './direction.ts';
@@ -177,9 +178,9 @@ export function ChartTooltip({
   });
   useLayoutEffect(() => () => unmarkFromEffect(), []);
 
+  const trigger = useRef<ComponentRef<'span'>>(null);
   const { refs, floatingStyles, update } = useFloating({
     open: visible,
-    onOpenChange: setOpen,
     placement: align === 'center' ? side : `${side}-${align}`,
     strategy: 'fixed',
     whileElementsMounted: autoUpdate,
@@ -194,19 +195,19 @@ export function ChartTooltip({
     () => ({
       get contextElement() {
         const sample = latestSamples.current?.element(inspected.current);
-        return sample ?? refs.domReference.current ?? undefined;
+        return sample ?? trigger.current ?? undefined;
       },
       getBoundingClientRect() {
         const { x, y } = pointer.current;
         return new DOMRect(x, y, 0, 0);
       },
     }),
-    [refs]
+    []
   );
   const attachTrigger = useCallback(
     (element: ComponentRef<'span'> | null) => {
       setDialogRoot(element?.closest('dialog') ?? null);
-      refs.setPositionReference(element ? positionReference : null);
+      refs.setReference(element ? positionReference : null);
     },
     [refs, positionReference]
   );
@@ -244,7 +245,7 @@ export function ChartTooltip({
 
   useOutsidePointerDown(
     visible,
-    () => [refs.domReference.current, refs.floating.current],
+    () => [trigger.current, refs.floating.current],
     close
   );
 
@@ -268,10 +269,10 @@ export function ChartTooltip({
     if (!suppressed.current) setOpen(true);
   }
 
-  const triggerRef = useMergeRefs([refs.setReference, ref, attachTrigger]);
+  const triggerRef = useMergeRefs([trigger, ref, attachTrigger]);
   const floatingRef = useCallback(
     (element: ComponentRef<'span'> | null) => {
-      followDirection(element, refs.domReference);
+      followDirection(element, trigger);
       refs.setFloating(element);
     },
     [refs]
@@ -371,8 +372,8 @@ export function ChartTooltip({
                 : child
             )}
       </span>
-      {visible && (
-        <FloatingPortal root={portalRoot ?? dialogRoot ?? undefined}>
+      {visible &&
+        createPortal(
           <TooltipSurface
             ref={floatingRef}
             data-variant={variant}
@@ -381,9 +382,9 @@ export function ChartTooltip({
             id={tooltipId}
           >
             {body}
-          </TooltipSurface>
-        </FloatingPortal>
-      )}
+          </TooltipSurface>,
+          portalRoot?.current ?? dialogRoot ?? document.body
+        )}
     </>
   );
 }

@@ -34,6 +34,29 @@ Data apps get these charts from `@altertable/data-app-react/ui`, with
 warnings reported as app diagnostics. Other hosts can receive warnings with
 `WarningReporterContext`.
 
+## Draw your own menus
+
+Every menu goes through `renderMenu`. Pass your own to match the rest of your
+interface, and call `request.onClose` when your menu closes:
+
+```tsx
+import { VisualizationProvider } from '@altertable/data-app-visualization';
+
+<VisualizationProvider renderMenu={request => <HostMenu {...request} />}>
+  {children}
+</VisualizationProvider>;
+```
+
+## Bundle size
+
+Your bundler keeps only what you import. With code splitting, the default
+`ActionMenu` and React Aria are in a separate chunk. It loads when someone first
+moves the pointer over the page or presses a key, and never when you pass your
+own `renderMenu`. A bundler that writes a single file includes it either way.
+
+Import the components you draw rather than `Visualization`, which includes all of
+them to draw any spec.
+
 ## Render a JSON spec
 
 Keep the description separate from query results. An agent can choose the

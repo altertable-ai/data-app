@@ -1,11 +1,10 @@
 import {
-  FloatingPortal,
   autoUpdate,
   flip,
   offset,
   shift,
   useFloating,
-} from '@floating-ui/react';
+} from '@floating-ui/react-dom';
 import {
   memo,
   use,
@@ -23,6 +22,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { createPortal } from 'react-dom';
 
 import {
   filledSections,
@@ -87,7 +87,7 @@ import {
   type ItemActions,
 } from './ExplorationActionControl.tsx';
 import { plotHeight, useFrameSize } from './frame-size.ts';
-import { AppIcon } from './icons.ts';
+import { ControlIcon, DisclosureIcon } from './icons.ts';
 import { copyEntries, useCopy } from './item-menu.tsx';
 import { useOutsidePointerDown } from './outside-pointer.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
@@ -1137,10 +1137,10 @@ function SampleLabel({ layout, index, label, onOpen }: SampleLabelProps) {
       size="compact"
       aria-haspopup="menu"
       aria-label={`${label}: Actions`}
-      onClick={({ currentTarget }) => onOpen(currentTarget)}
+      onClick={event => onOpen(event.currentTarget)}
     >
       <span title={label}>{label}</span>
-      {hasChevron && <AppIcon name="disclosure" size={12} />}
+      {hasChevron && <ControlIcon icon={DisclosureIcon} size={12} />}
     </Button>
   );
 }
@@ -1749,7 +1749,7 @@ function ChartTooltip<Row>({
   const { x: px, y: py } = tooltipAnchor(layout, index, touch);
   const {
     // oxlint-disable-next-line typescript/unbound-method -- Floating UI binds these setters.
-    refs: { setFloating, setPositionReference },
+    refs: { setFloating, setReference },
     floatingStyles,
     update,
   } = useFloating({
@@ -1767,7 +1767,7 @@ function ChartTooltip<Row>({
   // repositions, instead of restarting autoUpdate's ancestor observers.
   const anchor = useRef({ x: px, y: py });
   useLayoutEffect(() => {
-    setPositionReference({
+    setReference({
       get contextElement() {
         return frame.current ?? undefined;
       },
@@ -1781,7 +1781,7 @@ function ChartTooltip<Row>({
         );
       },
     });
-  }, [setPositionReference, frame]);
+  }, [setReference, frame]);
   useLayoutEffect(() => {
     anchor.current = { x: px, y: py };
     update();
@@ -1798,19 +1798,18 @@ function ChartTooltip<Row>({
     },
     [setFloating, frame]
   );
-  return (
-    <FloatingPortal>
-      <TooltipSurface
-        ref={showInTopLayer}
-        popover="manual"
-        role="tooltip"
-        className="altertable-chart-tooltip"
-        style={floatingStyles}
-      >
-        {content ? content(reading) : <ChartTooltipContent reading={reading} />}
-        {hint && <span className="altertable-chart-tooltip-hint">{hint}</span>}
-      </TooltipSurface>
-    </FloatingPortal>
+  return createPortal(
+    <TooltipSurface
+      ref={showInTopLayer}
+      popover="manual"
+      role="tooltip"
+      className="altertable-chart-tooltip"
+      style={floatingStyles}
+    >
+      {content ? content(reading) : <ChartTooltipContent reading={reading} />}
+      {hint && <span className="altertable-chart-tooltip-hint">{hint}</span>}
+    </TooltipSurface>,
+    document.body
   );
 }
 

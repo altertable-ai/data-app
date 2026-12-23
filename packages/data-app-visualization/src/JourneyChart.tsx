@@ -24,7 +24,7 @@ import {
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import { useChartMeasurement } from './frame-size.ts';
 import { GradientScroll } from './GradientScroll.tsx';
-import { AppIcon } from './icons.ts';
+import { ControlIcon, OpenDetailsIcon } from './icons.ts';
 import { useItemMenu } from './item-menu.tsx';
 import {
   buildJourneyFlow,
@@ -498,7 +498,7 @@ function JourneyFlow({
               );
             }}
           >
-            <AppIcon name="inspect" />
+            <ControlIcon icon={OpenDetailsIcon} />
           </Button>
         )}
         {!staticMode && node.outcome === 'other' && (

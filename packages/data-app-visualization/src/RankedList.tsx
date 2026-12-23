@@ -25,7 +25,7 @@ import { formatterFor } from './chart-model.ts';
 import { withUnit } from './chart-unit.ts';
 import { classNames } from './classNames.ts';
 import { type ItemActions } from './ExplorationActionControl.tsx';
-import { AppIcon } from './icons.ts';
+import { ControlIcon, MoreActionsIcon } from './icons.ts';
 import { useItemMenu } from './item-menu.tsx';
 import { nodeText } from './node-text.ts';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
@@ -343,7 +343,7 @@ function RankedRow({
         aria-haspopup="menu"
         onClick={event => openActions(event.currentTarget)}
       >
-        <AppIcon name="moreActions" />
+        <ControlIcon icon={MoreActionsIcon} />
         <span id={`${labelId}-actions`} hidden>
           Actions
         </span>

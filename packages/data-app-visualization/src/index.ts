@@ -171,7 +171,7 @@ export {
   VisualizationProvider,
   type VisualizationProviderProps,
 } from './VisualizationProvider.tsx';
-export { ActionMenu } from './action-menu.tsx';
+export { ActionMenu } from './ActionMenu.tsx';
 export type {
   MenuRenderer,
   MenuRequest,

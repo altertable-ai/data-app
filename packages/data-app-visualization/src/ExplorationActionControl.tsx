@@ -15,7 +15,7 @@ import {
 } from './action-menu.tsx';
 import { Button } from './Button.tsx';
 import { classNames } from './classNames.ts';
-import { AppIcon } from './icons.ts';
+import { ControlIcon, DisclosureIcon, MoreActionsIcon } from './icons.ts';
 
 /** @deprecated Return `MenuAction`s: an item's actions are menu actions. */
 export type ExplorationAction = {
@@ -124,8 +124,8 @@ export function ExplorationActionControl({
             open(event.currentTarget, event.currentTarget);
           }}
         >
-          <AppIcon
-            name={indicator === 'chevron' ? 'disclosure' : 'moreActions'}
+          <ControlIcon
+            icon={indicator === 'chevron' ? DisclosureIcon : MoreActionsIcon}
           />
         </Button>
       </span>

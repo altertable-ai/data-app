@@ -44,7 +44,21 @@ import {
   rowMenu,
   type ItemActions,
 } from './ExplorationActionControl.tsx';
-import { AppIcon } from './icons.ts';
+import {
+  ControlIcon,
+  CheckIcon,
+  CloseIcon,
+  ColumnsIcon,
+  DisclosureIcon,
+  HiddenColumnsIcon,
+  HideIcon,
+  NextPageIcon,
+  PreviousPageIcon,
+  ResetIcon,
+  ShowIcon,
+  SortAscendingIcon,
+  SortDescendingIcon,
+} from './icons.ts';
 import { copyEntries, useCopy } from './item-menu.tsx';
 import { type DataStateProps } from './Placeholder.tsx';
 import { fieldReader, type RowField } from './row-field.ts';
@@ -561,7 +575,9 @@ export function Table<Row>({
                 {
                   id: '$sort-none',
                   label: orderLabel,
-                  icon: <AppIcon name={sortColumn ? 'reset' : 'check'} />,
+                  icon: (
+                    <ControlIcon icon={sortColumn ? ResetIcon : CheckIcon} />
+                  ),
                   onSelect: () => setSort(null),
                 },
               ]
@@ -570,13 +586,13 @@ export function Table<Row>({
             id: `$sort-${option}`,
             label: sortLabels[column.kind][option],
             icon: (
-              <AppIcon
-                name={
+              <ControlIcon
+                icon={
                   direction === option
-                    ? 'check'
+                    ? CheckIcon
                     : option === 'ascending'
-                      ? 'sortAscending'
-                      : 'sortDescending'
+                      ? SortAscendingIcon
+                      : SortDescendingIcon
                 }
               />
             ),
@@ -587,7 +603,7 @@ export function Table<Row>({
                 {
                   id: '$sort-clear',
                   label: 'Clear sort',
-                  icon: <AppIcon name="close" />,
+                  icon: <ControlIcon icon={CloseIcon} />,
                   onSelect: () => setSort(null),
                 },
               ]
@@ -616,7 +632,7 @@ export function Table<Row>({
             {
               id: '$hide-column',
               label: 'Hide column',
-              icon: <AppIcon name="hide" />,
+              icon: <ControlIcon icon={HideIcon} />,
               onSelect: hideThisColumn,
             },
           ]),
@@ -625,7 +641,7 @@ export function Table<Row>({
             {
               id: '$show-columns',
               label: showColumnsLabel(hidden),
-              icon: <AppIcon name="show" />,
+              icon: <ControlIcon icon={ShowIcon} />,
               onSelect: () =>
                 setColumnsShown(
                   hidden.map(item => item.id),
@@ -640,7 +656,7 @@ export function Table<Row>({
               kind: 'submenu' as const,
               id: '$columns',
               label: 'Columns',
-              icon: <AppIcon name="columns" />,
+              icon: <ControlIcon icon={ColumnsIcon} />,
               sections: [
                 {
                   kind: 'checkboxes' as const,
@@ -674,7 +690,7 @@ export function Table<Row>({
                 {
                   id: '$reset-widths',
                   label: 'Reset column widths',
-                  icon: <AppIcon name="reset" />,
+                  icon: <ControlIcon icon={ResetIcon} />,
                   onSelect: resize.reset,
                 },
               ]
@@ -1044,7 +1060,7 @@ export function Table<Row>({
                 disabled={page === 0}
                 onClick={() => setPage(page - 1)}
               >
-                <AppIcon name="previousMonth" size={16} />
+                <ControlIcon icon={PreviousPageIcon} size={16} />
               </Button>
             </Tooltip>
             <Tooltip content="Next page">
@@ -1054,7 +1070,7 @@ export function Table<Row>({
                 disabled={page >= pageCount - 1}
                 onClick={() => setPage(page + 1)}
               >
-                <AppIcon name="nextMonth" size={16} />
+                <ControlIcon icon={NextPageIcon} size={16} />
               </Button>
             </Tooltip>
           </span>
@@ -1209,7 +1225,7 @@ function TableHeaderCell<Row>({
           onMouseDown={event => event.preventDefault()}
           onClick={() => onShowColumns(hiddenAfter.map(item => item.id))}
         >
-          <AppIcon name="hiddenColumns" size={12} />
+          <ControlIcon icon={HiddenColumnsIcon} size={12} />
         </button>
       </Tooltip>
     </span>
@@ -1230,13 +1246,15 @@ function TableHeaderCell<Row>({
     >
       <span className="altertable-table-header-label">{column.header}</span>
       {direction && (
-        <AppIcon
-          name={direction === 'ascending' ? 'sortAscending' : 'sortDescending'}
+        <ControlIcon
+          icon={
+            direction === 'ascending' ? SortAscendingIcon : SortDescendingIcon
+          }
           size={12}
         />
       )}
-      <AppIcon
-        name="disclosure"
+      <ControlIcon
+        icon={DisclosureIcon}
         size={12}
         className="altertable-table-header-chevron"
       />

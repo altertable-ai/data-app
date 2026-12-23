@@ -3,17 +3,18 @@ import {
   use,
   useCallback,
   useEffect,
-  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
-  type ComponentType,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
+
+import { ActionMenu, loadMenuOnInteraction } from './ActionMenu.tsx';
+
 /** An entry that runs `onSelect`, follows `href`, or both: never neither. */
 export type MenuAction = {
   kind?: 'action';
@@ -91,41 +92,12 @@ export type MenuRequest = {
 /** Draws a requested menu. Hosts pass their own to match the rest of their interface. */
 export type MenuRenderer = (request: MenuRequest) => ReactNode;
 
-export const MenuRendererContext = createContext<MenuRenderer>(request => (
-  <ActionMenu {...request} />
-));
-
-let menuView: ComponentType<MenuRequest> | undefined;
-
-async function loadMenuView() {
-  ({ default: menuView } = await import('./ActionMenuPopover.tsx'));
-  return menuView;
+function renderDefaultMenu(request: MenuRequest) {
+  return <ActionMenu {...request} />;
 }
 
-/** The package's menu, for hosts that wrap or extend it. It loads as the first
- * one opens, so hosts that draw their own never download it. */
-export function ActionMenu(request: MenuRequest) {
-  // Not `lazy`: React retries a suspended menu only once the page stops
-  // updating, which a page in motion never does.
-  const [View, setView] = useState(() => menuView);
-  const close = useEffectEvent(() => request.onClose());
-  useEffect(() => {
-    if (View) return;
-    let isGone = false;
-    loadMenuView().then(
-      view => {
-        if (!isGone) setView(() => view);
-      },
-      () => {
-        if (!isGone) close();
-      }
-    );
-    return () => {
-      isGone = true;
-    };
-  }, [View]);
-  return View && <View {...request} />;
-}
+export const MenuRendererContext =
+  createContext<MenuRenderer>(renderDefaultMenu);
 
 /** The sections with entries: an empty one would draw a stray separator, and a
  * menu with none would open blank. */
@@ -217,6 +189,9 @@ function MenuSlot({ showRef, renderMenu }: MenuSlotProps) {
       showRef.current = null;
     };
   }, [showRef]);
+  useEffect(() => {
+    if (renderMenu === renderDefaultMenu) loadMenuOnInteraction();
+  }, [renderMenu]);
   if (!menu) return null;
   const { render = renderMenu, ...request } = menu;
   return render(request);

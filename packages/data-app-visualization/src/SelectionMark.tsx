@@ -1,4 +1,4 @@
-import { AppIcon } from './icons.ts';
+import { ControlIcon, CheckIcon } from './icons.ts';
 
 type SelectionMarkProps = {
   selected: boolean;
@@ -17,7 +17,7 @@ export function SelectionMark({
       data-multiple={multiple || undefined}
       aria-hidden="true"
     >
-      {selected && !multiple && <AppIcon name="check" />}
+      {selected && !multiple && <ControlIcon icon={CheckIcon} />}
     </span>
   );
 }

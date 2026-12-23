@@ -92,7 +92,7 @@ test('package watcher publishes current linked output, retains chunks, recovers,
           }
         }
 
-    const chunks = join(temporary, 'packages/data-app/dist/chunks');
+    const chunks = join(temporary, 'packages/data-app-bun/dist/chunks');
     const oldChunks = await readdir(chunks);
     const consumer = join(temporary, 'consumer');
     await mkdir(join(consumer, 'node_modules/@altertable'), {
@@ -145,8 +145,11 @@ test('package watcher publishes current linked output, retains chunks, recovers,
       ).some(text => text.includes('.watcher-probe'))
     ).toBe(true);
     expect(
-      (await readdir(chunks)).some(file => !oldChunks.includes(file))
-    ).toBe(true);
+      await readFile(
+        join(temporary, 'packages/data-app/dist/core/queries.js'),
+        'utf8'
+      )
+    ).toContain('Watcher query result must contain');
     for (const file of oldChunks)
       expect(await readFile(join(chunks, file))).toBeTruthy();
     expect(

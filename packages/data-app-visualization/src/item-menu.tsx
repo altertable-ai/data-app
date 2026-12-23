@@ -11,7 +11,7 @@ import {
   type MenuSections,
 } from './action-menu.tsx';
 import { rowMenu, type ItemActions } from './ExplorationActionControl.tsx';
-import { AppIcon } from './icons.ts';
+import { ControlIcon, CopyIcon, TableIcon } from './icons.ts';
 
 export type ItemMenuOptions<Item> = {
   /** The visualization's name, which leads a copied summary, as in a Chart's. */
@@ -143,14 +143,14 @@ export function copyEntries(
       {
         id: '$copy-label',
         label: `Copy “${label}”`,
-        icon: <AppIcon name="copy" />,
+        icon: <ControlIcon icon={CopyIcon} />,
         onSelect: () => void copy(label),
       },
       {
         id: '$copy-details',
         label: 'Copy summary',
         detail: summaryDetail,
-        icon: <AppIcon name="copy" />,
+        icon: <ControlIcon icon={CopyIcon} />,
         onSelect: () => void copy(summary),
       },
     ],
@@ -159,7 +159,7 @@ export function copyEntries(
         id: '$copy-table',
         label: 'Copy data',
         detail: 'As a table',
-        icon: <AppIcon name="table" />,
+        icon: <ControlIcon icon={TableIcon} />,
         onSelect: () => void copy(tabSeparated(table())),
       },
     ],

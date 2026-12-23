@@ -1,117 +1,44 @@
-import {
-  ArrowDown,
-  ArrowDownRight,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  ArrowUpRight,
-  BookOpenText,
-  Check,
-  CalendarDays,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeftRight,
-  CircleAlert,
-  Clock3,
-  Columns3,
-  Copy,
-  FileCode2,
-  ListFilter,
-  FilterX,
-  SlidersHorizontal,
-  Download,
-  Eye,
-  EyeOff,
-  Info,
-  LoaderCircle,
-  Maximize,
-  Minus,
-  Plus,
-  Ellipsis,
-  Workflow,
-  Moon,
-  Radio,
-  RotateCw,
-  Search,
-  Square,
-  SquareDashedMousePointer,
-  Sun,
-  Table2,
-  Target,
-  TextWrap,
-  X,
-  type LucideProps,
-} from 'lucide-react';
+import type { LucideIcon, LucideProps } from 'lucide-react';
 import { createElement, type CSSProperties } from 'react';
 
-/** Use semantic names to keep icon meaning and optical size consistent across controls. */
-const brandedIcons = {
-  annotate: SquareDashedMousePointer,
-  cancel: X,
-  calendar: CalendarDays,
-  clock: Clock3,
-  check: Check,
-  disclosure: ChevronDown,
-  breakdown: Workflow,
-  moreActions: Ellipsis,
-  previousMonth: ChevronLeft,
-  nextMonth: ChevronRight,
-  explore: BookOpenText,
-  /** @deprecated Use openDetails for inspection triggers. */
-  inspect: ChevronRight,
-  info: Info,
-  openDetails: ChevronRight,
-  export: Download,
-  error: CircleAlert,
-  close: X,
-  filters: ListFilter,
-  clearFilters: FilterX,
-  displayOptions: SlidersHorizontal,
-  columns: Columns3,
-  hide: EyeOff,
-  show: Eye,
-  hiddenColumns: ChevronsLeftRight,
-  previous: ArrowLeft,
-  next: ArrowRight,
-  lightTheme: Sun,
-  darkTheme: Moon,
-  live: Radio,
-  loading: LoaderCircle,
-  refresh: RotateCw,
-  stop: Square,
-  reset: X,
-  search: Search,
-  sortAscending: ArrowUp,
-  sortDescending: ArrowDown,
-  copy: Copy,
-  table: Table2,
-  sql: FileCode2,
-  wrap: TextWrap,
-  trendDown: ArrowDownRight,
-  trendFlat: Minus,
-  trendUp: ArrowUpRight,
-  goal: Target,
-  zoomIn: Plus,
-  zoomOut: Minus,
-  zoomToFit: Maximize,
-} as const;
+/** The icons that visualizations draw, named for what they mean. Import only those a
+ * component draws, so an app bundles no others. */
+export {
+  ArrowDown as SortDescendingIcon,
+  ArrowUp as SortAscendingIcon,
+  Check as CheckIcon,
+  ChevronDown as DisclosureIcon,
+  ChevronLeft as PreviousPageIcon,
+  ChevronRight as OpenDetailsIcon,
+  ChevronRight as NextPageIcon,
+  ChevronsLeftRight as HiddenColumnsIcon,
+  Columns3 as ColumnsIcon,
+  Copy as CopyIcon,
+  Ellipsis as MoreActionsIcon,
+  Eye as ShowIcon,
+  EyeOff as HideIcon,
+  Maximize as ZoomToFitIcon,
+  Minus as ZoomOutIcon,
+  Plus as ZoomInIcon,
+  Table2 as TableIcon,
+  Target as GoalIcon,
+  X as ResetIcon,
+  X as CloseIcon,
+} from 'lucide-react';
 
-export type AppIconName = keyof typeof brandedIcons;
-export type AppIconProps = Omit<LucideProps, 'size'> & {
-  name: AppIconName;
+export type ControlIconProps = Omit<LucideProps, 'size'> & {
+  icon: LucideIcon;
   size?: number | string;
 };
 
 /** Defaults to the shared control icon size so icons follow density tokens. */
-export function AppIcon({
-  name,
+export function ControlIcon({
+  icon: Icon,
   size = 'var(--atbl-control-icon-size)',
   strokeWidth = 1.8,
   style,
   ...props
-}: AppIconProps) {
-  const Icon = brandedIcons[name];
+}: ControlIconProps) {
   const fixedSize: CSSProperties = {
     ...style,
     width: size,

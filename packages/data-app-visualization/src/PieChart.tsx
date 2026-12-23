@@ -13,13 +13,13 @@ import { unitFor, withUnit } from './chart-unit.ts';
 import { shareText } from './chart-value-format.ts';
 import { chartColor, chartItemColor } from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
+import { ChartTooltip } from './ChartTooltip.tsx';
 import { classNames } from './classNames.ts';
 import { useDrawnParts } from './drawn-parts.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import { useItemMenu } from './item-menu.tsx';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
 import { fieldReader } from './row-field.ts';
-import { Tooltip } from './Tooltip.tsx';
 import type { SharedProps, SpecProps } from './visualization-props.ts';
 
 export type PieChartProps<Row> = DataStateProps &
@@ -175,8 +175,7 @@ export function PieChart<Row>({
       {!loading && items.length > 0 && (
         <div className="altertable-pie-body">
           <div className="altertable-pie-plot">
-            <Tooltip
-              variant="chart"
+            <ChartTooltip
               className="altertable-pie-tooltip"
               onOpenChange={setPlotOpen}
               content={preview ? tooltip(preview) : null}
@@ -233,7 +232,7 @@ export function PieChart<Row>({
                   />
                 )}
               </svg>
-            </Tooltip>
+            </ChartTooltip>
             {/* The whole, or the share of the part the reader points at; its
                 value is in the highlighted legend row. */}
             {sum > 0 && (
@@ -264,8 +263,7 @@ export function PieChart<Row>({
           >
             {slices.map(slice => (
               <ChartLegend.Item key={slice.id}>
-                <Tooltip
-                  variant="chart"
+                <ChartTooltip
                   content={tooltip(slice)}
                   onOpenChange={open =>
                     setLegendId(current =>
@@ -306,7 +304,7 @@ export function PieChart<Row>({
                       {slice.shareText}
                     </span>
                   </button>
-                </Tooltip>
+                </ChartTooltip>
               </ChartLegend.Item>
             ))}
             {others && (

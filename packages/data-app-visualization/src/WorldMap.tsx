@@ -45,7 +45,12 @@ import { hasLabel, useShownItems } from './data-warnings.ts';
 import { followDirection } from './direction.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import { frameHeight, useFrameSize } from './frame-size.ts';
-import { AppIcon } from './icons.ts';
+import {
+  ControlIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
+  ZoomToFitIcon,
+} from './icons.ts';
 import { assertAuthoring } from './invariant.ts';
 import { useItemMenu } from './item-menu.tsx';
 import { useOutsidePointerDown } from './outside-pointer.ts';
@@ -1031,7 +1036,7 @@ export function WorldMapZoomControls({
             aria-disabled={zoom.limit === endsAt || undefined}
             onClick={() => zoom.change(change)}
           >
-            <AppIcon name={icon} />
+            <ControlIcon icon={icon} />
           </Button>
         </Tooltip>
       ))}
@@ -1043,12 +1048,12 @@ export function WorldMapZoomControls({
 const zoomGesture = '⌘ or Ctrl with scroll, or pinch';
 
 const zoomButtons = [
-  { change: 'out', label: 'Zoom out', icon: 'zoomOut', endsAt: 'min' },
-  { change: 'in', label: 'Zoom in', icon: 'zoomIn', endsAt: 'max' },
+  { change: 'out', label: 'Zoom out', icon: ZoomOutIcon, endsAt: 'min' },
+  { change: 'in', label: 'Zoom in', icon: ZoomInIcon, endsAt: 'max' },
   {
     change: 'fit',
     label: 'Show the whole world',
-    icon: 'zoomToFit',
+    icon: ZoomToFitIcon,
     endsAt: 'min',
   },
 ] as const;
