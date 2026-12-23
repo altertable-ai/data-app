@@ -857,7 +857,7 @@ test('syntax examples show the dates they select, near the last day with data', 
   ).toContain('Apr 1 – Jun 30');
   expect(
     await help
-      .getByRole('button', { name: 'yesterday 9am to 5pm' })
+      .getByRole('button', { name: 'Yesterday 9am to 5pm' })
       .textContent()
   ).toContain('Jul 9, 09:00 – 17:00');
   await help.getByRole('button', { name: 'Jul 3 to Jul 7' }).click();

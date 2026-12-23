@@ -277,13 +277,13 @@ function syntaxExamples(now: Date, { policy }: RangeLimits) {
   return {
     Recent: ['45m', '12 hours', '2 weeks'],
     Calendar: [
-      'previous month',
+      'Previous month',
       `Q${Math.floor(quarter.getUTCMonth() / 3) + 1} ${quarter.getUTCFullYear()}`,
       `${day.format(weekAgo)} to ${day.format(daysBefore(3))}`,
     ],
     'Dates and times': [
-      'yesterday 9am to 5pm',
-      `since ${day.format(weekAgo)}`,
+      'Yesterday 9am to 5pm',
+      `Since ${day.format(weekAgo)}`,
       `${Math.floor(weekAgo.getTime() / 1000)} to now`,
     ],
   };
