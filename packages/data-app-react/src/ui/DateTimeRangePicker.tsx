@@ -25,6 +25,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
+import { flushSync } from 'react-dom';
 
 import { useDateFormatting } from '../date-formatting.ts';
 import {
@@ -139,10 +140,6 @@ export function DateTimeRangePicker({
   const trigger = useRef<ComponentRef<'div'>>(null);
   const input = useRef<ComponentRef<'input'>>(null);
   const popup = useRef<ComponentRef<'div'>>(null);
-  /** An edited date segment, until the input shows it. */
-  const pending = useRef<{ value: string; start: number; end: number } | null>(
-    null
-  );
   const helpTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined
   );
@@ -305,21 +302,18 @@ export function DateTimeRangePicker({
   }
   function applyStep(range: DateTimeRange | null) {
     if (!range) return;
-    pending.current = null;
     onChange(range, false);
     dispatch({ type: 'step' });
     selectInput();
   }
 
   function openMenu() {
-    pending.current = null;
     dispatch({ type: 'open', ...opening(trigger.current) });
     selectInput();
   }
   function close(focus = false) {
     clearTimeout(helpTimer.current);
     dispatch({ type: 'close' });
-    pending.current = null;
     if (focus) input.current?.focus();
   }
   function commit(range: DateTimeRange, isLive = false) {
@@ -396,49 +390,38 @@ export function DateTimeRangePicker({
     );
   }
 
-  function submitInput(inputText: string) {
-    const text = pending.current?.value ?? inputText;
-    const edited = text !== appliedText;
-    pending.current = null;
+  function submitInput(text: string) {
     const item = items[highlight];
     const movedTo = state.status === 'menu' && state.highlight !== null;
     if (item && (movedTo || interpretation?.status === 'unreadable'))
       choose(item);
     // Submitting the applied dates unchanged keeps a relative range relative.
-    else if (!edited) close(true);
+    else if (text === appliedText) close(true);
     else submit(text);
   }
   function moveSegment(event: KeyboardEvent<ComponentRef<'input'>>) {
     if (!format) return false;
-    const current = pending.current ?? {
-      value: event.currentTarget.value,
-      start: event.currentTarget.selectionStart ?? 0,
-      end: event.currentTarget.selectionEnd ?? 0,
-    };
+    const element = event.currentTarget;
     const forward = event.key === 'ArrowRight' || event.key === 'ArrowUp';
     const args = {
-      value: current.value,
+      value: element.value,
       format,
-      selectionStart: current.start,
-      selectionEnd: current.end,
+      selectionStart: element.selectionStart ?? 0,
+      selectionEnd: element.selectionEnd ?? 0,
       direction: forward ? (1 as const) : (-1 as const),
     };
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       dispatch({ type: 'highlight', index: null });
       const selection = getDateTimeRangeInputSegmentSelection(args);
       if (!selection) return false;
-      pending.current = { value: current.value, ...selection };
-      input.current?.setSelectionRange(selection.start, selection.end);
+      element.setSelectionRange(selection.start, selection.end);
       return true;
     }
     const edit = editDateTimeRangeInputSegment(args);
     if (!edit) return false;
-    pending.current = edit;
-    dispatch({ type: 'edit', draft: edit.value });
-    requestAnimationFrame(() => {
-      const next = pending.current;
-      if (next) input.current?.setSelectionRange(next.start, next.end);
-    });
+    // Select at once: a later selection could land in the middle of typing.
+    flushSync(() => dispatch({ type: 'edit', draft: edit.value }));
+    element.setSelectionRange(edit.start, edit.end);
     return true;
   }
   function onKeyDown(event: KeyboardEvent<ComponentRef<'input'>>) {
@@ -446,7 +429,6 @@ export function DateTimeRangePicker({
     const isArrow = key.startsWith('Arrow');
     const modified =
       event.shiftKey || event.ctrlKey || event.altKey || event.metaKey;
-    if (isArrow ? modified : key !== 'Enter') pending.current = null;
     if (isArrow && modified) return;
     if (!open) {
       if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(key)) {
@@ -526,7 +508,6 @@ export function DateTimeRangePicker({
       )
         return;
       dispatch({ type: 'close' });
-      pending.current = null;
     }
     document.addEventListener('pointerdown', dismissOutside, true);
     document.addEventListener('focusin', dismissOutside, true);
@@ -575,14 +556,8 @@ export function DateTimeRangePicker({
         <DateTimeRangeInput
           inputRef={input}
           format={format}
-          onSelectPart={part => {
-            pending.current = part;
-            dispatch({ type: 'highlight', index: null });
-          }}
+          onSelectPart={() => dispatch({ type: 'highlight', index: null })}
           data-atbl-control="text"
-          onPointerDown={() => {
-            pending.current = null;
-          }}
           role="combobox"
           aria-label={label}
           aria-expanded={open}
@@ -612,10 +587,9 @@ export function DateTimeRangePicker({
                   ? `${selected?.label ?? describeDateTimeRange(value, dateFormatting)}${comparison?.enabled ? ' · vs previous' : ''}`
                   : ''
           }
-          onChange={event => {
-            pending.current = null;
-            dispatch({ type: 'edit', draft: event.target.value });
-          }}
+          onChange={event =>
+            dispatch({ type: 'edit', draft: event.target.value })
+          }
           onKeyDown={onKeyDown}
         />
         {!disabled && onReset && !isDefault && value && (

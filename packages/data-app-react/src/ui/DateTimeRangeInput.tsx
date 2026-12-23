@@ -21,7 +21,7 @@ type DateTimeRangeInputProps = Omit<
   /** How the text writes dates; omit while it is not editable. */
   format?: DateTimeInputFormat;
   /** A press selected one part of a date, such as its day. */
-  onSelectPart: (part: { value: string; start: number; end: number }) => void;
+  onSelectPart: () => void;
 };
 
 /** A native input over a soft box for each date. The layer below repeats the text, so
@@ -92,13 +92,12 @@ export function DateTimeRangeInput({
             return event.clientX >= left && event.clientX <= right;
           });
           if (!element) return;
-          const part = {
-            start: Number(element.dataset.start),
-            end: Number(element.dataset.end),
-          };
           event.preventDefault();
-          input.setSelectionRange(part.start, part.end);
-          onSelectPart({ value, ...part });
+          input.setSelectionRange(
+            Number(element.dataset.start),
+            Number(element.dataset.end)
+          );
+          onSelectPart();
         }}
       />
     </div>

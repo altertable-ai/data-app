@@ -1,4 +1,5 @@
 import type { ComponentRef, KeyboardEvent } from 'react';
+import { flushSync } from 'react-dom';
 
 type TimeFieldProps = {
   label: string;
@@ -24,11 +25,12 @@ export function TimeField({
     const inMinutes = (input.selectionStart ?? 0) >= HOUR_LENGTH + 1;
     const step = (event.key === 'ArrowUp' ? 1 : -1) * (inMinutes ? 1 : 60);
     const minutes = (parseTime(value || wholeDay) ?? 0) + step;
-    onChange(formatTime((minutes + DAY_MINUTES) % DAY_MINUTES));
-    const start = inMinutes ? HOUR_LENGTH + 1 : 0;
-    requestAnimationFrame(() =>
-      input.setSelectionRange(start, start + HOUR_LENGTH)
+    // Select at once: a later selection could land in the middle of typing.
+    flushSync(() =>
+      onChange(formatTime((minutes + DAY_MINUTES) % DAY_MINUTES))
     );
+    const start = inMinutes ? HOUR_LENGTH + 1 : 0;
+    input.setSelectionRange(start, start + HOUR_LENGTH);
   }
   return (
     <label>
