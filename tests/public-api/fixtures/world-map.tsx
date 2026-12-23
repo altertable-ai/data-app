@@ -119,9 +119,18 @@ function Traffic() {
   }));
   return (
     <section aria-label="Traffic" style={{ maxWidth: 640, padding: 24 }}>
-      <button onClick={() => setReplaying(!replaying)}>Replay</button>
-      <button onClick={() => setResting(!resting)}>Rest on Japan</button>
-      <button onClick={() => setDropped(!dropped)}>Drop the first hour</button>
+      <button
+        style={{ minHeight: 24 }}
+        onClick={() => setReplaying(!replaying)}
+      >
+        Replay
+      </button>
+      <button style={{ minHeight: 24 }} onClick={() => setResting(!resting)}>
+        Rest on Japan
+      </button>
+      <button style={{ minHeight: 24 }} onClick={() => setDropped(!dropped)}>
+        Drop the first hour
+      </button>
       <Chart
         ariaLabel="Traffic by hour"
         rows={hours
