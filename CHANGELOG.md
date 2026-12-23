@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.86.0](https://github.com/altertable-ai/data-app/compare/v0.85.0...v0.86.0) (2026-12-23)
+
+
+### Features
+
+* **react:** rebuild the date range picker around readable ranges ([#263](https://github.com/altertable-ai/data-app/issues/263)) ([fe223eb](https://github.com/altertable-ai/data-app/commit/fe223eb3bee0f9285fe4b493fcf7e13cb140186e))
+* **visualization:** fit busy static charts in one readable image ([#261](https://github.com/altertable-ai/data-app/issues/261)) ([2f1bf27](https://github.com/altertable-ai/data-app/commit/2f1bf275163ea9c67b3c264001c8a9df7915345e))
+* **visualization:** show amounts per country with WorldMap, flat or as a globe ([#246](https://github.com/altertable-ai/data-app/issues/246)) ([eca7ba1](https://github.com/altertable-ai/data-app/commit/eca7ba1c9c0ea8bc95f9fe94fbf603adfb0f2f8a))
+* **visualization:** smooth chart lines and place value labels clear of them ([#257](https://github.com/altertable-ai/data-app/issues/257)) ([84cd85a](https://github.com/altertable-ai/data-app/commit/84cd85a7706fc540b7a4c09b2480eb68374cd0cb))
+
+
+### Bug Fixes
+
+* correct filter, date, and chart edge cases while simplifying the SDK ([#260](https://github.com/altertable-ai/data-app/issues/260)) ([7d7d8ab](https://github.com/altertable-ai/data-app/commit/7d7d8abe1d67bfd3fea47d9990a42c5ce60ed891))
+* **visualization:** support right-to-left pages in every chart, menu, and tooltip ([#259](https://github.com/altertable-ai/data-app/issues/259)) ([769fe3d](https://github.com/altertable-ai/data-app/commit/769fe3d4474787e951b0987990c113c2e8b444b2))
+
+
+### Performance Improvements
+
+* **visualization:** load only the charts, menus, and maps a host uses ([#262](https://github.com/altertable-ai/data-app/issues/262)) ([1c318ba](https://github.com/altertable-ai/data-app/commit/1c318ba06bb19b55884182e88ef76fcbcb20915e))
+
 ## [0.85.0](https://github.com/altertable-ai/data-app/compare/v0.84.0...v0.85.0) (2026-12-22)
 
 
