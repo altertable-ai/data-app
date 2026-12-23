@@ -701,11 +701,11 @@ describe('UTC-rebased absolute dates', () => {
   });
 
   it.each([
-    ['TD', 'today'],
-    ['YD', 'yesterday'],
-    ['PW', 'previous week'],
-    ['PM', 'previous month'],
-    ['PY', 'previous year'],
+    ['td', 'today'],
+    ['yd', 'yesterday'],
+    ['pw', 'previous week'],
+    ['pm', 'previous month'],
+    ['py', 'previous year'],
   ])('reads %s as %s, not as a length', (initials, name) => {
     const named = parseDateTimeRangeInput(name);
     const short = parseDateTimeRangeInput(initials);

@@ -25,7 +25,7 @@ export type DateTimeRangePreset = {
   /** Menu label, also shown when this preset matches the selected range. */
   label: string;
   range: DateTimeRange | string;
-  /** Compact badge. Omit to derive it from the range, such as "15m", "MTD", or "5d". */
+  /** Compact badge. Omit to derive it from the range, such as "15m", "mtd", or "5d". */
   shortcut?: string;
 };
 
@@ -57,8 +57,8 @@ export const dateTimeRangePresets: {
     { label: 'Past 7 days', range: '7d', shortcut: '7d' },
     { label: 'Past 30 days', range: '30d', shortcut: '30d' },
     { label: 'Past 90 days', range: '90d', shortcut: '90d' },
-    { label: 'Month to date', range: 'MTD', shortcut: 'MTD' },
-    { label: 'Year to date', range: 'YTD', shortcut: 'YTD' },
+    { label: 'Month to date', range: 'MTD', shortcut: 'mtd' },
+    { label: 'Year to date', range: 'YTD', shortcut: 'ytd' },
     { label: 'Past year', range: '1y', shortcut: '1y' },
   ],
 };

@@ -40,7 +40,7 @@ test('preset keyboard navigation retains input focus, and syntax errors recover 
     await input.evaluate(element => element === document.activeElement)
   ).toBe(true);
   await input.press('Enter');
-  await expect.poll(() => input.inputValue()).toBe('Past 4 hours');
+  await expect.poll(() => input.inputValue()).toBe('Past hour');
   await input.click();
   await input.fill('not a date');
   await input.press('Enter');

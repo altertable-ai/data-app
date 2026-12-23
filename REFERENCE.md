@@ -881,7 +881,7 @@ DateTimeRangePolicy.request: (value: unknown, compare?: boolean | undefined, now
 DateTimeRangePreset (type, @altertable/data-app/contract, @altertable/data-app-react/ui): A picker suggestion. Text ranges use the same natural-language parser as typed input.
 DateTimeRangePreset.label: string — Menu label, also shown when this preset matches the selected range.
 DateTimeRangePreset.range: string | DateTimeRange
-DateTimeRangePreset.shortcut?: string — Compact badge. Omit to derive it from the range, such as "15m", "MTD", or "5d".
+DateTimeRangePreset.shortcut?: string — Compact badge. Omit to derive it from the range, such as "15m", "mtd", or "5d".
 DateTimeRangePresetEntry (type, @altertable/data-app/contract, @altertable/data-app-react/ui): = string | DateTimeRangePreset | DateTimeRangePresetGroup — Range text such as "7d" names itself; use a preset for a custom label, or a group for a heading.
 DateTimeRangePresetGroup (type, @altertable/data-app/contract, @altertable/data-app-react/ui): Presets under a heading, such as the busiest days found in the data.
 DateTimeRangePresetGroup.label: string

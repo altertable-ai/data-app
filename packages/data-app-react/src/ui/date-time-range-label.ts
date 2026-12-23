@@ -64,8 +64,8 @@ export function describeDateTimeRange(
   return calendarPeriod(value)?.label ?? formatDateTimeRange(value);
 }
 
-/** The compact form of a range, which readers can type. Named periods are capital initials
- * such as "MTD"; lengths are lowercase such as "1mo". */
+/** The compact form of a range, written as readers type it: "1mo" for a length, "mtd" for
+ * a named period. */
 export function dateTimeRangeBadge(value: DateTimeRange): string | undefined {
   const rolling = rollingLength(value);
   if (rolling)
@@ -146,39 +146,39 @@ export const periodsToDate: readonly (CalendarPeriod & {
 })[] = [
   {
     label: 'Today',
-    badge: 'TD',
+    badge: 'td',
     length: { days: 1 },
     range: { from: { anchor: 'RELATIVE_ANCHOR_START_OF_TODAY', offset: [] } },
   },
   {
     label: 'Week to date',
-    badge: 'WTD',
+    badge: 'wtd',
     length: { days: 7 },
     range: { from: { anchor: 'RELATIVE_ANCHOR_START_OF_WEEK', offset: [] } },
   },
   {
     label: 'Month to date',
-    badge: 'MTD',
+    badge: 'mtd',
     length: { months: 1 },
     range: { from: { anchor: 'RELATIVE_ANCHOR_START_OF_MONTH', offset: [] } },
   },
   {
     label: 'Year to date',
-    badge: 'YTD',
+    badge: 'ytd',
     length: { months: 12 },
     range: { from: { anchor: 'RELATIVE_ANCHOR_START_OF_YEAR', offset: [] } },
   },
 ];
 
 const previousPeriods: Partial<Record<string, CalendarPeriod>> = {
-  WEEK: { label: 'Previous week', badge: 'PW', length: { days: 7 } },
-  MONTH: { label: 'Previous month', badge: 'PM', length: { months: 1 } },
-  YEAR: { label: 'Previous year', badge: 'PY', length: { months: 12 } },
+  WEEK: { label: 'Previous week', badge: 'pw', length: { days: 7 } },
+  MONTH: { label: 'Previous month', badge: 'pm', length: { months: 1 } },
+  YEAR: { label: 'Previous year', badge: 'py', length: { months: 12 } },
 };
 
 const yesterday: CalendarPeriod = {
   label: 'Yesterday',
-  badge: 'YD',
+  badge: 'yd',
   length: { days: 1 },
 };
 

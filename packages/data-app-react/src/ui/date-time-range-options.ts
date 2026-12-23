@@ -55,8 +55,8 @@ export function rangeError(
 }
 
 const defaultPresets = [
-  ['5m', '15m', '4h', '24h', '2d', '3d', '7d', '1mo'],
-  ['today', 'yesterday'],
+  ['5m', '15m', '1h', '4h', '24h', '7d', '30d', '90d'],
+  ['today', 'yesterday', 'month to date'],
 ];
 
 /** Read an author's presets into groups; adjacent ungrouped presets share one. */
