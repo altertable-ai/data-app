@@ -420,8 +420,11 @@ const CALENDAR_PRESETS = new Map<string, CalendarPreset>([
   ['this year', YEAR_TO_DATE],
   ['ytd', YEAR_TO_DATE],
   ['previous week', { ...WEEK_TO_DATE, previous: 'WEEK' }],
+  ['pw', { ...WEEK_TO_DATE, previous: 'WEEK' }],
   ['previous month', { ...MONTH_TO_DATE, previous: 'MONTH' }],
+  ['pm', { ...MONTH_TO_DATE, previous: 'MONTH' }],
   ['previous year', { ...YEAR_TO_DATE, previous: 'YEAR' }],
+  ['py', { ...YEAR_TO_DATE, previous: 'YEAR' }],
 ]);
 
 function tryParseCalendarPreset(normalized: string): ParseSuccess | null {

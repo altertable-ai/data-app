@@ -700,6 +700,19 @@ describe('UTC-rebased absolute dates', () => {
     }
   });
 
+  it.each([
+    ['TD', 'today'],
+    ['YD', 'yesterday'],
+    ['PW', 'previous week'],
+    ['PM', 'previous month'],
+    ['PY', 'previous year'],
+  ])('reads %s as %s, not as a length', (initials, name) => {
+    const named = parseDateTimeRangeInput(name);
+    const short = parseDateTimeRangeInput(initials);
+    expect(short.ok && short.range).toEqual(named.ok && named.range);
+    expect(short.ok).toBe(true);
+  });
+
   it('rejects an invalid reference date', () => {
     expect(
       parseDateTimeRangeInput('July 1', { now: new Date(NaN) })

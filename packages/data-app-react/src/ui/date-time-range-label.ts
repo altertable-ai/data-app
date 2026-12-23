@@ -64,7 +64,8 @@ export function describeDateTimeRange(
   return calendarPeriod(value)?.label ?? formatDateTimeRange(value);
 }
 
-/** The compact form of a range: what readers can type for it, or how long it lasts. */
+/** The compact form of a range, which readers can type. Named periods are capital initials
+ * such as "MTD"; lengths are lowercase such as "1mo". */
 export function dateTimeRangeBadge(value: DateTimeRange): string | undefined {
   const rolling = rollingLength(value);
   if (rolling)
@@ -109,8 +110,17 @@ export function dateTimeRangeDates(
   now: Date,
   { locale = 'en-US' }: DateFormatOptions = {}
 ) {
-  if (to.getTime() - from.getTime() < DAY && !coversWholeDays(from, to))
-    return `${formatTime(from, { locale, timeZone: 'UTC' })} – ${formatTime(to, { locale, timeZone: 'UTC' })}`;
+  if (to.getTime() - from.getTime() < DAY && !coversWholeDays(from, to)) {
+    const times = `${formatTime(from, { locale, timeZone: 'UTC' })} – ${formatTime(to, { locale, timeZone: 'UTC' })}`;
+    // Times alone mean the day in progress, so an earlier one is named.
+    if (to.getTime() > Math.floor(now.getTime() / DAY) * DAY) return times;
+    const day = dateTimeFormat(locale, {
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    });
+    return `${day.format(from)}, ${times}`;
+  }
   // The end is exclusive, so the last covered day is the one just before it.
   const last = new Date(to.getTime() - 1);
   const year = now.getUTCFullYear();
@@ -136,7 +146,7 @@ export const periodsToDate: readonly (CalendarPeriod & {
 })[] = [
   {
     label: 'Today',
-    badge: 'td',
+    badge: 'TD',
     length: { days: 1 },
     range: { from: { anchor: 'RELATIVE_ANCHOR_START_OF_TODAY', offset: [] } },
   },
@@ -161,14 +171,14 @@ export const periodsToDate: readonly (CalendarPeriod & {
 ];
 
 const previousPeriods: Partial<Record<string, CalendarPeriod>> = {
-  WEEK: { label: 'Previous week', badge: '1w', length: { days: 7 } },
-  MONTH: { label: 'Previous month', badge: '1mo', length: { months: 1 } },
-  YEAR: { label: 'Previous year', badge: '1y', length: { months: 12 } },
+  WEEK: { label: 'Previous week', badge: 'PW', length: { days: 7 } },
+  MONTH: { label: 'Previous month', badge: 'PM', length: { months: 1 } },
+  YEAR: { label: 'Previous year', badge: 'PY', length: { months: 12 } },
 };
 
 const yesterday: CalendarPeriod = {
   label: 'Yesterday',
-  badge: 'yd',
+  badge: 'YD',
   length: { days: 1 },
 };
 

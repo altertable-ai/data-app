@@ -102,7 +102,7 @@ export type DateTimeRangePickerProps = {
   };
 };
 
-const HELP_WIDTH = 280;
+const HELP_WIDTH = 312;
 const HELP_CLOSE_DELAY = 300;
 
 /** A datetime picker with presets, natural-language input, and a calendar.
@@ -712,6 +712,8 @@ export function DateTimeRangePicker({
                   timeZone={policy?.timeZone ?? 'UTC'}
                   format={format}
                   limits={limits}
+                  resolve={resolve}
+                  dateFormatting={dateFormatting}
                   onChoose={submit}
                   onMouseEnter={() => clearTimeout(helpTimer.current)}
                   onMouseLeave={() => {

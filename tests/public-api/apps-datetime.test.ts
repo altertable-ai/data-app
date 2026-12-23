@@ -48,7 +48,7 @@ test('preset keyboard navigation retains input focus, and syntax errors recover 
   expect(await input.getAttribute('aria-invalid')).toBe('true');
   await page
     .getByRole('complementary', { name: 'Date range syntax help' })
-    .getByRole('button', { name: '45m', exact: true })
+    .getByRole('button', { name: /^45m/ })
     .click();
   await expect
     .poll(() =>
@@ -836,4 +836,34 @@ test('Escape in the calendar month list closes only that list', async ({
   await page.keyboard.press('Escape');
   await expect.poll(() => page.getByRole('option').count()).toBe(0);
   expect(await calendar.isVisible()).toBe(true);
+});
+
+test('syntax examples show the dates they select, near the last day with data', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-07-10T12:00:00.000Z'));
+  await page.goto('/datetime');
+  const input = page.getByRole('combobox', { name: 'Date range', exact: true });
+  await input.click();
+  await page.getByRole('option', { name: 'Type a range…' }).click();
+  const help = page.getByRole('complementary', {
+    name: 'Date range syntax help',
+  });
+  expect(
+    await help.getByRole('button', { name: '2 weeks' }).textContent()
+  ).toContain('Jun 26 – Jul 10');
+  expect(
+    await help.getByRole('button', { name: 'Q2 2026' }).textContent()
+  ).toContain('Apr 1 – Jun 30');
+  expect(
+    await help
+      .getByRole('button', { name: 'yesterday 9am to 5pm' })
+      .textContent()
+  ).toContain('Jul 9, 09:00 – 17:00');
+  await help.getByRole('button', { name: 'Jul 3 to Jul 7' }).click();
+  await expect
+    .poll(() =>
+      page.getByRole('status', { name: 'Applied period' }).textContent()
+    )
+    .toContain('"from":"2026-07-03T00:00:00.000Z","to":"2026-07-08');
 });

@@ -7,6 +7,10 @@ import {
 } from '@altertable/data-app-visualization/internal';
 import type { DateTimeRange } from '@altertable/data-app/contract';
 import type { DateFormatOptions } from '@altertable/data-app/format';
+import {
+  dateTimeFormat,
+  fixedUnitMilliseconds,
+} from '@altertable/data-app/internal';
 import { Fragment, useMemo, type ReactNode } from 'react';
 
 import type { DateTimeInputFormat } from './date-time-range-input.ts';
@@ -253,56 +257,76 @@ export function RangeStepper({
   );
 }
 
-const syntax = {
-  Recent: ['45m', '12 hours', '10d', '2 weeks', 'yesterday'],
-  Calendar: [
-    'month to date',
-    'previous month',
-    'July 2024',
-    'Q2 2024',
-    '2023 to 2024',
-    'Jul 1 - Jul 2',
-    '10:00 - 16:00',
-  ],
-  Since: ['since 7/1', 'Jul 2 12pm to now'],
-  Unix: ['1783003329 - 1783608129', '1783609703 to now'],
-};
+/** Text readers can type, one per form. Dates stay close to the last day with data, so
+ * examples are worth choosing; the parser reads English month names. */
+function syntaxExamples(now: Date, { policy }: RangeLimits) {
+  const lastDay = policy && new Date(policy.bounds().maxDate);
+  const end = lastDay && lastDay < now ? lastDay : now;
+  function daysBefore(days: number) {
+    return new Date(end.getTime() - days * fixedUnitMilliseconds.DAY);
+  }
+  const day = dateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+  const weekAgo = daysBefore(7);
+  const quarter = new Date(
+    Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 3)
+  );
+  return {
+    Recent: ['45m', '12 hours', '2 weeks'],
+    Calendar: [
+      'previous month',
+      `Q${Math.floor(quarter.getUTCMonth() / 3) + 1} ${quarter.getUTCFullYear()}`,
+      `${day.format(weekAgo)} to ${day.format(daysBefore(3))}`,
+    ],
+    'Dates and times': [
+      'yesterday 9am to 5pm',
+      `since ${day.format(weekAgo)}`,
+      `${Math.floor(weekAgo.getTime() / 1000)} to now`,
+    ],
+  };
+}
 
 type RangeSyntaxHelpProps = {
   side: 'left' | 'right' | 'inline';
   timeZone: string;
   format: DateTimeInputFormat;
   limits: RangeLimits;
+  resolve: (range: DateTimeRange) => { from: Date; to: Date } | null;
+  dateFormatting: DateFormatOptions;
   onChoose: (example: string) => void;
   onMouseEnter: () => void;
   onMouseLeave: () => void;
 };
 
-/** Examples that apply when chosen; those outside the limits are left out. */
+/** Examples beside the dates they select. Choosing one applies it; those outside the
+ * limits are left out. */
 export function RangeSyntaxHelp({
   side,
   timeZone,
   format,
   limits,
+  resolve,
+  dateFormatting,
   onChoose,
   onMouseEnter,
   onMouseLeave,
 }: RangeSyntaxHelpProps) {
   const groups = useMemo(
     () =>
-      Object.entries(syntax)
-        .map(
-          ([group, examples]) =>
-            [
-              group,
-              examples.filter(
-                example =>
-                  interpretRange(example, { ...format, limits }).status ===
-                  'valid'
-              ),
-            ] as const
-        )
-        .filter(([, examples]) => examples.length),
+      Object.entries(syntaxExamples(format.now, limits))
+        .map(([label, examples]) => ({
+          label,
+          examples: examples.flatMap(text => {
+            const result = interpretRange(text, { ...format, limits });
+            return result.status === 'valid'
+              ? [{ text, range: result.range }]
+              : [];
+          }),
+        }))
+        .filter(({ examples }) => examples.length),
     [format, limits]
   );
   return (
@@ -314,26 +338,31 @@ export function RangeSyntaxHelp({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
-      <strong>Date range syntax</strong>
+      <strong>Ranges you can type</strong>
       <p>Times are in {timeZone}.</p>
-      {groups.map(([group, examples]) => (
-        <section key={group}>
-          <h4>{group}</h4>
-          <div>
-            {examples.map(example => (
+      {groups.map(({ label, examples }) => (
+        <section key={label}>
+          <h4>{label}</h4>
+          {examples.map(({ text, range }) => {
+            const dates = resolve(range);
+            return (
               <button
-                data-atbl-internal-surface="control"
+                data-atbl-internal-surface="option"
                 data-atbl-focus="inset"
                 data-atbl-control="action"
                 type="button"
-                key={example}
+                key={text}
                 onMouseDown={event => event.preventDefault()}
-                onClick={() => onChoose(example)}
+                onClick={() => onChoose(text)}
               >
-                {example}
+                <span>{text}</span>
+                <span className="altertable-datetime-option-detail">
+                  {dates &&
+                    dateTimeRangeDates(dates, format.now, dateFormatting)}
+                </span>
               </button>
-            ))}
-          </div>
+            );
+          })}
         </section>
       ))}
     </aside>
