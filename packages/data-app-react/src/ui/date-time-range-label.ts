@@ -3,6 +3,7 @@ import {
   parseDateTimeRange,
   type AbsoluteOrRelativeDateTime,
   type DateTimeRange,
+  type RelativeDateTime,
 } from '@altertable/data-app/contract';
 import {
   formatDateRange,
@@ -13,6 +14,7 @@ import {
 import {
   dateTimeFormat,
   fixedUnitMilliseconds,
+  relativeUnits,
 } from '@altertable/data-app/internal';
 
 const { MINUTE, HOUR, DAY } = fixedUnitMilliseconds;
@@ -68,7 +70,7 @@ export function dateTimeRangeBadge(value: DateTimeRange): string | undefined {
   if (rolling)
     return rolling.unit === 'DAY' && rolling.amount === 1
       ? '24h'
-      : `${rolling.amount}${unitSuffixes[rolling.unit]}`;
+      : `${rolling.amount}${relativeUnits[rolling.unit]}`;
   const period = calendarPeriod(value);
   if (period) return period.badge;
   // The length of an open-ended range, such as "since July 1", keeps changing.
@@ -76,18 +78,6 @@ export function dateTimeRangeBadge(value: DateTimeRange): string | undefined {
     ? durationBadge(value.from, value.to)
     : undefined;
 }
-
-type RelativeOffsetUnit = keyof typeof fixedUnitMilliseconds;
-
-const unitSuffixes: Record<RelativeOffsetUnit, string> = {
-  SECOND: 's',
-  MINUTE: 'm',
-  HOUR: 'h',
-  DAY: 'd',
-  WEEK: 'w',
-  MONTH: 'mo',
-  YEAR: 'y',
-};
 
 function durationBadge(from: Date, to: Date) {
   const months = wholeMonths(from, to);
@@ -140,28 +130,35 @@ export type PeriodLength = { days: number } | { months: number };
 
 type CalendarPeriod = { label: string; badge: string; length: PeriodLength };
 
-const toDate: Partial<Record<string, CalendarPeriod>> = {
-  RELATIVE_ANCHOR_START_OF_TODAY: {
+/** Periods that run from their start through now, shortest first. */
+export const periodsToDate: readonly (CalendarPeriod & {
+  range: { from: RelativeDateTime };
+})[] = [
+  {
     label: 'Today',
-    badge: '1d',
+    badge: 'td',
     length: { days: 1 },
+    range: { from: { anchor: 'RELATIVE_ANCHOR_START_OF_TODAY', offset: [] } },
   },
-  RELATIVE_ANCHOR_START_OF_WEEK: {
+  {
     label: 'Week to date',
     badge: 'WTD',
     length: { days: 7 },
+    range: { from: { anchor: 'RELATIVE_ANCHOR_START_OF_WEEK', offset: [] } },
   },
-  RELATIVE_ANCHOR_START_OF_MONTH: {
+  {
     label: 'Month to date',
     badge: 'MTD',
     length: { months: 1 },
+    range: { from: { anchor: 'RELATIVE_ANCHOR_START_OF_MONTH', offset: [] } },
   },
-  RELATIVE_ANCHOR_START_OF_YEAR: {
+  {
     label: 'Year to date',
     badge: 'YTD',
     length: { months: 12 },
+    range: { from: { anchor: 'RELATIVE_ANCHOR_START_OF_YEAR', offset: [] } },
   },
-};
+];
 
 const previousPeriods: Partial<Record<string, CalendarPeriod>> = {
   WEEK: { label: 'Previous week', badge: '1w', length: { days: 7 } },
@@ -171,7 +168,7 @@ const previousPeriods: Partial<Record<string, CalendarPeriod>> = {
 
 const yesterday: CalendarPeriod = {
   label: 'Yesterday',
-  badge: '1d',
+  badge: 'yd',
   length: { days: 1 },
 };
 
@@ -183,7 +180,10 @@ export function calendarPeriod({
   if (!from || from instanceof Date || to instanceof Date) return undefined;
   const [offset, ...rest] = from.offset;
   if (!offset) {
-    if (!to) return toDate[from.anchor];
+    if (!to)
+      return periodsToDate.find(
+        ({ range }) => range.from.anchor === from.anchor
+      );
     return from.anchor === 'RELATIVE_ANCHOR_START_OF_YESTERDAY' &&
       to.anchor === 'RELATIVE_ANCHOR_START_OF_TODAY' &&
       to.offset.length === 0

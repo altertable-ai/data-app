@@ -3,7 +3,7 @@ import type { RangeValue } from 'react-aria-components';
 
 export type CalendarSelection = {
   days: RangeValue<CalendarDate> | null;
-  /** "HH:mm"; empty starts or ends with the whole day. */
+  /** As typed; empty starts or ends with the whole day. */
   startTime: string;
   endTime: string;
 };

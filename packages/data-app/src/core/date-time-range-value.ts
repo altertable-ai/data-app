@@ -24,7 +24,8 @@ const anchors: Record<RelativeAnchor, string> = {
   RELATIVE_ANCHOR_START_OF_MONTH: 'Start of month',
   RELATIVE_ANCHOR_START_OF_YEAR: 'Start of year',
 };
-const units: Record<RelativeUnit, string> = {
+/** The suffix readers type for each unit. */
+export const relativeUnits: Record<RelativeUnit, string> = {
   SECOND: 's',
   MINUTE: 'm',
   HOUR: 'h',
@@ -73,7 +74,7 @@ export function parseDateTimeRange(
           Number.isSafeInteger(o.amount) &&
           Math.abs(o.amount) <= maxRelativeOffsetMagnitude &&
           typeof o.unit === 'string' &&
-          Object.hasOwn(units, o.unit),
+          Object.hasOwn(relativeUnits, o.unit),
         'Invalid relative offset.'
       );
       return { amount: o.amount, unit: o.unit as RelativeUnit };
@@ -199,7 +200,8 @@ export function formatDateTimeBound(
       .replace(/Z$/, '');
   const offsets = value.offset
     .map(
-      o => `${o.amount >= 0 ? '+' : '−'} ${Math.abs(o.amount)}${units[o.unit]}`
+      o =>
+        `${o.amount >= 0 ? '+' : '−'} ${Math.abs(o.amount)}${relativeUnits[o.unit]}`
     )
     .join(' ');
   return `${anchors[value.anchor]}${offsets ? ` ${offsets}` : ''}`;
@@ -215,7 +217,7 @@ export function formatDateTimeRange(value: DateTimeRange): string {
   ) {
     const [offset] = from.offset;
     if (from.offset.length === 1 && offset && offset.amount < 0)
-      return `Last ${Math.abs(offset.amount)}${units[offset.unit]}`;
+      return `Last ${Math.abs(offset.amount)}${relativeUnits[offset.unit]}`;
   }
   return `${formatDateTimeBound(from, 'Any time')} → ${formatDateTimeBound(range.to)}`;
 }
@@ -233,7 +235,7 @@ export function parseDateTimeBound(
     const offset = Array.from(
       suffix.matchAll(/([+−-])\s*(\d+)\s*(mo|[smhdwy])/g),
       ([, sign, amount, abbreviation]) => {
-        const unit = Object.entries(units).find(
+        const unit = Object.entries(relativeUnits).find(
           ([, candidate]) => candidate === abbreviation
         );
         invariant(unit, 'Unknown relative offset unit.');

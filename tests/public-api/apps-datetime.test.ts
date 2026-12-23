@@ -11,7 +11,7 @@ test('datetime input preserves relative selections through queries, URLs, histor
   const output = page.getByRole('status', { name: 'Applied period' });
   await expect.poll(() => input.inputValue()).toBe('Past 7 days');
   await input.click();
-  expect(await input.inputValue()).toMatch(/\d{4}/);
+  expect(await input.inputValue()).toMatch(/\d{2}:\d{2} – /);
   await input.fill('2w');
   await expect.poll(() => output.textContent()).toContain('"amount":-7');
   await input.press('Enter');
@@ -35,9 +35,7 @@ test('preset keyboard navigation retains input focus, and syntax errors recover 
   await page.goto('/datetime');
   const input = page.getByRole('combobox', { name: 'Date range', exact: true });
   await input.focus();
-  await input.press('ArrowDown');
-  await input.press('ArrowDown');
-  await input.press('ArrowDown');
+  for (let step = 0; step < 4; step++) await input.press('ArrowDown');
   expect(
     await input.evaluate(element => element === document.activeElement)
   ).toBe(true);
@@ -164,7 +162,7 @@ test('formatted date segments support arrow selection and rapid edits before Ent
   await page.goto('/datetime');
   const input = page.getByRole('combobox', { name: 'Date range', exact: true });
   await input.click();
-  await input.fill('Jul 1 2026 4pm to Jul 2 2026 4pm');
+  await input.fill('Jul 1 2025 4pm to Jul 2 2025 4pm');
   await input.press('Enter');
   await input.click();
   await input.press('ArrowLeft');
@@ -179,7 +177,7 @@ test('formatted date segments support arrow selection and rapid edits before Ent
     .poll(() =>
       page.getByRole('status', { name: 'Applied period' }).textContent()
     )
-    .toContain('2026-07-01T18:00:00.000Z');
+    .toContain('2025-07-01T18:00:00.000Z');
 });
 
 test('live mode, limits, empty values, and outside focus remain controlled', async ({
@@ -385,15 +383,14 @@ test('modified arrows preserve native text selection without editing date segmen
   await input.press('Enter');
   await input.click();
   const draft = await input.inputValue();
-  const box = (await input.boundingBox())!;
   function selection() {
     return input.evaluate((element: ComponentRef<'input'>) => [
       element.selectionStart,
       element.selectionEnd,
     ]);
   }
-  // Pointer placement before the first character puts the caret at the start.
-  await input.click({ position: { x: 1, y: box.height / 2 } });
+  // The first press selects everything; an arrow then moves the caret to the start.
+  await input.press('ArrowLeft');
   expect(await selection()).toEqual([0, 0]);
   await input.press('Shift+ArrowRight');
   expect(await selection()).toEqual([0, 1]);
@@ -621,10 +618,10 @@ test('whole days read and edit as inclusive dates', async ({ page }) => {
   const input = page.getByRole('combobox', { name: 'Date range', exact: true });
   const output = page.getByRole('status', { name: 'Applied period' });
   await input.click();
-  await input.fill('Jul 1 - Jul 2 2026');
+  await input.fill('Jul 1 - Jul 2 2025');
   await input.press('Enter');
   await input.click();
-  expect(await input.inputValue()).toBe('Jul 1, 2026 – Jul 2, 2026');
+  expect(await input.inputValue()).toBe('Jul 1, 2025 – Jul 2, 2025');
   await input.press('End');
   await input.press('Escape');
   await input.click();
@@ -635,11 +632,11 @@ test('whole days read and edit as inclusive dates', async ({ page }) => {
   await input.press('ArrowLeft');
   await input.press('ArrowLeft');
   await input.press('ArrowUp');
-  expect(await input.inputValue()).toBe('Jul 1, 2026 – Jul 3, 2026');
+  expect(await input.inputValue()).toBe('Jul 1, 2025 – Jul 3, 2025');
   await input.press('Enter');
   await expect
     .poll(() => output.textContent())
-    .toContain('2026-07-04T00:00:00.000Z');
+    .toContain('2025-07-04T00:00:00.000Z');
 });
 
 test('stepping moves through whole calendar periods and back to the current one', async ({
@@ -701,17 +698,28 @@ test('calendar times narrow the first and last day', async ({ page }) => {
   const day = calendar.getByRole('button', { name: /July 8, 2026/ });
   await day.click();
   await day.click();
-  const start = calendar.getByLabel('Start time (optional)');
-  const end = calendar.getByLabel('End time (optional)');
-  await start.fill('16:00');
-  await end.fill('09:00');
+  const start = calendar.getByLabel('Start time');
+  const end = calendar.getByLabel('End time');
+  // Times read however they are typed, once they are complete.
+  await start.fill('99');
+  expect(await start.getAttribute('aria-invalid')).toBe('false');
+  await start.press('Tab');
+  expect(await start.getAttribute('aria-invalid')).toBe('true');
+  await start.fill('4pm');
+  await start.press('Tab');
+  expect(await start.inputValue()).toBe('16:00');
+  // An empty end keeps the whole day; arrows step from there.
+  expect(await end.getAttribute('placeholder')).toBe('24:00');
+  await end.press('ArrowDown');
+  await expect.poll(() => end.inputValue()).toBe('23:00');
+  await end.fill('900');
   await expect
     .poll(() => calendar.getByText('Start must be before end.').isVisible())
     .toBe(true);
   expect(
     await calendar.getByRole('button', { name: 'Apply' }).isDisabled()
   ).toBe(true);
-  await end.fill('18:30');
+  await end.fill('1830');
   await end.press('Enter');
   await expect
     .poll(() => output.textContent())
@@ -737,4 +745,95 @@ test('a typed period still in progress ends at the last day with data', async ({
       page.getByRole('status', { name: 'Applied period' }).textContent()
     )
     .toContain('"to":"2026-07-03T00:00:00.000Z"');
+});
+
+test('a press selects one part of a date, and dates of this year leave the year out', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-07-10T12:00:00.000Z'));
+  await page.goto('/datetime');
+  const input = page.getByRole('combobox', { name: 'Date range', exact: true });
+  const output = page.getByRole('status', { name: 'Applied period' });
+  function selectedText() {
+    return input.evaluate((element: ComponentRef<'input'>) =>
+      element.value.slice(element.selectionStart!, element.selectionEnd!)
+    );
+  }
+  // The field reads as a button until it opens, then as text.
+  function cursor() {
+    return input.evaluate(element => getComputedStyle(element).cursor);
+  }
+  expect(await cursor()).not.toBe('text');
+  await input.click();
+  expect(await cursor()).toBe('text');
+  await input.fill('Jul 1 - Jul 2 2026');
+  await input.press('Enter');
+  await input.click();
+  expect(await input.inputValue()).toBe('Jul 1 – Jul 2');
+  expect(await selectedText()).toBe('Jul 1 – Jul 2');
+  const box = (await input.boundingBox())!;
+  await input.click({ position: { x: 4, y: box.height / 2 } });
+  expect(await selectedText()).toBe('Jul');
+  await input.press('ArrowDown');
+  await expect.poll(() => input.inputValue()).toBe('Jun 1 – Jul 2');
+  await input.press('Enter');
+  await expect
+    .poll(() => output.textContent())
+    .toContain('2026-06-01T00:00:00.000Z');
+  // Without a year, a date is the last one, across New Year too.
+  await input.click();
+  await input.fill('Dec 28 – Jan 3');
+  await input.press('Enter');
+  await expect
+    .poll(() => output.textContent())
+    .toContain('"from":"2025-12-28T00:00:00.000Z","to":"2026-01-04');
+  await input.click();
+  await input.fill('Jul 1, 24');
+  await input.press('Enter');
+  await expect.poll(() => output.textContent()).toContain('2024-07-01');
+  // Another year stays visible.
+  await input.click();
+  await input.fill('Dec 30 2025 to Jan 2 2026');
+  await input.press('Enter');
+  await input.click();
+  expect(await input.inputValue()).toBe('Dec 30, 2025 – Jan 2, 2026');
+});
+
+test('the field fades only the edges that hide text', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-07-10T12:00:00.000Z'));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/datetime');
+  const input = page.getByRole('combobox', { name: 'Date range', exact: true });
+  await input.click();
+  await input.fill('Dec 30 2025 9am to Jan 2 2026 5pm');
+  await input.press('Enter');
+  await input.click();
+  function edges() {
+    return input.evaluate(element => [
+      element.parentElement!.hasAttribute('data-fade-start'),
+      element.parentElement!.hasAttribute('data-fade-end'),
+    ]);
+  }
+  await input.press('ArrowLeft');
+  await input.press('ArrowRight');
+  await expect.poll(edges).toEqual([false, true]);
+  for (let step = 0; step < 9; step++) await input.press('ArrowRight');
+  await expect.poll(edges).toEqual([true, false]);
+  await input.fill('7d');
+  await expect.poll(edges).toEqual([false, false]);
+});
+
+test('Escape in the calendar month list closes only that list', async ({
+  page,
+}) => {
+  await page.goto('/datetime');
+  const input = page.getByRole('combobox', { name: 'Date range', exact: true });
+  await input.click();
+  await page.getByRole('option', { name: 'Select from calendar…' }).click();
+  const calendar = page.getByRole('dialog', { name: 'Date range calendar' });
+  await calendar.getByRole('button', { name: /Month/ }).click();
+  await page.getByRole('option', { name: 'Jan' }).waitFor();
+  await page.keyboard.press('Escape');
+  await expect.poll(() => page.getByRole('option').count()).toBe(0);
+  expect(await calendar.isVisible()).toBe(true);
 });

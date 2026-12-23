@@ -15,8 +15,10 @@ import { fixedUnitMilliseconds } from '@altertable/data-app/internal';
 import {
   normalizeDateTimeRangeInput,
   readDateTimeRangeInput,
+  type DateTimeInputFormat,
 } from './date-time-range-input.ts';
 import {
+  dateTimeRangeBadge,
   dateTimeRangeKey,
   describeDateTimeRange,
 } from './date-time-range-label.ts';
@@ -53,7 +55,7 @@ export function rangeError(
 }
 
 const defaultPresets = [
-  ['15m', '4h', '24h', '2d', '3d', '7d', '1mo'],
+  ['5m', '15m', '4h', '24h', '2d', '3d', '7d', '1mo'],
   ['today', 'yesterday'],
 ];
 
@@ -128,18 +130,9 @@ export type InterpretedRange =
  * day with data instead of being rejected. */
 export function interpretRange(
   text: string,
-  {
-    locale,
-    now,
-    limits,
-  }: {
-    locale: string;
-    /** Wall-clock time in the reporting zone, for omitted dates and years. */
-    now: Date;
-    limits: RangeLimits;
-  }
+  { limits, ...format }: DateTimeInputFormat & { limits: RangeLimits }
 ): InterpretedRange {
-  const range = readRange(text, locale, now);
+  const range = readRange(text, format);
   if (!range) return { status: 'unreadable' };
   const error = rangeError(range, limits);
   if (!error) return { status: 'valid', range };
@@ -151,13 +144,12 @@ export function interpretRange(
 
 function readRange(
   text: string,
-  locale: string,
-  now: Date
+  format: DateTimeInputFormat
 ): DateTimeRange | null {
-  const formatted = readDateTimeRangeInput(text, locale);
+  const formatted = readDateTimeRangeInput(text, format);
   if (formatted) return formatted;
-  const normalized = normalizeDateTimeRangeInput(text, locale);
-  const result = parseDateTimeRangeInput(normalized, { now });
+  const normalized = normalizeDateTimeRangeInput(text, format);
+  const result = parseDateTimeRangeInput(normalized, { now: format.now });
   if (result.ok) return result.range;
   // Explicit bound expressions retain anchors on either side of the range.
   const [from, to, ...extra] = normalized.split(/\s+(?:to|–)\s+/i);
@@ -220,7 +212,9 @@ export function completeRange(
     const key = `${option.live} ${dateTimeRangeKey(option.range)}`;
     if (
       !matches.has(key) &&
-      (option.shortcut?.toLowerCase().startsWith(query) ||
+      ((option.shortcut ?? dateTimeRangeBadge(option.range))
+        ?.toLowerCase()
+        .startsWith(query) ||
         words.every(word => labelWords.some(label => label.startsWith(word))))
     )
       matches.set(key, option);

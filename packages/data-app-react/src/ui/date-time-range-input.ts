@@ -1,4 +1,3 @@
-import { formatDate, formatDateTime } from '@altertable/data-app/format';
 import {
   dateTimeFormat,
   invariant,
@@ -15,11 +14,20 @@ type DateTimeRangeSegment = {
   end: number;
 };
 
+/** How dates read in the input. */
+export type DateTimeInputFormat = {
+  locale: string;
+  /** Wall-clock time in the reporting zone, which gives dates without a year theirs. */
+  now: Date;
+};
+
 /** Whole-day ranges read as days; others show the time of each bound. */
 type EndpointPrecision = 'day' | 'minute';
 
-type DateTimeRangeEndpoint = {
-  precision: EndpointPrecision;
+/** Which fields a date shows. The year is left out when it is the current one. */
+type EndpointShape = { precision: EndpointPrecision; hasYear: boolean };
+
+type DateTimeRangeEndpoint = EndpointShape & {
   start: number;
   end: number;
   month: number;
@@ -41,18 +49,18 @@ type DateTimeRangeInputEdit = DateTimeRangeInputSelection & {
 
 export function getDateTimeRangeInputSegmentSelection({
   value,
-  locale,
+  format,
   selectionStart,
   selectionEnd,
   direction,
 }: {
   value: string;
-  locale: string;
+  format: DateTimeInputFormat;
   selectionStart: number;
   selectionEnd: number;
   direction: -1 | 1;
 }): DateTimeRangeInputSelection | null {
-  const segments = getDateTimeRangeEndpoints(value, locale).flatMap(
+  const segments = getDateTimeRangeEndpoints(value, format).flatMap(
     endpoint => endpoint.segments
   );
   const selectedIndex = segments.findIndex(
@@ -87,18 +95,18 @@ export function getDateTimeRangeInputSegmentSelection({
 
 export function editDateTimeRangeInputSegment({
   value,
-  locale,
+  format,
   selectionStart,
   selectionEnd,
   direction,
 }: {
   value: string;
-  locale: string;
+  format: DateTimeInputFormat;
   selectionStart: number;
   selectionEnd: number;
   direction: -1 | 1;
 }): DateTimeRangeInputEdit | null {
-  const endpoints = getDateTimeRangeEndpoints(value, locale);
+  const endpoints = getDateTimeRangeEndpoints(value, format);
   function isSelected({ start, end }: DateTimeRangeSegment) {
     return start === selectionStart && end === selectionEnd;
   }
@@ -112,9 +120,9 @@ export function editDateTimeRangeInputSegment({
   }
 
   const editedEndpoint = editEndpoint(endpoint, segment.kind, direction);
-  const nextEndpointValue = formatEndpoint(editedEndpoint, locale);
+  const nextEndpointValue = formatEndpoint(editedEndpoint, format);
   const nextValue = `${value.slice(0, endpoint.start)}${nextEndpointValue}${value.slice(endpoint.end)}`;
-  const nextSegment = getDateTimeRangeEndpoints(nextValue, locale)[
+  const nextSegment = getDateTimeRangeEndpoints(nextValue, format)[
     index
   ]?.segments.find(candidate => candidate.kind === segment.kind);
 
@@ -133,30 +141,45 @@ export function editDateTimeRangeInputSegment({
  * to midnight on June 3 reads as June 1 – June 2. */
 export function formatDateTimeRangeInput(
   { from, to }: { from: Date; to: Date },
-  locale: string
+  format: DateTimeInputFormat
 ): string {
-  if (!coversWholeDays(from, to))
-    return `${formatInputDate(from, locale, 'minute')} – ${formatInputDate(to, locale, 'minute')}`;
-  const first = formatInputDate(from, locale, 'day');
-  const last = formatInputDate(new Date(to.getTime() - 1), locale, 'day');
-  return first === last ? first : `${first} – ${last}`;
+  const precision = coversWholeDays(from, to) ? 'day' : 'minute';
+  const last = precision === 'day' ? new Date(to.getTime() - 1) : to;
+  const year = format.now.getUTCFullYear();
+  const shape: EndpointShape = {
+    precision,
+    // Dates without a year read as past ones, so future dates keep theirs.
+    hasYear:
+      from > format.now ||
+      from.getUTCFullYear() !== year ||
+      last.getUTCFullYear() !== year,
+  };
+  const [start, end] = [from, last].map(date =>
+    inputFormatter(format.locale, shape).format(date)
+  );
+  return precision === 'day' && start === end
+    ? `${start}`
+    : `${start} – ${end}`;
 }
 
 /** Read text in the shape formatDateTimeRangeInput() writes, in any locale. */
 export function readDateTimeRangeInput(
   value: string,
-  locale: string
+  format: DateTimeInputFormat
 ): { from: Date; to: Date } | null {
   const [first, last = first, ...rest] = getDateTimeRangeEndpoints(
     value,
-    locale
+    format
   );
   if (!first || !last || rest.length || !isWholeInput(value, [first, last]))
     return null;
   if (first === last && first.precision === 'minute') return null;
+  const from = endpointDate(first);
   const to = endpointDate(last);
+  // The end comes after the start, even when that is still ahead.
+  if (!last.hasYear && to < from) to.setUTCFullYear(to.getUTCFullYear() + 1);
   if (last.precision === 'day') to.setUTCDate(to.getUTCDate() + 1);
-  return { from: endpointDate(first), to };
+  return { from, to };
 }
 
 /** Whether the endpoints and the dash between them are the whole text. */
@@ -174,40 +197,46 @@ function isWholeInput(
 /** Convert only complete, formatter-produced endpoints; natural-language input stays untouched. */
 export function normalizeDateTimeRangeInput(
   value: string,
-  locale: string
+  format: DateTimeInputFormat
 ): string {
-  const endpoints = matchEndpoints(value, locale, 'minute');
+  const endpoints = matchEndpoints(value, format, {
+    precision: 'minute',
+    hasYear: true,
+  });
   for (const endpoint of endpoints.toReversed()) {
     value = `${value.slice(0, endpoint.start)}${endpointDate(endpoint).toISOString()}${value.slice(endpoint.end)}`;
   }
   return value;
 }
 
-function getDateTimeRangeEndpoints(
+/** The dates in the text and the parts of each that arrows and presses select. */
+export function getDateTimeRangeEndpoints(
   value: string,
-  locale: string
+  format: DateTimeInputFormat
 ): DateTimeRangeEndpoint[] {
-  const endpoints = matchEndpoints(value, locale, 'minute');
-  if (endpoints.length) return endpoints;
-  // A date inside other text may be followed by a time, so days must be the whole text.
-  const days = matchEndpoints(value, locale, 'day');
-  const [first, last = first, ...rest] = days;
-  return first && last && !rest.length && isWholeInput(value, [first, last])
-    ? days
-    : [];
+  for (const hasYear of [true, false])
+    for (const precision of ['minute', 'day'] as const) {
+      const endpoints = matchEndpoints(value, format, { precision, hasYear });
+      const [first, last = first, ...rest] = endpoints;
+      // A shorter date inside other text may be followed by its year or time.
+      if (
+        first &&
+        last &&
+        ((hasYear && precision === 'minute') ||
+          (!rest.length && isWholeInput(value, [first, last])))
+      )
+        return endpoints;
+    }
+  return [];
 }
 
 function matchEndpoints(
   value: string,
-  locale: string,
-  precision: EndpointPrecision
+  format: DateTimeInputFormat,
+  { precision, hasYear }: EndpointShape
 ): DateTimeRangeEndpoint[] {
-  locale = new Intl.Locale(locale, { calendar: 'gregory' }).toString();
-  const formatter = dateTimeFormat(locale, {
-    dateStyle: 'medium',
-    timeZone: 'UTC',
-    ...(precision === 'minute' && { timeStyle: 'short', hourCycle: 'h23' }),
-  });
+  const { locale, now } = format;
+  const formatter = inputFormatter(locale, { precision, hasYear });
   const sample = formatter.formatToParts(
     new Date(Date.UTC(2026, 10, 22, 16, 45))
   );
@@ -215,10 +244,10 @@ function matchEndpoints(
     const part = formatter
       .formatToParts(new Date(Date.UTC(2026, month, 22)))
       .find(({ type }) => type === 'month');
-    invariant(part, 'Medium date styles name the month.');
+    invariant(part, 'Input dates name the month.');
     return part.value;
   });
-  const number = numberFormat(locale, { useGrouping: false });
+  const number = numberFormat(gregorian(locale), { useGrouping: false });
   const digits = Array.from({ length: 10 }, (_, digit) => number.format(digit));
   function parseNumber(text: string) {
     return Number(
@@ -230,60 +259,73 @@ function matchEndpoints(
   }
   const fields: DateTimeRangeSegmentKind[] = [];
   const pattern = sample
-    .map(part => {
-      if (part.type === 'literal') return RegExp.escape(part.value);
-      if (!['month', 'day', 'year', 'hour', 'minute'].includes(part.type))
-        return RegExp.escape(part.value);
-      fields.push(part.type as DateTimeRangeSegmentKind);
-      return part.type === 'month'
-        ? `(${months.map(month => RegExp.escape(month)).join('|')})`
-        : part.type === 'year'
-          ? '(\\p{Decimal_Number}{1,4})'
-          : '(\\p{Decimal_Number}{1,2})';
+    .map(({ type, value }) => {
+      switch (type) {
+        case 'month':
+          fields.push(type);
+          // Longest first, so "thg 10" does not read as "thg 1".
+          return `(${months
+            .toSorted((left, right) => right.length - left.length)
+            .map(RegExp.escape)
+            .join('|')})`;
+        case 'year':
+          fields.push(type);
+          return '(\\p{Decimal_Number}{4}|\\p{Decimal_Number}{2})';
+        case 'day':
+        case 'hour':
+        case 'minute':
+          fields.push(type);
+          return '(\\p{Decimal_Number}{1,2})';
+        default:
+          return RegExp.escape(value);
+      }
     })
     .join('');
   return [...value.matchAll(new RegExp(pattern, 'dgu'))].flatMap(match => {
-    const values: Partial<Record<DateTimeRangeSegmentKind, string>> = {};
-    const segments: DateTimeRangeSegment[] = [];
-    for (const [index, field] of fields.entries()) {
-      const text = match[index + 1];
-      const indices = match.indices?.[index + 1];
-      // Every field group is required, so a match without one is not an endpoint.
-      if (text === undefined || !indices) return [];
-      values[field] = text;
-      const [start, end] = indices;
-      segments.push({ kind: field, start, end });
-    }
-    const {
-      month,
-      day,
-      year,
-      hour = precision === 'day' ? '0' : undefined,
-      minute = precision === 'day' ? '0' : undefined,
-    } = values;
-    // A locale whose sample omits a field cannot describe a full endpoint.
-    if (
-      month === undefined ||
-      day === undefined ||
-      year === undefined ||
-      hour === undefined ||
-      minute === undefined
-    )
-      return [];
     const endpoint: DateTimeRangeEndpoint = {
       precision,
+      hasYear,
       start: match.index,
       end: match.index + match[0].length,
-      month: months.indexOf(month),
-      day: parseNumber(day),
-      year: parseNumber(year),
-      hour: parseNumber(hour),
-      minute: parseNumber(minute),
-      segments,
+      month: 0,
+      day: 0,
+      year: 0,
+      hour: 0,
+      minute: 0,
+      segments: [],
     };
+    let text = match[0];
+    for (const [index, kind] of fields.entries()) {
+      const part = match[index + 1];
+      const indices = match.indices?.[index + 1];
+      // Every field group is required, so a match without one is not an endpoint.
+      if (part === undefined || !indices) return [];
+      const [start, end] = indices;
+      endpoint.segments.push({ kind, start, end });
+      endpoint[kind] =
+        kind === 'month' ? months.indexOf(part) : parseNumber(part);
+      if (kind === 'year' && part.length === 2) {
+        endpoint.year += 2000;
+        text = `${text.slice(0, start - match.index)}${number.format(endpoint.year)}${text.slice(end - match.index)}`;
+      }
+    }
+    if (!hasYear) endpoint.year = latestYear(endpoint, now);
     // Reject overflow and partial matches before interpreting localized text as dates.
-    return formatEndpoint(endpoint, locale) === match[0] ? [endpoint] : [];
+    return formatEndpoint(endpoint, format) === text ? [endpoint] : [];
   });
+}
+
+/** The year of the last time a date came around, which is what leaving it out means. */
+function latestYear(endpoint: DateTimeRangeEndpoint, now: Date) {
+  const current = now.getUTCFullYear();
+  // Leap days can be eight years apart.
+  for (let year = current; year >= current - 8; year--)
+    if (
+      endpoint.day <= getEndpointDaysInMonth(year, endpoint.month) &&
+      endpointDate({ ...endpoint, year }) <= now
+    )
+      return year;
+  return current;
 }
 
 function editEndpoint(
@@ -335,9 +377,9 @@ function endpointDate(endpoint: DateTimeRangeEndpoint): Date {
 
 function formatEndpoint(
   endpoint: DateTimeRangeEndpoint,
-  locale: string
+  { locale }: DateTimeInputFormat
 ): string {
-  return formatInputDate(endpointDate(endpoint), locale, endpoint.precision);
+  return inputFormatter(locale, endpoint).format(endpointDate(endpoint));
 }
 
 function getEndpointDaysInMonth(year: number, month: number): number {
@@ -358,15 +400,24 @@ function toSelection(
 }
 
 /** Editable fields use Gregorian years with localized ordering, month names, and digits. */
-function formatInputDate(
-  date: Date,
+function inputFormatter(
   locale: string,
-  precision: EndpointPrecision
-): string {
-  const options = {
-    locale: new Intl.Locale(locale, { calendar: 'gregory' }).toString(),
-  };
-  return precision === 'day'
-    ? formatDate(date.toISOString().slice(0, 10), options)
-    : formatDateTime(date, { ...options, timeZone: 'UTC' });
+  { precision, hasYear }: EndpointShape
+): Intl.DateTimeFormat {
+  const hasTime = precision === 'minute';
+  return dateTimeFormat(gregorian(locale), {
+    timeZone: 'UTC',
+    ...(hasTime && { hourCycle: 'h23' }),
+    ...(hasYear
+      ? { dateStyle: 'medium', ...(hasTime && { timeStyle: 'short' }) }
+      : {
+          month: 'short',
+          day: 'numeric',
+          ...(hasTime && { hour: '2-digit', minute: '2-digit' }),
+        }),
+  });
+}
+
+function gregorian(locale: string) {
+  return new Intl.Locale(locale, { calendar: 'gregory' }).toString();
 }

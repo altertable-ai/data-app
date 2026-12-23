@@ -14,10 +14,33 @@
   border-radius: var(--atbl-radius-control);
   background: var(--atbl-surface);
   color: var(--atbl-text);
-  cursor: text;
+  cursor: var(--atbl-cursor-action);
+}
+/* The space around the text leaves room for the date boxes. */
+.altertable-datetime-text {
+  position: relative;
+  flex: 1;
+  overflow: clip;
+  margin: -0.25rem;
+  padding: 0.25rem;
+}
+.altertable-datetime-text > span {
+  position: absolute;
+  inset-inline-start: 0.25rem;
+  color: transparent;
+  white-space: pre;
+  pointer-events: none;
+}
+.altertable-datetime-text > span > span {
+  border-radius: 1px;
+  background: var(--atbl-subtle);
+  box-shadow: 0 0 0 3px var(--atbl-subtle);
 }
 .altertable-datetime-input input {
+  position: relative;
+  display: block;
   width: 100%;
+  padding: 0;
   min-width: 0;
   border: 0;
   outline: none;
@@ -109,9 +132,17 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem;
+  padding-block: 0.25rem;
   border-bottom: 1px solid var(--atbl-border);
+}
+/* The arrows line up with the badges and the field's own arrow. */
+.altertable-datetime-stepper button:first-child {
+  justify-content: flex-start;
+  padding-inline-start: calc(var(--atbl-control-padding-inline) - 1px);
+}
+.altertable-datetime-stepper button:last-child {
+  justify-content: flex-end;
+  padding-inline-end: calc(var(--atbl-control-padding-inline) - 1px);
 }
 .altertable-datetime-stepper output {
   flex: 1;
@@ -140,11 +171,13 @@
   border-top: 1px solid var(--atbl-border);
 }
 .altertable-datetime-presets button {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) fit-content(55%);
+  align-content: center;
   align-items: center;
-  gap: 0.5rem;
+  column-gap: 0.5rem;
   width: 100%;
-  padding: 0.45rem 0.5rem;
+  padding: 0.45rem calc(var(--atbl-control-padding-inline) - 0.25rem);
   border: 0;
   border-radius: var(--atbl-radius-control);
   color: inherit;
@@ -152,30 +185,29 @@
   text-align: start;
   font: inherit;
 }
+/* Badge, label, and dates differ in size, so they share a baseline, not a center. */
+.altertable-datetime-presets
+  button:has(> .altertable-datetime-shortcut > span) {
+  align-items: baseline;
+}
 .altertable-datetime-option-label {
-  flex: 1;
-  min-width: 0;
   overflow-wrap: anywhere;
 }
+.altertable-datetime-option-label svg {
+  margin-inline-start: 0.375rem;
+  vertical-align: -0.125em;
+}
 .altertable-datetime-option-detail {
-  flex: none;
-  max-width: 55%;
   color: var(--atbl-muted);
   font-size: var(--atbl-type-meta-size);
   font-variant-numeric: tabular-nums;
-}
-.altertable-datetime-presets button[data-stacked] {
-  flex-wrap: wrap;
+  text-align: end;
 }
 .altertable-datetime-presets
   button[data-stacked]
   .altertable-datetime-option-detail {
-  /* Below the label, past the badge and its gap. */
-  order: 1;
-  flex: 1 0 100%;
-  max-width: none;
-  margin-top: -0.5rem;
-  padding-inline-start: 3rem;
+  grid-area: 2 / 2 / auto / -1;
+  text-align: start;
 }
 @media (any-pointer: coarse) {
   .altertable-datetime-presets button {
@@ -195,11 +227,6 @@
   button[data-highlighted]
   .altertable-datetime-shortcut {
   background: var(--atbl-border);
-}
-.altertable-datetime-check {
-  display: grid;
-  flex: none;
-  width: 1rem;
 }
 .altertable-datetime-help {
   position: absolute;
@@ -282,6 +309,7 @@
   background: var(--atbl-surface);
   color: var(--atbl-text);
   font-family: inherit;
+  font-variant-numeric: tabular-nums;
 }
 @media (any-pointer: coarse) {
   .altertable-datetime-times input {

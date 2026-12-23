@@ -394,6 +394,11 @@ type CalendarPreset = {
   to?: RelativeAnchor;
 };
 
+const TODAY: CalendarPreset = { from: 'RELATIVE_ANCHOR_START_OF_TODAY' };
+const YESTERDAY: CalendarPreset = {
+  from: 'RELATIVE_ANCHOR_START_OF_YESTERDAY',
+  to: 'RELATIVE_ANCHOR_START_OF_TODAY',
+};
 const WEEK_TO_DATE: CalendarPreset = { from: 'RELATIVE_ANCHOR_START_OF_WEEK' };
 const MONTH_TO_DATE: CalendarPreset = {
   from: 'RELATIVE_ANCHOR_START_OF_MONTH',
@@ -401,14 +406,10 @@ const MONTH_TO_DATE: CalendarPreset = {
 const YEAR_TO_DATE: CalendarPreset = { from: 'RELATIVE_ANCHOR_START_OF_YEAR' };
 
 const CALENDAR_PRESETS = new Map<string, CalendarPreset>([
-  ['today', { from: 'RELATIVE_ANCHOR_START_OF_TODAY' }],
-  [
-    'yesterday',
-    {
-      from: 'RELATIVE_ANCHOR_START_OF_YESTERDAY',
-      to: 'RELATIVE_ANCHOR_START_OF_TODAY',
-    },
-  ],
+  ['today', TODAY],
+  ['td', TODAY],
+  ['yesterday', YESTERDAY],
+  ['yd', YESTERDAY],
   ['week to date', WEEK_TO_DATE],
   ['this week', WEEK_TO_DATE],
   ['wtd', WEEK_TO_DATE],

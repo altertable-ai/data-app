@@ -6,6 +6,7 @@ import { fixedUnitMilliseconds } from '@altertable/data-app/internal';
 
 import {
   calendarPeriod,
+  periodsToDate,
   wholeMonths,
   type PeriodLength,
 } from './date-time-range-label.ts';
@@ -37,19 +38,17 @@ export function stepDateTimeRange({
       : { days: (resolved.to.getTime() - resolved.from.getTime()) / DAY });
   const from = shift(resolved.from, length, direction);
   const to = shift(from, length, 1);
-  if (from >= now) return null;
+  if (from >= toMinute(now)) return null;
   if (to <= now) return { from: toMinute(from), to: toMinute(to) };
-  const current = periodsToDate.find(period => {
-    const start = resolveDateTimeRange(period, now).from;
-    const periodLength = calendarPeriod(period)?.length;
+  const current = periodsToDate.find(({ range, length }) => {
+    const start = resolveDateTimeRange(range, now).from;
     return (
       start?.getTime() === from.getTime() &&
-      periodLength &&
-      shift(start, periodLength, 1).getTime() === to.getTime()
+      shift(start, length, 1).getTime() === to.getTime()
     );
   });
   const endOfToday = new Date((Math.floor(now.getTime() / DAY) + 1) * DAY);
-  return current ?? { from, to: to < endOfToday ? to : endOfToday };
+  return current?.range ?? { from, to: to < endOfToday ? to : endOfToday };
 }
 
 function shift(date: Date, length: PeriodLength, direction: -1 | 1) {
@@ -64,10 +63,3 @@ function shift(date: Date, length: PeriodLength, direction: -1 | 1) {
 function toMinute(date: Date) {
   return new Date(Math.floor(date.getTime() / MINUTE) * MINUTE);
 }
-
-const periodsToDate: DateTimeRange[] = [
-  { from: { anchor: 'RELATIVE_ANCHOR_START_OF_TODAY', offset: [] } },
-  { from: { anchor: 'RELATIVE_ANCHOR_START_OF_WEEK', offset: [] } },
-  { from: { anchor: 'RELATIVE_ANCHOR_START_OF_MONTH', offset: [] } },
-  { from: { anchor: 'RELATIVE_ANCHOR_START_OF_YEAR', offset: [] } },
-];

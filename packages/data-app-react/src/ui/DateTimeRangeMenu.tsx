@@ -2,22 +2,21 @@
 import {
   AppIcon,
   Button,
+  GradientScroll,
   type AppIconName,
 } from '@altertable/data-app-visualization/internal';
 import type { DateTimeRange } from '@altertable/data-app/contract';
-import {
-  parseDateTimeRangeInput,
-  type DateFormatOptions,
-} from '@altertable/data-app/format';
+import type { DateFormatOptions } from '@altertable/data-app/format';
 import { Fragment, useMemo, type ReactNode } from 'react';
 
+import type { DateTimeInputFormat } from './date-time-range-input.ts';
 import {
   dateTimeRangeBadge,
   dateTimeRangeDates,
   dateTimeRangeLabel,
 } from './date-time-range-label.ts';
 import {
-  rangeError,
+  interpretRange,
   type RangeLimits,
   type RangeOption,
 } from './date-time-range-options.ts';
@@ -96,6 +95,7 @@ export function DateTimeRangeMenu({
           className="altertable-datetime-option-label"
         >
           {label}
+          {isSelected && <AppIcon name="check" size={14} />}
         </span>
         {detail && (
           <span
@@ -105,9 +105,6 @@ export function DateTimeRangeMenu({
             {detail}
           </span>
         )}
-        <span className="altertable-datetime-check" aria-hidden="true">
-          {isSelected && <AppIcon name="check" />}
-        </span>
       </button>
     );
   }
@@ -160,7 +157,10 @@ export function DateTimeRangeMenu({
       }
       className="altertable-datetime-presets"
     >
-      <div role="presentation" className="altertable-datetime-groups">
+      <GradientScroll
+        role="presentation"
+        className="altertable-datetime-groups"
+      >
         {groups.map((group, index) => (
           <Fragment key={index}>
             {group.label ? (
@@ -178,7 +178,7 @@ export function DateTimeRangeMenu({
             )}
           </Fragment>
         ))}
-      </div>
+      </GradientScroll>
       <div role="presentation" className="altertable-datetime-menu-actions">
         {actions.map(renderItem)}
       </div>
@@ -234,7 +234,7 @@ export function RangeStepper({
         onMouseDown={event => event.preventDefault()}
         onClick={() => previous && onStep(previous)}
       >
-        <AppIcon name="previousMonth" size={16} />
+        <AppIcon name="previousMonth" size={14} />
       </Button>
       <output aria-label="Applied dates">{dates}</output>
       <Button
@@ -247,7 +247,7 @@ export function RangeStepper({
         onMouseDown={event => event.preventDefault()}
         onClick={() => next && onStep(next)}
       >
-        <AppIcon name="nextMonth" size={16} />
+        <AppIcon name="nextMonth" size={14} />
       </Button>
     </div>
   );
@@ -271,6 +271,7 @@ const syntax = {
 type RangeSyntaxHelpProps = {
   side: 'left' | 'right' | 'inline';
   timeZone: string;
+  format: DateTimeInputFormat;
   limits: RangeLimits;
   onChoose: (example: string) => void;
   onMouseEnter: () => void;
@@ -281,7 +282,8 @@ type RangeSyntaxHelpProps = {
 export function RangeSyntaxHelp({
   side,
   timeZone,
-  limits: { maxRangeDays, policy },
+  format,
+  limits,
   onChoose,
   onMouseEnter,
   onMouseLeave,
@@ -293,17 +295,15 @@ export function RangeSyntaxHelp({
           ([group, examples]) =>
             [
               group,
-              examples.filter(example => {
-                const parsed = parseDateTimeRangeInput(example);
-                return (
-                  parsed.ok &&
-                  !rangeError(parsed.range, { maxRangeDays, policy })
-                );
-              }),
+              examples.filter(
+                example =>
+                  interpretRange(example, { ...format, limits }).status ===
+                  'valid'
+              ),
             ] as const
         )
         .filter(([, examples]) => examples.length),
-    [maxRangeDays, policy]
+    [format, limits]
   );
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Hover retains the help panel while crossing the popup gap.

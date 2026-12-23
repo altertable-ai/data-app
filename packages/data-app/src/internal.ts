@@ -89,6 +89,7 @@ export {
   type DateTimeRangeRequest,
 } from './core/date-time-filter.ts';
 export { fixedUnitMilliseconds } from './core/time-units.ts';
+export { relativeUnits } from './core/date-time-range-value.ts';
 
 export {
   isWidgetId,

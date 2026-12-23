@@ -40,9 +40,7 @@ test('datetime comparisons preserve selection through queries, reload, refresh, 
   expect(new URL(page.url()).searchParams.get('compare')).toBe('previous');
   await picker.click();
   expect(await compare.getAttribute('aria-selected')).toBe('true');
-  expect(await compare.locator('.altertable-datetime-check svg').count()).toBe(
-    1
-  );
+  expect(await compare.locator('svg').count()).toBe(1);
   await picker.press('Escape');
   expect(
     await page.getByText('100.0% vs', { exact: false }).count()
@@ -183,27 +181,38 @@ for (const locale of ['en-US', 'fr-FR', 'en-GB']) {
       exact: true,
     });
     await picker.click();
-    const formatter = new Intl.DateTimeFormat(locale, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-      hourCycle: 'h23',
-      timeZone: 'UTC',
-    });
-    function label(from: string, to: string) {
+    // The field leaves out the current year; the comparison names it.
+    const field = {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    } as const;
+    const full = { dateStyle: 'medium', timeStyle: 'short' } as const;
+    function label(
+      options: Intl.DateTimeFormatOptions,
+      from: string,
+      to: string
+    ) {
+      const formatter = new Intl.DateTimeFormat(locale, {
+        ...options,
+        hourCycle: 'h23',
+        timeZone: 'UTC',
+      });
       return `${formatter.format(new Date(from))} – ${formatter.format(new Date(to))}`;
     }
     expect(await picker.inputValue()).toBe(
-      label('2026-07-03T16:00:00Z', '2026-07-10T16:00:00Z')
+      label(field, '2026-07-03T16:00:00Z', '2026-07-10T16:00:00Z')
     );
     expect(
       await page
         .getByRole('option', { name: 'Compare with previous period' })
         .textContent()
-    ).toContain(label('2026-06-26T16:00:00Z', '2026-07-03T16:00:00Z'));
+    ).toContain(label(full, '2026-06-26T16:00:00Z', '2026-07-03T16:00:00Z'));
     // Move across the localized date segments to the first hour and edit it
     // without a format change.
     await picker.press('ArrowLeft');
-    for (let step = 0; step < 4; step++) await picker.press('ArrowRight');
+    for (let step = 0; step < 3; step++) await picker.press('ArrowRight');
     expect(
       await picker.evaluate((element: ComponentRef<'input'>) =>
         element.value.slice(element.selectionStart!, element.selectionEnd!)

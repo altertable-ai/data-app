@@ -12,7 +12,7 @@ import {
   type DateTimeRangePolicy,
   type DateTimeRangePresetEntry,
 } from '@altertable/data-app/contract';
-import { fromDate, toCalendarDateTime } from '@internationalized/date';
+import { fromDate, toCalendarDateTime, today } from '@internationalized/date';
 import {
   useEffect,
   useId,
@@ -31,6 +31,7 @@ import {
   editDateTimeRangeInputSegment,
   formatDateTimeRangeInput,
   getDateTimeRangeInputSegmentSelection,
+  type DateTimeInputFormat,
 } from './date-time-range-input.ts';
 import {
   dateTimeRangeBadge,
@@ -58,6 +59,7 @@ import {
   initialCalendarSelection,
   selectedRange,
 } from './DateTimeRangeCalendarPanel.tsx';
+import { DateTimeRangeInput } from './DateTimeRangeInput.tsx';
 import {
   DateTimeRangeMenu,
   RangeBadge,
@@ -130,7 +132,10 @@ export function DateTimeRangePicker({
   const id = useId();
   const dateFormatting = useDateFormatting();
   const { locale } = dateFormatting;
-  const limits: RangeLimits = { maxRangeDays, policy };
+  const limits = useMemo(
+    (): RangeLimits => ({ maxRangeDays, policy }),
+    [maxRangeDays, policy]
+  );
   const trigger = useRef<ComponentRef<'div'>>(null);
   const input = useRef<ComponentRef<'input'>>(null);
   const popup = useRef<ComponentRef<'div'>>(null);
@@ -185,12 +190,17 @@ export function DateTimeRangePicker({
 
   // The popup resolves every date it shows from the instant it opened.
   const openedAt = open ? state.now : undefined;
+  const format = useMemo(
+    (): DateTimeInputFormat | undefined =>
+      openedAt && { locale, now: wallClock(openedAt, policy) },
+    [openedAt, locale, policy]
+  );
   const menu = useMemo((): {
     interpretation?: InterpretedRange;
     groups: RangeOptionGroup[];
   } => {
-    if (!openedAt) return { groups: [] };
-    const limits: RangeLimits = { maxRangeDays, policy };
+    if (!format) return { groups: [] };
+    const liveKey = liveRange && dateTimeRangeKey(liveRange);
     const allowed: RangeOptionGroup[] = [
       ...(liveRange
         ? [{ options: [{ label: 'Live', range: liveRange, live: true }] }]
@@ -199,16 +209,15 @@ export function DateTimeRangePicker({
     ].map(group => ({
       ...group,
       options: group.options.filter(
-        option => !rangeError(option.range, limits)
+        option =>
+          // Live already offers its range, moving with the present.
+          (option.live || dateTimeRangeKey(option.range) !== liveKey) &&
+          !rangeError(option.range, limits)
       ),
     }));
     if (!draft?.trim()) return { groups: allowed };
     const options = allowed.flatMap(group => group.options);
-    const interpretation = interpretRange(draft, {
-      locale,
-      now: wallClock(openedAt, policy),
-      limits,
-    });
+    const interpretation = interpretRange(draft, { ...format, limits });
     const completions = completeRange(draft, options).filter(
       option => !rangeError(option.range, limits)
     );
@@ -232,7 +241,7 @@ export function DateTimeRangePicker({
         { options: completions.filter(option => !isInterpreted(option)) },
       ],
     };
-  }, [openedAt, draft, liveRange, presetGroups, maxRangeDays, policy, locale]);
+  }, [format, draft, liveRange, presetGroups, limits, locale]);
   const { interpretation } = menu;
   const menuGroups: MenuGroup[] = menu.groups
     .filter(group => group.options.length)
@@ -274,8 +283,8 @@ export function DateTimeRangePicker({
   const applied = open && value ? resolve(value) : null;
   const appliedText = !value
     ? ''
-    : applied
-      ? formatDateTimeRangeInput(applied, locale)
+    : applied && format
+      ? formatDateTimeRangeInput(applied, format)
       : value.from
         ? `${formatDateTimeBound(value.from)} to ${formatDateTimeBound(value.to)}`
         : '';
@@ -283,12 +292,12 @@ export function DateTimeRangePicker({
     state.status === 'calendar' ? selectedRange(state.selection) : null;
 
   function step(direction: -1 | 1) {
-    if (!value || !applied || !openedAt) return null;
+    if (!value || !applied || !format) return null;
     const next = stepDateTimeRange({
       value,
       resolved: applied,
       direction,
-      now: wallClock(openedAt, policy),
+      now: format.now,
     });
     return next && !rangeError(next, limits) ? next : null;
   }
@@ -312,21 +321,12 @@ export function DateTimeRangePicker({
     if (focus) input.current?.focus();
   }
   function commit(range: DateTimeRange, isLive = false) {
-    const issue = rangeError(range, limits);
-    if (issue) {
-      dispatch({ type: 'reject', error: issue });
-      return;
-    }
     onChange(range, isLive);
     close(true);
   }
   function submit(text: string) {
-    if (!openedAt) return;
-    const result = interpretRange(text, {
-      locale,
-      now: wallClock(openedAt, policy),
-      limits,
-    });
+    if (!format) return;
+    const result = interpretRange(text, { ...format, limits });
     if (result.status === 'valid') commit(result.range);
     else
       dispatch({
@@ -345,7 +345,11 @@ export function DateTimeRangePicker({
       case 'calendar':
         dispatch({
           type: 'calendar',
-          selection: initialCalendarSelection(value, limits),
+          selection: initialCalendarSelection(
+            value,
+            applied,
+            policy?.bounds().maxDate ?? today('UTC').toString()
+          ),
         });
         return;
       case 'text':
@@ -400,6 +404,7 @@ export function DateTimeRangePicker({
     else submit(text);
   }
   function moveSegment(event: KeyboardEvent<ComponentRef<'input'>>) {
+    if (!format) return false;
     const current = pending.current ?? {
       value: event.currentTarget.value,
       start: event.currentTarget.selectionStart ?? 0,
@@ -408,7 +413,7 @@ export function DateTimeRangePicker({
     const forward = event.key === 'ArrowRight' || event.key === 'ArrowUp';
     const args = {
       value: current.value,
-      locale,
+      format,
       selectionStart: current.start,
       selectionEnd: current.end,
       direction: forward ? (1 as const) : (-1 as const),
@@ -526,17 +531,19 @@ export function DateTimeRangePicker({
     };
   }, [open, state.status]);
 
-  const badgeRange =
-    draft === null
-      ? value
+  // The badge describes what the field shows: a preview, or the applied range.
+  const preview =
+    state.status === 'calendar'
+      ? calendarRange
       : interpretation?.status === 'valid'
         ? interpretation.range
         : null;
   const badge =
-    draft === null && live
-      ? 'Live'
-      : ((draft === null ? selected?.shortcut : undefined) ??
-        (badgeRange ? dateTimeRangeBadge(badgeRange) : undefined));
+    state.status === 'calendar' || draft !== null
+      ? preview && dateTimeRangeBadge(preview)
+      : live
+        ? 'Live'
+        : (selected?.shortcut ?? (value && dateTimeRangeBadge(value)));
   const message =
     error ||
     (interpretation?.status === 'rejected'
@@ -560,8 +567,13 @@ export function DateTimeRangePicker({
         }}
       >
         <RangeBadge>{badge}</RangeBadge>
-        <input
-          ref={input}
+        <DateTimeRangeInput
+          inputRef={input}
+          format={format}
+          onSelectPart={part => {
+            pending.current = part;
+            dispatch({ type: 'highlight', index: null });
+          }}
           data-atbl-control="text"
           onPointerDown={() => {
             pending.current = null;
@@ -586,8 +598,8 @@ export function DateTimeRangePicker({
           placeholder={placeholder}
           value={
             state.status === 'calendar'
-              ? calendarRange
-                ? formatDateTimeRangeInput(calendarRange, locale)
+              ? calendarRange && format
+                ? formatDateTimeRangeInput(calendarRange, format)
                 : ''
               : open
                 ? (draft ?? appliedText)
@@ -635,7 +647,13 @@ export function DateTimeRangePicker({
         <div
           ref={popup}
           onKeyDownCapture={event => {
-            if (event.key !== 'Escape') return;
+            // Escape in the month and year lists, which render elsewhere, closes those.
+            if (
+              event.key !== 'Escape' ||
+              !(event.target instanceof Node) ||
+              !event.currentTarget.contains(event.target)
+            )
+              return;
             event.preventDefault();
             event.stopPropagation();
             if (state.status === 'calendar') back();
@@ -656,7 +674,7 @@ export function DateTimeRangePicker({
               {calendarFooter}
             </DateTimeRangeCalendarPanel>
           )}
-          {state.status === 'menu' && (
+          {state.status === 'menu' && format && (
             <>
               {draft === null && applied && (
                 <RangeStepper
@@ -683,7 +701,7 @@ export function DateTimeRangePicker({
                 highlight={highlight}
                 selected={selected}
                 resolve={resolve}
-                now={wallClock(state.now, policy)}
+                now={format.now}
                 dateFormatting={dateFormatting}
                 onHighlight={highlightOption}
                 onChoose={choose}
@@ -692,6 +710,7 @@ export function DateTimeRangePicker({
                 <RangeSyntaxHelp
                   side={state.helpSide}
                   timeZone={policy?.timeZone ?? 'UTC'}
+                  format={format}
                   limits={limits}
                   onChoose={submit}
                   onMouseEnter={() => clearTimeout(helpTimer.current)}
