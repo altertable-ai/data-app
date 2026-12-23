@@ -328,6 +328,22 @@ test('a row that leaves the list under the pointer lets go of its country', asyn
   await expect.poll(() => page.getByRole('tooltip').count()).toBe(0);
 });
 
+test('an hour that leaves the chart under the reader lets go of the link', async ({
+  page,
+}) => {
+  await page.goto('/world-map');
+  const chart = page.getByRole('figure', { name: 'Traffic by hour' });
+  const list = page.getByRole('list', { name: 'Traffic ranking' });
+  await chart.scrollIntoViewIfNeeded();
+  await chart.getByRole('application').focus();
+  await page.keyboard.press('Home');
+  await expect.poll(() => list.textContent()).toBe('BR, 10');
+  await page
+    .getByRole('button', { name: 'Drop the first hour' })
+    .dispatchEvent('click');
+  await expect.poll(() => list.textContent()).not.toBe('BR, 10');
+});
+
 test('a reader keeps the country the app was already resting on', async ({
   page,
 }) => {
@@ -355,6 +371,25 @@ test('a reader keeps the country the app was already resting on', async ({
     .toContain('JP');
   await page.mouse.move(1, 1);
   await expect.poll(() => list.locator('[data-linked]').count()).toBe(0);
+});
+
+test('a map in a right-to-left page reads right to left', async ({ page }) => {
+  await page.goto('/world-map');
+  await page.evaluate(() => (document.documentElement.dir = 'rtl'));
+  const map = page.getByRole('figure', { name: 'Visitors by country' });
+  const zoom = map.getByRole('button', { name: 'Zoom in' });
+  const frame = (await map.boundingBox())!;
+  const button = (await zoom.boundingBox())!;
+  expect(button.x - frame.x).toBeLessThan(frame.width / 2);
+  await page
+    .getByRole('list', { name: 'Traffic ranking' })
+    .getByText('BR')
+    .hover();
+  const tooltip = page.getByRole('tooltip');
+  await expect.poll(() => tooltip.textContent()).toContain('Brazil');
+  expect(
+    await tooltip.evaluate(element => getComputedStyle(element).direction)
+  ).toBe('rtl');
 });
 
 test("an app's own controls zoom the map until it is as close as it gets", async ({

@@ -66,7 +66,7 @@
 .altertable-ranked-fill {
   position: absolute;
   inset-block: 0;
-  left: 0;
+  inset-inline-start: 0;
   z-index: -1;
   border-radius: var(--atbl-radius-control);
   background: color-mix(in oklab, var(--atbl-ranked-tone) 14%, transparent);
@@ -74,6 +74,9 @@
   transition-property: width, transform;
   transition-duration: var(--atbl-duration-slow);
   transition-timing-function: var(--atbl-ease-enter);
+}
+.altertable-ranked-fill:dir(rtl) {
+  transform-origin: right;
 }
 @starting-style {
   .altertable-ranked-fill {

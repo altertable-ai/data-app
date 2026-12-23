@@ -10,6 +10,7 @@ import {
 import {
   createContext,
   use,
+  useCallback,
   useEffect,
   useEffectEvent,
   useId,
@@ -44,6 +45,7 @@ import { unitFor, withUnit, type ChartUnit } from './chart-unit.ts';
 import { shareText } from './chart-value-format.ts';
 import { classNames } from './classNames.ts';
 import { hasLabel, useShownItems } from './data-warnings.ts';
+import { followDirection } from './direction.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import { frameHeight, useFrameSize } from './frame-size.ts';
 import { AppIcon } from './icons.ts';
@@ -742,6 +744,13 @@ function WorldMapTooltip({
     whileElementsMounted: followEachFrame,
     middleware: [offset(12), flip({ padding: 12 }), shift({ padding: 12 })],
   });
+  const floatingRef = useCallback(
+    (element: ComponentRef<'div'> | null) => {
+      followDirection(element, anchorRef);
+      setFloating(element);
+    },
+    [anchorRef, setFloating]
+  );
   useLayoutEffect(() => {
     setReference(anchorRef.current);
     setDialog(anchorRef.current?.closest('dialog') ?? null);
@@ -752,7 +761,7 @@ function WorldMapTooltip({
     <FloatingPortal root={dialog ?? undefined}>
       {/* Placed apart from its surface, whose styles may animate a transform. */}
       <div
-        ref={setFloating}
+        ref={floatingRef}
         className="altertable-world-map-tooltip"
         style={floatingStyles}
       >

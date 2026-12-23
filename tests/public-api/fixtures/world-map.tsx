@@ -109,6 +109,7 @@ function Traffic() {
   const [replaying, setReplaying] = useState(false);
   const time = useChartLink({ resting: replaying ? hours[1]?.start : null });
   const [resting, setResting] = useState(false);
+  const [dropped, setDropped] = useState(false);
   const place = useChartLink({ resting: resting ? 'JP' : null });
   const position = useChartLinkPosition(time);
   const hour = hours.find(({ start }) => start.getTime() === position);
@@ -120,9 +121,12 @@ function Traffic() {
     <section aria-label="Traffic" style={{ maxWidth: 640, padding: 24 }}>
       <button onClick={() => setReplaying(!replaying)}>Replay</button>
       <button onClick={() => setResting(!resting)}>Rest on Japan</button>
+      <button onClick={() => setDropped(!dropped)}>Drop the first hour</button>
       <Chart
         ariaLabel="Traffic by hour"
-        rows={hours.map(row => ({ ...row, visitors: 10 }))}
+        rows={hours
+          .slice(dropped ? 1 : 0)
+          .map(row => ({ ...row, visitors: 10 }))}
         x="start"
         timeZone="Europe/Paris"
         link={time}

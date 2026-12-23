@@ -1,6 +1,9 @@
 import { classNames } from '@altertable/data-app-visualization/internal';
-import { formatDateTime, parseDateTime } from '@altertable/data-app/format';
-import { numberFormat } from '@altertable/data-app/internal';
+import {
+  formatDateTime,
+  formatPercent,
+  parseDateTime,
+} from '@altertable/data-app/format';
 import { type ReactNode, type ComponentProps } from 'react';
 
 import { useDateFormatting } from '../date-formatting.ts';
@@ -77,16 +80,16 @@ export function DataTableSearchField({
 
 export type DataTableShareProps = { value: number };
 
-/** Accepts a fraction of the stated whole, using `formatPercent` semantics. */
+/** Accepts a fraction of the stated whole, using `formatPercent` semantics.
+ * A finite value outside 0 to 1 shows as the nearer end. */
 export function DataTableShare({ value }: DataTableShareProps) {
-  const ratio = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
-  const label = numberFormat('en-US', {
-    style: 'percent',
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  }).format(ratio);
+  const share = Number.isFinite(value)
+    ? Math.max(0, Math.min(1, value))
+    : undefined;
 
-  return <span className="altertable-data-table-share">{label}</span>;
+  return (
+    <span className="altertable-data-table-share">{formatPercent(share)}</span>
+  );
 }
 
 export type DataTableEmptyRowProps = EmptyContent & {

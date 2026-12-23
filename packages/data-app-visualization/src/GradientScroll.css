@@ -9,6 +9,10 @@
 }
 .altertable-gradient-scroll[data-axis='horizontal'] {
   overflow-y: hidden;
+  --atbl-internal-scroll-end: right;
+}
+.altertable-gradient-scroll[data-axis='horizontal']:dir(rtl) {
+  --atbl-internal-scroll-end: left;
 }
 .altertable-gradient-scroll[data-axis='vertical'][data-fade-start][data-fade-end] {
   mask-image: linear-gradient(
@@ -40,7 +44,7 @@
 }
 .altertable-gradient-scroll[data-axis='horizontal'][data-fade-start][data-fade-end] {
   mask-image: linear-gradient(
-    to right,
+    to var(--atbl-internal-scroll-end),
     transparent,
     black var(--atbl-scroll-fade-size),
     black calc(100% - var(--atbl-scroll-fade-size)),
@@ -51,7 +55,7 @@
     [data-fade-end]
   ) {
   mask-image: linear-gradient(
-    to right,
+    to var(--atbl-internal-scroll-end),
     transparent,
     black var(--atbl-scroll-fade-size)
   );
@@ -60,7 +64,7 @@
     [data-fade-start]
   ) {
   mask-image: linear-gradient(
-    to right,
+    to var(--atbl-internal-scroll-end),
     black,
     black calc(100% - var(--atbl-scroll-fade-size)),
     transparent

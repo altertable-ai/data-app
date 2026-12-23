@@ -451,6 +451,74 @@ test('a journey wider than its card fades only the edges it continues past', asy
     .toMatch(/^linear-gradient\(to right, rgba\(0, 0, 0, 0\)/);
 });
 
+test('a right-to-left journey runs from the right, with its bands, scrolling, and fades', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 760, height: 900 });
+  await openChartExamples(page, ['JourneyChart']);
+  await page.evaluate(() => {
+    document.documentElement.dir = 'rtl';
+  });
+  const journey = page.getByRole('figure', {
+    name: 'Onboarding journey',
+    exact: true,
+  });
+  const scroll = journey.locator('.altertable-journey-scroll');
+  async function box(name: RegExp) {
+    const bounds = await journey.getByRole('button', { name }).boundingBox();
+    return bounds ?? { x: NaN, width: NaN };
+  }
+  const first = await box(/^Step 1: Signed up/);
+  const second = await box(/^Step 2: Workspace created/);
+  expect(first.x).toBeGreaterThan(second.x + second.width);
+  // Bands run between the two steps' bars, not past the first one.
+  const bands = await journey
+    .locator('.altertable-journey-flow')
+    .evaluateAll(paths =>
+      paths.map(path => {
+        const { left, right } = path.getBoundingClientRect();
+        return { left, right };
+      })
+    );
+  expect(bands.length).toBeGreaterThan(0);
+  const firstEdge = first.x + first.width;
+  const secondEdge = second.x + second.width;
+  for (const band of bands) {
+    expect(band.right).toBeLessThan(firstEdge);
+    expect(band.right).toBeGreaterThan(first.x);
+    expect(Math.abs(band.left - secondEdge)).toBeLessThan(10);
+  }
+
+  for (const name of [
+    'More after Workspace created, step 2',
+    'More after Report created, step 3',
+    'More after Subscribed, step 4',
+  ])
+    await journey.getByRole('button', { name, exact: true }).click();
+  // Opening a step past the left edge scrolls to it.
+  await expect
+    .poll(() => scroll.evaluate(element => element.scrollLeft))
+    .toBeLessThan(0);
+  const card = (await scroll.boundingBox())!;
+  const last = await box(/^Step 5: Converted/);
+  expect(last.x).toBeGreaterThanOrEqual(card.x);
+  expect(last.x + last.width).toBeLessThanOrEqual(card.x + card.width);
+  function mask() {
+    return scroll.evaluate(element => getComputedStyle(element).maskImage);
+  }
+  // At the end only the right side, where the journey starts, fades.
+  await scroll.evaluate(element =>
+    element.scrollTo({ left: -element.scrollWidth })
+  );
+  await expect
+    .poll(mask)
+    .toMatch(/^linear-gradient\(to left, rgba\(0, 0, 0, 0\)/);
+  // Back at the start only the left side fades.
+  await scroll.evaluate(element => element.scrollTo({ left: 0 }));
+  await expect.poll(mask).toMatch(/^linear-gradient\(to left, rgb\(0, 0, 0\)/);
+});
+
 test('a chart with no room yet draws nothing inside out', async ({ page }) => {
   await openChartExamples(page, ['Standalone line']);
   const chart = page.getByRole('region', {

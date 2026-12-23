@@ -258,12 +258,14 @@
   min-width: 0;
 }
 /* Without a legend, the toolbar floats over the plot's top corner instead of
-   taking a row, so a chart that may show Reset zoom keeps all its height. */
+   taking a row, so a chart that may show Reset zoom keeps all its height.
+   The corner is physical, like the plot's axes: the left one holds the axis
+   title in every direction. */
 .altertable-chart-header:not(:has(> .altertable-chart-key)) {
   position: absolute;
   z-index: 1;
-  inset-block-start: 0;
-  inset-inline-end: 0;
+  top: 0;
+  right: 0;
 }
 .altertable-chart-header:not(:has(> .altertable-chart-key))
   > .altertable-chart-toolbar:not(:empty) {

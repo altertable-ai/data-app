@@ -286,6 +286,8 @@ function JourneyFlow({
   const nodeWidth = Math.min(maxLabelWidth, columnSpacing - 40);
   const width = 34 + nodeWidth + (depthCount - 1) * columnSpacing;
   const stacked = containerWidth > 0 && containerWidth < NARROW_WIDTH;
+  /** How far a step's column starts from the first one's side: the left, or the
+   * right in a right-to-left page. */
   function columnX(depth: number) {
     return 10 + depth * columnSpacing;
   }
@@ -294,17 +296,20 @@ function JourneyFlow({
     const container = scrollRef.current;
     if (depth === null || !container || depth >= depthCount) return;
     pendingDepth.current = null;
-    const left = columnX(depth);
-    const right = left + nodeWidth + 24;
-    const nextLeft =
-      left < container.scrollLeft
-        ? left - 24
-        : right > container.scrollLeft + container.clientWidth
-          ? right - container.clientWidth
-          : container.scrollLeft;
-    if (nextLeft !== container.scrollLeft)
+    const start = columnX(depth);
+    const end = start + nodeWidth + 24;
+    // Right-to-left scrolling counts down from 0.
+    const rtl = getComputedStyle(container).direction === 'rtl';
+    const position = Math.abs(container.scrollLeft);
+    const next =
+      start < position
+        ? Math.max(0, start - 24)
+        : end > position + container.clientWidth
+          ? end - container.clientWidth
+          : position;
+    if (next !== position)
       container.scrollTo({
-        left: Math.max(0, nextLeft),
+        left: rtl ? -next : next,
         behavior: scrollBehavior(),
       });
   });
@@ -575,14 +580,14 @@ function JourneyFlow({
           <span
             key={depth}
             className="altertable-journey-stage"
-            style={{ left: columnX(depth) }}
+            style={{ insetInlineStart: columnX(depth) }}
           >
             {stageLabel(column, depth)}
           </span>
         ))}
         {[...positions.values()].map(({ node, x, y }) =>
           renderNode(node, {
-            left: x,
+            insetInlineStart: x,
             top: y,
             width: nodeWidth,
             height:

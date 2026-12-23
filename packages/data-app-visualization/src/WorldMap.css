@@ -74,7 +74,7 @@
 }
 .altertable-world-map-controls {
   position: absolute;
-  right: var(--atbl-space-sm);
+  inset-inline-end: var(--atbl-space-sm);
   bottom: var(--atbl-space-sm);
   display: flex;
   min-width: 0;

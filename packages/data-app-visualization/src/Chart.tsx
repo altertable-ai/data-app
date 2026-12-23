@@ -80,6 +80,7 @@ import {
   useDataWarning,
   useTimeZone,
 } from './data-warnings.ts';
+import { followDirection } from './direction.ts';
 import {
   actionSections,
   type ItemActions,
@@ -210,7 +211,6 @@ export function Chart<Row>({
 }: ChartProps<Row>) {
   const ownLink = useChartLink();
   const store = chartLinkStore(suppliedLink ?? ownLink);
-  const { source, point } = usePointLink(store);
   const frameRef = useRef<ComponentRef<'div'>>(null);
   const size = useFrameSize(frameRef);
   const [ownHidden, setOwnHidden] = useState(emptyHidden);
@@ -264,6 +264,8 @@ export function Chart<Row>({
       : new Set(kept.map(item => item.id));
   }, [legendSeries, hiddenIds]);
   const data = useMemo(() => stackShown(built, hidden), [built, hidden]);
+  const keySet = useMemo(() => new Set(data.keys), [data.keys]);
+  const { source, point } = usePointLink(store, key => keySet.has(key));
   const link = useLinkState(store);
   const zoomStart = suppliedZoom?.start.getTime();
   const zoomEnd = suppliedZoom?.end.getTime();
@@ -1802,11 +1804,12 @@ function ChartTooltip<Row>({
   // Stable, so React does not detach and reattach the tooltip on every render.
   const showInTopLayer = useCallback(
     (element: ComponentRef<'span'> | null) => {
+      followDirection(element, frame);
       setFloating(element);
       if (element?.isConnected && !element.matches(':popover-open'))
         element.showPopover();
     },
-    [setFloating]
+    [setFloating, frame]
   );
   return (
     <FloatingPortal>

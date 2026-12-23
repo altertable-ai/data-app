@@ -743,7 +743,7 @@ DataTableSearch.placeholder?: string
 DataTableSearch.resetValue?: string
 DataTableSearch.inputProps?: Omit<DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>, 'children' | 'type' | 'value'>
 DataTableSearch.itemCount: number — Number of available records before filtering or a display limit.
-DataTableShare (component, @altertable/data-app-react/ui): (props: DataTableShareProps) — Accepts a fraction of the stated whole, using `formatPercent` semantics.
+DataTableShare (component, @altertable/data-app-react/ui): (props: DataTableShareProps) — Accepts a fraction of the stated whole, using `formatPercent` semantics. A finite value outside 0 to 1 shows as the nearer end.
 DataTableShare.value: number
 DataTableShareProps (type, @altertable/data-app-react/ui): = props listed as DataTableShare.*
 DataTableTimestamp (component, @altertable/data-app-react/ui): (props: DataTableTimestampProps)

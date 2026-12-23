@@ -129,8 +129,8 @@ function noSubscribe() {
 }
 
 /** Points a link from one chart, and lets go as the chart unmounts. With `has`,
- * it also lets go of a mark that is no longer drawn: the browser sends no leave
- * or blur when what was pointed at is removed. */
+ * it also lets go of a mark that is no longer drawn, such as a sample or row:
+ * the browser sends no leave or blur when what was pointed at is removed. */
 export function usePointLink(
   store: ChartLinkStore | undefined,
   has?: (key: number | string) => boolean
