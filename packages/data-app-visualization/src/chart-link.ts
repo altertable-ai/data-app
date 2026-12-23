@@ -81,7 +81,8 @@ function createChartLink(): ChartLink {
 
 export type ChartLinkOptions = {
   /** Where the link points while no reader does, such as at each frame of a
-   * replay. */
+   * replay. On a time axis, pass a `Date` or epoch milliseconds: a string
+   * names a category, even one that reads as a date. */
   resting?: ChartXValue | null;
 };
 

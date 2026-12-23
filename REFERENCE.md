@@ -331,7 +331,7 @@ ChartLegendMarkerProps.…: plus props inherited from React
 ChartLegendProps (type, @altertable/data-app-react/ui): = props listed as ChartLegend.*
 ChartLink (type, @altertable/data-app-react/ui): Charts that move together. Create with `useChartLink` and pass to each chart's `link`.
 ChartLinkOptions (type, @altertable/data-app-react/ui)
-ChartLinkOptions.resting?: ChartXValue | null — Where the link points while no reader does, such as at each frame of a replay.
+ChartLinkOptions.resting?: ChartXValue | null — Where the link points while no reader does, such as at each frame of a replay. On a time axis, pass a `Date` or epoch milliseconds: a string names a category, even one that reads as a date.
 ChartMark (type, @altertable/data-app-react/ui): = 'area' | 'bar' | 'line'
 ChartMarkProps (type, @altertable/data-app-react/ui)
 ChartMarkProps.className: string
@@ -2301,7 +2301,7 @@ UpdatedAtProps (type, @altertable/data-app-react): = props listed as UpdatedAt.*
 useAppFilters (hook, @altertable/data-app-react/ui): <const Collection extends FilterCollection>(definitions: Collection): { values: FilterValues<Collection>; calendarRevision: number; set: <Key extends keyof Collection & string>(name: Key, value: FilterValues<Collection>[Key]) => void; ... 4 more ...; bind: <Key extends keyof Collection & string>(na… — URL is the source of truth for app filters; one update can change dependent values atomically.
 useChartCursorGroup (hook, @altertable/data-app-react/ui): (): ChartLink — Deprecated: Use `useChartLink()`, which also links series highlight and zoom.
 useChartLink (hook, @altertable/data-app-react/ui): (options?: ChartLinkOptions): ChartLink — A link for charts that move together.
-useChartLink.options.resting?: ChartXValue | null — Where the link points while no reader does, such as at each frame of a replay.
+useChartLink.options.resting?: ChartXValue | null — Where the link points while no reader does, such as at each frame of a replay. On a time axis, pass a `Date` or epoch milliseconds: a string names a category, even one that reads as a date.
 useChartLinkPosition (hook, @altertable/data-app-react/ui): (link: ChartLink): string | number | null — Where a link points: a category, a number, or a time in epoch milliseconds, or `null`. Use it to show the moment under the pointer elsewhere on the page.
 useDateFormatting (hook, @altertable/data-app-react, @altertable/data-app-react/ui): (options?: {…}): { locale: string; timeZone: string; } — Resolve date display defaults for custom charts and narrative. Explicit options override the view and app.
 useDateFormatting.options.locale?: string
