@@ -2,7 +2,8 @@ import { useEffect, useEffectEvent, useState } from 'react';
 
 /** Code that a page starts without, as `ActionMenu` does its popup. Declare it at
  * module level with an inline `import()`, which the build looks for. Import what it
- * loads from nowhere else, or bundlers put it back in the page's first load.
+ * loads from nowhere else, `index.ts` included, or bundlers put it back in the
+ * page's first load.
  *
  * Call `loadOnInteraction` in an effect of what may need it, and `useOnDemand`
  * where it draws. */
@@ -61,7 +62,8 @@ function firstInteraction() {
 }
 
 /** The module, loading it now if needed; undefined until then. A failure is
- * reported, then calls `onError`. */
+ * reported, then calls `onError`. Not `lazy`: React retries a suspended component
+ * only once the page stops updating, which a page in motion never does. */
 export function useOnDemand<Module>(
   source: OnDemand<Module>,
   onError: () => void

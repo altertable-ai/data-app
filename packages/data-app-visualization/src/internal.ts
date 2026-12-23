@@ -27,7 +27,6 @@ export {
   type MenuProps,
   type MenuTriggerProps,
 } from './Menu.tsx';
-export { onDemand, useOnDemand, type OnDemand } from './on-demand.ts';
 export { PopoverContainerContext, PopoverSurface } from './PopoverSurface.tsx';
 export { SelectionMark } from './SelectionMark.tsx';
 export {

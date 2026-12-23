@@ -1137,7 +1137,7 @@ function SampleLabel({ layout, index, label, onOpen }: SampleLabelProps) {
       size="compact"
       aria-haspopup="menu"
       aria-label={`${label}: Actions`}
-      onClick={event => onOpen(event.currentTarget)}
+      onClick={({ currentTarget }) => onOpen(currentTarget)}
     >
       <span title={label}>{label}</span>
       {hasChevron && <ControlIcon icon={DisclosureIcon} size={12} />}

@@ -10,41 +10,14 @@
     }
   },
   "imports": {
-    "chartColor": {
-      "gzip": 950,
-      "loadedBy": "hosts that import chartColor"
-    },
-    "ActionMenu": {
-      "gzip": 1200,
-      "loadedBy": "hosts that import ActionMenu"
-    },
-    "RankedList": {
-      "gzip": 8450,
-      "loadedBy": "hosts that import RankedList"
-    },
-    "ChartFrame": {
-      "gzip": 18400,
-      "loadedBy": "hosts that import ChartFrame"
-    },
-    "PieChart": {
-      "gzip": 18950,
-      "loadedBy": "hosts that import PieChart"
-    },
-    "Chart": {
-      "gzip": 38600,
-      "loadedBy": "hosts that import Chart"
-    },
-    "Table": {
-      "gzip": 40800,
-      "loadedBy": "hosts that import Table"
-    },
-    "Visualization": {
-      "gzip": 89000,
-      "loadedBy": "hosts that import Visualization"
-    },
-    "WorldMap": {
-      "gzip": 34900,
-      "loadedBy": "hosts that import WorldMap"
-    }
+    "chartColor": 950,
+    "ActionMenu": 1200,
+    "RankedList": 8450,
+    "ChartFrame": 18400,
+    "PieChart": 19250,
+    "Chart": 38600,
+    "Table": 40800,
+    "Visualization": 89000,
+    "WorldMap": 34900
   }
 }

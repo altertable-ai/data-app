@@ -5,7 +5,7 @@ import { measureImport } from '@/scripts/import-size';
 
 const specifier = '@altertable/data-app-visualization';
 
-test('a page that uses every export starts without the default menu', async () => {
+test('a page that uses every export starts without the default menu or the shapes of countries', async () => {
   const { modules } = await measureImport(
     specifier,
     Object.keys(visualization)
@@ -13,7 +13,7 @@ test('a page that uses every export starts without the default menu', async () =
   expect(modules.some(module => module.endsWith('/Chart.js'))).toBe(true);
   expect(
     modules.filter(module =>
-      /node_modules\/react-(?:aria|stately)/.test(module)
+      /node_modules\/react-(?:aria|stately)|countries\.json/.test(module)
     )
   ).toEqual([]);
 });

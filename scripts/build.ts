@@ -85,6 +85,10 @@ const linkOnDemand: Bun.BunPlugin = {
             return `onDemand(async () => ${name}, () => ${name})`;
           }
         );
+        if (/=> import\(/.test(source))
+          throw new Error(
+            `${path} loads code that one script cannot link. Write it as onDemand(() => import('./file')).`
+          );
         return {
           contents: `${imports.join('')}${source}`,
           loader: extname(path).slice(1) as 'js' | 'ts' | 'tsx',
