@@ -37,8 +37,8 @@ export type MenuGroup = { label?: string; items: MenuItem[] };
 type DateTimeRangeMenuProps = {
   id: string;
   groups: readonly MenuGroup[];
-  /** Rows that stay in view while the groups scroll. */
-  actions: readonly MenuItem[];
+  /** Groups that stay in view while the ones above scroll. */
+  footer: readonly MenuItem[][];
   highlight: number;
   selected: RangeOption | undefined;
   /** Bounds of a range at the time the menu opened. */
@@ -52,7 +52,7 @@ type DateTimeRangeMenuProps = {
 export function DateTimeRangeMenu({
   id,
   groups,
-  actions,
+  footer,
   highlight,
   selected,
   resolve,
@@ -157,7 +157,7 @@ export function DateTimeRangeMenu({
       role="listbox"
       aria-label="Date range presets"
       aria-multiselectable={
-        actions.some(item => item.kind === 'comparison') || undefined
+        footer.flat().some(item => item.kind === 'comparison') || undefined
       }
       className="altertable-datetime-presets"
     >
@@ -183,9 +183,15 @@ export function DateTimeRangeMenu({
           </Fragment>
         ))}
       </GradientScroll>
-      <div role="presentation" className="altertable-datetime-menu-actions">
-        {actions.map(renderItem)}
-      </div>
+      {footer.map((items, index) => (
+        <div
+          key={index}
+          role="presentation"
+          className="altertable-datetime-menu-footer"
+        >
+          {items.map(renderItem)}
+        </div>
+      ))}
     </div>
   );
 }

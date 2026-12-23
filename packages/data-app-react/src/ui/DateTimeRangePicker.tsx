@@ -249,25 +249,27 @@ export function DateTimeRangePicker({
       label,
       items: options.map(option => ({ kind: 'range', ...option })),
     }));
-  const actions: MenuItem[] = [
-    { kind: 'calendar' },
-    { kind: 'text' },
+  // Comparing applies at once; the rows after it open another step.
+  const footer: MenuItem[][] = [
     ...(comparison
       ? [
-          {
-            kind: 'comparison',
-            enabled: comparison.enabled,
-            range: comparison.range,
-          } as const,
+          [
+            {
+              kind: 'comparison' as const,
+              enabled: comparison.enabled,
+              range: comparison.range,
+            },
+          ],
         ]
       : []),
+    [{ kind: 'calendar' }, { kind: 'text' }],
   ];
   const optionCount = menuGroups.reduce(
     (count, group) => count + group.items.length,
     0
   );
-  const items = [...menuGroups.flatMap(group => group.items), ...actions];
-  const lastIndex = items.length - (comparison && !comparison.range ? 2 : 1);
+  const items = [...menuGroups.flatMap(group => group.items), ...footer.flat()];
+  const lastIndex = items.length - 1;
   // Enter commits what the text says, or its first completion when it says nothing yet.
   // Text naming a range outside the limits commits nothing, so readers see why.
   const defaultHighlight =
@@ -364,7 +366,10 @@ export function DateTimeRangePicker({
     }
   }
   function back() {
-    dispatch({ type: 'back', highlight: optionCount });
+    dispatch({
+      type: 'back',
+      highlight: items.findIndex(item => item.kind === 'calendar'),
+    });
     selectInput();
   }
   function showHelp(visible: boolean) {
@@ -697,7 +702,7 @@ export function DateTimeRangePicker({
               <DateTimeRangeMenu
                 id={id}
                 groups={menuGroups}
-                actions={actions}
+                footer={footer}
                 highlight={highlight}
                 selected={selected}
                 resolve={resolve}

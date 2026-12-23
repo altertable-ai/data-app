@@ -104,7 +104,7 @@
   flex-direction: column;
   min-height: 0;
 }
-.altertable-datetime-menu-actions {
+.altertable-datetime-menu-footer {
   flex: none;
 }
 .altertable-datetime-groups {
@@ -116,11 +116,12 @@
   display: none;
 }
 .altertable-datetime-groups > div,
-.altertable-datetime-menu-actions {
+.altertable-datetime-menu-footer {
   padding: 0.25rem;
 }
 .altertable-datetime-groups > div + div,
-.altertable-datetime-groups:not(:empty) + .altertable-datetime-menu-actions {
+.altertable-datetime-groups:not(:empty) + .altertable-datetime-menu-footer,
+.altertable-datetime-menu-footer + .altertable-datetime-menu-footer {
   border-top: 1px solid var(--atbl-border);
 }
 .altertable-datetime-group-label {
@@ -167,7 +168,7 @@
 .altertable-datetime-message:empty {
   display: none;
 }
-.altertable-datetime-message:not(:empty) + .altertable-datetime-presets {
+.altertable-datetime-message + .altertable-datetime-presets {
   border-top: 1px solid var(--atbl-border);
 }
 .altertable-datetime-presets button {
@@ -334,13 +335,6 @@
   .altertable-datetime-popover {
     max-height: calc(100dvh - 2rem);
     overflow-y: auto;
-  }
-  .altertable-datetime-help {
-    position: static;
-    width: 100%;
-    max-height: none;
-    border: 0;
-    border-top: 1px solid var(--atbl-border);
   }
 }
 .altertable-datetime-calendar {

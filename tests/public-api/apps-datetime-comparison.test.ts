@@ -16,7 +16,9 @@ test('datetime comparisons preserve selection through queries, reload, refresh, 
   const output = page.getByRole('status', { name: 'Applied comparison' });
   await expect.poll(() => output.textContent()).toContain('"comparison":null');
   await picker.click();
+  // Comparing comes before the calendar and typing, which open another step.
   await picker.press('End');
+  for (let step = 0; step < 2; step++) await picker.press('ArrowUp');
   const compare = page.getByRole('option', {
     name: 'Compare with previous period',
   });
@@ -91,7 +93,7 @@ test('presets scroll while the calendar and comparison stay in view when space i
   );
   const labels = await options.allTextContents();
   const lastPreset = options.nth(labels.length - 4);
-  // End reaches the comparison; three steps up is the last preset.
+  // End reaches the last row; three steps up, past the comparison, is the last preset.
   await picker.press('End');
   for (let step = 0; step < 3; step++) await picker.press('ArrowUp');
   await expect
