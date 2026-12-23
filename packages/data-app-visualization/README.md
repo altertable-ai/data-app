@@ -230,8 +230,10 @@ To capture your own React content instead, use static capture.
 Load the stylesheet and render the visualizations with their final data in a
 container with a positive width. The default mode is `interactive`.
 
-Set `mode="static"` to expand journeys, legends and ranked lists, remove
-internal scrolling and edge fades, and disable motion. This also draws
+Set `mode="static"` to expand legends and ranked lists, remove internal
+scrolling and edge fades, and disable motion. Journeys show every step, with its
+most followed events and one total for the others. Pies and breakdowns with more
+than ten parts sum the smallest. This also draws
 still funnel canvases below the viewport. The mode works independently
 of `onReady`.
 

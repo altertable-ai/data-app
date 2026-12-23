@@ -4,7 +4,7 @@ import { assertAuthoring } from './invariant.ts';
 type LiteralUnion<T extends string> = T | (string & {});
 
 /** The palette's slots, `--atbl-chart-1` to `--atbl-chart-10` in tokens.css. */
-const chartPaletteSize = 10;
+export const chartPaletteSize = 10;
 
 const otherChartColor = 'var(--atbl-chart-other)';
 

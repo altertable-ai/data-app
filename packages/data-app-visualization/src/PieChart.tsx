@@ -11,9 +11,10 @@ import type { MenuSections } from './action-menu.tsx';
 import { useValueChartItems } from './chart-data.ts';
 import { formatterFor } from './chart-model.ts';
 import { unitFor, withUnit } from './chart-unit.ts';
-import { chartItemColor } from './chartColor.ts';
+import { chartColor, chartItemColor } from './chartColor.ts';
 import { ChartLegend } from './ChartLegend.tsx';
 import { classNames } from './classNames.ts';
+import { useDrawnParts } from './drawn-parts.ts';
 import type { ItemActions } from './ExplorationActionControl.tsx';
 import { useItemMenu } from './item-menu.tsx';
 import { Placeholder, type DataStateProps } from './Placeholder.tsx';
@@ -63,7 +64,8 @@ export type PieCenterState<Row> = {
 /** Nonnegative, mutually exclusive parts; shares use the sum of supplied items.
  * Include Other to represent the whole. Zero values remain in the legend; all-zero
  * data shows an empty circle. Colors follow item order. Compose inside VisualizationWidget;
- * hover/touch tooltips coordinate slice and legend emphasis without caller state. */
+ * hover/touch tooltips coordinate slice and legend emphasis without caller state.
+ * Past ten parts, static mode sums the smallest. */
 export function PieChart<Row>({
   rows,
   id: idField,
@@ -96,6 +98,7 @@ export function PieChart<Row>({
     }));
   }, [rows, idField, labelField, valueField]);
   const items = useValueChartItems('pie', ariaLabel, parts);
+  const { drawn, others } = useDrawnParts(items);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [plotOpen, setPlotOpen] = useState(false);
   const [legendId, setLegendId] = useState<string | null>(null);
@@ -108,7 +111,7 @@ export function PieChart<Row>({
     }).format(share);
   }
   let cursor = -Math.PI / 2;
-  for (const [index, item] of items.entries()) {
+  for (const [index, item] of drawn.entries()) {
     const share = sum > 0 ? item.value / sum : 0;
     const start = cursor;
     cursor += share * Math.PI * 2;
@@ -228,6 +231,13 @@ export function PieChart<Row>({
                       );
                     })
                 )}
+                {others && others.value > 0 && (
+                  <path
+                    d={ringSlice(cursor, Math.PI * 1.5)}
+                    fill={chartColor('other')}
+                    className="altertable-pie-slice"
+                  />
+                )}
               </svg>
             </Tooltip>
             {/* The whole, or the share of the part the reader points at; its
@@ -305,6 +315,21 @@ export function PieChart<Row>({
                 </Tooltip>
               </ChartLegend.Item>
             ))}
+            {others && (
+              <ChartLegend.Item className="altertable-pie-row">
+                <ChartLegend.Marker kind="square" color={chartColor('other')} />
+                <ChartLegend.Label className="altertable-pie-label">
+                  {others.label}
+                </ChartLegend.Label>
+                <strong className="altertable-pie-value">
+                  {formatValue(others.value)}
+                  <span className="altertable-sr-only"> {unitFor(unit)},</span>
+                </strong>
+                <span className="altertable-pie-share">
+                  {percent(sum > 0 ? others.value / sum : 0)}
+                </span>
+              </ChartLegend.Item>
+            )}
           </ChartLegend>
         </div>
       )}

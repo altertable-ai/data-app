@@ -645,9 +645,7 @@ test('static visualizations expose the full layout even without a readiness list
   expect(
     await journey.getByRole('button', { name: /More after|Show more/ }).count()
   ).toBe(0);
-  expect(await journey.evaluate(node => node.clientHeight)).toBeGreaterThan(
-    900
-  );
+  expect(await journey.innerText()).toContain('6 other events');
   const width = await container.evaluate(node => node.scrollWidth);
   expect(width).toBeGreaterThan(960);
   await expectStaticLayout(container);

@@ -121,7 +121,8 @@ export function buildJourneyFlow(
 
 export function limitJourneyFlow(
   graph: ReturnType<typeof buildJourneyFlow>,
-  visibleEventsByDepth: Record<number, number>
+  defaultLimit: number,
+  limitByDepth: Record<number, number>
 ) {
   const nodes: JourneyNode[] = [];
   const replacements = new Map<string, string>();
@@ -136,8 +137,9 @@ export function limitJourneyFlow(
       );
     const events = column.filter(node => node.outcome === 'event');
     const outcomes = column.filter(node => node.outcome !== 'event');
-    const limit = visibleEventsByDepth[depth] ?? 3;
-    if (events.length <= limit) {
+    const limit = limitByDepth[depth] ?? defaultLimit;
+    // A total for one event would take the room the event does.
+    if (events.length <= limit + 1) {
       nodes.push(...column);
       continue;
     }
@@ -147,7 +149,7 @@ export function limitJourneyFlow(
     hidden.forEach(node => replacements.set(node.key, key));
     nodes.push({
       key,
-      label: 'More events',
+      label: `${hidden.length} other events`,
       depth,
       outcome: 'other',
       hiddenBranchCount: hidden.length,

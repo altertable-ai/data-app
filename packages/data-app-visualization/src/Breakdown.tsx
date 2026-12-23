@@ -7,6 +7,7 @@ import { withUnit } from './chart-unit.ts';
 import { chartColor } from './chartColor.ts';
 import { classNames } from './classNames.ts';
 import { hasLabel, useDataWarning, useShownItems } from './data-warnings.ts';
+import { useDrawnParts } from './drawn-parts.ts';
 import { type ItemActions } from './ExplorationActionControl.tsx';
 import { useItemMenu } from './item-menu.tsx';
 import { nodeText } from './node-text.ts';
@@ -26,7 +27,8 @@ export type BreakdownProps<Row> = SharedProps<Row, SpecProps<'breakdown'>> & {
 /** Mutually exclusive parts of one observed whole. Every share uses the supplied total,
  * and whatever the parts leave of it shows as the rest. Items without a finite,
  * nonnegative value are skipped, and a total smaller than the remaining items is
- * replaced by their sum; both are reported as diagnostic warnings. */
+ * replaced by their sum; both are reported as diagnostic warnings. Past ten parts,
+ * static mode sums the smallest. */
 export function Breakdown<Row>({
   ariaLabel: name,
   total: suppliedTotal,
@@ -48,8 +50,9 @@ export function Breakdown<Row>({
     return unit ? withUnit(format(value), value, unit) : format(value);
   }
   type Item = { row: Row; id: string; label: ReactNode; value: number };
-  /** One drawn part; what the items leave of the total has no item. */
-  type Part = Omit<Item, 'row'> & { item: Item | null };
+  /** One drawn part. The sum of small items has no item, and what the items
+   * leave of the total has no color either. */
+  type Part = Omit<Item, 'row'> & { item: Item | null; color?: string };
   const read = useMemo(() => {
     const [id, label, value] = [
       fieldReader(idField),
@@ -109,7 +112,19 @@ export function Breakdown<Row>({
     ],
   });
   const placeholder = loading || items.length === 0;
-  const parts: Part[] = items.map(item => ({ ...item, item }));
+  const { drawn, others } = useDrawnParts(items);
+  const parts: Part[] = drawn.map(item => ({
+    ...item,
+    item,
+    color: chartColor(item.id),
+  }));
+  if (others)
+    parts.push({
+      ...others,
+      id: '\u0000others',
+      color: chartColor('other'),
+      item: null,
+    });
   if (remainder > 0)
     parts.push({
       id: '\u0000rest',
@@ -149,13 +164,11 @@ export function Breakdown<Row>({
               part.value > 0 ? (
                 <span
                   key={part.id}
-                  data-rest={!part.item || undefined}
+                  data-rest={!part.color || undefined}
                   {...point(part.id)}
                   style={{
                     flexGrow: part.value,
-                    backgroundColor: part.item
-                      ? chartColor(part.id)
-                      : undefined,
+                    backgroundColor: part.color,
                   }}
                 />
               ) : null
@@ -183,11 +196,9 @@ export function Breakdown<Row>({
               const row = {
                 className: 'altertable-breakdown-row',
                 'data-empty': part.value === 0 || undefined,
-                'data-rest': !part.item || undefined,
+                'data-rest': !part.color || undefined,
                 style: {
-                  '--altertable-breakdown-color': part.item
-                    ? chartColor(part.id)
-                    : undefined,
+                  '--altertable-breakdown-color': part.color,
                 } as CSSProperties,
                 ...point(part.id),
                 onFocus: () => setActive(part.id),

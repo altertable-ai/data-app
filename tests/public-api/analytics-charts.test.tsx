@@ -6,6 +6,7 @@ import {
   VisualizationProvider,
   RankedList,
   PieChart,
+  Breakdown,
   type FunnelChartProps,
   type RetentionChartProps,
   type JourneyChartProps,
@@ -171,11 +172,11 @@ test('retention renders nothing it cannot read from valid cohorts', () => {
   ).not.toContain('Copy');
 });
 
-test('expanded visualizations show all branches, legend entries and ranked rows', () => {
+test('static visualizations show every step, legend entry and ranked row, without controls', () => {
   const rows = Array.from({ length: 9 }, (_, i) => ({
     name: 'Channel ' + i,
     path: ['Visit', 'Channel ' + i, 'Order ' + i],
-    count: 10,
+    count: 90 - i * 10,
   }));
   const counts = { rows, id: 'name', label: 'name', value: 'count' } as const;
   const html = renderToStaticMarkup(
@@ -191,11 +192,73 @@ test('expanded visualizations show all branches, legend entries and ranked rows'
       <RankedList ariaLabel="Ranking" {...counts} limit={2} />
     </VisualizationProvider>
   );
-  expect(readText(html)).toContain('Step 3: Order 8');
-  expect(readText(html)).toContain('Step 4: End of path');
+  const text = readText(html);
+  expect(text).toContain('Step 3: Order 5 40 users · 8.9%');
+  // Each step sums the events it leaves out.
+  expect(text).toContain('Step 3: 3 other events 60 users · 13.3%');
+  expect(text).not.toContain('Order 6');
+  expect(text).toContain('Step 4: End of path 450 users · 100%');
   expect(html).not.toMatch(
-    /More after|Show more events|Show 2 more|aria-expanded=/
+    /More after|more events|hidden event|Show 2 more|aria-expanded=/
   );
+  // A total for a single event would hide its name for nothing.
+  const seven = renderToStaticMarkup(
+    <VisualizationProvider mode="static">
+      <JourneyChart
+        ariaLabel="Paths"
+        unit="users"
+        rows={rows.slice(0, 7)}
+        path="path"
+        count="count"
+      />
+    </VisualizationProvider>
+  );
+  expect(readText(seven)).toContain('Step 3: Order 6');
+  expect(seven).not.toContain('other events');
+});
+
+test('static parts of a whole sum the smallest past ten, and keep the whole', () => {
+  const rows = Array.from({ length: 12 }, (_, i) => ({
+    name: 'Channel ' + i,
+    count: 10 + i * 10,
+  }));
+  const counts = { id: 'name', label: 'name', value: 'count' } as const;
+  function draw(mode: 'static' | 'interactive', count: number) {
+    const shown = rows.slice(0, count);
+    return [
+      <PieChart
+        key="pie"
+        ariaLabel="Share"
+        unit="users"
+        rows={shown}
+        {...counts}
+      />,
+      <Breakdown
+        key="breakdown"
+        ariaLabel="Parts"
+        total={1000}
+        rows={shown}
+        {...counts}
+      />,
+    ].map(chart =>
+      readText(
+        renderToStaticMarkup(
+          <VisualizationProvider mode={mode}>{chart}</VisualizationProvider>
+        )
+      )
+    );
+  }
+  const [pie, breakdown] = draw('static', 12);
+  expect(pie).toContain('3 others 60 users, 7.7%');
+  expect(pie).toContain('780');
+  expect(breakdown).toContain('3 others 60 6%');
+  expect(breakdown).toContain('Rest 220 22%');
+  for (const text of [pie, breakdown]) {
+    expect(text).toContain('Channel 3');
+    expect(text).not.toContain('Channel 2 ');
+  }
+  for (const text of [...draw('static', 10), ...draw('interactive', 12)])
+    expect(text).not.toContain('others');
 });
 
 test('journey starts with two prefix-aware steps and derives population counts and shares', () => {

@@ -163,6 +163,35 @@ test('content that cannot shrink widens the image', async ({ page }) => {
   expect((await readImage(page, png)).width).toBeGreaterThan(1600);
 });
 
+test('a journey with many events stays compact, names them in full and has no controls', async ({
+  page,
+}) => {
+  const longName = 'Watch Demo Button Clicked Twice';
+  const rows = Array.from({ length: 20 }, (_, index) => ({
+    path: [`Page ${index}`, index ? `Next ${index}` : longName, 'Done'],
+    users: 40 - index,
+  }));
+  await page.setContent(
+    renderVisualizationHtml(
+      { columns: [{ name: 'path' }, { name: 'users' }], rows },
+      { type: 'journey', path: 'path', count: 'users', unit: 'users' }
+    )
+  );
+  await page.waitForFunction('window.__altertableScreenshotReady');
+  expect(await page.getByText('14 other events').count()).toBe(2);
+  expect(await page.getByText('Show more events').count()).toBe(0);
+  const journey = page.getByRole('figure', { name: 'Visualization' });
+  expect((await journey.boundingBox())!.height).toBeLessThan(900);
+  const name = page.getByText(longName, { exact: true });
+  expect(
+    await name.evaluate(
+      element =>
+        element.scrollWidth <= element.clientWidth &&
+        element.scrollHeight <= element.clientHeight
+    )
+  ).toBe(true);
+});
+
 test('table totals stay below the rows in a small viewport', async ({
   page,
 }) => {

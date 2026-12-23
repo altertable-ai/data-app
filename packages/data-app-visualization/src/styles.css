@@ -35,6 +35,32 @@
     scroll-snap-type: none;
   }
 
+  /* No tooltip gives the rest of a cut name, so names wrap. */
+  .altertable-journey-name,
+  .altertable-funnel-step-label,
+  .altertable-ranked-label,
+  .altertable-pie-label,
+  .altertable-chart-key-label,
+  .altertable-chart-legend-label {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .altertable-ranked-row,
+  .altertable-pie-legend .altertable-tooltip-trigger button {
+    height: auto;
+    min-height: 32px;
+    padding-block: 6px;
+  }
+
+  /* These sit in a fixed space, which holds two lines. */
+  .altertable-journey-name,
+  .altertable-funnel-step-label {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.1;
+  }
+
   /* Wide tables run past the container, which the host widens to fit. */
   .altertable-table-scroll {
     overflow: visible;

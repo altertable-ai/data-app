@@ -90,7 +90,8 @@ export type JourneyChartStep = {
 };
 
 /** Path exploration with two initial steps, expandable prefixes, and three events per depth.
- * Counts and flows use the Step 1 population. Compose inside VisualizationWidget. */
+ * Counts and flows use the Step 1 population. Compose inside VisualizationWidget.
+ * Static mode shows every step, with its top events and a total for the others. */
 export function JourneyChart<Row>(props: JourneyChartProps<Row>) {
   const {
     unit,
@@ -214,8 +215,11 @@ function JourneyShape() {
 const barWidth = 8;
 /** The height of a band that carries every starting population. */
 const nodeHeight = 64;
-/** A node's heading, its gap above the bar, and the space between rows. */
-const rowSpacing = nodeHeight + 44 + 28;
+/** An image packs its rows, which leaves room for bands thick enough to compare. */
+const staticNodeHeight = 160;
+/** A node's heading with its gap above the bar, and the space between rows. */
+const rowGap = 44 + 28;
+const rowSpacing = nodeHeight + rowGap;
 const firstNodeTop = 24 + 44 + 12;
 const minColumnSpacing = 208;
 const maxColumnSpacing = 440;
@@ -229,6 +233,10 @@ type JourneyFlowProps = Pick<
     paths: readonly JourneyChartPath[];
     formatValue: (value: number) => string;
   };
+
+const visibleEventStep = 3;
+/** Nothing in an image expands, so it shows more events before it sums the rest. */
+const staticVisibleEvents = 6;
 
 /** Bands deepen near their events and ease off between them; a band into an
  * outcome fades from the journey's tone to the outcome's gray. */
@@ -253,12 +261,12 @@ function JourneyFlow({
   // Hovering and focusing re-render often; the graph changes only with its inputs.
   const graph = useMemo(
     () =>
-      staticMode
-        ? buildJourneyFlow(paths)
-        : limitJourneyFlow(
-            buildJourneyFlow(paths, expandedBranch),
-            visibleEventsByDepth
-          ),
+      limitJourneyFlow(
+        // Without a branch, the flow has every step.
+        buildJourneyFlow(paths, staticMode ? undefined : expandedBranch),
+        staticMode ? staticVisibleEvents : visibleEventStep,
+        visibleEventsByDepth
+      ),
     [staticMode, paths, expandedBranch, visibleEventsByDepth]
   );
   const scrollRef = useRef<ComponentRef<'div'>>(null);
@@ -270,6 +278,15 @@ function JourneyFlow({
     .reduce((sum, node) => sum + node.count, 0);
   function percent(count: number) {
     return formatPercent(startingCount > 0 ? count / startingCount : null);
+  }
+  const fullHeight = staticMode ? staticNodeHeight : nodeHeight;
+  function barHeight(node: JourneyNode) {
+    return startingCount > 0
+      ? Math.max(2, (node.count / startingCount) * fullHeight)
+      : 0;
+  }
+  function rowHeight(node: JourneyNode) {
+    return staticMode ? barHeight(node) : nodeHeight;
   }
   const containerWidth = useChartMeasurement(scrollRef) ?? 0;
   const [focusKey, setFocusKey] = useState<string | null>(null);
@@ -341,17 +358,15 @@ function JourneyFlow({
       firstNodeTop,
       (parentY ?? firstNodeTop) - (column.length > 1 ? rowSpacing : 0)
     );
-    column.forEach((node, index) =>
-      positions.set(node.key, {
-        node,
-        x: columnX(depth),
-        y: top + index * rowSpacing,
-      })
-    );
+    let y = top;
+    for (const node of column) {
+      positions.set(node.key, { node, x: columnX(depth), y });
+      y += rowHeight(node) + rowGap;
+    }
   });
   const height = Math.max(
     280,
-    ...[...positions.values()].map(position => position.y + nodeHeight + 40)
+    ...[...positions.values()].map(({ node, y }) => y + rowHeight(node) + 40)
   );
   const gradientId = useId();
   const outgoingOffsets = new Map<string, number>();
@@ -370,7 +385,7 @@ function JourneyFlow({
     const mid = (x0 + x1) / 2;
     const sourceTop = source.y + (outgoingOffsets.get(link.source) ?? 0);
     const targetTop = target.y + (incomingOffsets.get(link.target) ?? 0);
-    const thickness = (link.count / startingCount) * nodeHeight;
+    const thickness = (link.count / startingCount) * fullHeight;
     outgoingOffsets.set(
       link.source,
       (outgoingOffsets.get(link.source) ?? 0) + thickness
@@ -486,7 +501,7 @@ function JourneyFlow({
             <AppIcon name="inspect" />
           </Button>
         )}
-        {node.outcome === 'other' && (
+        {!staticMode && node.outcome === 'other' && (
           <Button
             size="compact"
             variant="ghost"
@@ -495,7 +510,8 @@ function JourneyFlow({
             onClick={() =>
               setVisibleEventsByDepth(limits => ({
                 ...limits,
-                [node.depth]: (limits[node.depth] ?? 3) + 3,
+                [node.depth]:
+                  (limits[node.depth] ?? visibleEventStep) + visibleEventStep,
               }))
             }
           >
@@ -591,10 +607,7 @@ function JourneyFlow({
             insetInlineStart: x,
             top: y,
             width: nodeWidth,
-            height:
-              startingCount > 0
-                ? Math.max(2, (node.count / startingCount) * nodeHeight)
-                : 0,
+            height: barHeight(node),
           })
         )}
       </div>
@@ -605,8 +618,7 @@ function JourneyFlow({
 
 export type JourneyCardContentProps = { step: JourneyChartStep };
 
-/** The journey's own event heading: the event, its count and share, and how many
- * events it folds away. */
+/** The journey's own event heading: the event, its count, and its share. */
 export function JourneyCardContent({ step }: JourneyCardContentProps) {
   return (
     <>
@@ -617,12 +629,6 @@ export function JourneyCardContent({ step }: JourneyCardContentProps) {
         <strong>{step.countText}</strong>
         {step.text.slice(step.countText.length)} · {step.shareText}
       </span>
-      {step.hiddenEvents > 0 && (
-        <span>
-          {step.hiddenEvents} hidden{' '}
-          {step.hiddenEvents === 1 ? 'event' : 'events'}
-        </span>
-      )}
     </>
   );
 }

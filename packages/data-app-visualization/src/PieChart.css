@@ -181,6 +181,12 @@
   height: 10px;
   border-radius: 3px;
 }
+/* A row without a part of its own to point at. */
+.altertable-pie-row {
+  gap: 10px;
+  min-height: 32px;
+  font-size: var(--atbl-type-label-size);
+}
 .altertable-pie-label {
   min-width: 0;
   overflow: hidden;

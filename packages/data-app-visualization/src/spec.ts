@@ -575,7 +575,9 @@ const visualizations = [
         /** The events of the path, in order. To split an event by a property, name
          * both, such as "Viewed page · /pricing". */
         path: prop(field('path')),
-        /** How many followed exactly this path. */
+        /** How many followed exactly this path. Shares are of all rows, so when you
+         * keep only the top paths, sum the rest into one row with the path
+         * `['Other paths']` and the outcome `truncated`. */
         count: prop(field('amount')),
         /** How the path ended: `converted`, `dropped`, or `truncated` when it was
          * cut at the last event loaded. Anything else reads as unknown. */

@@ -294,7 +294,9 @@ Each takes `rows`, one per item below, and field names for what it reads.
   one still accumulating, usually each cohort's latest.
 - **`<JourneyChart>`**, a path: its events in order as `path`, repeats kept,
   its `count`, and its `outcome`: `converted`, `dropped`, or `truncated` when
-  the path is cut off.
+  the path is cut off. Shares are of all rows, so when the query keeps only the
+  top paths, sum the rest into one row with the path `['Other paths']` and the
+  outcome `truncated`.
 
 - **`<Table>`**, a record whose exact values matter. A `type: 'number'`
   column takes `valueFormat` and `unit`, and can draw a `bar`, the change

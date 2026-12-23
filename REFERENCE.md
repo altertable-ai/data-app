@@ -1313,7 +1313,7 @@ isPlainKeyEvent (function, @altertable/data-app-react/ui): (event: KeyEvent, opt
 isPlainKeyEvent.event.…: plus props inherited from built-in
 isPlainKeyEvent.options.allowShift?: boolean
 ItemActions (type, @altertable/data-app-react/ui): <Row> = (row: Row) => readonly (ExplorationAction | MenuAction)[] — An item's actions, as menu actions: a sole action, or the one marked `primary`, runs on press, and every action is in the item's menu.
-JourneyCardContent (component, @altertable/data-app-react/ui): (props: JourneyCardContentProps) — The journey's own event heading: the event, its count and share, and how many events it folds away.
+JourneyCardContent (component, @altertable/data-app-react/ui): (props: JourneyCardContentProps) — The journey's own event heading: the event, its count, and its share.
 JourneyCardContent.step: JourneyChartStep
 JourneyCardContentProps (type, @altertable/data-app-react/ui): = props listed as JourneyCardContent.*
 JourneyChart (component, @altertable/data-app-react/ui): <Row>(props: JourneyChartProps<Row>) — Path exploration with two initial steps, expandable prefixes, and three events per depth. Counts and flows use the Step 1 population. Compose inside VisualizationWidget.
@@ -1329,7 +1329,7 @@ JourneyChart.itemActions?: ItemActions<JourneyChartStep> — Actions for a step'
 JourneyChart.menu?: ((step: JourneyChartStep) => MenuSections) — More entries for an event's menu, after its actions and before copying.
 JourneyChart.card?: ((step: JourneyChartStep) => ReactNode) — Draws an event's heading, inside the button that opens its menu, so keep it text. Render `<JourneyCardContent step={step} />` inside to extend it.
 JourneyChart.path: RowField<Row, readonly string[]> [variant 2 of 2] — The events of the path, in order. To split an event by a property, name both, such as "Viewed page · /pricing".
-JourneyChart.count: RowField<Row, number> [variant 2 of 2] — How many followed exactly this path.
+JourneyChart.count: RowField<Row, number> [variant 2 of 2] — How many followed exactly this path. Shares are of all rows, so when you keep only the top paths, sum the rest into one row with the path `['Other paths']` and the outcome `truncated`.
 JourneyChart.outcome?: RowField<Row, string | null> [variant 2 of 2] — How the path ended: `converted`, `dropped`, or `truncated` when it was cut at the last event loaded. Anything else reads as unknown.
 JourneyChart.rows: readonly Row[] [variant 2 of 2] — Rows to draw, in display order except on time axes.
 JourneyChartPath (type, @altertable/data-app-react/ui): Aggregated route; repeated events remain distinct by depth and prefix.
@@ -2306,7 +2306,7 @@ ViewSource.loading?: false [variant 2 of 2]
 ViewSource.data: Data [variant 2 of 2]
 ViewSource.input: Input [variant 2 of 2]
 VisualizationProvider (component, @altertable/data-app-react/ui): (props: VisualizationProviderProps) — Sets rendering mode, menus and warning reporting for nested visualizations. Settings left out come from the nearest provider above.
-VisualizationProvider.mode?: 'interactive' | 'static' — Static mode expands all content, removes inner scrolling and disables motion. Default: 'interactive'.
+VisualizationProvider.mode?: 'interactive' | 'static' — Static mode expands content, removes inner scrolling and disables motion. Default: 'interactive'.
 VisualizationProvider.renderMenu?: MenuRenderer — Draws every menu that visualizations open. Defaults to `ActionMenu`.
 VisualizationProvider.reportWarning?: WarningReporter — Receives data the visualizations could not draw and props that broke their contract.
 VisualizationProvider.onReady?: (() => void) — Called after fonts settle, measured plots commit at their current size and still canvases draw, including after updates. Mount with final data and measurable containers.

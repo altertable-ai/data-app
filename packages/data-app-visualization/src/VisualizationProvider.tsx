@@ -16,7 +16,9 @@ import {
 const ModeContext = createContext<'interactive' | 'static'>('interactive');
 
 export type VisualizationProviderProps = {
-  /** Static mode expands all content, removes inner scrolling and disables motion.
+  /** Static mode expands content, removes inner scrolling and disables motion. What is
+   * left out is summed: a journey step's less followed events, and the smallest of
+   * more than ten parts in a pie or breakdown.
    * @default 'interactive'
    */
   mode?: 'interactive' | 'static';
