@@ -21,7 +21,7 @@ test('weekly date bars stay clear of value labels and inside both plot edges', a
       await expect
         .poll(async () => {
           const label = await plot
-            .getByText('3k', { exact: true })
+            .getByText('3K', { exact: true })
             .boundingBox();
           const bounds = await plot.boundingBox();
           const image = await readChartImage(plot);
@@ -52,7 +52,7 @@ test('currency semantics give compact ticks and precise keyboard readings', asyn
   const plot = plotOf(page, 'Automatic currency plot');
   for (const width of [1280, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const label of ['-€100k', '€0', '€100k', '€200k'])
+    for (const label of ['-€100K', '€0', '€100K', '€200K'])
       await expect
         .poll(() => plot.getByText(label, { exact: true }).isVisible())
         .toBe(true);
@@ -81,7 +81,7 @@ test('automatic axis precision keeps close, fractional, and localized ticks dist
     ['Close large ticks', ['1M', '1.0001M', '1.0002M']],
     ['Small ratios', ['0%', '0.01%', '0.02%']],
     ['Fractional ticks', ['0', '0.0001', '0.0002']],
-    ['German currency', ['0 €', '1k €', '3k €']],
+    ['German currency', ['0 €', '1K €', '3K €']],
   ] as const) {
     const plot = plotOf(page, `${name} plot`);
     for (const label of labels)

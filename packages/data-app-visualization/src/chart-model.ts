@@ -63,7 +63,7 @@ export type SeriesData = {
   stack: string | null;
   callouts: readonly ChartCallout[];
   format: (value: number) => string;
-  /** A short label for the plot, such as "$57.6k"; readings keep `format`. */
+  /** A short label for the plot, such as "$57.6K"; readings keep `format`. */
   short: (value: number) => string;
   /** The formatted value with its unit, for readings. */
   read: (value: number) => string;
@@ -567,11 +567,7 @@ export function layoutChart<Row>(
       max = Math.max(0, max);
     }
     const { ticks } = valueTicks(min, max, tickCount);
-    const format = onAxis[0]?.axisFormat;
-    const labels =
-      typeof format === 'function'
-        ? ticks.map(tick => format(tick))
-        : ticks.map(axisValueFormatter(ticks, format));
+    const labels = ticks.map(axisValueFormatter(ticks, onAxis[0]?.axisFormat));
     const width =
       Math.ceil(Math.max(...labels.map(label => measure(label)))) + 12;
     let high = ticks.at(-1) ?? 1;

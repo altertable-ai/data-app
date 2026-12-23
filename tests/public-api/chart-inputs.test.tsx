@@ -68,6 +68,27 @@ test('standalone charts skip items they cannot draw and keep the rest', () => {
   }
 });
 
+test('scatter axes shorten thousands as value axes and metrics do', () => {
+  const markup = renderToStaticMarkup(
+    <ScatterChart
+      rows={[{ id: 'a', label: 'Account A', x: 2000, y: 4000 }]}
+      id="id"
+      label="label"
+      x="x"
+      y="y"
+      xLabel="Orders"
+      yLabel="Revenue"
+      xUnit="orders"
+      yUnit="total"
+      yFormat={{ kind: 'currency', currency: 'USD', maximumFractionDigits: 0 }}
+      ariaLabel="Revenue by orders"
+    />
+  );
+  expect(markup).toContain('>2K<');
+  expect(markup).toContain('>$4K<');
+  expect(markup).toContain('Orders 2,000 orders, Revenue $4,000 total');
+});
+
 test('scatter charts skip observations without a unique ID or finite coordinates', () => {
   function render(items: readonly ScatterPoint[]) {
     return renderToStaticMarkup(

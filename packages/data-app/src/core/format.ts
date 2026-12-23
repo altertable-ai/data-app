@@ -142,7 +142,7 @@ export function formatCount(
   });
 }
 
-const pluralRules = new Intl.PluralRules();
+const pluralRules = new Intl.PluralRules('en-US');
 
 export function pluralize(
   count: number,

@@ -176,8 +176,8 @@ export function ScatterChart<Row>({
   });
   const xScale = scale(items.map(item => item.x));
   const yScale = scale(items.map(item => item.y));
-  const tickX = xFormat ? formatX : axisValueFormatter(xScale.ticks);
-  const tickY = yFormat ? formatY : axisValueFormatter(yScale.ticks);
+  const tickX = axisValueFormatter(xScale.ticks, xFormat);
+  const tickY = axisValueFormatter(yScale.ticks, yFormat);
   const plotRef = useRef<ComponentRef<'div'>>(null);
   // One point is in the tab order; arrow keys move between points from left
   // to right, so every point and its actions are reachable by keyboard.
