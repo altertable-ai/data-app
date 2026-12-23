@@ -310,9 +310,21 @@ const dailyCounts = dataApp.defineOperation({
   that state. `period.comparison` is the same window one selected length
   earlier, such as yesterday through the same time, while the toggle is on, and
   `null` otherwise. Omit `comparison` for no toggle.
-- `defaultValue` and preset `range` take range text such as `'24h'`, `'7d'`, or
-  `'6mo'`, or `{ from, to }`. `dateTimeRangePresets.analytics` covers days to a
-  year; `dateTimeRangePresets.monitoring` covers minutes to 24 hours.
+- `defaultValue` and presets take range text such as `'24h'`, `'7d'`, `'MTD'`,
+  `'previous month'`, or `'Q3 2026'`, or `{ from, to }`.
+  `dateTimeRangePresets.analytics` covers days to a year;
+  `dateTimeRangePresets.monitoring` covers minutes to 24 hours.
+- `presets` mixes range text, labeled ranges, and groups. Add a label only when
+  it says more than the dates, and a group for ranges found in the data:
+
+  ```ts
+  presets: [
+    { label: 'Busiest days', presets: ['Dec 11 2026', 'Dec 12 2026'] },
+    { label: 'Launch week', range: 'Dec 10 2026 to Dec 15 2026' },
+    ...dateTimeRangePresets.analytics,
+  ];
+  ```
+
 - Relative ranges such as `'7d'` resolve in `timeZone`, UTC by default.
 - `minDate`, `maxDate`, and `maxRangeDays` limit what readers can pick.
   Coverage runs through now; set `completeDays: true` to end it yesterday when

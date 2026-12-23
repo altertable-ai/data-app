@@ -56,9 +56,23 @@ const presets =
       ]
     : presetMenu === 'monitoring'
       ? dateTimeRangePresets.monitoring
-      : presetMenu === 'empty'
-        ? []
-        : undefined;
+      : presetMenu === 'grouped'
+        ? [
+            {
+              label: 'Busiest days',
+              presets: [
+                'Jul 1 2026',
+                { label: 'Launch day', range: 'Jun 11 2026' },
+              ],
+            },
+            '7d',
+            'MTD',
+            'previous month',
+            { label: 'Misspelled', range: 'fortnihgt' },
+          ]
+        : presetMenu === 'empty'
+          ? []
+          : undefined;
 const period = dateTimeRangeFilter({
   key: 'period',
   defaultValue: coverage

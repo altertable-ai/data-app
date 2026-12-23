@@ -256,6 +256,9 @@ function isNowKeyword(text: string): boolean {
 const CALENDAR_MONTH_PATTERN =
   /^(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\s+(\d{4}))?$/i;
 
+const CALENDAR_QUARTER_PATTERN =
+  /^(?:q([1-4])(?: (\d{4}))?|(\d{4}) q([1-4]))$/i;
+
 const CALENDAR_MONTHS = [
   'jan',
   'feb',
@@ -274,6 +277,16 @@ const CALENDAR_MONTHS = [
 function parseCalendarPeriod(text: string) {
   if (/^\d{4}$/.test(text)) {
     return { year: Number(text), month: 0, months: 12 };
+  }
+
+  const quarter = text.match(CALENDAR_QUARTER_PATTERN);
+  if (quarter) {
+    const year = quarter[2] ?? quarter[3];
+    return {
+      year: year ? Number(year) : null,
+      month: (Number(quarter[1] ?? quarter[4]) - 1) * 3,
+      months: 3,
+    };
   }
 
   const match = text.match(CALENDAR_MONTH_PATTERN);
@@ -374,30 +387,57 @@ function tryParseRelative(normalized: string): ParseDateTimeRangeResult | null {
   );
 }
 
-const CALENDAR_PRESETS = new Map<
-  string,
-  readonly [from: RelativeAnchor, to?: RelativeAnchor]
->([
-  ['today', ['RELATIVE_ANCHOR_START_OF_TODAY']],
-  [
-    'yesterday',
-    ['RELATIVE_ANCHOR_START_OF_YESTERDAY', 'RELATIVE_ANCHOR_START_OF_TODAY'],
-  ],
-  ['week to date', ['RELATIVE_ANCHOR_START_OF_WEEK']],
-  ['wtd', ['RELATIVE_ANCHOR_START_OF_WEEK']],
-  ['month to date', ['RELATIVE_ANCHOR_START_OF_MONTH']],
-  ['mtd', ['RELATIVE_ANCHOR_START_OF_MONTH']],
-  ['year to date', ['RELATIVE_ANCHOR_START_OF_YEAR']],
-  ['ytd', ['RELATIVE_ANCHOR_START_OF_YEAR']],
+type CalendarPreset = {
+  from: RelativeAnchor;
+  /** Start this many units before the anchor and end at it. */
+  previous?: RelativeUnit;
+  to?: RelativeAnchor;
+};
+
+const TODAY: CalendarPreset = { from: 'RELATIVE_ANCHOR_START_OF_TODAY' };
+const YESTERDAY: CalendarPreset = {
+  from: 'RELATIVE_ANCHOR_START_OF_YESTERDAY',
+  to: 'RELATIVE_ANCHOR_START_OF_TODAY',
+};
+const WEEK_TO_DATE: CalendarPreset = { from: 'RELATIVE_ANCHOR_START_OF_WEEK' };
+const MONTH_TO_DATE: CalendarPreset = {
+  from: 'RELATIVE_ANCHOR_START_OF_MONTH',
+};
+const YEAR_TO_DATE: CalendarPreset = { from: 'RELATIVE_ANCHOR_START_OF_YEAR' };
+
+const CALENDAR_PRESETS = new Map<string, CalendarPreset>([
+  ['today', TODAY],
+  ['td', TODAY],
+  ['yesterday', YESTERDAY],
+  ['yd', YESTERDAY],
+  ['week to date', WEEK_TO_DATE],
+  ['this week', WEEK_TO_DATE],
+  ['wtd', WEEK_TO_DATE],
+  ['month to date', MONTH_TO_DATE],
+  ['this month', MONTH_TO_DATE],
+  ['mtd', MONTH_TO_DATE],
+  ['year to date', YEAR_TO_DATE],
+  ['this year', YEAR_TO_DATE],
+  ['ytd', YEAR_TO_DATE],
+  ['previous week', { ...WEEK_TO_DATE, previous: 'WEEK' }],
+  ['pw', { ...WEEK_TO_DATE, previous: 'WEEK' }],
+  ['previous month', { ...MONTH_TO_DATE, previous: 'MONTH' }],
+  ['pm', { ...MONTH_TO_DATE, previous: 'MONTH' }],
+  ['previous year', { ...YEAR_TO_DATE, previous: 'YEAR' }],
+  ['py', { ...YEAR_TO_DATE, previous: 'YEAR' }],
 ]);
 
 function tryParseCalendarPreset(normalized: string): ParseSuccess | null {
   const preset = CALENDAR_PRESETS.get(normalized.toLowerCase());
   if (!preset) return null;
-  const [from, to] = preset;
+  const { from, previous } = preset;
+  const to = previous ? from : preset.to;
   return success(
     {
-      from: { anchor: from, offset: [] },
+      from: {
+        anchor: from,
+        offset: previous ? [{ amount: -1, unit: previous }] : [],
+      },
       to: to ? { anchor: to, offset: [] } : null,
     },
     normalized,

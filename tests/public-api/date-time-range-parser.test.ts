@@ -189,6 +189,29 @@ describe('parseDateTimeRangeInput', () => {
     });
   });
 
+  it('parses whole previous periods relative to the current one', () => {
+    const result = parseDateTimeRangeInput('previous month', parserOptions);
+    expect(result.ok && result.range).toEqual({
+      from: {
+        anchor: 'RELATIVE_ANCHOR_START_OF_MONTH',
+        offset: [{ amount: -1, unit: 'MONTH' }],
+      },
+      to: { anchor: 'RELATIVE_ANCHOR_START_OF_MONTH', offset: [] },
+    });
+  });
+
+  it.each([
+    ['Q3 2026', '2026-07-01', '2026-10-01'],
+    ['2026 q3', '2026-07-01', '2026-10-01'],
+    ['Q4 2025 to Q1 2026', '2025-10-01', '2026-04-01'],
+  ])('parses %s as whole quarters', (input, from, to) => {
+    const result = parseDateTimeRangeInput(input, parserOptions);
+    expect(result.ok && result.range).toEqual({
+      from: new Date(from),
+      to: new Date(to),
+    });
+  });
+
   it('parses to-date calendar presets', () => {
     expect(parseDateTimeRangeInput('week to date', parserOptions)).toEqual({
       ok: true,
@@ -675,6 +698,19 @@ describe('UTC-rebased absolute dates', () => {
         })
       );
     }
+  });
+
+  it.each([
+    ['td', 'today'],
+    ['yd', 'yesterday'],
+    ['pw', 'previous week'],
+    ['pm', 'previous month'],
+    ['py', 'previous year'],
+  ])('reads %s as %s, not as a length', (initials, name) => {
+    const named = parseDateTimeRangeInput(name);
+    const short = parseDateTimeRangeInput(initials);
+    expect(short.ok && short.range).toEqual(named.ok && named.range);
+    expect(short.ok).toBe(true);
   });
 
   it('rejects an invalid reference date', () => {

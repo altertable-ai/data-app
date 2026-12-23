@@ -19,7 +19,6 @@ import { formatDateRange } from '@altertable/data-app/format';
 
 const presets = [1, 3, 7, 14, 30].map(days => ({
   label: days === 1 ? 'Latest available day' : `Latest ${days} available days`,
-  shortcut: days === 1 ? '-' : `${days}d`,
   range: {
     from: new Date(Date.UTC(2026, 2, 31 - days + 1)),
     to: new Date('2026-04-01T00:00:00Z'),

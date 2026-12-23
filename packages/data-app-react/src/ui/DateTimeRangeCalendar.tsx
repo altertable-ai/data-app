@@ -121,7 +121,7 @@ const CalendarHeader = memo(function CalendarHeader({
   const { locale } = useDateFormatting();
   const monthOptions = useMemo(() => {
     const format = dateTimeFormat(locale, {
-      month: 'long',
+      month: 'short',
       timeZone: 'UTC',
     });
     return Array.from({ length: 12 }, (_, index) => ({

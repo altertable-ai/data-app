@@ -14,10 +14,33 @@
   border-radius: var(--atbl-radius-control);
   background: var(--atbl-surface);
   color: var(--atbl-text);
-  cursor: text;
+  cursor: var(--atbl-cursor-action);
+}
+/* The space around the text leaves room for the date boxes. */
+.altertable-datetime-text {
+  position: relative;
+  flex: 1;
+  overflow: clip;
+  margin: -0.25rem;
+  padding: 0.25rem;
+}
+.altertable-datetime-text > span {
+  position: absolute;
+  inset-inline-start: 0.25rem;
+  color: transparent;
+  white-space: pre;
+  pointer-events: none;
+}
+.altertable-datetime-text > span > span {
+  border-radius: 1px;
+  background: var(--atbl-subtle);
+  box-shadow: 0 0 0 3px var(--atbl-subtle);
 }
 .altertable-datetime-input input {
+  position: relative;
+  display: block;
   width: 100%;
+  padding: 0;
   min-width: 0;
   border: 0;
   outline: none;
@@ -61,55 +84,140 @@
   white-space: nowrap;
 }
 .altertable-datetime-popover {
+  display: flex;
+  flex-direction: column;
   width: min(22rem, calc(100vw - 2rem));
   max-width: calc(100vw - 2rem);
   overflow: visible;
   box-sizing: border-box;
 }
-.altertable-datetime-popover:has(.altertable-datetime-presets) {
+/* The rows scroll between the applied dates and the actions, which stay in view. */
+.altertable-datetime-popover > div {
   display: flex;
   flex-direction: column;
-}
-.altertable-datetime-popover:has(.altertable-datetime-presets) > div {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 .altertable-datetime-presets {
-  box-sizing: border-box;
-  padding: 0.25rem 0.25rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.altertable-datetime-menu-footer {
+  flex: none;
+}
+.altertable-datetime-groups {
+  min-height: 4.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.altertable-datetime-groups:empty {
+  display: none;
+}
+.altertable-datetime-groups > div,
+.altertable-datetime-menu-footer {
+  padding: 0.25rem;
+}
+.altertable-datetime-groups > div + div,
+.altertable-datetime-groups:not(:empty) + .altertable-datetime-menu-footer,
+.altertable-datetime-menu-footer + .altertable-datetime-menu-footer {
+  border-top: 1px solid var(--atbl-border);
+}
+.altertable-datetime-group-label {
+  padding: 0.375rem 0.5rem 0.25rem;
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
+}
+.altertable-datetime-stepper {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding-block: 0.25rem;
+  border-bottom: 1px solid var(--atbl-border);
+}
+/* The arrows line up with the badges and the field's own arrow. */
+.altertable-datetime-stepper button:first-child {
+  justify-content: flex-start;
+  padding-inline-start: calc(var(--atbl-control-padding-inline) - 1px);
+}
+.altertable-datetime-stepper button:last-child {
+  justify-content: flex-end;
+  padding-inline-end: calc(var(--atbl-control-padding-inline) - 1px);
+}
+.altertable-datetime-stepper output {
+  flex: 1;
+  min-width: 0;
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-wrap: balance;
+}
+.altertable-datetime-message {
+  display: block;
+  flex: none;
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
+}
+.altertable-datetime-message[data-error] {
+  color: var(--atbl-danger);
+}
+.altertable-datetime-message:empty {
+  display: none;
+}
+.altertable-datetime-message + .altertable-datetime-presets {
+  border-top: 1px solid var(--atbl-border);
 }
 .altertable-datetime-presets button {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) fit-content(55%);
+  align-content: center;
   align-items: center;
-  gap: 0.5rem;
+  column-gap: 0.5rem;
   width: 100%;
-  padding: 0.45rem 0.5rem;
+  padding: 0.45rem calc(var(--atbl-control-padding-inline) - 0.25rem);
   border: 0;
   border-radius: var(--atbl-radius-control);
   color: inherit;
   background: transparent;
-  text-align: left;
+  text-align: start;
   font: inherit;
 }
-.altertable-datetime-presets button[data-divider] {
-  position: relative;
-  margin-top: 0.8rem;
+/* Badge, label, and dates differ in size, so they share a baseline, not a center. */
+.altertable-datetime-presets
+  button:has(> .altertable-datetime-shortcut > span) {
+  align-items: baseline;
 }
-.altertable-datetime-presets button[data-divider]::before {
-  content: '';
-  position: absolute;
-  inset: -0.55rem 0 auto;
-  border-top: 1px solid var(--atbl-border);
+.altertable-datetime-option-label {
+  overflow-wrap: anywhere;
 }
-.altertable-datetime-presets button:last-child {
-  scroll-margin-bottom: 0.5rem;
+.altertable-datetime-option-label svg {
+  margin-inline-start: 0.375rem;
+  vertical-align: -0.125em;
 }
-.altertable-datetime-presets button small {
-  display: block;
-  margin-top: 0.125rem;
+.altertable-datetime-option-detail {
   color: var(--atbl-muted);
   font-size: var(--atbl-type-meta-size);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.altertable-datetime-presets
+  button[data-stacked]
+  .altertable-datetime-option-detail {
+  grid-area: 2 / 2 / auto / -1;
+  text-align: start;
+}
+@media (any-pointer: coarse) {
+  .altertable-datetime-presets button {
+    min-height: 44px;
+  }
+  .altertable-datetime-help button {
+    align-items: center;
+    min-height: 44px;
+  }
 }
 /* Keyboard highlight is virtual focus; it paints like hover, also when selected. */
 .altertable-datetime-presets button[data-highlighted] {
@@ -125,17 +233,14 @@
   .altertable-datetime-shortcut {
   background: var(--atbl-border);
 }
-.altertable-datetime-check {
-  margin-left: auto;
-}
 .altertable-datetime-help {
   position: absolute;
   top: 0;
-  width: 16rem;
+  width: 19rem;
   max-height: 32rem;
   overflow-y: auto;
   box-sizing: border-box;
-  padding: 1rem;
+  padding: 0.75rem 0.25rem 0.25rem;
   border: 1px solid var(--atbl-border);
   border-radius: var(--atbl-radius-surface);
   background: var(--atbl-surface);
@@ -147,34 +252,78 @@
 .altertable-datetime-help[data-side='right'] {
   left: calc(100% + 0.5rem);
 }
+.altertable-datetime-help > :is(strong, p),
 .altertable-datetime-help h4 {
-  margin: 0.75rem 0 0.25rem;
+  display: block;
+  margin: 0;
+  padding-inline: 0.5rem;
+}
+.altertable-datetime-help :is(p, h4) {
   color: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
   font-weight: var(--atbl-type-meta-weight);
 }
-.altertable-datetime-help section div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
+.altertable-datetime-help section {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--atbl-border);
+}
+.altertable-datetime-help h4 {
+  padding-bottom: 0.25rem;
 }
 .altertable-datetime-help button {
-  font: inherit;
-  font-size: var(--atbl-type-meta-size);
-  padding: 0.25rem;
-  color: inherit;
-  --atbl-control-hover-surface: color-mix(
-    in srgb,
-    var(--atbl-text) 6%,
-    var(--atbl-subtle)
-  );
-  background: var(--atbl-subtle);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.375rem 0.5rem;
   border: 0;
   border-radius: var(--atbl-radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
 }
 .altertable-datetime-calendar-panel {
   padding: 0.75rem;
   max-height: 32rem;
   overflow-y: auto;
+}
+.altertable-datetime-calendar-panel form {
+  margin: 0;
+}
+.altertable-datetime-calendar-panel .altertable-datetime-message {
+  padding: 0.5rem 0 0;
+}
+.altertable-datetime-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.altertable-datetime-times label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
+}
+.altertable-datetime-times input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--atbl-control-height);
+  padding: 0 var(--atbl-control-padding-inline);
+  border: 1px solid var(--atbl-border);
+  border-radius: var(--atbl-radius-control);
+  background: var(--atbl-surface);
+  color: var(--atbl-text);
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+@media (any-pointer: coarse) {
+  .altertable-datetime-times input {
+    min-height: 44px;
+  }
 }
 .altertable-datetime-actions {
   display: flex;
@@ -187,13 +336,6 @@
     max-height: calc(100dvh - 2rem);
     overflow-y: auto;
   }
-  .altertable-datetime-help {
-    position: static;
-    width: 100%;
-    max-height: none;
-    border: 0;
-    border-top: 1px solid var(--atbl-border);
-  }
 }
 .altertable-datetime-calendar {
   width: 100%;
@@ -201,9 +343,8 @@
 }
 .altertable-datetime-calendar header {
   display: grid;
-  grid-template-columns:
-    var(--atbl-control-height) minmax(0, 1.35fr) minmax(0, 1fr)
-    var(--atbl-control-height);
+  /* Icon buttons grow on touch screens. */
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.75rem;
@@ -211,6 +352,15 @@
 .altertable-datetime-calendar header .altertable-select,
 .altertable-datetime-calendar header .altertable-select-trigger {
   width: 100%;
+  min-width: 0;
+}
+@media (any-pointer: coarse) {
+  .altertable-datetime-calendar header {
+    gap: 0.25rem;
+  }
+  .altertable-datetime-calendar header .altertable-select-trigger {
+    padding-inline: 0.625rem;
+  }
 }
 .altertable-datetime-calendar header .altertable-picker-label {
   display: none;
@@ -227,10 +377,12 @@
   font-weight: var(--atbl-type-meta-weight);
 }
 .altertable-datetime-calendar td {
+  isolation: isolate;
   text-align: center;
   padding: 0;
 }
 .altertable-datetime-calendar .react-aria-CalendarCell {
+  position: relative;
   display: grid;
   place-items: center;
   min-height: 40px;
@@ -248,14 +400,48 @@
   ) {
   background: var(--atbl-subtle);
 }
-.altertable-datetime-calendar .react-aria-CalendarCell[data-selected] {
+/* Selected days join into one band behind them, rounded only where a run of days
+   stops: at the range's ends, the week's edges, and the month's edges. */
+.altertable-datetime-calendar .react-aria-CalendarCell[data-selected]::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  /* Overlap the next day, so fractional pixels leave no seam. */
+  inset-block: 0;
+  inset-inline: 0 -1px;
   background: var(--atbl-subtle);
-  font-weight: var(--atbl-type-label-weight);
 }
-.altertable-datetime-calendar .react-aria-CalendarCell[data-selection-start],
-.altertable-datetime-calendar .react-aria-CalendarCell[data-selection-end] {
+.altertable-datetime-calendar
+  :is(
+    td:first-child .react-aria-CalendarCell,
+    td:has([data-outside-month]) + td .react-aria-CalendarCell,
+    .react-aria-CalendarCell[data-selection-start]
+  )[data-selected]::before {
+  border-start-start-radius: var(--atbl-radius-control);
+  border-end-start-radius: var(--atbl-radius-control);
+}
+.altertable-datetime-calendar
+  :is(
+    td:last-child .react-aria-CalendarCell,
+    td:has(+ td [data-outside-month]) .react-aria-CalendarCell,
+    .react-aria-CalendarCell[data-selection-end]
+  )[data-selected]::before {
+  inset-inline-end: 0;
+  border-start-end-radius: var(--atbl-radius-control);
+  border-end-end-radius: var(--atbl-radius-control);
+}
+.altertable-datetime-calendar
+  .react-aria-CalendarCell[data-selected][data-hovered] {
+  background: color-mix(in srgb, var(--atbl-text) 8%, var(--atbl-surface));
+}
+.altertable-datetime-calendar
+  .react-aria-CalendarCell[data-selected]:is(
+    [data-selection-start],
+    [data-selection-end]
+  ) {
   background: var(--atbl-accent);
   color: var(--atbl-on-accent);
+  font-weight: var(--atbl-type-label-weight);
 }
 .altertable-datetime-calendar .react-aria-CalendarCell[data-disabled],
 .altertable-datetime-calendar .react-aria-CalendarCell[data-unavailable] {
