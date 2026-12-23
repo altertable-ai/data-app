@@ -5,6 +5,7 @@ import {
   getClusterCountries,
   getOpeningGrowth,
 } from './clusters.ts';
+import { toCountryCode } from './country-codes.ts';
 import { ease, mix } from './easing.ts';
 import { type ShownCluster, createGathering } from './gathering.ts';
 import {
@@ -18,7 +19,6 @@ import {
   getCountryAt,
   getMapArea,
   getSunDirection,
-  toCountryCode,
 } from './geography.ts';
 import {
   COUNTRY_STATE_SIZE,

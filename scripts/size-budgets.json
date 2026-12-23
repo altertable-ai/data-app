@@ -11,15 +11,15 @@
   },
   "imports": {
     "chartColor": {
-      "gzip": 850,
+      "gzip": 950,
       "loadedBy": "hosts that import chartColor"
     },
     "ActionMenu": {
-      "gzip": 1050,
+      "gzip": 1200,
       "loadedBy": "hosts that import ActionMenu"
     },
     "RankedList": {
-      "gzip": 8300,
+      "gzip": 8450,
       "loadedBy": "hosts that import RankedList"
     },
     "ChartFrame": {
@@ -27,7 +27,7 @@
       "loadedBy": "hosts that import ChartFrame"
     },
     "PieChart": {
-      "gzip": 18700,
+      "gzip": 18950,
       "loadedBy": "hosts that import PieChart"
     },
     "Chart": {
@@ -35,15 +35,15 @@
       "loadedBy": "hosts that import Chart"
     },
     "Table": {
-      "gzip": 40500,
+      "gzip": 40800,
       "loadedBy": "hosts that import Table"
     },
     "Visualization": {
-      "gzip": 121500,
+      "gzip": 89000,
       "loadedBy": "hosts that import Visualization"
     },
     "WorldMap": {
-      "gzip": 67200,
+      "gzip": 34900,
       "loadedBy": "hosts that import WorldMap"
     }
   }

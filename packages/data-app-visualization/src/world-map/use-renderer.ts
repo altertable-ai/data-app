@@ -11,14 +11,18 @@ import { observeAppearance } from '../appearance-change.ts';
 import { useCanvasPlayback } from '../canvas-playback.ts';
 import { CaptureContext } from '../capture.ts';
 import { textColorOn } from '../chartColor.ts';
+import { onDemand, useOnDemand } from '../on-demand.ts';
 import type { MapColor } from './gpu.ts';
-import {
-  createWorldMapRenderer,
-  type WorldMapAppearance,
-  type WorldMapOptions,
-  type WorldMapRenderer,
-  type WorldMapScene,
+import type {
+  WorldMapAppearance,
+  WorldMapOptions,
+  WorldMapRenderer,
+  WorldMapScene,
 } from './renderer.ts';
+
+/** What draws the map, with the shapes of its countries. Pages that never show a
+ * map, such as those that draw other JSON specs, never load it. */
+const mapRenderer = onDemand(() => import('./renderer.ts'));
 
 type UseWorldMapRendererOptions = Omit<
   WorldMapOptions,
@@ -27,7 +31,7 @@ type UseWorldMapRendererOptions = Omit<
   scene: WorldMapScene;
   /** The color of the values, as a CSS color. */
   color: string;
-  /** The browser has no WebGL 2 to draw the map with. */
+  /** The browser has no WebGL 2 to draw the map with, or its code did not load. */
   onUnsupported: () => void;
 };
 
@@ -48,12 +52,13 @@ export function useWorldMapRenderer({
     getAppearance(canvas, color)
   );
   const reportUnsupported = useEffectEvent(onUnsupported);
+  const module = useOnDemand(mapRenderer, onUnsupported);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const mapCanvas = mapCanvasRef.current;
-    if (!canvas || !mapCanvas) return;
-    const renderer = createWorldMapRenderer({
+    if (!canvas || !mapCanvas || !module) return;
+    const renderer = module.createWorldMapRenderer({
       mapCanvas,
       canvas,
       appearance: readAppearance(canvas),
@@ -79,14 +84,18 @@ export function useWorldMapRenderer({
       renderer.destroy();
       rendererRef.current = null;
     };
-  }, [playback, capture]);
+  }, [module, playback, capture]);
 
-  // A capture waits for the map, which is made after the page first shows.
+  // A capture waits for the map, which is made after the page first shows. A map
+  // in motion only has to be there.
   useLayoutEffect(
     () =>
-      playback === 'immediate'
-        ? capture?.register(() => rendererRef.current?.isDrawn() ?? false)
-        : undefined,
+      capture?.register(() => {
+        const renderer = rendererRef.current;
+        return (
+          renderer !== null && (playback !== 'immediate' || renderer.isDrawn())
+        );
+      }),
     [playback, capture]
   );
 
@@ -94,12 +103,12 @@ export function useWorldMapRenderer({
   useEffect(() => {
     if (canvasRef.current)
       rendererRef.current?.setAppearance(readAppearance(canvasRef.current));
-  }, [color]);
+  }, [module, color]);
 
   // The renderer skips a scene that changes nothing.
   useEffect(() => {
     rendererRef.current?.update(scene);
-  }, [scene]);
+  }, [module, scene]);
 
   return { canvasRef, mapCanvasRef, rendererRef };
 }

@@ -61,7 +61,7 @@ import { Tooltip } from './Tooltip.tsx';
 import { TooltipSurface } from './TooltipSurface.tsx';
 import type { SharedProps, SpecProps } from './visualization-props.ts';
 import { useStaticMode } from './VisualizationProvider.tsx';
-import { getCountries, toCountryCode } from './world-map/geography.ts';
+import { isCountryCode, toCountryCode } from './world-map/country-codes.ts';
 import type {
   WorldMapProjection,
   WorldMapPulse,
@@ -193,7 +193,7 @@ export function WorldMap<Row>({
     });
   }, [rows, countryField, labelField, valueField]);
   const shown = useShownItems(ariaLabel, 'rows', read, (item, unique) => {
-    if (!getCountries().centers.has(item.country))
+    if (!isCountryCode(item.country))
       return 'without a known ISO 3166-1 alpha-2 country code (in the total, as an unknown location)';
     if (!hasLabel(item.label)) return 'with a blank label';
     if (!Number.isFinite(item.value)) return 'with a non-finite value';
@@ -205,7 +205,7 @@ export function WorldMap<Row>({
     const unknown = sumValues(
       read.filter(
         ({ country, value }) =>
-          !getCountries().centers.has(country) && value > 0 && value < Infinity
+          !isCountryCode(country) && value > 0 && value < Infinity
       )
     );
     const total = sumValues(shown) + unknown;

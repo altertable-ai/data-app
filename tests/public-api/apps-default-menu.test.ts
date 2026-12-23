@@ -1,10 +1,9 @@
-import { build } from 'esbuild';
 import type { Page } from 'playwright';
 import { expect } from 'vitest';
 
 import { test } from '@/tests/public-api/browser';
+import { openSplitHost } from '@/tests/public-api/split-host';
 
-// A host whose bundler splits code, unlike the single files other fixtures build.
 const app = `
 import { RankedList, VisualizationProvider } from '@altertable/data-app-visualization';
 import { createRoot } from 'react-dom/client';
@@ -28,37 +27,12 @@ async function openHost(
   search = '',
   answer: () => Promise<'serve' | 'fail'> = async () => 'serve'
 ) {
-  const { outputFiles } = await build({
-    stdin: { contents: app, loader: 'tsx', resolveDir: process.cwd() },
-    bundle: true,
-    splitting: true,
-    format: 'esm',
-    jsx: 'automatic',
-    outdir: 'host',
-    write: false,
-    define: { 'process.env.NODE_ENV': '"production"' },
+  const menuRequests = await openSplitHost(page, {
+    app,
+    chunk: 'ActionMenuPopover',
+    search,
+    answer,
   });
-  const files = new Map(
-    outputFiles.map(({ path, text }) => [path.split('/').at(-1)!, text])
-  );
-  const menuRequests: string[] = [];
-  await page.route('**/split-host/**', async route => {
-    const name = new URL(route.request().url()).pathname.split('/').at(-1)!;
-    if (!name)
-      return route.fulfill({
-        contentType: 'text/html',
-        body: '<!doctype html><div id="root"></div><script type="module" src="stdin.js"></script>',
-      });
-    if (name.startsWith('ActionMenuPopover')) {
-      menuRequests.push(name);
-      if ((await answer()) === 'fail') return route.abort();
-    }
-    return route.fulfill({
-      contentType: 'text/javascript',
-      body: files.get(name)!,
-    });
-  });
-  await page.goto(`/split-host/${search}`);
   const item = page.getByRole('list', { name: 'Customers' }).getByText('Ada');
   await item.waitFor();
   return { item, menuRequests };

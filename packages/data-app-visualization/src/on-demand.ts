@@ -17,7 +17,10 @@ export type OnDemand<Module> = {
 };
 
 export function onDemand<Module>(
-  importModule: () => Promise<Module>
+  importModule: () => Promise<Module>,
+  /** Reads a module that is in the script already. Only the build passes it, where
+   * everything goes in one script. */
+  linked?: () => Module
 ): OnDemand<Module> {
   let loaded: Module | undefined;
   let awaitingInteraction = false;
@@ -29,7 +32,7 @@ export function onDemand<Module>(
 
   return {
     get loaded() {
-      return loaded;
+      return loaded ?? linked?.();
     },
     load,
     loadOnInteraction() {

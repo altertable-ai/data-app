@@ -54,6 +54,10 @@ Your bundler keeps only what you import. With code splitting, the default
 moves the pointer over the page or presses a key, and never when you pass your
 own `renderMenu`. A bundler that writes a single file includes it either way.
 
+What draws a `WorldMap`, with the shapes of its countries, is a separate chunk too,
+which loads with the first map. If it cannot load, the map draws as it does without
+WebGL: as a list of the same rows, or your `fallback`.
+
 Import the components you draw rather than `Visualization`, which includes all of
 them to draw any spec.
 

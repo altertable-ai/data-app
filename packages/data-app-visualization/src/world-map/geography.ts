@@ -1,5 +1,6 @@
 import { invariant } from '../invariant.ts';
 import countryShapes from './countries.json';
+import type { CountryCode } from './country-codes.ts';
 
 export type Point = { x: number; y: number };
 
@@ -26,6 +27,10 @@ export type Vector = { x: number; y: number; z: number };
  */
 type CountryShape = { center: number[]; rings?: string[] };
 
+/** Every known code has a shape, and every shape a known code. */
+type ShapePerCountry = Record<CountryCode, CountryShape> &
+  Record<Exclude<keyof typeof countryShapes, CountryCode>, never>;
+
 const RADIANS = Math.PI / 180;
 const RING_UNITS_PER_DEGREE = 10;
 
@@ -49,8 +54,9 @@ export function getCountries(): Countries {
   const centers = new Map<string, Coordinates>();
   const outlined: string[] = [];
   const encodedRings: (readonly string[])[] = [];
-  const shapes: [code: string, shape: CountryShape][] =
-    Object.entries(countryShapes);
+  const shapes: [code: string, shape: CountryShape][] = Object.entries(
+    countryShapes satisfies ShapePerCountry
+  );
   for (const [code, { center, rings }] of shapes) {
     centers.set(code, getCoordinates(center));
     if (!rings) continue;
@@ -59,18 +65,6 @@ export function getCountries(): Countries {
   }
   countries = { centers, outlined, encodedRings };
   return countries;
-}
-
-/** Codes that other standards use, such as Eurostat's, and people often type. */
-const codeAliases: ReadonlyMap<string, string> = new Map([
-  ['UK', 'GB'],
-  ['EL', 'GR'],
-]);
-
-/** A country's ISO 3166-1 alpha-2 code, however it was written. */
-export function toCountryCode(text: string): string {
-  const code = text.trim().toUpperCase();
-  return codeAliases.get(code) ?? code;
 }
 
 const TOP_LATITUDE = 84 * RADIANS;

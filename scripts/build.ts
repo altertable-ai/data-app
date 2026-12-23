@@ -82,7 +82,7 @@ const linkOnDemand: Bun.BunPlugin = {
           (_, specifier: string) => {
             const name = `linked${imports.length}`;
             imports.push(`import * as ${name} from ${specifier};`);
-            return `onDemand(async () => ${name})`;
+            return `onDemand(async () => ${name}, () => ${name})`;
           }
         );
         return {
