@@ -1,3 +1,4 @@
+import type { Locator } from 'playwright';
 import type { ComponentRef } from 'react';
 import { expect } from 'vitest';
 
@@ -65,35 +66,43 @@ test('datetime comparisons preserve selection through queries, reload, refresh, 
   expect(new URL(page.url()).searchParams.has('compare')).toBe(false);
 });
 
-test('the final preset scrolls within the popover border when space is limited', async ({
+test('presets scroll while the calendar and comparison stay in view when space is limited', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 936, height: 400 });
+  await page.setViewportSize({ width: 936, height: 520 });
   await page.goto('/datetime-comparison');
   const picker = page.getByRole('combobox', {
     name: 'Date range',
     exact: true,
   });
   await picker.click();
+  const options = page.getByRole('option');
+  const viewport = { top: 0, bottom: 520 };
+  async function expectInView(option: Locator) {
+    await expect
+      .poll(async () => {
+        const box = (await option.boundingBox())!;
+        return box.y >= viewport.top && box.y + box.height <= viewport.bottom;
+      })
+      .toBe(true);
+  }
+  const calendar = page.getByRole('option', { name: 'Select from calendar…' });
+  await expectInView(calendar);
+  await expectInView(
+    page.getByRole('option', { name: 'Compare with previous period' })
+  );
+  const labels = await options.allTextContents();
+  const lastPreset = options.nth(labels.length - 4);
+  // End reaches the comparison; three steps up is the last preset.
   await picker.press('End');
-  const geometry = await page
-    .locator('.altertable-datetime-popover')
-    .evaluate(popover => {
-      const scroller = popover.firstElementChild!;
-      const last = popover.querySelector<HTMLElement>(
-        '.altertable-datetime-presets button:last-child'
-      )!;
-      return {
-        popoverBottom: popover.getBoundingClientRect().bottom,
-        scrollerBottom: scroller.getBoundingClientRect().bottom,
-        lastBottom: last.getBoundingClientRect().bottom,
-        scrollHeight: scroller.scrollHeight,
-        clientHeight: scroller.clientHeight,
-      };
-    });
-  expect(geometry.scrollHeight).toBeGreaterThan(geometry.clientHeight);
-  expect(geometry.scrollerBottom).toBeLessThan(geometry.popoverBottom);
-  expect(geometry.lastBottom).toBeLessThanOrEqual(geometry.popoverBottom);
+  for (let step = 0; step < 3; step++) await picker.press('ArrowUp');
+  await expect
+    .poll(() => picker.getAttribute('aria-activedescendant'))
+    .toBe(await lastPreset.getAttribute('id'));
+  await expectInView(lastPreset);
+  const presetBox = (await lastPreset.boundingBox())!;
+  const calendarBox = (await calendar.boundingBox())!;
+  expect(presetBox.y + presetBox.height).toBeLessThanOrEqual(calendarBox.y);
 });
 
 test('coverage disables comparison and changing range repairs an unavailable previous period', async ({

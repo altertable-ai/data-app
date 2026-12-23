@@ -14,6 +14,17 @@ const period = dateTimeRangeFilter({
   maxRangeDays: 90,
   timeZone: 'UTC',
 });
+dateTimeRangeFilter({
+  key: 'suggested',
+  defaultValue: '7d',
+  presets: [
+    'MTD',
+    { label: 'Launch week', range: 'Dec 10 2026 to Dec 15 2026' },
+    { label: 'Busiest days', presets: ['Dec 11 2026', 'Dec 12 2026'] },
+    // @ts-expect-error -- Groups hold presets, not other groups.
+    { label: 'Nested', presets: [{ label: 'Inner', presets: ['7d'] }] },
+  ],
+});
 const comparedPeriod = dateTimeRangeFilter({
   key: 'compared',
   defaultValue: 'yesterday',

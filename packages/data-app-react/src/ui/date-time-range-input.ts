@@ -1,9 +1,11 @@
-import { formatDateTime } from '@altertable/data-app/format';
+import { formatDate, formatDateTime } from '@altertable/data-app/format';
 import {
   dateTimeFormat,
   invariant,
   numberFormat,
 } from '@altertable/data-app/internal';
+
+import { coversWholeDays } from './date-time-range-label.ts';
 
 type DateTimeRangeSegmentKind = 'month' | 'day' | 'year' | 'hour' | 'minute';
 
@@ -13,7 +15,11 @@ type DateTimeRangeSegment = {
   end: number;
 };
 
+/** Whole-day ranges read as days; others show the time of each bound. */
+type EndpointPrecision = 'day' | 'minute';
+
 type DateTimeRangeEndpoint = {
+  precision: EndpointPrecision;
   start: number;
   end: number;
   month: number;
@@ -123,12 +129,54 @@ export function editDateTimeRangeInputSegment({
   };
 }
 
+/** The editable text for resolved bounds. Whole days are inclusive: midnight on June 1
+ * to midnight on June 3 reads as June 1 – June 2. */
+export function formatDateTimeRangeInput(
+  { from, to }: { from: Date; to: Date },
+  locale: string
+): string {
+  if (!coversWholeDays(from, to))
+    return `${formatInputDate(from, locale, 'minute')} – ${formatInputDate(to, locale, 'minute')}`;
+  const first = formatInputDate(from, locale, 'day');
+  const last = formatInputDate(new Date(to.getTime() - 1), locale, 'day');
+  return first === last ? first : `${first} – ${last}`;
+}
+
+/** Read text in the shape formatDateTimeRangeInput() writes, in any locale. */
+export function readDateTimeRangeInput(
+  value: string,
+  locale: string
+): { from: Date; to: Date } | null {
+  const [first, last = first, ...rest] = getDateTimeRangeEndpoints(
+    value,
+    locale
+  );
+  if (!first || !last || rest.length || !isWholeInput(value, [first, last]))
+    return null;
+  if (first === last && first.precision === 'minute') return null;
+  const to = endpointDate(last);
+  if (last.precision === 'day') to.setUTCDate(to.getUTCDate() + 1);
+  return { from: endpointDate(first), to };
+}
+
+/** Whether the endpoints and the dash between them are the whole text. */
+function isWholeInput(
+  value: string,
+  [first, last]: readonly [DateTimeRangeEndpoint, DateTimeRangeEndpoint]
+) {
+  return (
+    !value.slice(0, first.start).trim() &&
+    !value.slice(last.end).trim() &&
+    (first === last || /^\s*[-–—]\s*$/.test(value.slice(first.end, last.start)))
+  );
+}
+
 /** Convert only complete, formatter-produced endpoints; natural-language input stays untouched. */
 export function normalizeDateTimeRangeInput(
   value: string,
   locale: string
 ): string {
-  const endpoints = getDateTimeRangeEndpoints(value, locale);
+  const endpoints = matchEndpoints(value, locale, 'minute');
   for (const endpoint of endpoints.toReversed()) {
     value = `${value.slice(0, endpoint.start)}${endpointDate(endpoint).toISOString()}${value.slice(endpoint.end)}`;
   }
@@ -139,12 +187,26 @@ function getDateTimeRangeEndpoints(
   value: string,
   locale: string
 ): DateTimeRangeEndpoint[] {
+  const endpoints = matchEndpoints(value, locale, 'minute');
+  if (endpoints.length) return endpoints;
+  // A date inside other text may be followed by a time, so days must be the whole text.
+  const days = matchEndpoints(value, locale, 'day');
+  const [first, last = first, ...rest] = days;
+  return first && last && !rest.length && isWholeInput(value, [first, last])
+    ? days
+    : [];
+}
+
+function matchEndpoints(
+  value: string,
+  locale: string,
+  precision: EndpointPrecision
+): DateTimeRangeEndpoint[] {
   locale = new Intl.Locale(locale, { calendar: 'gregory' }).toString();
   const formatter = dateTimeFormat(locale, {
     dateStyle: 'medium',
-    timeStyle: 'short',
-    hourCycle: 'h23',
     timeZone: 'UTC',
+    ...(precision === 'minute' && { timeStyle: 'short', hourCycle: 'h23' }),
   });
   const sample = formatter.formatToParts(
     new Date(Date.UTC(2026, 10, 22, 16, 45))
@@ -192,7 +254,13 @@ function getDateTimeRangeEndpoints(
       const [start, end] = indices;
       segments.push({ kind: field, start, end });
     }
-    const { month, day, year, hour, minute } = values;
+    const {
+      month,
+      day,
+      year,
+      hour = precision === 'day' ? '0' : undefined,
+      minute = precision === 'day' ? '0' : undefined,
+    } = values;
     // A locale whose sample omits a field cannot describe a full endpoint.
     if (
       month === undefined ||
@@ -203,6 +271,7 @@ function getDateTimeRangeEndpoints(
     )
       return [];
     const endpoint: DateTimeRangeEndpoint = {
+      precision,
       start: match.index,
       end: match.index + match[0].length,
       month: months.indexOf(month),
@@ -268,7 +337,7 @@ function formatEndpoint(
   endpoint: DateTimeRangeEndpoint,
   locale: string
 ): string {
-  return formatDateTimeRangeInputDate(endpointDate(endpoint), locale);
+  return formatInputDate(endpointDate(endpoint), locale, endpoint.precision);
 }
 
 function getEndpointDaysInMonth(year: number, month: number): number {
@@ -289,12 +358,15 @@ function toSelection(
 }
 
 /** Editable fields use Gregorian years with localized ordering, month names, and digits. */
-export function formatDateTimeRangeInputDate(
+function formatInputDate(
   date: Date,
-  locale: string
+  locale: string,
+  precision: EndpointPrecision
 ): string {
-  return formatDateTime(date, {
+  const options = {
     locale: new Intl.Locale(locale, { calendar: 'gregory' }).toString(),
-    timeZone: 'UTC',
-  });
+  };
+  return precision === 'day'
+    ? formatDate(date.toISOString().slice(0, 10), options)
+    : formatDateTime(date, { ...options, timeZone: 'UTC' });
 }

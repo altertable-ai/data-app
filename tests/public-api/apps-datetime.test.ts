@@ -234,7 +234,9 @@ for (const theme of ['light', 'dark'] as const) {
       exact: true,
     });
     await input.click();
-    await page.getByRole('option', { name: 'More', exact: true }).click();
+    await page
+      .getByRole('option', { name: 'Type a range…', exact: true })
+      .click();
     const help = page.getByRole('complementary', {
       name: 'Date range syntax help',
     });
@@ -422,6 +424,9 @@ test('shared reporting policy governs generated datetime presets, calendar, text
   await input.fill('today');
   await input.press('Enter');
   expect(await input.getAttribute('aria-invalid')).toBe('true');
+  expect(await page.getByRole('alert').textContent()).toBe(
+    'Range ends after available source coverage.'
+  );
   await input.press('Escape');
   await input.click();
   await page.getByRole('option', { name: 'Yesterday', exact: true }).click();
@@ -564,4 +569,172 @@ test('native caret movement discards the previous datetime segment selection', a
       page.getByRole('status', { name: 'Applied period' }).textContent()
     )
     .toContain('2026-07-02T16:01:00.000Z');
+});
+
+test('typing previews the range and completes partial text', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-07-02T14:30:00.000Z'));
+  await page.goto('/datetime');
+  const input = page.getByRole('combobox', { name: 'Date range', exact: true });
+  const output = page.getByRole('status', { name: 'Applied period' });
+  const options = page.getByRole('option');
+  await input.click();
+  await input.fill('10d');
+  const preview = page.getByRole('option', { name: 'Past 10 days' });
+  expect(await preview.textContent()).toContain('Jun 22 – Jul 2');
+  expect(await input.getAttribute('aria-activedescendant')).toBe(
+    await preview.getAttribute('id')
+  );
+  await expect.poll(() => output.textContent()).toContain('"amount":-7');
+  await input.fill('yest');
+  await expect.poll(() => options.first().textContent()).toContain('Yesterday');
+  await input.press('Enter');
+  await expect.poll(() => input.inputValue()).toBe('Yesterday');
+  await input.click();
+  await input.fill('5');
+  await input.press('ArrowDown');
+  await input.press('ArrowDown');
+  await input.press('Enter');
+  await expect.poll(() => input.inputValue()).toBe('Past 5 days');
+  // Text that means the same as a preset takes its name.
+  await input.click();
+  await input.fill('1w');
+  await input.press('Enter');
+  await expect.poll(() => input.inputValue()).toBe('Past 7 days');
+});
+
+test('submitting the opened dates unchanged keeps a relative range relative', async ({
+  page,
+}) => {
+  await page.goto('/datetime');
+  const input = page.getByRole('combobox', { name: 'Date range', exact: true });
+  await input.click();
+  await input.press('Enter');
+  expect(await input.getAttribute('aria-expanded')).toBe('false');
+  expect(await input.inputValue()).toBe('Past 7 days');
+  expect(new URL(page.url()).searchParams.has('period')).toBe(false);
+});
+
+test('whole days read and edit as inclusive dates', async ({ page }) => {
+  await page.goto('/datetime');
+  const input = page.getByRole('combobox', { name: 'Date range', exact: true });
+  const output = page.getByRole('status', { name: 'Applied period' });
+  await input.click();
+  await input.fill('Jul 1 - Jul 2 2026');
+  await input.press('Enter');
+  await input.click();
+  expect(await input.inputValue()).toBe('Jul 1, 2026 – Jul 2, 2026');
+  await input.press('End');
+  await input.press('Escape');
+  await input.click();
+  // Left of the end: its year, then its day.
+  await input.evaluate((element: ComponentRef<'input'>) =>
+    element.setSelectionRange(element.value.length, element.value.length)
+  );
+  await input.press('ArrowLeft');
+  await input.press('ArrowLeft');
+  await input.press('ArrowUp');
+  expect(await input.inputValue()).toBe('Jul 1, 2026 – Jul 3, 2026');
+  await input.press('Enter');
+  await expect
+    .poll(() => output.textContent())
+    .toContain('2026-07-04T00:00:00.000Z');
+});
+
+test('stepping moves through whole calendar periods and back to the current one', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-07-02T14:30:00.000Z'));
+  await page.goto('/datetime?presets=grouped');
+  const input = page.getByRole('combobox', { name: 'Date range', exact: true });
+  const output = page.getByRole('status', { name: 'Applied period' });
+  const dates = page.getByRole('status', { name: 'Applied dates' });
+  const previous = page.getByRole('button', { name: 'Previous period' });
+  const next = page.getByRole('button', { name: 'Next period' });
+  await input.click();
+  await page.getByRole('option', { name: 'Month to date' }).click();
+  await input.click();
+  expect(await next.isDisabled()).toBe(true);
+  await previous.click();
+  await expect.poll(() => dates.textContent()).toBe('Jun 1–30, 2026');
+  await input.press('PageUp');
+  await expect.poll(() => dates.textContent()).toBe('May 1–31, 2026');
+  await expect
+    .poll(() => output.textContent())
+    .toContain('2026-05-01T00:00:00.000Z');
+  await input.press('PageDown');
+  await next.click();
+  await expect
+    .poll(() => output.textContent())
+    .toContain('RELATIVE_ANCHOR_START_OF_MONTH');
+  expect(await input.getAttribute('aria-expanded')).toBe('true');
+});
+
+test('preset groups name their ranges and leave unreadable text out', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-07-02T14:30:00.000Z'));
+  await page.goto('/datetime?presets=grouped');
+  const input = page.getByRole('combobox', { name: 'Date range', exact: true });
+  await input.click();
+  const busiest = page.getByRole('group', { name: 'Busiest days' });
+  expect(await busiest.getByRole('option').count()).toBe(2);
+  expect(await page.getByRole('option', { name: 'Misspelled' }).count()).toBe(
+    0
+  );
+  expect(
+    await page.getByRole('option', { name: 'Previous month' }).textContent()
+  ).toContain('Jun 1 – 30');
+  await busiest.getByRole('option', { name: 'Jul 1, 2026' }).click();
+  await expect.poll(() => input.inputValue()).toBe('Jul 1, 2026');
+});
+
+test('calendar times narrow the first and last day', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-07-20T14:30:00.000Z'));
+  await page.goto('/datetime');
+  const input = page.getByRole('combobox', { name: 'Date range', exact: true });
+  const output = page.getByRole('status', { name: 'Applied period' });
+  await input.click();
+  await page.getByRole('option', { name: 'Select from calendar…' }).click();
+  const calendar = page.getByRole('dialog', { name: 'Date range calendar' });
+  const day = calendar.getByRole('button', { name: /July 8, 2026/ });
+  await day.click();
+  await day.click();
+  const start = calendar.getByLabel('Start time (optional)');
+  const end = calendar.getByLabel('End time (optional)');
+  await start.fill('16:00');
+  await end.fill('09:00');
+  await expect
+    .poll(() => calendar.getByText('Start must be before end.').isVisible())
+    .toBe(true);
+  expect(
+    await calendar.getByRole('button', { name: 'Apply' }).isDisabled()
+  ).toBe(true);
+  await end.fill('18:30');
+  await end.press('Enter');
+  await expect
+    .poll(() => output.textContent())
+    .toContain('2026-07-08T16:00:00.000Z');
+  expect(await output.textContent()).toContain('2026-07-08T18:30:00.000Z');
+  // The times come back with the days.
+  await input.click();
+  await page.getByRole('option', { name: 'Select from calendar…' }).click();
+  expect(await start.inputValue()).toBe('16:00');
+});
+
+test('a typed period still in progress ends at the last day with data', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-07-02T14:30:00.000Z'));
+  await page.goto('/datetime');
+  const input = page.getByRole('combobox', { name: 'Date range', exact: true });
+  await input.click();
+  await input.fill('Q3 2026');
+  await input.press('Enter');
+  await expect
+    .poll(() =>
+      page.getByRole('status', { name: 'Applied period' }).textContent()
+    )
+    .toContain('"to":"2026-07-03T00:00:00.000Z"');
 });

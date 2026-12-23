@@ -47,6 +47,7 @@ import {
   dimensionFilter,
   resolveDateTimeRange,
   type DateTimeRange,
+  type DateTimeRangePresetEntry,
   type DimensionSelection,
 } from '@altertable/data-app/contract';
 import { KEY_SEPARATOR, type DataView } from '@altertable/data-app/internal';
@@ -76,6 +77,17 @@ import { StatusPanel } from '@/packages/data-app-react/src/ui/StatusPanel.tsx';
 
 import '@/dev/components/components.css';
 
+const launchPresets: DateTimeRangePresetEntry[] = [
+  {
+    label: 'Busiest days',
+    presets: ['Dec 11 2026', 'Dec 12 2026', 'Dec 15 2026', 'Nov 5 2026'],
+  },
+  { label: 'Launch week', range: 'Dec 10 2026 to Dec 15 2026' },
+  '7d',
+  '30d',
+  'MTD',
+  'previous month',
+];
 const disabledDateDefault: DateTimeRange = {
   from: new Date('2026-09-01T00:00:00Z'),
   to: new Date('2026-10-01T00:00:00Z'),
@@ -208,6 +220,10 @@ export function Cases({ category }: CasesProps) {
   );
   const [cycle, setCycle] = useState(false);
   const [sheet, setSheet] = useState(false);
+  const [launchRange, setLaunchRange] = useState<DateTimeRange>({
+    from: new Date('2026-12-11T00:00:00Z'),
+    to: new Date('2026-12-12T00:00:00Z'),
+  });
   const [dateTimeRange, setDateTimeRange] = useState<DateTimeRange>({
     from: new Date('2026-09-24T00:00:00Z'),
     to: new Date('2026-10-01T00:00:00Z'),
@@ -491,6 +507,14 @@ export function Cases({ category }: CasesProps) {
               range: dateTimeComparisonRange,
               onChange: setDateTimeComparison,
             }}
+          />
+        </Case>
+        <Case title="Grouped presets with the busiest days">
+          <DateTimeRangePicker
+            label="Launch period"
+            value={launchRange}
+            onChange={setLaunchRange}
+            presets={launchPresets}
           />
         </Case>
         <Case title="Unset and disabled dates">

@@ -1,14 +1,21 @@
 import {
   formatDateTimeRange,
   parseDateTimeRange,
+  type AbsoluteOrRelativeDateTime,
   type DateTimeRange,
 } from '@altertable/data-app/contract';
 import {
   formatDateRange,
   formatDateTime,
+  formatTime,
   type DateFormatOptions,
 } from '@altertable/data-app/format';
-import { fixedUnitMilliseconds } from '@altertable/data-app/internal';
+import {
+  dateTimeFormat,
+  fixedUnitMilliseconds,
+} from '@altertable/data-app/internal';
+
+const { MINUTE, HOUR, DAY } = fixedUnitMilliseconds;
 
 /** Rebased timestamps are wall-clock fields; never convert them through the display timezone. */
 export function dateTimeRangeLabel(
@@ -18,10 +25,7 @@ export function dateTimeRangeLabel(
   const { from, to } = parseDateTimeRange(value);
   if (!(from instanceof Date) || !(to instanceof Date))
     return formatDateTimeRange(value);
-  if (
-    from.getTime() % fixedUnitMilliseconds.DAY === 0 &&
-    to.getTime() % fixedUnitMilliseconds.DAY === 0
-  )
+  if (coversWholeDays(from, to))
     return formatDateRange(
       {
         start: from.toISOString().slice(0, 10),
@@ -31,4 +35,201 @@ export function dateTimeRangeLabel(
     );
   const rebased = { ...options, timeZone: 'UTC' };
   return `${formatDateTime(from, rebased)} – ${formatDateTime(to, rebased)}`;
+}
+
+export function coversWholeDays(from: Date, to: Date) {
+  return from.getTime() % DAY === 0 && to.getTime() % DAY === 0;
+}
+
+/** Name a range by what it means: "Past 7 days", "Month to date", or its dates. */
+export function describeDateTimeRange(
+  value: DateTimeRange,
+  options: DateFormatOptions = {}
+): string {
+  const { from, to } = value;
+  if (from instanceof Date) {
+    if (to instanceof Date) return dateTimeRangeLabel(value, options);
+    return to
+      ? formatDateTimeRange(value)
+      : `Since ${formatDateTime(from, { ...options, timeZone: 'UTC' })}`;
+  }
+  const rolling = rollingLength(value);
+  if (rolling) {
+    const { amount, unit } = rolling;
+    if (amount > 1) return `Past ${amount} ${unit.toLowerCase()}s`;
+    return unit === 'DAY' ? 'Past 24 hours' : `Past ${unit.toLowerCase()}`;
+  }
+  return calendarPeriod(value)?.label ?? formatDateTimeRange(value);
+}
+
+/** The compact form of a range: what readers can type for it, or how long it lasts. */
+export function dateTimeRangeBadge(value: DateTimeRange): string | undefined {
+  const rolling = rollingLength(value);
+  if (rolling)
+    return rolling.unit === 'DAY' && rolling.amount === 1
+      ? '24h'
+      : `${rolling.amount}${unitSuffixes[rolling.unit]}`;
+  const period = calendarPeriod(value);
+  if (period) return period.badge;
+  // The length of an open-ended range, such as "since July 1", keeps changing.
+  return value.from instanceof Date && value.to instanceof Date
+    ? durationBadge(value.from, value.to)
+    : undefined;
+}
+
+type RelativeOffsetUnit = keyof typeof fixedUnitMilliseconds;
+
+const unitSuffixes: Record<RelativeOffsetUnit, string> = {
+  SECOND: 's',
+  MINUTE: 'm',
+  HOUR: 'h',
+  DAY: 'd',
+  WEEK: 'w',
+  MONTH: 'mo',
+  YEAR: 'y',
+};
+
+function durationBadge(from: Date, to: Date) {
+  const months = wholeMonths(from, to);
+  if (months) return months % 12 === 0 ? `${months / 12}y` : `${months}mo`;
+  const duration = to.getTime() - from.getTime();
+  if (duration >= DAY) return `${Math.round(duration / DAY)}d`;
+  if (duration >= HOUR) return `${Math.round(duration / HOUR)}h`;
+  return `${Math.max(1, Math.round(duration / MINUTE))}m`;
+}
+
+/** Months between two month starts, or 0 when a bound falls inside a month. */
+export function wholeMonths(from: Date, to: Date) {
+  if (
+    !coversWholeDays(from, to) ||
+    from.getUTCDate() !== 1 ||
+    to.getUTCDate() !== 1
+  )
+    return 0;
+  return (
+    (to.getUTCFullYear() - from.getUTCFullYear()) * 12 +
+    to.getUTCMonth() -
+    from.getUTCMonth()
+  );
+}
+
+/** The dates a resolved range covers, short enough to sit beside its label. */
+export function dateTimeRangeDates(
+  { from, to }: { from: Date; to: Date },
+  now: Date,
+  { locale = 'en-US' }: DateFormatOptions = {}
+) {
+  if (to.getTime() - from.getTime() < DAY && !coversWholeDays(from, to))
+    return `${formatTime(from, { locale, timeZone: 'UTC' })} – ${formatTime(to, { locale, timeZone: 'UTC' })}`;
+  // The end is exclusive, so the last covered day is the one just before it.
+  const last = new Date(to.getTime() - 1);
+  const year = now.getUTCFullYear();
+  const day = dateTimeFormat(locale, {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+    ...((from.getUTCFullYear() !== year || last.getUTCFullYear() !== year) && {
+      year: 'numeric',
+    }),
+  });
+  return day.formatRange(from, last);
+}
+
+/** Months vary in days, so a calendar length keeps its own unit. */
+export type PeriodLength = { days: number } | { months: number };
+
+type CalendarPeriod = { label: string; badge: string; length: PeriodLength };
+
+const toDate: Partial<Record<string, CalendarPeriod>> = {
+  RELATIVE_ANCHOR_START_OF_TODAY: {
+    label: 'Today',
+    badge: '1d',
+    length: { days: 1 },
+  },
+  RELATIVE_ANCHOR_START_OF_WEEK: {
+    label: 'Week to date',
+    badge: 'WTD',
+    length: { days: 7 },
+  },
+  RELATIVE_ANCHOR_START_OF_MONTH: {
+    label: 'Month to date',
+    badge: 'MTD',
+    length: { months: 1 },
+  },
+  RELATIVE_ANCHOR_START_OF_YEAR: {
+    label: 'Year to date',
+    badge: 'YTD',
+    length: { months: 12 },
+  },
+};
+
+const previousPeriods: Partial<Record<string, CalendarPeriod>> = {
+  WEEK: { label: 'Previous week', badge: '1w', length: { days: 7 } },
+  MONTH: { label: 'Previous month', badge: '1mo', length: { months: 1 } },
+  YEAR: { label: 'Previous year', badge: '1y', length: { months: 12 } },
+};
+
+const yesterday: CalendarPeriod = {
+  label: 'Yesterday',
+  badge: '1d',
+  length: { days: 1 },
+};
+
+/** The named calendar period a relative range selects, such as "Month to date". */
+export function calendarPeriod({
+  from,
+  to,
+}: DateTimeRange): CalendarPeriod | undefined {
+  if (!from || from instanceof Date || to instanceof Date) return undefined;
+  const [offset, ...rest] = from.offset;
+  if (!offset) {
+    if (!to) return toDate[from.anchor];
+    return from.anchor === 'RELATIVE_ANCHOR_START_OF_YESTERDAY' &&
+      to.anchor === 'RELATIVE_ANCHOR_START_OF_TODAY' &&
+      to.offset.length === 0
+      ? yesterday
+      : undefined;
+  }
+  return offset.amount === -1 &&
+    rest.length === 0 &&
+    to?.anchor === from.anchor &&
+    to.offset.length === 0 &&
+    from.anchor === `RELATIVE_ANCHOR_START_OF_${offset.unit}`
+    ? previousPeriods[offset.unit]
+    : undefined;
+}
+
+/** The length of a range that ends now, such as 7 days. */
+function rollingLength({ from, to }: DateTimeRange) {
+  if (
+    to ||
+    !from ||
+    from instanceof Date ||
+    from.anchor !== 'RELATIVE_ANCHOR_NOW'
+  )
+    return undefined;
+  const [offset, ...rest] = from.offset;
+  return offset && rest.length === 0 && offset.amount < 0
+    ? { amount: -offset.amount, unit: offset.unit }
+    : undefined;
+}
+
+/** Equal for ranges that always select the same dates, such as "24h" and "1d". */
+export function dateTimeRangeKey({ from, to }: DateTimeRange) {
+  return `${from ? boundKey(from) : 'any'} ${to ? boundKey(to) : NOW_KEY}`;
+}
+
+const NOW_KEY = 'RELATIVE_ANCHOR_NOW 0';
+
+function boundKey(bound: AbsoluteOrRelativeDateTime) {
+  if (bound instanceof Date) return bound.toISOString();
+  let total = 0;
+  for (const { amount, unit } of bound.offset) {
+    const length = fixedUnitMilliseconds[unit];
+    // Months and years vary in length, so their order and size stay as written.
+    if (length === undefined)
+      return `${bound.anchor} ${JSON.stringify(bound.offset)}`;
+    total += amount * length;
+  }
+  return `${bound.anchor} ${total}`;
 }

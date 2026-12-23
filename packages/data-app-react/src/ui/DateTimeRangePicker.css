@@ -61,23 +61,83 @@
   white-space: nowrap;
 }
 .altertable-datetime-popover {
+  display: flex;
+  flex-direction: column;
   width: min(22rem, calc(100vw - 2rem));
   max-width: calc(100vw - 2rem);
   overflow: visible;
   box-sizing: border-box;
 }
-.altertable-datetime-popover:has(.altertable-datetime-presets) {
+/* The rows scroll between the applied dates and the actions, which stay in view. */
+.altertable-datetime-popover > div {
   display: flex;
   flex-direction: column;
-}
-.altertable-datetime-popover:has(.altertable-datetime-presets) > div {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 .altertable-datetime-presets {
-  box-sizing: border-box;
-  padding: 0.25rem 0.25rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.altertable-datetime-menu-actions {
+  flex: none;
+}
+.altertable-datetime-groups {
+  min-height: 4.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.altertable-datetime-groups:empty {
+  display: none;
+}
+.altertable-datetime-groups > div,
+.altertable-datetime-menu-actions {
+  padding: 0.25rem;
+}
+.altertable-datetime-groups > div + div,
+.altertable-datetime-groups:not(:empty) + .altertable-datetime-menu-actions {
+  border-top: 1px solid var(--atbl-border);
+}
+.altertable-datetime-group-label {
+  padding: 0.375rem 0.5rem 0.25rem;
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
+}
+.altertable-datetime-stepper {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-bottom: 1px solid var(--atbl-border);
+}
+.altertable-datetime-stepper output {
+  flex: 1;
+  min-width: 0;
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-wrap: balance;
+}
+.altertable-datetime-message {
+  display: block;
+  flex: none;
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
+}
+.altertable-datetime-message[data-error] {
+  color: var(--atbl-danger);
+}
+.altertable-datetime-message:empty {
+  display: none;
+}
+.altertable-datetime-message:not(:empty) + .altertable-datetime-presets {
+  border-top: 1px solid var(--atbl-border);
 }
 .altertable-datetime-presets button {
   display: flex;
@@ -89,27 +149,38 @@
   border-radius: var(--atbl-radius-control);
   color: inherit;
   background: transparent;
-  text-align: left;
+  text-align: start;
   font: inherit;
 }
-.altertable-datetime-presets button[data-divider] {
-  position: relative;
-  margin-top: 0.8rem;
+.altertable-datetime-option-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-.altertable-datetime-presets button[data-divider]::before {
-  content: '';
-  position: absolute;
-  inset: -0.55rem 0 auto;
-  border-top: 1px solid var(--atbl-border);
-}
-.altertable-datetime-presets button:last-child {
-  scroll-margin-bottom: 0.5rem;
-}
-.altertable-datetime-presets button small {
-  display: block;
-  margin-top: 0.125rem;
+.altertable-datetime-option-detail {
+  flex: none;
+  max-width: 55%;
   color: var(--atbl-muted);
   font-size: var(--atbl-type-meta-size);
+  font-variant-numeric: tabular-nums;
+}
+.altertable-datetime-presets button[data-stacked] {
+  flex-wrap: wrap;
+}
+.altertable-datetime-presets
+  button[data-stacked]
+  .altertable-datetime-option-detail {
+  /* Below the label, past the badge and its gap. */
+  order: 1;
+  flex: 1 0 100%;
+  max-width: none;
+  margin-top: -0.5rem;
+  padding-inline-start: 3rem;
+}
+@media (any-pointer: coarse) {
+  .altertable-datetime-presets button {
+    min-height: 44px;
+  }
 }
 /* Keyboard highlight is virtual focus; it paints like hover, also when selected. */
 .altertable-datetime-presets button[data-highlighted] {
@@ -126,7 +197,9 @@
   background: var(--atbl-border);
 }
 .altertable-datetime-check {
-  margin-left: auto;
+  display: grid;
+  flex: none;
+  width: 1rem;
 }
 .altertable-datetime-help {
   position: absolute;
@@ -152,6 +225,11 @@
   color: var(--atbl-muted);
   font-weight: var(--atbl-type-meta-weight);
 }
+.altertable-datetime-help p {
+  margin: 0.25rem 0 0;
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
+}
 .altertable-datetime-help section div {
   display: flex;
   flex-wrap: wrap;
@@ -175,6 +253,40 @@
   padding: 0.75rem;
   max-height: 32rem;
   overflow-y: auto;
+}
+.altertable-datetime-calendar-panel form {
+  margin: 0;
+}
+.altertable-datetime-calendar-panel .altertable-datetime-message {
+  padding: 0.5rem 0 0;
+}
+.altertable-datetime-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.altertable-datetime-times label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
+}
+.altertable-datetime-times input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--atbl-control-height);
+  padding: 0 var(--atbl-control-padding-inline);
+  border: 1px solid var(--atbl-border);
+  border-radius: var(--atbl-radius-control);
+  background: var(--atbl-surface);
+  color: var(--atbl-text);
+  font-family: inherit;
+}
+@media (any-pointer: coarse) {
+  .altertable-datetime-times input {
+    min-height: 44px;
+  }
 }
 .altertable-datetime-actions {
   display: flex;
@@ -201,9 +313,8 @@
 }
 .altertable-datetime-calendar header {
   display: grid;
-  grid-template-columns:
-    var(--atbl-control-height) minmax(0, 1.35fr) minmax(0, 1fr)
-    var(--atbl-control-height);
+  /* Icon buttons grow on touch screens. */
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.75rem;
@@ -211,6 +322,15 @@
 .altertable-datetime-calendar header .altertable-select,
 .altertable-datetime-calendar header .altertable-select-trigger {
   width: 100%;
+  min-width: 0;
+}
+@media (any-pointer: coarse) {
+  .altertable-datetime-calendar header {
+    gap: 0.25rem;
+  }
+  .altertable-datetime-calendar header .altertable-select-trigger {
+    padding-inline: 0.625rem;
+  }
 }
 .altertable-datetime-calendar header .altertable-picker-label {
   display: none;

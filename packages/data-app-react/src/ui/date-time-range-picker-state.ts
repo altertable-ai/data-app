@@ -1,86 +1,113 @@
 import type { CalendarDate } from '@internationalized/date';
 import type { RangeValue } from 'react-aria-components';
 
-export type PickerCalendarSelection = RangeValue<CalendarDate> | null;
+export type CalendarSelection = {
+  days: RangeValue<CalendarDate> | null;
+  /** "HH:mm"; empty starts or ends with the whole day. */
+  startTime: string;
+  endTime: string;
+};
 
-type PickerState = {
-  status: 'closed' | 'presets' | 'editing' | 'calendar';
-  draft: string;
-  edited: boolean;
-  highlight: number;
+export type OpenPicker = {
+  /** Every date shown while the popup is open resolves from this instant. */
+  now: Date;
+  helpSide: 'left' | 'right' | 'inline';
+};
+
+type MenuState = OpenPicker & {
+  status: 'menu';
+  /** Typed text; null while the input shows the applied range. */
+  draft: string | null;
+  /** The option readers moved to; null leaves the default one. */
+  highlight: number | null;
+  /** Why the submitted text was refused. */
   error: string;
   help: boolean;
-  helpSide: 'left' | 'right' | 'inline';
-  calendarSelection: PickerCalendarSelection;
+};
+
+type CalendarState = OpenPicker & {
+  status: 'calendar';
+  selection: CalendarSelection;
+  /** Whether both days are chosen. */
   complete: boolean;
 };
-export const initialPickerState: PickerState = {
-  status: 'closed',
-  draft: '',
-  edited: false,
-  highlight: -1,
-  error: '',
-  help: false,
-  helpSide: 'left',
-  calendarSelection: null,
-  complete: false,
-};
-type PickerAction =
-  | { type: 'open'; draft: string; helpSide: PickerState['helpSide'] }
+
+export type PickerState = { status: 'closed' } | MenuState | CalendarState;
+
+export type PickerAction =
+  | ({ type: 'open' } & OpenPicker)
   | { type: 'close' }
   | { type: 'edit'; draft: string }
-  | { type: 'edit-segment' }
-  | { type: 'highlight-preset'; index: number }
-  | { type: 'calendar'; selection: PickerState['calendarSelection'] }
-  | { type: 'error'; error: string }
-  | { type: 'update'; value: Partial<Omit<PickerState, 'status'>> };
+  /** The applied range changed from inside the popup. */
+  | { type: 'step' }
+  | { type: 'highlight'; index: number | null }
+  | { type: 'reject'; error: string }
+  | { type: 'help'; visible: boolean }
+  | { type: 'calendar'; selection: CalendarSelection }
+  | { type: 'select'; selection: Partial<CalendarSelection> }
+  | { type: 'complete'; complete: boolean }
+  | { type: 'back'; highlight: number };
 
 export function dateTimeRangePickerReducer(
   state: PickerState,
   action: PickerAction
 ): PickerState {
+  if (action.type === 'open')
+    return openMenu({ now: action.now, helpSide: action.helpSide });
+  if (state.status === 'closed') return state;
   switch (action.type) {
-    case 'open':
-      return {
-        ...initialPickerState,
-        status: 'presets',
-        draft: action.draft,
-        helpSide: action.helpSide,
-      };
     case 'close':
-      return initialPickerState;
+      return { status: 'closed' };
     case 'edit':
       return {
-        ...state,
+        ...openMenu(state),
         draft: action.draft,
-        edited: true,
-        status: 'editing',
-        highlight: -1,
-        error: '',
+        help: state.status === 'menu' && state.help && !state.error,
       };
-    case 'edit-segment':
-      return { ...state, status: 'editing', highlight: -1 };
-    case 'highlight-preset':
-      return state.status === 'presets' && state.highlight === action.index
-        ? state
-        : { ...state, status: 'presets', highlight: action.index };
+    case 'step':
+      return openMenu(state);
+    case 'back':
+      return { ...openMenu(state), highlight: action.highlight };
     case 'calendar':
       return {
-        ...state,
-        calendarSelection: action.selection,
-        complete: false,
         status: 'calendar',
-        help: false,
-        error: '',
+        now: state.now,
+        helpSide: state.helpSide,
+        selection: action.selection,
+        complete: false,
       };
-    case 'error':
-      return { ...state, error: action.error, help: true };
-    case 'update':
-      // Pointer moves and calendar effects repeat values; keep the state to skip a render.
-      return (Object.keys(action.value) as (keyof typeof action.value)[]).every(
-        key => Object.is(state[key], action.value[key])
-      )
+    case 'highlight':
+      // Pointer moves repeat values; keep the state to skip a render.
+      return state.status !== 'menu' || state.highlight === action.index
         ? state
-        : { ...state, ...action.value };
+        : { ...state, highlight: action.index };
+    case 'reject':
+      return state.status === 'menu'
+        ? { ...state, error: action.error, help: true }
+        : state;
+    case 'help':
+      return state.status !== 'menu' || state.help === action.visible
+        ? state
+        : { ...state, help: action.visible };
+    case 'select':
+      return state.status === 'calendar'
+        ? { ...state, selection: { ...state.selection, ...action.selection } }
+        : state;
+    case 'complete':
+      return state.status !== 'calendar' || state.complete === action.complete
+        ? state
+        : { ...state, complete: action.complete };
   }
+}
+
+function openMenu({ now, helpSide }: OpenPicker): MenuState {
+  return {
+    status: 'menu',
+    now,
+    helpSide,
+    draft: null,
+    highlight: null,
+    error: '',
+    help: false,
+  };
 }

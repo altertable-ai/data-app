@@ -825,7 +825,7 @@ dateTimeRangeFilter.options.minDate?: string — First date with data, as YYYY-M
 dateTimeRangeFilter.options.maxDate?: string | (() => string) — Last date with data, as YYYY-MM-DD.
 dateTimeRangeFilter.options.completeDays?: boolean — End coverage yesterday, for sources that load whole days.
 dateTimeRangeFilter.options.comparison?: Comparison — Offer the previous-period comparison. Omit for none.
-dateTimeRangeFilter.options.presets?: readonly DateTimeRangePreset[] — Suggestions in display order. Omit for defaults; [] retains calendar and text entry. Invalid or over-limit suggestions are omitted; typed input is not restricted to the menu.
+dateTimeRangeFilter.options.presets?: readonly DateTimeRangePresetEntry[] — Suggestions in display order: range text, labeled presets, or groups with a heading. Omit for defaults; [] retains calendar and text entry.
 dateTimeRangeFilter.options.history?: HistoryMode
 dateTimeRangeFilter.options.presentation?: FilterPresentation
 DateTimeRangeFilter (type, @altertable/data-app/contract, @altertable/data-app-react/ui): <Comparable>
@@ -844,7 +844,7 @@ DateTimeRangeFilter.same: (left: DateTimeRangeSelection, right: DateTimeRangeSel
 DateTimeRangeFilter.comparable: Comparable — Whether readers can turn on the previous-period comparison.
 DateTimeRangeFilter.policy: DateTimeRangePolicy
 DateTimeRangeFilter.maxRangeDays?: number
-DateTimeRangeFilter.presets?: readonly DateTimeRangePreset[]
+DateTimeRangeFilter.presets?: readonly DateTimeRangePresetEntry[]
 DateTimeRangeFilter.request: (selection: DateTimeRangeSelection, now?: Date | undefined) => DateTimeRangeRequest — Resolve a selection against one reference time.
 DateTimeRangeFilter.parseInput: (value: unknown) => DateTimeRangeInput — Validate untrusted input against coverage and return what the operation receives.
 DateTimeRangeFilter.previous: (selection: DateTimeRangeSelection) => ResolvedDateTimeRange | null
@@ -853,7 +853,7 @@ DateTimeRangeInput (type, @altertable/data-app/contract): = props listed as quer
 DateTimeRangeParseFailureReason (type, @altertable/data-app/format): = 'ambiguous' | 'empty' | 'invalid-range' | 'unrecognized'
 DateTimeRangeParserOptions (type, @altertable/data-app/format)
 DateTimeRangeParserOptions.now?: Date — UTC-encoded reference fields for omitted dates/years. Defaults to the current UTC date/time.
-DateTimeRangePicker (component, @altertable/data-app-react, @altertable/data-app-react/ui): (props: DateTimeRangePickerProps) — A datetime picker with presets, natural-language input, and a calendar. Presets apply immediately; Enter or calendar Apply commits edits; dismissal discards them.
+DateTimeRangePicker (component, @altertable/data-app-react, @altertable/data-app-react/ui): (props: DateTimeRangePickerProps) — A datetime picker with presets, natural-language input, and a calendar. Presets apply immediately.
 DateTimeRangePicker.value: DateTimeRange | null
 DateTimeRangePicker.onChange: (value: DateTimeRange, live?: boolean | undefined) => void — Commits a selection; the optional second argument indicates host-owned Live mode.
 DateTimeRangePicker.liveOption?: { dateTimeRange: DateTimeRange; isLive: boolean; } — Adds a Live preset using dateTimeRange; isLive reflects the applied mode. The host owns refresh scheduling.
@@ -863,11 +863,11 @@ DateTimeRangePicker.label?: string
 DateTimeRangePicker.labelPlacement?: ControlLabelPlacement
 DateTimeRangePicker.maxRangeDays?: number — Client limit for determinate durations; validate timezone-dependent ranges on the backend.
 DateTimeRangePicker.policy?: DateTimeRangePolicy — Shared reporting policy; generated controls inherit it from their filter.
-DateTimeRangePicker.presets?: readonly DateTimeRangePreset[] — Suggestions in display order. Omit for defaults; [] retains calendar and text entry. Invalid or over-limit suggestions are omitted; typed input is not restricted to the menu.
+DateTimeRangePicker.presets?: readonly DateTimeRangePresetEntry[] — Suggestions in display order: range text such as "7d", labeled presets, or groups with a heading. Omit for defaults; [] retains calendar and text entry.
 DateTimeRangePicker.disabled?: boolean
 DateTimeRangePicker.isDefault?: boolean
 DateTimeRangePicker.onReset?: (() => void)
-DateTimeRangePicker.calendarFooter?: ReactNode
+DateTimeRangePicker.calendarFooter?: ReactNode — Content below the calendar's actions, such as a note about data coverage.
 DateTimeRangePicker.comparison?: { enabled: boolean; range: DateTimeRange | null; onChange: (enabled: boolean) => void; } — Optional controlled comparison with the immediately preceding equal-length interval.
 DateTimeRangePickerProps (type, @altertable/data-app-react, @altertable/data-app-react/ui): = props listed as DateTimeRangePicker.*
 DateTimeRangePolicy (type, @altertable/data-app/contract): A date filter's coverage, duration limit, and reporting time zone. Parsing preserves relative values.
@@ -881,7 +881,11 @@ DateTimeRangePolicy.request: (value: unknown, compare?: boolean | undefined, now
 DateTimeRangePreset (type, @altertable/data-app/contract, @altertable/data-app-react/ui): A picker suggestion. Text ranges use the same natural-language parser as typed input.
 DateTimeRangePreset.label: string — Menu label, also shown when this preset matches the selected range.
 DateTimeRangePreset.range: string | DateTimeRange
-DateTimeRangePreset.shortcut?: string — Optional compact badge, for example "15m".
+DateTimeRangePreset.shortcut?: string — Compact badge. Omit to derive it from the range, such as "15m", "MTD", or "5d".
+DateTimeRangePresetEntry (type, @altertable/data-app/contract, @altertable/data-app-react/ui): = string | DateTimeRangePreset | DateTimeRangePresetGroup — Range text such as "7d" names itself; use a preset for a custom label, or a group for a heading.
+DateTimeRangePresetGroup (type, @altertable/data-app/contract, @altertable/data-app-react/ui): Presets under a heading, such as the busiest days found in the data.
+DateTimeRangePresetGroup.label: string
+DateTimeRangePresetGroup.presets: readonly (string | DateTimeRangePreset)[]
 dateTimeRangePresets (const, @altertable/data-app/contract, @altertable/data-app-react/ui): Monitoring offers minute/hour windows; analytics offers longer periods and to-date windows. Spread either menu to add custom presets.
 dateTimeRangePresets.monitoring: readonly DateTimeRangePreset[]
 dateTimeRangePresets.analytics: readonly DateTimeRangePreset[]

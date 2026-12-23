@@ -25,9 +25,21 @@ export type DateTimeRangePreset = {
   /** Menu label, also shown when this preset matches the selected range. */
   label: string;
   range: DateTimeRange | string;
-  /** Optional compact badge, for example "15m". */
+  /** Compact badge. Omit to derive it from the range, such as "15m", "MTD", or "5d". */
   shortcut?: string;
 };
+
+/** Presets under a heading, such as the busiest days found in the data. */
+export type DateTimeRangePresetGroup = {
+  label: string;
+  presets: readonly (DateTimeRangePreset | string)[];
+};
+
+/** Range text such as "7d" names itself; use a preset for a custom label, or a group for a heading. */
+export type DateTimeRangePresetEntry =
+  | string
+  | DateTimeRangePreset
+  | DateTimeRangePresetGroup;
 
 /** Monitoring offers minute/hour windows; analytics offers longer periods and to-date windows. Spread either menu to add custom presets. */
 export const dateTimeRangePresets: {
@@ -39,7 +51,7 @@ export const dateTimeRangePresets: {
     { label: 'Past 15 minutes', range: '15m', shortcut: '15m' },
     { label: 'Past hour', range: '1h', shortcut: '1h' },
     { label: 'Past 4 hours', range: '4h', shortcut: '4h' },
-    { label: 'Past 24 hours', range: '1d', shortcut: '1d' },
+    { label: 'Past 24 hours', range: '24h', shortcut: '24h' },
   ],
   analytics: [
     { label: 'Past 7 days', range: '7d', shortcut: '7d' },
@@ -73,10 +85,11 @@ export type DateTimeRangeFilterOptions<
   completeDays?: boolean;
   /** Offer the previous-period comparison. Omit for none. */
   comparison?: Comparison;
-  /** Suggestions in display order. Omit for defaults; [] retains calendar and text entry.
+  /** Suggestions in display order: range text, labeled presets, or groups with a heading.
+   * Omit for defaults; [] retains calendar and text entry.
    * Invalid or over-limit suggestions are omitted; typed input is not restricted to the menu.
    */
-  presets?: readonly DateTimeRangePreset[];
+  presets?: readonly DateTimeRangePresetEntry[];
   history?: HistoryMode;
   presentation?: FilterPresentation;
 };
@@ -99,7 +112,7 @@ export type DateTimeRangeFilter<Comparable extends boolean = boolean> =
     comparable: Comparable;
     policy: DateTimeRangePolicy;
     maxRangeDays?: number;
-    presets?: readonly DateTimeRangePreset[];
+    presets?: readonly DateTimeRangePresetEntry[];
     /** Resolve a selection against one reference time. */
     request: (
       selection: DateTimeRangeSelection,

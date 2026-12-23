@@ -80,6 +80,8 @@ export {
   dateTimeRangeFilter,
   dateTimeRangePresets,
   type DateTimeRangePreset,
+  type DateTimeRangePresetEntry,
+  type DateTimeRangePresetGroup,
   type DateTimeRangeFilter,
   type DateTimeRangeFilterOptions,
   type DateTimeRangeComparison,
