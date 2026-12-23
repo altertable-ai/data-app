@@ -1,7 +1,7 @@
 {
   "files": {
     "packages/data-app-runtime/dist/index.js": {
-      "gzip": 479000,
+      "gzip": 475000,
       "loadedBy": "every hosted app, once per page"
     },
     "packages/data-app-embed/dist/runtime-html.js": {
@@ -11,15 +11,15 @@
   },
   "imports": {
     "chartColor": {
-      "gzip": 1200,
+      "gzip": 850,
       "loadedBy": "hosts that import chartColor"
     },
     "ActionMenu": {
-      "gzip": 900,
+      "gzip": 1050,
       "loadedBy": "hosts that import ActionMenu"
     },
     "RankedList": {
-      "gzip": 7700,
+      "gzip": 8300,
       "loadedBy": "hosts that import RankedList"
     },
     "ChartFrame": {
@@ -31,7 +31,7 @@
       "loadedBy": "hosts that import PieChart"
     },
     "Chart": {
-      "gzip": 33900,
+      "gzip": 38600,
       "loadedBy": "hosts that import Chart"
     },
     "Table": {
@@ -39,8 +39,12 @@
       "loadedBy": "hosts that import Table"
     },
     "Visualization": {
-      "gzip": 82700,
+      "gzip": 121500,
       "loadedBy": "hosts that import Visualization"
+    },
+    "WorldMap": {
+      "gzip": 67200,
+      "loadedBy": "hosts that import WorldMap"
     }
   }
 }

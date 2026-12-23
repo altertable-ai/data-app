@@ -1,5 +1,5 @@
 import { cp, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { extname, resolve } from 'node:path';
 
 import { build } from 'tsdown';
 
@@ -67,22 +67,27 @@ function stagedWorkspace(external: string[] = []): Bun.BunPlugin {
   };
 }
 
-/** One script has nothing to load later. Bun would still keep the menu apart by
- * wrapping every module it shares with the rest, which costs 8 kB, so link it. */
-const linkMenu: Bun.BunPlugin = {
-  name: 'link-menu',
+/** One script has nothing to load later. Bun would still keep each `onDemand`
+ * module apart by wrapping every module it shares with the rest, which costs the
+ * hosted runtime 8 kB, so link them. */
+const linkOnDemand: Bun.BunPlugin = {
+  name: 'link-on-demand',
   setup(builder) {
     builder.onLoad(
-      { filter: /\/ActionMenu\.(?:js|tsx)$/ },
+      { filter: /\/data-app[^/]*\/(?:.*\/)?(?:src|dist)\/.*\.(?:js|tsx?)$/ },
       async ({ path }) => {
-        const source = await Bun.file(path).text();
-        const load =
-          /await import\((['"]\.\/ActionMenuPopover\.(?:js|tsx)['"])\)/;
-        const specifier = load.exec(source)?.[1];
-        if (!specifier) throw new Error(`${path} no longer loads its menu.`);
+        const imports: string[] = [];
+        const source = (await Bun.file(path).text()).replace(
+          /\bonDemand\(\s*\(\) => import\((['"][^'"]+['"])\)\s*\)/g,
+          (_, specifier: string) => {
+            const name = `linked${imports.length}`;
+            imports.push(`import * as ${name} from ${specifier};`);
+            return `onDemand(async () => ${name})`;
+          }
+        );
         return {
-          contents: `import * as linkedMenu from ${specifier};\n${source.replace(load, 'linkedMenu')}`,
-          loader: path.endsWith('.tsx') ? 'tsx' : 'js',
+          contents: `${imports.join('')}${source}`,
+          loader: extname(path).slice(1) as 'js' | 'ts' | 'tsx',
         };
       }
     );
@@ -97,7 +102,7 @@ async function inline(entrypoint: string, define: Record<string, string> = {}) {
     minify: true,
     jsx: { runtime: 'automatic', development: false },
     define: { 'process.env.NODE_ENV': '"production"', ...define },
-    plugins: [linkMenu],
+    plugins: [linkOnDemand],
   });
   return result.outputs[0]!.text();
 }

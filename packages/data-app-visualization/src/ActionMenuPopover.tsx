@@ -26,8 +26,7 @@ import {
 } from './Menu.tsx';
 import { NARROW_WIDTH } from './narrow.ts';
 
-/** What `ActionMenu` loads: everything here, with React Aria, stays out of the
- * bundle a page starts with. Import it only from there. */
+/** What `ActionMenu` loads on demand. */
 export function ActionMenuPopover({
   label,
   sections,

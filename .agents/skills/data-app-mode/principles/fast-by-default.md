@@ -9,5 +9,6 @@ Every app inherits the SDK's costs, per sample, per render, and per pointer move
 - Re-render only what changed. Split contexts and subscriptions by how often they update, keep props passed to memoized children stable, and render non-urgent updates as transitions.
 - Keep hot loops lean: no spreads, copies, or new closures per item, and no layout reads per item.
 - Every module and dependency ships in every app's bundle. Do not add a dependency for what a few lines do. Importing a module must not do work. Shipped bundles have gzip budgets (lint: `check:size`).
+- Load heavy code that a page can start without, such as a popup and its library, with `onDemand` and `useOnDemand` from the visualization package's `src/on-demand.ts`, never with a bare `import()`. `ActionMenu` is the example.
 - Keep an optimization only if it measurably helps the workload ([`performance`](../playbooks/performance.md)). Simpler code wins a tie.
 - Guard a fix with a work count in a test, such as cell reads or renders, when wall-clock time would be flaky.

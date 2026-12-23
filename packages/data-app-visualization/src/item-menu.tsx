@@ -37,7 +37,7 @@ export function useItemMenu<Item>({
   table,
   renderMenu,
 }: ItemMenuOptions<Item>) {
-  const host = useMenu();
+  const host = useMenu({ hasOwnRender: Boolean(renderMenu) });
   const [openItem, setOpenItem] = useState<Item | null>(null);
   const { copy, status } = useCopy();
   const declared = rowMenu(itemActions, menu);
