@@ -1,6 +1,7 @@
 import { ease, mix } from './easing.ts';
 import {
   type Coordinates,
+  type MapArea,
   type Place,
   type Point,
   type Vector,
@@ -35,6 +36,11 @@ const ARRIVAL_DISTANCE = 0.01;
 const IN_VIEW_DEPTH = 0.6;
 /** Once zoomed, the edges are too far out to notice a country. */
 const IN_VIEW_SHARE = 0.75;
+
+/** Framing an area leaves this much around it, for bubbles and their labels… */
+const FRAME_PADDING_PX = 48;
+/** …and enough of the world to recognize where it is. */
+const MAX_FRAME_ZOOM = 4;
 
 /** A spring that never overshoots, so changing course midway stays smooth. */
 function getTurnAcceleration(distance: number, speed: number): number {
@@ -352,6 +358,24 @@ export function createWorldMapCamera({ isStill }: { isStill: boolean }) {
       zoom = 1;
       offset = { x: 0, y: 0 };
       hasBeenTurned = false;
+    },
+    /** Shows an area of the flat map as large as it fits. */
+    frame({ left, right, top, bottom }: MapArea) {
+      stop();
+      const wholeScale = getMapScale() / zoom;
+      const nextZoom = Math.min(
+        (size.width - 2 * FRAME_PADDING_PX) / ((right - left) * wholeScale),
+        (size.height - 2 * FRAME_PADDING_PX) / ((bottom - top) * wholeScale)
+      );
+      zoom = clamp(nextZoom, 1, MAX_FRAME_ZOOM);
+      targetZoom = zoom;
+      offset = { x: 0, y: 0 };
+      const origin = getMapOrigin();
+      const scale = getMapScale();
+      offset = keepOnScreen({
+        x: size.width / 2 - origin.x - ((left + right) / 2) * scale,
+        y: size.height / 2 - origin.y - ((top + bottom) / 2) * scale,
+      });
     },
     zoomBy(change: 'in' | 'out' | 'fit') {
       const nextZoom = {

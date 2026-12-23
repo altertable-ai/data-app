@@ -134,10 +134,14 @@ Set `timeZone` on a `chart` or `beeswarm` to an IANA name, such as
 dates start at midnight in that zone. It defaults to UTC.
 
 For `world-map`, use one row per country, with its ISO 3166-1 alpha-2 code in
-capitals, such as `FR`, and an amount that adds up across countries. The parser
-rejects malformed codes. A well-formed code that the map does not know, such as
-`UK` instead of `GB`, is skipped and reported when it draws. Leave out rows
-without a country in the query. `daylightAt` takes an ISO date or timestamp.
+capitals, such as `FR`, and an amount that adds up across countries. `UK` and
+`EL` also work, for `GB` and `GR`. The parser rejects malformed codes. Null and
+codes that name no country, such as `XX`, count as an unknown location: in the
+total, but not on the map. `daylightAt` takes an ISO date or timestamp.
+
+A static map lists the total, the largest countries and their shares beside it,
+or below it on a narrow page. A flat one shows the part of the world that has
+values; set `inView` to show all of it. A map under 160 pixels tall has no list.
 
 For `table`, a column without a `type` is text. Set `type` to `number` for
 `valueFormat`, `bar`, `previous` and `total`, or to `datetime` for ISO dates.

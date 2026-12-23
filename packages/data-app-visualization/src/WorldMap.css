@@ -10,6 +10,30 @@
   font: var(--atbl-type-meta-weight)
     var(--atbl-type-meta-size)/var(--atbl-type-label-leading) var(--atbl-font);
 }
+/* Measures the width of the map with its list. */
+.altertable-world-map-measure {
+  position: absolute;
+  inset-inline: 0;
+}
+/* Everything on the map is placed over it. */
+.altertable-world-map-drawing {
+  position: absolute;
+  inset: 0;
+}
+/* A static map and the list of its countries take the height they need. */
+.altertable-world-map[data-summary] {
+  display: grid;
+  gap: var(--atbl-space-md);
+}
+.altertable-world-map[data-summary='end'] {
+  grid-template-columns: minmax(0, 1fr) 240px;
+  column-gap: 16px;
+  align-items: center;
+}
+.altertable-world-map[data-summary] > .altertable-world-map-drawing {
+  position: relative;
+  inset: auto;
+}
 .altertable-world-map-plot,
 .altertable-world-map-plot > canvas {
   position: absolute;
@@ -40,15 +64,15 @@
 .altertable-world-map[data-state='loading'] .altertable-world-map-plot {
   animation: altertable-skeleton-pulse 1.4s ease-in-out infinite alternate;
 }
-.altertable-world-map > .altertable-placeholder {
+.altertable-world-map-drawing > .altertable-placeholder {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-.altertable-world-map > .altertable-placeholder > * {
+.altertable-world-map-drawing > .altertable-placeholder > * {
   pointer-events: auto;
 }
-.altertable-world-map
+.altertable-world-map-drawing
   > .altertable-placeholder
   > .altertable-placeholder-ghost {
   pointer-events: none;
@@ -83,6 +107,36 @@
   border: 1px solid var(--atbl-border);
   border-radius: var(--atbl-radius-control);
   background: var(--atbl-surface);
+}
+/* On the surface's color, so it reads over land and night alike. */
+.altertable-world-map-caption {
+  position: absolute;
+  bottom: 0;
+  inset-inline-start: 0;
+  padding: 2px 6px;
+  border-radius: var(--atbl-radius-control);
+  background: color-mix(in oklab, var(--atbl-surface) 80%, transparent);
+  color: var(--atbl-muted);
+}
+.altertable-world-map-total {
+  margin: 0 0 var(--atbl-space-xs);
+  padding-inline: 10px;
+  font-size: var(--atbl-type-body-size);
+  font-weight: var(--atbl-type-label-weight);
+  font-variant-numeric: tabular-nums;
+}
+/* A row without a bar: it is no country. */
+.altertable-world-map-rest {
+  margin-top: 4px;
+  color: var(--atbl-muted);
+}
+/* One width for every row, so the shares line up too. */
+.altertable-world-map .altertable-ranked-value {
+  min-width: 4rem;
+}
+.altertable-world-map-summary .altertable-ranked-row {
+  height: 28px;
+  font-size: var(--atbl-type-meta-size);
 }
 /* Without WebGL, a list of the same rows scrolls in the map's place. */
 .altertable-world-map-list {

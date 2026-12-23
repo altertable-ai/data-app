@@ -1,4 +1,4 @@
-import type { MapCluster } from './clusters.ts';
+import { getClusterCountries, type MapCluster } from './clusters.ts';
 import { type Bubble, INNER_VALUE_RADIUS_PX } from './geography.ts';
 
 type Box = { left: number; right: number; top: number; bottom: number };
@@ -13,14 +13,11 @@ type MapLabels = {
   /** Every cluster on the map, which labels stay clear of. */
   clusters: readonly MapCluster[];
   values: ReadonlyMap<string, number>;
-  /**
-   * Labeled while they fit, the first ones in priority. A cluster is labeled
-   * when any of its countries is.
-   */
+  /** Labeled while they fit, with any cluster that holds one of them. */
   namedCountries: readonly string[];
   /** Whether a country steps back behind the selected one. */
   isDimmed: (country: string) => boolean;
-  mapWidth: number;
+  mapSize: { width: number; height: number };
   colors: { text: string; onValue: string; background: string };
   fontFamily: string;
   /** Names by country. */
@@ -47,8 +44,8 @@ function isTouchingBubble(box: Box, { x, y, radius }: Bubble): boolean {
 /**
  * Names countries next to their bubble, wherever there is room. A country
  * without room for its name shows no number either, so crowded places stay
- * calm. A cluster shows its total, named after its largest country and how
- * many more it holds.
+ * calm. A cluster shows its total and how many countries it holds. The largest
+ * ones are named first.
  */
 export function drawWorldMapLabels(
   context: CanvasRenderingContext2D,
@@ -57,7 +54,7 @@ export function drawWorldMapLabels(
     values,
     namedCountries,
     isDimmed,
-    mapWidth,
+    mapSize,
     colors,
     fontFamily,
     labels,
@@ -67,12 +64,18 @@ export function drawWorldMapLabels(
   const drawn: Box[] = [];
   const clusterByCode = new Map(
     clusters.flatMap(cluster =>
-      [cluster.code, ...cluster.others].map(code => [code, cluster] as const)
+      getClusterCountries(cluster).map(code => [code, cluster] as const)
     )
   );
+  function getTotal(cluster: MapCluster) {
+    return getClusterCountries(cluster).reduce(
+      (total, country) => total + (values.get(country) ?? 0),
+      0
+    );
+  }
   const namedClusters = [
     ...new Set(namedCountries.flatMap(code => clusterByCode.get(code) ?? [])),
-  ];
+  ].sort((a, b) => getTotal(b) - getTotal(a));
   context.textBaseline = 'middle';
   context.lineJoin = 'round';
   context.lineWidth = 4;
@@ -81,16 +84,11 @@ export function drawWorldMapLabels(
   for (const cluster of namedClusters) {
     const { code, others, x, y, depth, radius } = cluster;
     if (depth < 0.3) continue;
-    const countries = [code, ...others];
+    const countries = getClusterCountries(cluster);
     // The others step back, but their numbers stay easy to read.
     const isFaded = countries.every(isDimmed);
     const opacity = Math.min((depth - 0.3) * 4, 1) * (isFaded ? 0.75 : 1);
-    const value = formatValue(
-      countries.reduce(
-        (total, country) => total + (values.get(country) ?? 0),
-        0
-      )
-    );
+    const value = formatValue(getTotal(cluster));
     context.font = `700 ${INNER_VALUE_FONT_PX}px ${fontFamily}`;
     const innerHalfWidth = context.measureText(value).width / 2;
     const innerBox = {
@@ -108,33 +106,42 @@ export function drawWorldMapLabels(
         other => other.code !== code && isTouchingBubble(innerBox, other)
       );
 
-    const countryName = labels.get(code) ?? code;
     const name =
-      others.length > 0 ? `${countryName} +${others.length}` : countryName;
+      others.length > 0
+        ? `${countries.length} countries`
+        : (labels.get(code) ?? code);
     context.font = `600 ${LABEL_FONT_PX}px ${fontFamily}`;
     const nameWidth = context.measureText(name).width;
     const valueWidth = isValueInside
       ? 0
       : LABEL_GAP_PX + context.measureText(value).width;
     const width = nameWidth + valueWidth;
+    // Above and below, a name can sit in the middle or line up with either side.
+    const aligned = [x - width / 2, x - radius, x + radius - width];
     const sides = [
       { left: x + radius + LABEL_GAP_PX, y },
       { left: x - radius - LABEL_GAP_PX - width, y },
-      { left: x - width / 2, y: y - radius - LABEL_FONT_PX },
-      { left: x - width / 2, y: y + radius + LABEL_FONT_PX },
+      ...aligned.map(left => ({ left, y: y - radius - LABEL_FONT_PX })),
+      ...aligned.map(left => ({ left, y: y + radius + LABEL_FONT_PX })),
     ];
-    const box = sides
+    const boxes = sides
       .map(side => ({
         left: side.left,
         right: side.left + width,
         top: side.y - LABEL_FONT_PX * 0.7,
         bottom: side.y + LABEL_FONT_PX * 0.7,
       }))
-      .find(
+      .filter(
         side =>
           side.left > 0 &&
-          side.right < mapWidth &&
-          !drawn.some(other => isOverlapping(side, other)) &&
+          side.right < mapSize.width &&
+          side.top > 0 &&
+          side.bottom < mapSize.height &&
+          !drawn.some(other => isOverlapping(side, other))
+      );
+    const box =
+      boxes.find(
+        side =>
           !namedClusters.some(
             other =>
               other.code !== code &&
@@ -145,7 +152,9 @@ export function drawWorldMapLabels(
                 bottom: other.y + other.radius,
               })
           )
-      );
+      ) ??
+      // The largest one always reads, even over part of a smaller one.
+      (cluster === namedClusters[0] ? boxes[0] : undefined);
     if (!box) continue;
     drawn.push(box);
     context.globalAlpha = opacity;

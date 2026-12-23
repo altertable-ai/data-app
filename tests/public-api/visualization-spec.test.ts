@@ -458,15 +458,15 @@ test('a beeswarm accepts a numeric or ISO date column and keeps JSON values inta
 test('a world map takes country codes, amounts and an ISO moment', () => {
   const { rows, ...fields } = specs['world-map'];
   const spec = { type: 'world-map', ...fields };
-  for (const change of [
-    { code: 'fr' },
-    { code: 'FRA' },
-    { code: null },
-    { visits: -1 },
-  ])
+  for (const change of [{ code: 'fr' }, { code: 'FRA' }, { visits: -1 }])
     expect(() =>
       parseVisualization({ spec, rows: [{ ...rows[0], ...change }] })
     ).toThrow(/column named/);
+  // Where a row comes from can be unknown, however the source writes it.
+  for (const code of [null, 'XX', 'T1'])
+    expect(() =>
+      parseVisualization({ spec, rows: [{ ...rows[0], code }] })
+    ).not.toThrow();
   for (const [change, message] of [
     [{ inView: 'Japan' }, /country code such as "FR"/],
     [{ daylightAt: 'noon' }, /ISO 8601/],

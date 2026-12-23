@@ -16,7 +16,9 @@ import {
   clamp,
   getCountries,
   getCountryAt,
+  getMapArea,
   getSunDirection,
+  toCountryCode,
 } from './geography.ts';
 import {
   COUNTRY_STATE_SIZE,
@@ -61,6 +63,8 @@ export type WorldMapScene = {
   highlightedIds: readonly string[];
   /** The globe turns until it is in view, then waits there. */
   focusedId: string | null;
+  /** The flat map shows the part of the world that has values, not all of it. */
+  isFramed: boolean;
   pulses: readonly WorldMapPulse[];
   /** Shows where it is day and night at this time. */
   daylightAt: Date | null;
@@ -79,6 +83,7 @@ function isSameScene(a: WorldMapScene, b: WorldMapScene): boolean {
     isSameCountries(a.selectedIds, b.selectedIds) &&
     isSameCountries(a.highlightedIds, b.highlightedIds) &&
     a.focusedId === b.focusedId &&
+    a.isFramed === b.isFramed &&
     a.pulses === b.pulses &&
     a.daylightAt?.getTime() === b.daylightAt?.getTime()
   );
@@ -342,10 +347,20 @@ export function createWorldMapRenderer({
     return bubbles;
   }
 
+  function frameItems({ items, isFramed }: WorldMapScene) {
+    if (!isFramed || shape === 'globe') return;
+    const area = getMapArea(
+      items.flatMap(({ id, value }) => (value > 0 ? [id] : []))
+    );
+    if (area) camera.frame(area);
+  }
+
   /** Moves all of it on. Returns whether there is more to move. */
   function move(elapsed: number, current: WorldMapScene): boolean {
+    const isSwapping = swapShapes(elapsed, current);
+    frameItems(current);
     const moving = [
-      swapShapes(elapsed, current),
+      isSwapping,
       moveHeats(elapsed, current.maxValue),
       moveDaylight(elapsed, current.daylightAt),
       camera.step(elapsed, {
@@ -409,7 +424,7 @@ export function createWorldMapRenderer({
         .slice(0, Math.round(NAMED_COUNTRIES * view.zoom ** 2))
         .map(({ id }) => id),
       isDimmed: code => getEmphasis(code, current) < 1,
-      mapWidth: size.width,
+      mapSize: size,
       colors,
       fontFamily,
       labels,
@@ -449,7 +464,7 @@ export function createWorldMapRenderer({
     { pulses }: WorldMapScene
   ): MapLight[] {
     return pulses.flatMap(({ id, country }) => {
-      const center = centers.get(country);
+      const center = centers.get(toCountryCode(country));
       if (!center) return [];
       const { x, y, depth } = place(center);
       if (depth <= 0) return [];

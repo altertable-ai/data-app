@@ -283,9 +283,12 @@ Each takes `rows`, one per item below, and field names for what it reads.
   with their total until people zoom in, so rank averages and rates in a
   `<RankedList>` instead. `projection="globe"` wraps the map around a globe.
   `selected` marks the active filter, and `pulses` show what happens right now.
-  To list countries beside the map, pass both one `useChartLink()`, and use the
-  country code as the list's `id`. To show one moment at a time, pass its
-  instant as `daylightAt`, and the largest amount of all moments as `maxValue`.
+  Rows without a known country count toward the total as an unknown location.
+  In static mode the map lists its largest countries itself, unless it has a
+  `link`. To list countries beside an interactive map, pass both one
+  `useChartLink()`, and use the country code as the list's `id`. To show one
+  moment at a time, pass its instant as `daylightAt`, and the largest amount of
+  all moments as `maxValue`.
   Without WebGL, the map draws as a `<RankedList>` of the same rows.
 - **`<Heatmap>`**, a value at a pair of categories, such as weekday and hour.
   `xOrder` and `yOrder` order them, `xFormat` and `yFormat` write their keys,

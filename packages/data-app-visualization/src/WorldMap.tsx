@@ -1,3 +1,4 @@
+import { dateTimeFormat } from '@altertable/data-app/format';
 import {
   autoUpdate,
   flip,
@@ -55,7 +56,7 @@ import { Tooltip } from './Tooltip.tsx';
 import { TooltipSurface } from './TooltipSurface.tsx';
 import type { SharedProps, SpecProps } from './visualization-props.ts';
 import { useStaticMode } from './VisualizationProvider.tsx';
-import { getCountries } from './world-map/geography.ts';
+import { getCountries, toCountryCode } from './world-map/geography.ts';
 import type {
   WorldMapProjection,
   WorldMapPulse,
@@ -103,7 +104,7 @@ export type WorldMapProps<Row> = Omit<DataStateProps, 'empty'> &
     /** Styles the tooltip's surface, which floats over the page, outside the map. */
     tooltipClassName?: string;
     /** Laid over the map. Defaults to `<WorldMapZoomControls />` in its corner;
-     * render it inside to add to it. */
+     * render it inside to add to it. A static map says when its daylight is instead. */
     overlay?: ReactNode;
     /** What to say when there is no data. Defaults to "No data"; `null` shows the
      * plain world, such as behind something else. */
@@ -142,7 +143,8 @@ export type WorldMapReading<Row> =
     });
 
 /** Shows an amount per country as bubbles on a world map or a globe. Crowded
- * countries share a bubble until people zoom in or press it. */
+ * countries share a bubble until people zoom in or press it. In static mode, a
+ * list gives the values that pointing would, unless linked charts already do. */
 export function WorldMap<Row>({
   ariaLabel,
   rows,
@@ -165,7 +167,7 @@ export function WorldMap<Row>({
   renderMenu,
   tooltip = reading => <WorldMapTooltipContent reading={reading} />,
   tooltipClassName,
-  overlay = <WorldMapZoomControls />,
+  overlay = <DefaultOverlay daylightAt={daylightAt} />,
   loading = false,
   empty,
   fallback,
@@ -176,7 +178,7 @@ export function WorldMap<Row>({
     const label = labelField && fieldReader(labelField);
     const value = fieldReader(valueField);
     return rows.map(row => {
-      const code = country(row)?.trim().toUpperCase() ?? '';
+      const code = toCountryCode(country(row) ?? '');
       return {
         row,
         country: code,
@@ -187,15 +189,21 @@ export function WorldMap<Row>({
   }, [rows, countryField, labelField, valueField]);
   const shown = useShownItems(ariaLabel, 'rows', read, (item, unique) => {
     if (!getCountries().centers.has(item.country))
-      return 'without a known ISO 3166-1 alpha-2 country code';
+      return 'without a known ISO 3166-1 alpha-2 country code (in the total, as an unknown location)';
     if (!hasLabel(item.label)) return 'with a blank label';
     if (!Number.isFinite(item.value)) return 'with a non-finite value';
     if (item.value < 0) return 'with a negative value';
     return unique(item.country) && 'with a repeated country';
   });
-  const { countries, total } = useMemo(() => {
+  const { countries, unknown, total } = useMemo(() => {
     const format = formatterFor(valueFormat);
-    const total = shown.reduce((sum, { value }) => sum + value, 0);
+    const unknown = sumValues(
+      read.filter(
+        ({ country, value }) =>
+          !getCountries().centers.has(country) && value > 0 && value < Infinity
+      )
+    );
+    const total = sumValues(shown) + unknown;
     // The largest ones are named first, and reached first by keyboard.
     const countries = shown
       .toSorted((a, b) => b.value - a.value)
@@ -203,8 +211,15 @@ export function WorldMap<Row>({
         ...item,
         ...amountOf(item.value, total, format, unit),
       }));
-    return { countries, total };
-  }, [shown, valueFormat, unit]);
+    return {
+      countries,
+      unknown: unknown > 0 && {
+        label: 'Unknown location',
+        ...amountOf(unknown, total, format, unit),
+      },
+      total,
+    };
+  }, [read, shown, valueFormat, unit]);
   const selectedCodes = readSelected(selectedField, countries);
 
   const store = link && chartLinkStore(link);
@@ -214,7 +229,7 @@ export function WorldMap<Row>({
   const { position } = useLinkState(store);
   const linked =
     position && position.source !== source && typeof position.key === 'string'
-      ? position.key.trim().toUpperCase()
+      ? toCountryCode(position.key)
       : null;
   const rested = useRested(linked);
 
@@ -241,7 +256,7 @@ export function WorldMap<Row>({
     describe: item => ({ label: item.label, reading: readingOf(item) }),
     table: () => [
       ['Country', unitFor(unit), 'Share'],
-      ...countries.map(item => [
+      ...[...countries, ...(unknown ? [unknown] : [])].map(item => [
         item.label,
         String(item.value),
         item.shareText,
@@ -266,15 +281,31 @@ export function WorldMap<Row>({
     0,
     countries.findIndex(({ country }) => country === tabStop)
   );
+  // Linked charts beside the map already rank its countries.
+  const summary =
+    isStatic && supported && state === 'ready' && size && !link
+      ? summaryLayout(size.width, height)
+      : null;
+  const listProps = {
+    ariaLabel,
+    countries,
+    unknown,
+    total,
+    unit,
+    valueFormat,
+    selected: selectedField && selectedCodes,
+    color,
+  };
   return (
     <figure
       className={classNames('altertable-world-map', className)}
       aria-label={ariaLabel}
       aria-busy={loading || undefined}
       data-state={state}
-      data-expanded={!fits || undefined}
+      data-expanded={!fits || summary !== null || undefined}
+      data-summary={summary?.side}
       style={
-        height === undefined || !fits
+        height === undefined || !fits || summary
           ? undefined
           : {
               height:
@@ -284,9 +315,12 @@ export function WorldMap<Row>({
             }
       }
     >
-      <div ref={frameRef} />
+      <div ref={frameRef} className="altertable-world-map-measure" />
       {supported ? (
-        <>
+        <div
+          className="altertable-world-map-drawing"
+          style={summary ? { height: summary.mapHeight } : undefined}
+        >
           <WorldMapPlot
             countries={state === 'ready' ? countries : []}
             total={total}
@@ -301,8 +335,11 @@ export function WorldMap<Row>({
             inView={
               focused ??
               rested ??
-              (inView === undefined ? (selectedCodes[0] ?? null) : inView)
+              (inView === undefined
+                ? (selectedCodes[0] ?? null)
+                : inView && toCountryCode(inView))
             }
+            isFramed={isStatic && inView === undefined}
             daylightAt={daylightAt}
             pulses={loading ? undefined : pulses}
             color={color}
@@ -365,7 +402,7 @@ export function WorldMap<Row>({
           {state !== 'ready' && (
             <Placeholder loading={loading} empty={empty} shape={null} />
           )}
-        </>
+        </div>
       ) : fallback !== undefined ? (
         <>
           {fallback}
@@ -373,29 +410,159 @@ export function WorldMap<Row>({
         </>
       ) : (
         <div className="altertable-world-map-list">
-          <RankedList<WorldMapCountry<Row>>
-            ariaLabel={ariaLabel}
-            rows={countries}
-            id="country"
-            label="label"
-            value="value"
-            unit={unit}
-            valueFormat={valueFormat}
-            selected={
-              selectedField &&
-              (({ country }) => selectedCodes.includes(country))
-            }
+          <WorldMapList<Row>
+            {...listProps}
             itemActions={itemActions && (({ row }) => itemActions(row))}
             menu={menuEntries && (({ row }) => menuEntries(row))}
             link={link}
-            color={color}
             loading={loading}
             empty={empty}
           />
         </div>
       )}
+      {summary && (
+        <div className="altertable-world-map-summary">
+          <WorldMapList {...listProps} lines={summary.lines} />
+        </div>
+      )}
       {menu.node}
     </figure>
+  );
+}
+
+/** From this width, a static map leaves room for a list at its side. */
+const SIDE_LIST_FROM_PX = 640;
+/** The width of that list, with the gap before it. */
+const SIDE_LIST_PX = 256;
+/** Below this height, a list says more than the map it belongs to. */
+const MIN_SUMMARY_MAP_PX = 160;
+const LIST_HEADER_PX = 32;
+const LIST_LINE_PX = 32;
+const LINES_BELOW = 7;
+
+type SummaryLayout = {
+  side: 'end' | 'bottom';
+  mapHeight: number;
+  /** How many lines of countries and what is left of them fit. */
+  lines: number;
+};
+
+/** Where a static map lists its countries, which no reader can point at; `null`
+ * without room for them. */
+function summaryLayout(
+  width: number,
+  height: WorldMapProps<unknown>['height']
+): SummaryLayout | null {
+  // The parent sets this height, and lays out what goes with the map.
+  if (height === 'fill') return null;
+  const isBeside = width >= SIDE_LIST_FROM_PX;
+  const mapWidth = isBeside ? width - SIDE_LIST_PX : width;
+  const mapHeight =
+    height === undefined
+      ? Math.min(560, Math.max(260, mapWidth / 2))
+      : frameHeight(height, width);
+  if (mapHeight < MIN_SUMMARY_MAP_PX) return null;
+  return {
+    side: isBeside ? 'end' : 'bottom',
+    mapHeight,
+    lines: isBeside
+      ? Math.min(10, Math.floor((mapHeight - LIST_HEADER_PX) / LIST_LINE_PX))
+      : LINES_BELOW,
+  };
+}
+
+type WorldMapListProps<Row> = Pick<
+  WorldMapProps<Row>,
+  'unit' | 'valueFormat' | 'color' | 'link' | 'loading' | 'empty'
+> & {
+  ariaLabel: string;
+  /** Largest first. */
+  countries: readonly WorldMapCountry<Row>[];
+  unknown: WorldMapAmount | false;
+  total: number;
+  selected: readonly string[] | undefined;
+  itemActions?: ItemActions<WorldMapCountry<Row>>;
+  menu?: (item: WorldMapCountry<Row>) => MenuSections;
+  /** The most lines to take. Countries past them share one. */
+  lines?: number;
+};
+
+/** The total, the countries it comes from, and what is left of it. */
+function WorldMapList<Row>({
+  ariaLabel,
+  countries,
+  unknown,
+  total,
+  selected,
+  lines = Infinity,
+  unit,
+  valueFormat,
+  ...list
+}: WorldMapListProps<Row>) {
+  const format = formatterFor(valueFormat);
+  const room = lines - (unknown ? 1 : 0);
+  const named =
+    countries.length > room ? countries.slice(0, room - 1) : countries;
+  const others = countries.slice(named.length);
+  const rest: WorldMapAmount[] = [];
+  if (others.length > 0)
+    rest.push({
+      label: `${others.length} others`,
+      ...amountOf(sumValues(others), total, format, unit),
+    });
+  if (unknown) rest.push(unknown);
+  return (
+    <>
+      {countries.length > 0 && (
+        <p className="altertable-world-map-total">
+          {withUnit(format(total), total, unit)}
+        </p>
+      )}
+      <RankedList<WorldMapCountry<Row>>
+        {...list}
+        ariaLabel={ariaLabel}
+        rows={named}
+        id="country"
+        label="label"
+        value="value"
+        detail="shareText"
+        unit={unit}
+        valueFormat={valueFormat}
+        selected={selected && (({ country }) => selected.includes(country))}
+      />
+      {countries.length > 0 &&
+        rest.map(item => (
+          <div
+            key={item.label}
+            className="altertable-ranked-row altertable-world-map-rest"
+          >
+            <span className="altertable-ranked-label">{item.label}</span>
+            <span className="altertable-ranked-detail">{item.shareText}</span>
+            <span className="altertable-ranked-value">
+              {format(item.value)}
+            </span>
+          </div>
+        ))}
+    </>
+  );
+}
+
+type DefaultOverlayProps = { daylightAt: Date | null | undefined };
+
+/** Zoom controls, or the time of the daylight on a picture, which can't zoom. */
+function DefaultOverlay({ daylightAt }: DefaultOverlayProps) {
+  if (!useStaticMode()) return <WorldMapZoomControls />;
+  if (!daylightAt || Number.isNaN(daylightAt.getTime())) return null;
+  const time = dateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: 'UTC',
+  }).format(daylightAt);
+  return (
+    <span className="altertable-world-map-caption">Daylight at {time} UTC</span>
   );
 }
 
@@ -404,7 +571,7 @@ function readSelected<Row>(
   countries: readonly WorldMapCountry<Row>[]
 ): readonly string[] {
   if (selected === undefined) return nowhere;
-  if (isCodes(selected)) return selected.map(code => code.trim().toUpperCase());
+  if (isCodes(selected)) return selected.map(toCountryCode);
   const isSelected = fieldReader(selected);
   return countries
     .filter(({ row }) => isSelected(row))
@@ -441,6 +608,10 @@ function countryName(code: string) {
   if (!/^[A-Z]{2}$/.test(code)) return code;
   countryNames ??= new Intl.DisplayNames('en-US', { type: 'region' });
   return countryNames.of(code) ?? code;
+}
+
+function sumValues(items: readonly { value: number }[]) {
+  return items.reduce((sum, { value }) => sum + value, 0);
 }
 
 function amountOf(
@@ -495,6 +666,7 @@ type WorldMapPlotProps<Row> = Pick<
     /** Stays lit under its menu, where the pointer no longer reaches the map. */
     menuCountry: string | null;
     inView: string | null;
+    isFramed: boolean;
     tooltipId: string;
     canPress: (item: WorldMapCountry<Row>) => boolean;
     onPress: (item: WorldMapCountry<Row>, at: { x: number; y: number }) => void;
@@ -523,6 +695,7 @@ function WorldMapPlot<Row>({
   highlighted,
   menuCountry,
   inView,
+  isFramed,
   daylightAt,
   pulses,
   color,
@@ -587,6 +760,7 @@ function WorldMapPlot<Row>({
       selectedIds: selected,
       highlightedIds: highlightedCodes,
       focusedId: inView,
+      isFramed,
       pulses: pulses ?? noPulses,
       daylightAt: daylightAt ?? null,
     },
@@ -691,7 +865,7 @@ function readingFor<Row>(
   const [first] = countries;
   if (first && countries.length === 1) return { ...first, kind: 'row' };
   return {
-    ...amount(countries.reduce((sum, { value }) => sum + value, 0)),
+    ...amount(sumValues(countries)),
     kind: 'rows',
     label: `${countries.length} countries`,
     countries,

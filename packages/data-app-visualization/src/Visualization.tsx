@@ -103,7 +103,7 @@ export function Visualization<Row>({
       return (
         <WorldMap
           {...spec}
-          country={fieldReader<Row, string>(spec.country)}
+          country={fieldReader<Row, string | null | undefined>(spec.country)}
           daylightAt={readInstant(spec.daylightAt)}
           rows={rows}
           ariaLabel={ariaLabel}

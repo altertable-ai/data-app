@@ -2371,7 +2371,7 @@ WorldMap (component, @altertable/data-app-react/ui): <Row>(props: WorldMapProps<
 WorldMap.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 WorldMap.className?: string — A CSS class, for a page with its own styles.
 WorldMap.valueFormat?: ChartValueFormat — How to write the values. Defaults to plain numbers.
-WorldMap.country: RowField<Row, string | null | undefined> — The country's ISO 3166-1 alpha-2 code, such as "FR", or "GB" for the United Kingdom. Rows without a known code are skipped and reported.
+WorldMap.country: RowField<Row, string | null | undefined> — The country's ISO 3166-1 alpha-2 code, such as "FR", or "GB" for the United Kingdom. Rows without a known code count as an unknown location: in the total, but not on the map.
 WorldMap.label?: RowField<Row, string> — Names the country. Defaults to its English name.
 WorldMap.value: RowField<Row, number> — A nonnegative amount that adds up across countries, such as visitors: crowded countries draw as one bubble with their total. Rank averages and rates in a ranked list instead.
 WorldMap.unit: ChartUnit — What the values count, such as "visitors".
@@ -2391,7 +2391,7 @@ WorldMap.menu?: ((row: Row) => MenuSections) — More entries for a country's me
 WorldMap.renderMenu?: ((row: Row, request: MenuRequest) => ReactNode) — Draws a country's menu, in place of the provider's `renderMenu`.
 WorldMap.tooltip?: ((reading: WorldMapReading<Row>) => ReactNode) — Draws the tooltip for a country or a crowd of them; the map places it. Render `<WorldMapTooltipContent reading={reading} />` inside to extend it.
 WorldMap.tooltipClassName?: string — Styles the tooltip's surface, which floats over the page, outside the map.
-WorldMap.overlay?: ReactNode — Laid over the map. Defaults to `<WorldMapZoomControls />` in its corner; render it inside to add to it.
+WorldMap.overlay?: ReactNode — Laid over the map. Defaults to `<WorldMapZoomControls />` in its corner; render it inside to add to it. A static map says when its daylight is instead.
 WorldMap.empty?: ReactNode — What to say when there is no data. Defaults to "No data"; `null` shows the plain world, such as behind something else.
 WorldMap.fallback?: ReactNode — Stands in, under the overlay, for a map the browser can't draw; `null` for nothing. Defaults to a `RankedList` of the rows, without the overlay.
 WorldMapCountry (type, @altertable/data-app-react/ui): <Row> — One country, with its values formatted.

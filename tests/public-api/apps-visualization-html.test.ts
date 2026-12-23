@@ -168,16 +168,16 @@ test('a world map is painted once ready, without its controls', async ({
 }) => {
   const image = await readImage(
     page,
-    await render(page, visitors, worldMap, { scale: 1 })
+    await render(page, visitors, { ...worldMap, inView: 'BR' }, { scale: 1 })
   );
-  // Where places draw, as fractions of the 768px map inside its padding.
+  // Where places draw, as fractions of the 512px map beside its list.
   function colorAt(x: number, y: number) {
-    const column = 16 + Math.round(768 * x);
-    const row = 16 + Math.round(384 * y);
+    const column = 16 + Math.round(512 * x);
+    const row = 16 + Math.round(260 * y);
     const pixel = image.pixels[row * image.width + column]!;
     return { red: pixel >> 16, blue: pixel & 0xff };
   }
-  expect(image).toMatchObject({ width: 800, height: 416 });
+  expect(image).toMatchObject({ width: 800, height: 292 });
   // The bars of the list that stands in for the map are far paler.
   const brazil = colorAt(0.345, 0.646);
   expect(brazil.blue - brazil.red).toBeGreaterThan(60);
@@ -206,6 +206,71 @@ test('a world map draws as a globe, and with night where it is night', async ({
   expect(zoned.equals(dark)).toBe(true);
 });
 
+async function open(page: Page, rows: unknown[][], spec: object, width = 800) {
+  await page.goto('about:blank');
+  await page.setContent(
+    renderVisualizationHtml({ ...visitors, rows }, spec, { width })
+  );
+  await page.waitForFunction('window.__altertableScreenshotReady');
+  return page.getByRole('figure', { name: 'Visualization' });
+}
+
+test('a world map lists what pointing at it would tell', async ({ page }) => {
+  const codes = ['US', 'UK', 'EL', 'RE', 'GI', 'JP', 'IN', 'BR', 'AU', 'CA'];
+  const rows: unknown[][] = codes.map((code, index) => [code, 100 - index]);
+  rows.push(['XX', 25], [null, 20]);
+  for (const width of [800, 320]) {
+    const map = await open(page, rows, worldMap, width);
+    await map.getByText('1,000 visitors', { exact: true }).waitFor();
+    expect(await map.getByRole('listitem').allTextContents()).toEqual([
+      'United States, 10%, 100',
+      'United Kingdom, 9.9%, 99',
+      'Greece, 9.8%, 98',
+      'Réunion, 9.7%, 97',
+      'Gibraltar, 9.6%, 96',
+    ]);
+    await map.getByText('5 others', { exact: true }).waitFor();
+    await map.getByText('Unknown location', { exact: true }).waitFor();
+    await map.getByText('4.5%', { exact: true }).waitFor();
+    const drawing = (await map.locator('canvas').first().boundingBox())!;
+    const list = (await map.getByRole('list').boundingBox())!;
+    if (width === 800)
+      expect(list.x).toBeGreaterThan(drawing.x + drawing.width);
+    else expect(list.y).toBeGreaterThan(drawing.y + drawing.height);
+  }
+  const short = await open(page, rows, { ...worldMap, height: 120 });
+  expect(await short.getByRole('listitem').count()).toBe(0);
+});
+
+test('a world map says when its daylight is', async ({ page }) => {
+  const daylightAt = '2026-06-21T14:00:00Z';
+  const map = await open(page, visitors.rows, { ...worldMap, daylightAt });
+  await map.getByText('Daylight at Jun 21, 14:00 UTC').waitFor();
+});
+
+test('a flat world map shows the part of the world that has values', async ({
+  page,
+}) => {
+  const rows = [
+    ['FR', 50],
+    ['DE', 40],
+    ['US', 0],
+  ];
+  async function draw(spec: object) {
+    const map = await open(page, rows, spec);
+    return map.locator('canvas').first().screenshot();
+  }
+  const near = await readImage(page, await draw(worldMap));
+  const world = await readImage(
+    page,
+    await draw({ ...worldMap, inView: 'FR' })
+  );
+  function ink({ pixels }: typeof near) {
+    return pixels.filter(pixel => (pixel & 0xff) - (pixel >> 16) > 60).length;
+  }
+  expect(ink(near)).toBeGreaterThan(ink(world) * 1.5);
+});
+
 test('without WebGL, a world map becomes a list of every country', async ({
   page,
 }) => {
@@ -214,9 +279,9 @@ test('without WebGL, a world map becomes a list of every country', async ({
   await page.setContent(renderVisualizationHtml(visitors, worldMap));
   await page.waitForFunction('window.__altertableScreenshotReady');
   expect(await page.getByRole('listitem').allTextContents()).toEqual([
-    'Brazil, 500',
-    'United States, 200',
-    'France, 50',
+    'Brazil, 66.7%, 500',
+    'United States, 26.7%, 200',
+    'France, 6.7%, 50',
   ]);
 });
 

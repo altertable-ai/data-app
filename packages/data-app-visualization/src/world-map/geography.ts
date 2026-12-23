@@ -61,6 +61,18 @@ export function getCountries(): Countries {
   return countries;
 }
 
+/** Codes that other standards use, such as Eurostat's, and people often type. */
+const codeAliases: ReadonlyMap<string, string> = new Map([
+  ['UK', 'GB'],
+  ['EL', 'GR'],
+]);
+
+/** A country's ISO 3166-1 alpha-2 code, however it was written. */
+export function toCountryCode(text: string): string {
+  const code = text.trim().toUpperCase();
+  return codeAliases.get(code) ?? code;
+}
+
 const TOP_LATITUDE = 84 * RADIANS;
 /** Only Antarctica is further south. */
 export const BOTTOM_LATITUDE = -56 * RADIANS;
@@ -100,14 +112,15 @@ export const WORLD_MAP_SIZE = {
   height: MAP_TOP - projectLatitude(BOTTOM_LATITUDE),
 };
 
-/** The place on the flat map, from its top left corner. */
+/** The place on the flat map, from its top left corner. Antarctica, which the
+ * map leaves out, is at its bottom edge. */
 export function projectToMap({ longitude, latitude }: Coordinates): {
   x: number;
   y: number;
 } {
   return {
     x: WORLD_MAP_SIZE.width / 2 + longitude * getLongitudeScale(latitude),
-    y: MAP_TOP - projectLatitude(latitude),
+    y: MAP_TOP - projectLatitude(Math.max(latitude, BOTTOM_LATITUDE)),
   };
 }
 
@@ -300,6 +313,43 @@ function getBoundedRings(): BoundedRing[][] {
     })
   );
   return boundedRings;
+}
+
+/** A part of the flat map, in the units of its projection. */
+export type MapArea = {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+};
+
+/** The part of the flat map that holds the largest part of each country. */
+export function getMapArea(codes: readonly string[]): MapArea | null {
+  const { centers, outlined } = getCountries();
+  const points = codes.flatMap(code => {
+    const center = centers.get(code);
+    if (!center) return [];
+    const middle = {
+      x: center.longitude / RADIANS,
+      y: center.latitude / RADIANS,
+    };
+    const mainland = getBoundedRings()[outlined.indexOf(code)]?.find(
+      ({ ring }) => isInsideRing(middle, ring)
+    );
+    if (!mainland) return [projectToMap(center)];
+    const { left, right, bottom, top } = mainland;
+    return [left, right].flatMap(x =>
+      [bottom, top].map(y => projectToMap(getCoordinates([x, y])))
+    );
+  });
+  if (points.length === 0) return null;
+  const [xs, ys] = [points.map(({ x }) => x), points.map(({ y }) => y)];
+  return {
+    left: Math.min(...xs),
+    right: Math.max(...xs),
+    top: Math.min(...ys),
+    bottom: Math.max(...ys),
+  };
 }
 
 export function getCountryAt({

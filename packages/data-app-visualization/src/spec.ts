@@ -49,6 +49,10 @@ const countryCode = v.pipe(
   )
 );
 
+/** Where rows come from can be unknown, which some sources write as a code, such as
+ * "XX", or "T1" for Tor. */
+const rowCountry = v.nullish(v.pipe(v.string(), v.regex(/^[A-Z][A-Z0-9]$/)));
+
 function cell<T>(schema: v.GenericSchema<T, T>) {
   return (value: unknown): value is T => v.is(schema, value);
 }
@@ -73,7 +77,7 @@ const cells = {
   href: cell(v.optional(name)),
   value: cell(v.nullish(v.union([v.string(), number, v.boolean()]))),
   moment: cell(v.nullish(v.pipe(v.string(), v.check(isDate)))),
-  country: cell(countryCode),
+  country: cell(rowCountry),
 };
 
 function isDate(value: string) {
@@ -101,7 +105,8 @@ const contents: Record<keyof typeof cells, string> = {
   href: 'URLs',
   value: 'text, numbers or booleans, or null',
   moment: 'ISO 8601 dates or timestamps, or null',
-  country: 'ISO 3166-1 alpha-2 country codes in capitals',
+  country:
+    'ISO 3166-1 alpha-2 country codes in capitals, or null where unknown',
 };
 
 type Cell<Check> = Check extends ((value: unknown) => value is infer T)
@@ -635,7 +640,8 @@ const visualizations = [
     field =>
       combine(base, {
         /** The country's ISO 3166-1 alpha-2 code, such as "FR", or "GB" for the
-         * United Kingdom. Rows without a known code are skipped and reported. */
+         * United Kingdom. Rows without a known code count as an unknown location:
+         * in the total, but not on the map. */
         country: prop(field('country')),
         /** Names the country. Defaults to its English name. */
         label: optional(field('text')),
@@ -656,7 +662,8 @@ const visualizations = [
         selected: optional(field('flag')),
         /** The code of a country to bring into view: the globe turns to it, and a
          * zoomed map slides to it. Defaults to the first selected country. Without
-         * one, a globe opens on the largest value. */
+         * one, a globe opens on the largest value. A static flat map shows the part
+         * of the world that has values, or all of it with `inView`. */
         inView: optional(countryCode),
         /** Shades where it is night at this moment. */
         daylightAt: optional(moment),

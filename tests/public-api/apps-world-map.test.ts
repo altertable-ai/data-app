@@ -45,10 +45,10 @@ test('a world map reads its countries by keyboard, largest first', async ({
         .evaluateAll(all => all.map(country => country.ariaLabel))
     )
     .toEqual([
-      'United States: 500 visitors · 50%',
-      'Brazil: 300 visitors · 30%',
-      'France: 120 visitors · 12%',
-      'Belgium: 50 visitors · 5%',
+      'United States: 500 visitors · 49.2%',
+      'Brazil: 300 visitors · 29.5%',
+      'France: 120 visitors · 11.8%',
+      'Belgium: 50 visitors · 4.9%',
       'Netherlands: 30 visitors · 3%',
     ]);
   await page.keyboard.press('Tab');
@@ -56,7 +56,7 @@ test('a world map reads its countries by keyboard, largest first', async ({
   const tooltip = page.getByRole('tooltip');
   await expect
     .poll(() => tooltip.textContent())
-    .toBe('Brazil300 visitors · 30%');
+    .toBe('Brazil300 visitors · 29.5%');
   await page.keyboard.press('Escape');
   await expect.poll(() => tooltip.count()).toBe(0);
   await page.keyboard.press('End');
@@ -82,7 +82,7 @@ test('pressing a country runs its action, and its menu returns focus to it', asy
   await pointAt(page, map, 'brazil');
   await expect
     .poll(() => page.getByRole('tooltip').textContent())
-    .toBe('Brazil300 visitors · 30%');
+    .toBe('Brazil300 visitors · 29.5%');
   const { x, y } = await point(map, 'brazil');
   await page.mouse.click(x, y);
   await expect.poll(() => opened(page)).toBe('BR');
@@ -93,7 +93,7 @@ test('pressing a country runs its action, and its menu returns focus to it', asy
   await page.keyboard.press('Escape');
   await expect
     .poll(() => page.evaluate(() => document.activeElement?.ariaLabel))
-    .toBe('Brazil: 300 visitors · 30%');
+    .toBe('Brazil: 300 visitors · 29.5%');
 });
 
 test('crowded countries share a bubble that opens when pressed', async ({
@@ -105,7 +105,7 @@ test('crowded countries share a bubble that opens when pressed', async ({
   await expect
     .poll(() => page.getByRole('tooltip').textContent())
     .toBe(
-      '3 countries200 visitors · 20%France: 120 visitorsBelgium: 50 visitorsNetherlands: 30 visitorsPress to zoom in'
+      '3 countries200 visitors · 19.7%France: 120 visitorsBelgium: 50 visitorsNetherlands: 30 visitorsPress to zoom in'
     );
   const zoomOut = map.getByRole('button', { name: 'Zoom out' });
   expect(await zoomOut.getAttribute('aria-disabled')).toBe('true');
@@ -242,7 +242,9 @@ test('without WebGL, a capture shows every country at once', async ({
   const list = (await map.getByRole('list').boundingBox())!;
   const frame = (await map.boundingBox())!;
   // The map's own height would leave a gap here, and cut a longer list.
-  expect(Math.round(frame.height)).toBe(Math.round(list.height));
+  expect(Math.round(frame.y + frame.height)).toBe(
+    Math.round(list.y + list.height)
+  );
 });
 
 test('a chart, a map, and a list point at the same moment and place', async ({
