@@ -414,6 +414,9 @@ export function WorldMap<Row>({
             {...listProps}
             itemActions={itemActions && (({ row }) => itemActions(row))}
             menu={menuEntries && (({ row }) => menuEntries(row))}
+            renderMenu={
+              renderMenu && (({ row }, request) => renderMenu(row, request))
+            }
             link={link}
             loading={loading}
             empty={empty}
@@ -483,6 +486,7 @@ type WorldMapListProps<Row> = Pick<
   selected: readonly string[] | undefined;
   itemActions?: ItemActions<WorldMapCountry<Row>>;
   menu?: (item: WorldMapCountry<Row>) => MenuSections;
+  renderMenu?: (item: WorldMapCountry<Row>, request: MenuRequest) => ReactNode;
   /** The most lines to take. Countries past them share one. */
   lines?: number;
 };

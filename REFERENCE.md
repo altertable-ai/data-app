@@ -1784,6 +1784,7 @@ RankedList.rows: readonly Row[] — Rows to draw, in display order except on tim
 RankedList.ariaLabel: string
 RankedList.itemActions?: ItemActions<Row> — Actions for a row. A sole action, or the one marked `primary`, runs on press.
 RankedList.menu?: ((row: Row) => MenuSections) — More entries for a row's menu, after its actions.
+RankedList.renderMenu?: ((row: Row, request: MenuRequest) => ReactNode) — Draws a row's menu, in place of the provider's `renderMenu`.
 RankedList.link?: ChartLink — Pointing at a row lights its `id` in linked charts, such as its country on a `WorldMap`, and pointing there marks its row.
 RankedList.loading?: boolean — Draws the visualization's shape, pulsing, at its final size until data arrives, so nothing moves when it does.
 RankedList.empty?: ReactNode — What to say when there is no data, such as why and what to try instead. Defaults to "No data".

@@ -207,7 +207,7 @@ function Dressed() {
           </button>
         )}
         empty={null}
-        fallback={null}
+        fallback={location.search === '?list' ? undefined : null}
         overlay={<span>Over the map</span>}
       />
     </section>

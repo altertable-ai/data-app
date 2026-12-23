@@ -10,6 +10,7 @@ import {
 import {
   itemTriggerProps,
   type MenuAction,
+  type MenuRequest,
   type MenuSections,
 } from './action-menu.tsx';
 import { Button } from './Button.tsx';
@@ -40,6 +41,8 @@ export type RankedListProps<Row> = SharedProps<Row, RankedSpec> & {
   itemActions?: ItemActions<Row>;
   /** More entries for a row's menu, after its actions. */
   menu?: (row: Row) => MenuSections;
+  /** Draws a row's menu, in place of the provider's `renderMenu`. */
+  renderMenu?: (row: Row, request: MenuRequest) => ReactNode;
   /** Pointing at a row lights its `id` in linked charts, such as its country on
    * a `WorldMap`, and pointing there marks its row. */
   link?: ChartLink;
@@ -63,6 +66,7 @@ export function RankedList<Row>({
   href: hrefField,
   itemActions,
   menu: menuEntries,
+  renderMenu,
   link,
   limit,
   color,
@@ -93,6 +97,7 @@ export function RankedList<Row>({
     ariaLabel,
     itemActions,
     menu: menuEntries,
+    renderMenu,
     describe: row => ({
       label: nameOf(row),
       // With a unit the value reads alone, as "12 pages"; else after its heading.

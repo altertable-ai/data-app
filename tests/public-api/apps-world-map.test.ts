@@ -181,6 +181,17 @@ test('without WebGL, an app can keep its overlay and leave out the list', async 
   expect(await map.getByRole('listitem').count()).toBe(0);
 });
 
+test('without WebGL, an app still draws the menu of a country itself', async ({
+  page,
+}) => {
+  await withoutWebGl(page);
+  await page.goto('/world-map?list');
+  const map = page.getByRole('figure', { name: 'Signups by country' });
+  await map.getByText('Bharat').click({ button: 'right' });
+  await page.getByRole('button', { name: 'Close the menu of Bharat' }).click();
+  expect(await page.getByRole('menu').count()).toBe(0);
+});
+
 test('an app draws the menu and the tooltip of a country itself', async ({
   page,
 }) => {
