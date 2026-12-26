@@ -140,7 +140,7 @@ const CalendarHeader = memo(function CalendarHeader({
     [firstYear, lastYear]
   );
   return (
-    <header>
+    <div className="altertable-datetime-calendar-heading">
       <Button
         size="icon"
         aria-label="Previous month"
@@ -176,7 +176,7 @@ const CalendarHeader = memo(function CalendarHeader({
       >
         <AppIcon name="nextMonth" size={16} />
       </Button>
-    </header>
+    </div>
   );
 });
 

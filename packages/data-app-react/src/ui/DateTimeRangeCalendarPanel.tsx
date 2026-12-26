@@ -116,7 +116,7 @@ export function DateTimeRangeCalendarPanel({
         <output className="altertable-datetime-message" data-error>
           {error}
         </output>
-        <footer className="altertable-datetime-actions">
+        <div className="altertable-datetime-actions">
           <Button onClick={onBack}>
             <AppIcon name="previous" size={16} /> Presets
           </Button>
@@ -127,7 +127,7 @@ export function DateTimeRangeCalendarPanel({
           >
             Apply
           </Button>
-        </footer>
+        </div>
       </form>
       {children}
     </div>
