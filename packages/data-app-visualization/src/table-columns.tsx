@@ -1,5 +1,9 @@
 /** What a table's columns say: how each one reads, formats, and draws its rows. */
-import { formatDate, formatDateTime } from '@altertable/data-app/format';
+import {
+  formatDate,
+  formatDateTime,
+  parseDateTime,
+} from '@altertable/data-app/format';
 import type { CSSProperties, ReactNode } from 'react';
 
 import { changeOf, type Change } from './change.ts';
@@ -14,7 +18,7 @@ import {
   type TableCellValue,
   type TableColumnKind,
 } from './table-values.ts';
-import { fromZoneClock } from './time-zone.ts';
+import { fromZoneClock, toZoneClock } from './time-zone.ts';
 import type { SharedProps, SpecProps } from './visualization-props.ts';
 
 type ColumnSpec = SpecProps<'table'>['columns'][number];
@@ -217,7 +221,7 @@ export function prepareColumns<Row>(
             typeof value === 'string' &&
             calendarDay.test(value));
         return day
-          ? formatDate(typeof value === 'string' ? value : null, {
+          ? formatDate(dayOf(value, timeZone), {
               locale,
               ...valueFormat,
               missing: '',
@@ -381,4 +385,12 @@ function NumberCell({
       </span>
     </span>
   );
+}
+
+/** The calendar day of a value: its own, or the one its instant falls on in the zone. */
+function dayOf(value: Date | number | string, timeZone: string): string | null {
+  if (typeof value === 'string' && calendarDay.test(value)) return value;
+  const time = parseDateTime(value)?.getTime();
+  if (time === undefined) return null;
+  return new Date(toZoneClock(time, timeZone)).toISOString().slice(0, 10);
 }

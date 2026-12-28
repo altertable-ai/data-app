@@ -686,3 +686,36 @@ test('a color legend marks its midpoint only inside its values', () => {
   expect(legend([-10, 10])).toContain('inset-inline-start:50%');
   expect(legend([2, 10])).not.toContain('inset-inline-start:');
 });
+
+test('a table reads a timestamp formatted as a date on its own zone’s day', () => {
+  const rows = [
+    { id: 'day', at: '2026-03-02' },
+    { id: 'text', at: '2026-03-02T23:30:00Z' },
+    { id: 'date', at: new Date('2026-03-04T12:00:00Z') },
+    { id: 'none', at: 'soon' },
+  ];
+  const markup = renderToStaticMarkup(
+    <Table
+      ariaLabel="Renewals"
+      timeZone="Europe/Paris"
+      rows={rows}
+      id="id"
+      columns={[
+        { id: 'id', label: 'Name', value: 'id' },
+        {
+          id: 'at',
+          label: 'Renewal',
+          type: 'datetime',
+          value: 'at',
+          valueFormat: { kind: 'date' },
+        },
+      ]}
+    />
+  );
+  expect(markup.match(/Mar \d, 2026/g)).toEqual([
+    'Mar 2, 2026',
+    'Mar 3, 2026',
+    'Mar 4, 2026',
+  ]);
+  expect(markup).toContain('No value');
+});
