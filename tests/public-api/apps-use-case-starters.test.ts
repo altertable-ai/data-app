@@ -65,6 +65,9 @@ for (const runtime of ['hosted', 'local'] as const) {
         }),
       });
     await expect.poll(() => trend.textContent()).toContain('32');
+    await expect
+      .poll(() => app.getByText(/% vs Mar 2–8, 2026/).count())
+      .toBe(1);
     expect(await trend.getByText(/^Showing /).count()).toBe(0);
     expect(await app.getByText(/Finding scope:/).count()).toBe(0);
     expect(
