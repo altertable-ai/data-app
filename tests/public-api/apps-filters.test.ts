@@ -1266,3 +1266,58 @@ test('a calendar in a filter sheet can float beyond the sheet without clipping',
   await expect.poll(() => calendar.count()).toBe(0);
   expect(await sheet.isVisible()).toBe(true);
 });
+
+test('Apply and Enter work where the host forbids form submission', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('console', message => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  // The same restriction as the frame that hosts serve apps in.
+  await page.route(
+    url => ['/filters', '/datetime'].includes(url.pathname),
+    async route => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        headers: {
+          ...response.headers(),
+          'content-security-policy': 'sandbox allow-scripts allow-same-origin',
+        },
+      });
+    }
+  );
+  await page.goto('/filters');
+  const panel = page.getByRole('dialog', { name: 'Amount filter' });
+  await page.getByRole('button', { name: 'Amount At least 10' }).click();
+  await choose(page, panel, 'Condition', 'Equals');
+  await panel.getByLabel('Value', { exact: true }).fill('5');
+  await panel.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('button', { name: 'Amount Equals 5' }).click();
+  await panel.getByLabel('Value', { exact: true }).fill('7');
+  await panel.getByLabel('Value', { exact: true }).press('Enter');
+  await page.getByRole('button', { name: 'Amount Equals 7' }).waitFor();
+  expect(await panel.count()).toBe(0);
+
+  await page.goto('/datetime?controls');
+  const input = page.getByRole('combobox', { name: 'Custom period' });
+  const output = page.getByRole('status', { name: 'Custom selection' });
+  const apply = page.getByRole('button', { name: 'Apply', exact: true });
+  await input.click();
+  await page
+    .getByRole('option', { name: 'Past 24 hours', exact: true })
+    .click();
+  await input.click();
+  await page.getByRole('option', { name: 'Select from calendar…' }).click();
+  await apply.click();
+  await expect
+    .poll(() => output.textContent())
+    .not.toContain('RELATIVE_ANCHOR');
+  await input.click();
+  await page.getByRole('option', { name: 'Select from calendar…' }).click();
+  await page.getByLabel('Start time').fill('9:30');
+  await page.getByLabel('Start time').press('Enter');
+  await expect.poll(() => output.textContent()).toContain('T09:30:00.000Z');
+  expect(errors).toEqual([]);
+});

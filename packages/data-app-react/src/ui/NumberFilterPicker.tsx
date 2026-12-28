@@ -130,11 +130,7 @@ function NumberFilterEditor({
   return (
     <form
       className="altertable-number-filter-editor"
-      onSubmit={event => {
-        event.preventDefault();
-        if (valid) onApply(selection);
-        else setSubmitted(true);
-      }}
+      onSubmit={event => event.preventDefault()}
     >
       <h3>{filter.label}</h3>
       <Select
@@ -185,6 +181,12 @@ function NumberFilterEditor({
           type="submit"
           variant="primary"
           isDisabled={condition === 'range' && !rangeValid}
+          // Enter in a field presses this too. Sandboxed frames without
+          // `allow-forms` never fire submit.
+          onPress={() => {
+            if (valid) onApply(selection);
+            else setSubmitted(true);
+          }}
         >
           Apply
         </PressButton>
