@@ -743,6 +743,7 @@ function TableWidgetTable<Row>({
   name,
   columns,
   filterChips,
+  onRemoveColumnFilter,
   rows,
   rowKey,
   rowCount,
@@ -773,7 +774,8 @@ function TableWidgetTable<Row>({
     const input = searchInputRef.current;
     if (!table || !input) return;
     function intoResults(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.key !== 'ArrowDown') return;
+      if (event.defaultPrevented || event.isComposing) return;
+      if (event.key !== 'ArrowDown') return;
       if (!table?.querySelector('tbody [data-row]')) return;
       event.preventDefault();
       table.focus();

@@ -191,7 +191,12 @@ function ValuesFilterEditor({
         value={search}
         onChange={event => setSearch(event.currentTarget.value)}
         onKeyDown={event => {
-          if (event.key !== 'ArrowDown' || !listed.length) return;
+          if (
+            event.key !== 'ArrowDown' ||
+            event.nativeEvent.isComposing ||
+            !listed.length
+          )
+            return;
           event.preventDefault();
           listRef.current?.focus();
         }}

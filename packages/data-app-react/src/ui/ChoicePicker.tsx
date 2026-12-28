@@ -220,7 +220,12 @@ export function ChoicePicker(props: ChoicePickerProps) {
               value={search}
               onChange={event => setSearch(event.currentTarget.value)}
               onKeyDown={event => {
-                if (event.key !== 'ArrowDown' || !matches.length) return;
+                if (
+                  event.key !== 'ArrowDown' ||
+                  event.nativeEvent.isComposing ||
+                  !matches.length
+                )
+                  return;
                 event.preventDefault();
                 listRef.current?.focus();
               }}
