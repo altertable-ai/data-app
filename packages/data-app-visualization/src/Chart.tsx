@@ -366,9 +366,16 @@ export function Chart<Row>({
     clear
   );
 
-  // A scroll that moves the plot from under the pointer ends pointer inspection.
+  const [menuOpen, setMenuOpen] = useState(false);
+  // Escape, or a scroll that moves the plot from under the pointer, ends pointer
+  // inspection. Focus can be anywhere, so the page hears Escape.
   const pointing = inspection.kind === 'pointer';
   const endPointing = useEffectEvent(() => inspect({ kind: 'idle' }));
+  const escapePointing = useEffectEvent((event: globalThis.KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.defaultPrevented || menuOpen) return;
+    event.preventDefault();
+    clear();
+  });
   useEffect(() => {
     const frame = frameRef.current;
     if (!pointing || !frame) return;
@@ -379,8 +386,16 @@ export function Chart<Row>({
         endPointing();
     }
     const options = { capture: true, passive: true };
+    // Called through, as an effect event cannot be passed along.
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      escapePointing(event);
+    }
     window.addEventListener('scroll', onScroll, options);
-    return () => window.removeEventListener('scroll', onScroll, options);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('scroll', onScroll, options);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, [pointing]);
   const applyRange = use(ChartRangeContext);
   function zoomTo(range: readonly [number, number] | null) {
@@ -414,7 +429,6 @@ export function Chart<Row>({
   const surface = useRef<ComponentRef<'div'>>(null);
   const menu = useMenu();
   const openMenuRequest = menu.open;
-  const [menuOpen, setMenuOpen] = useState(false);
   const { copy, status: copyStatus } = useCopy();
   // Every sample has a menu: the row's actions, then copying its label and reading.
   const copySections = useCallback(
@@ -501,6 +515,8 @@ export function Chart<Row>({
     );
   }
   function onPointerDown(event: PointerEvent<ComponentRef<'div'>>) {
+    // A selection released outside the page never sent the click it swallows.
+    swallowClick.current = false;
     if (!layout || event.button !== 0 || isControl(event)) return;
     const at = alongSamples(event);
     pointer.current = { at, dragged: false };

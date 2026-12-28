@@ -347,3 +347,20 @@ test('pointing anywhere along a horizontal bar marks its category on linked char
   expect(await cursorAt('Starter monthly self-serve', 200)).toBe(starter);
   expect(await cursorAt('Business monthly self-serve', 4)).not.toBe(starter);
 });
+
+test('Escape closes a hovered reading while focus is elsewhere', async ({
+  page,
+}) => {
+  await openChartExamples(page, ['ComposedChart']);
+  const sample = page
+    .getByRole('figure', { name: 'Monthly revenue, forecast, and conversion' })
+    .getByRole('button', { name: /^Apr: / });
+  await sample.hover();
+  const tooltip = page.getByRole('tooltip');
+  await expect.poll(() => tooltip.count()).toBe(1);
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe(
+    'BODY'
+  );
+  await page.keyboard.press('Escape');
+  await expect.poll(() => tooltip.count()).toBe(0);
+});
