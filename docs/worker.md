@@ -22,10 +22,11 @@ const workerScript = await readFile(
 The hosting backend retains ownership of domains, routes, deployment settings,
 and these string bindings:
 
-| Binding          | Meaning                                                                    | Example                                                 |
-| ---------------- | -------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `DOMAIN_NAME`    | Runtime domain without scheme, port, or trailing dot                       | `apps.example.net`                                      |
-| `PARENT_ORIGINS` | Space-separated trusted HTTP(S) origins; first exact origin is the default | `https://app.example.com https://*.preview.example.com` |
+| Binding           | Meaning                                                                    | Example                                                 |
+| ----------------- | -------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `DOMAIN_NAME`     | Runtime domain without scheme, port, or trailing dot                       | `apps.example.net`                                      |
+| `PARENT_ORIGINS`  | Space-separated trusted HTTP(S) origins; first exact origin is the default | `https://app.example.com https://*.preview.example.com` |
+| `FRAME_ANCESTORS` | Optional CSP `frame-ancestors` sources; defaults to `PARENT_ORIGINS`       | `*`                                                     |
 
 Serve `/` on unique hyphenated lowercase preview labels under `DOMAIN_NAME`,
 such as `report-123.apps.example.net`. Other hosts and paths return 404.
@@ -35,7 +36,12 @@ cannot add trust. Wildcards allow one HTTPS subdomain label without a port.
 Exact entries must be bare HTTP(S) origins. Keep an exact origin first for the
 default parent.
 
-The Worker sets CSP and trusted frame ancestors. Data queries use the
+Browsers check `frame-ancestors` against every page above the runtime. When other
+sites embed a host page that contains a data app, set `FRAME_ANCESTORS` to allow
+them. It does not add trust: only the selected parent origin can load or control
+the app. Restrict who can embed the app with the host page's own `frame-ancestors`.
+
+The Worker sets CSP and frame ancestors. Data queries use the
 [host's registered query route](embed.md#registered-query-route); the Worker does not
 execute queries.
 

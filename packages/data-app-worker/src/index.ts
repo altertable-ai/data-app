@@ -5,6 +5,7 @@ import { trustedParent } from './trusted-parent.ts';
 interface WorkerBindings {
   DOMAIN_NAME: string;
   PARENT_ORIGINS: string;
+  FRAME_ANCESTORS?: string;
 }
 
 // Hosts own the label format (e.g. `<prefix>-<base36 id>` or legacy `<prefix>-app-<n>`); accept any hyphenated DNS label.
@@ -47,7 +48,7 @@ const worker: {
       {
         headers: {
           'Content-Type': 'text/html; charset=utf-8',
-          'Content-Security-Policy': `${PAGE_CSP}; frame-ancestors ${env.PARENT_ORIGINS.trim().split(/\s+/).join(' ')}`,
+          'Content-Security-Policy': `${PAGE_CSP}; frame-ancestors ${(env.FRAME_ANCESTORS ?? env.PARENT_ORIGINS).trim().split(/\s+/).join(' ')}`,
           'X-Content-Type-Options': 'nosniff',
           'Referrer-Policy': 'no-referrer',
         },

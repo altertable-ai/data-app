@@ -140,6 +140,15 @@ describe('published Worker', () => {
     ).toBe(503);
   });
 
+  test('lets other sites frame the runtime without trusting them as parents', () => {
+    const config = { ...bindings, FRAME_ANCESTORS: '*' };
+
+    expect(
+      request(undefined, 'GET', config).headers.get('content-security-policy')
+    ).toMatch(/; frame-ancestors \*$/);
+    expect(request('https://customer.example', 'GET', config).status).toBe(403);
+  });
+
   test('escapes the configured attribute and normalizes CSP whitespace', async () => {
     const response = request(undefined, 'GET', {
       ...bindings,
