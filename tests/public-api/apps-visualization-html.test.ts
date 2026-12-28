@@ -161,6 +161,10 @@ test('the latest values read beside their lines, clear of each other and the pea
   await draw([{ value: 2900, label: 'Goal' }]);
   expect(await page.getByText('Goal', { exact: true }).count()).toBe(1);
   expect(await page.getByText('3K', { exact: true }).count()).toBe(1);
+  // One far above it stretches the scale instead of disappearing.
+  await draw([{ value: 5000, label: 'Goal' }]);
+  const goal = await box('Goal');
+  expect(goal.y).toBeLessThan((await box('2.37K')).y);
 });
 
 test('a world map is painted once ready, without its controls', async ({

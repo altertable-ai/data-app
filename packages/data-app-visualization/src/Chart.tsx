@@ -284,12 +284,18 @@ export function Chart<Row>({
         ? link.zoom
         : controlledZoom;
   const height = suppliedHeight ?? plotHeight(size?.width);
-  const hasReferences = !!references?.length;
+  // Compared by content, so a new array of the same lines keeps the layout.
+  const referenceKey = JSON.stringify(references ?? []);
   const layout = useMemo(() => {
     // Without rows, axes would only show made-up ticks.
     if (!size || loading || data.keys.length === 0) return null;
     const { width, barRadius, measure } = size;
-    const view = { hidden, zoom, barRadius, hasReferences };
+    const view = {
+      hidden,
+      zoom,
+      barRadius,
+      references: JSON.parse(referenceKey) as ChartReference[],
+    };
     if (!horizontal) {
       const columns = layoutChart(
         data,
@@ -316,7 +322,7 @@ export function Chart<Row>({
     loading,
     orientation,
     horizontal,
-    hasReferences,
+    referenceKey,
   ]);
 
   // Rows that shrink while a sample is inspected end the inspection, so no
