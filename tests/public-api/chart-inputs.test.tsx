@@ -719,3 +719,21 @@ test('a table reads a timestamp formatted as a date on its own zone’s day', ()
   ]);
   expect(markup).toContain('No value');
 });
+
+test('a funnel flow whose step grows shows no drop-off instead of a negative one', () => {
+  const markup = renderToStaticMarkup(
+    <FunnelFlow
+      ariaLabel="Checkout"
+      rows={[
+        { step: 'Cart', visits: 400 },
+        { step: 'Pay', visits: 500 },
+        { step: 'Done', visits: 100 },
+      ]}
+      id="step"
+      label="step"
+      value="visits"
+    />
+  );
+  expect(markup).toContain('No drop-off');
+  expect(markup).not.toMatch(/[-\u2212]\d+%/);
+});
