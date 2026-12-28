@@ -818,9 +818,9 @@ mountDataApp({ app, component: App });
       );
       // The preview cannot invoke an agent, so neither it nor the widget offers a fix.
       expect(await page.getByRole('button', { name: /^Fix/ }).count()).toBe(0);
-      expect(
-        await app.getByRole('button', { name: 'Fix error' }).isDisabled()
-      ).toBe(true);
+      expect(await app.getByRole('button', { name: 'Fix error' }).count()).toBe(
+        0
+      );
       await banner.getByRole('button', { name: 'Copy diagnostics' }).click();
       if (clipboard) {
         await vi.waitFor(async () => {

@@ -276,8 +276,7 @@ describe('authoring', () => {
         app
           .getByRole('alert')
           .filter({
-            hasText:
-              'Couldn’t refresh. Showing group Beta while group Alpha is unavailable.',
+            hasText: 'Showing group Beta while group Alpha is unavailable.',
           })
           .isVisible()
       )

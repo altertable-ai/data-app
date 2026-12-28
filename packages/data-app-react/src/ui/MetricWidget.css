@@ -13,10 +13,10 @@
 }
 .altertable-metric-widget > .altertable-data-widget-footer {
   padding-top: 0;
-  padding-bottom: var(
-    --atbl-surface-padding,
-    clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
-  );
+  padding-bottom: var(--atbl-internal-panel-padding);
+}
+.altertable-metric-widget > .altertable-data-widget-body[data-missing] {
+  padding-top: var(--atbl-space-sm);
 }
 .altertable-metric-value {
   margin: var(--atbl-space-sm) 0 2px;

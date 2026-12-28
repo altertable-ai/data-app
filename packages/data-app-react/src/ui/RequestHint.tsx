@@ -1,10 +1,8 @@
-import {
-  Button,
-  AppIcon,
-  Tooltip,
-} from '@altertable/data-app-visualization/internal';
+import { Tooltip } from '@altertable/data-app-visualization/internal';
 import { createContext } from 'react';
 
+import { sentence } from './presentation.ts';
+import { RecoveryButton } from './RecoveryButton.tsx';
 import { ShimmerText } from './ShimmerText.tsx';
 
 /** Idle keeps the same reserved space as refresh and failure. Initial loading belongs to skeletons. */
@@ -31,17 +29,10 @@ type RequestHintProps = { message: string; onRetry?: () => void };
 export function RequestHint({ message, onRetry }: RequestHintProps) {
   return (
     <div className="altertable-request-hint" role="alert" aria-atomic="true">
-      <span className="altertable-request-hint-copy">
-        <AppIcon name="error" size={14} />
-        <span className="altertable-request-hint-message" title={message}>
-          {message}
-        </span>
+      <span className="altertable-request-hint-message" title={message}>
+        {message}
       </span>
-      {onRetry && (
-        <Button variant="ghost" size="compact" onClick={onRetry}>
-          Try again
-        </Button>
-      )}
+      {onRetry && <RecoveryButton onClick={onRetry}>Retry</RecoveryButton>}
     </div>
   );
 }
@@ -52,7 +43,7 @@ type WidgetStatusControlProps = { status?: WidgetStatus };
 export function WidgetStatusControl({ status }: WidgetStatusControlProps) {
   if (!status) return null;
   const failed = status.kind === 'error';
-  const message = (failed && status.message) || 'Couldn’t refresh';
+  const message = sentence((failed && status.message) || 'Couldn’t refresh');
 
   return (
     <div
@@ -63,22 +54,20 @@ export function WidgetStatusControl({ status }: WidgetStatusControlProps) {
     >
       {status.kind === 'updating' && <ShimmerText>Refreshing</ShimmerText>}
       {failed && (
-        <>
-          <span className="altertable-sr-only">{message}</span>
-          <Tooltip
-            content={`${message}. ${status.onRetry ? 'Try again to refresh these results.' : 'Refresh this view to try again.'}`}
-          >
-            <Button
-              variant="ghost"
-              size="compact"
-              onClick={status.onRetry}
-              disabled={!status.onRetry}
-            >
-              <AppIcon name="error" size={14} />
-              Retry
-            </Button>
-          </Tooltip>
-        </>
+        <Tooltip
+          content={
+            status.onRetry ? message : `${message} Refresh this view to retry.`
+          }
+          tabIndex={status.onRetry ? undefined : 0}
+        >
+          <span className="altertable-widget-status-failure">
+            <span className="altertable-sr-only">{message}</span>
+            <span aria-hidden>Outdated</span>
+            {status.onRetry && (
+              <RecoveryButton onClick={status.onRetry}>Retry</RecoveryButton>
+            )}
+          </span>
+        </Tooltip>
       )}
     </div>
   );

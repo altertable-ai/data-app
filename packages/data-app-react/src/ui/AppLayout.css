@@ -40,10 +40,7 @@
 
 .altertable-app-content-footer {
   padding-top: var(--atbl-space-sm);
-  padding-inline: var(
-    --atbl-surface-padding,
-    clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
-  );
+  padding-inline: var(--atbl-internal-panel-padding);
   min-width: 0;
 }
 .altertable-app-content-footer .altertable-text-content {

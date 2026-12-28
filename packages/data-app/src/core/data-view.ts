@@ -15,6 +15,8 @@ export type DataView<T, Input = unknown> =
       data: T;
       requestedInput: Input;
       displayedInput: Input;
+      /** The visible data answers the requested input, not an earlier one. */
+      currentInput: boolean;
       error: Error;
       message: string;
     };
@@ -68,6 +70,7 @@ export function resolveDataView<Data, Input>({
       data: shown.data,
       displayedInput: shown.input,
       requestedInput,
+      currentInput,
       error,
       message: currentInput
         ? `Couldn’t refresh. Showing the last result for ${describe(shown.input)}.`

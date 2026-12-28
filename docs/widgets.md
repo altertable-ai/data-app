@@ -16,7 +16,7 @@ view's datasets or metrics and a source. For static displays, use
 | One data-dependent phrase within static prose    | `<DataValue>`           |
 
 Use `<Stack>` for reading order and `<Grid>` for peers. Read [layout](layout.md)
-only when changing spans or shell composition.
+to join rows, change spans, or separate topics.
 `<Skeleton>` supports custom fallback content.
 
 ## Choose a visualization

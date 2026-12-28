@@ -73,6 +73,7 @@ import { DataBoundary } from '@/packages/data-app-react/src/ui/DataBoundary.tsx'
 import { DataSectionBoundary as DataSection } from '@/packages/data-app-react/src/ui/DataSectionBoundary.tsx';
 import { DataViewToast } from '@/packages/data-app-react/src/ui/DataViewToast.tsx';
 import { Kbd } from '@/packages/data-app-react/src/ui/Kbd.tsx';
+import { RecoveryButton } from '@/packages/data-app-react/src/ui/RecoveryButton.tsx';
 import { StatusPanel } from '@/packages/data-app-react/src/ui/StatusPanel.tsx';
 
 import '@/dev/components/components.css';
@@ -295,6 +296,7 @@ export function Cases({ category }: CasesProps) {
                   data: '42 recorded events',
                   displayedInput: 'September',
                   requestedInput: 'October',
+                  currentInput: false,
                   error: new Error('Fixture failure'),
                   message: 'October couldn’t refresh',
                 };
@@ -785,13 +787,13 @@ export function Cases({ category }: CasesProps) {
             view={dataView}
             loadingFallback={<ContentSkeleton variant="panel" />}
             emptyFallback={<EmptyState {...empty} />}
-            error={() => (
+            failure={() => (
               <StatusPanel
-                title="Request failed"
+                title="The request failed."
                 action={
-                  <Button onClick={() => setRequest('ready')}>
+                  <RecoveryButton onClick={() => setRequest('ready')}>
                     Recover request
-                  </Button>
+                  </RecoveryButton>
                 }
               />
             )}
@@ -835,9 +837,9 @@ export function Cases({ category }: CasesProps) {
         </Case>
         <Case title="Initial failure">
           <StatusPanel
-            title="Couldn’t load this view"
-            description="Check the connection and try again."
-            action={<Button>Retry initial request</Button>}
+            title="This view couldn’t be loaded."
+            description="Check the connection."
+            action={<RecoveryButton>Retry initial request</RecoveryButton>}
           />
         </Case>
       </Section>

@@ -2,7 +2,7 @@
 @property --atbl-internal-chart-bar-radius {
   syntax: '<length>';
   inherits: true;
-  initial-value: 4px;
+  initial-value: 3px;
 }
 
 /* Public inherited tokens. Configure appearance first, then override on :root or a component.
@@ -50,7 +50,7 @@
   --atbl-internal-plot-height: clamp(220px, 28cqi, 420px);
   --atbl-internal-chart-muted-opacity: 0.35;
   /* Private: the rounded outer end of chart bars follows the control radius. */
-  --atbl-internal-chart-bar-radius: calc(var(--atbl-radius-control) * 4 / 7);
+  --atbl-internal-chart-bar-radius: calc(var(--atbl-radius-control) * 3 / 5);
 
   /* Body font; headings may use a consumption-site override. */
   --atbl-font: var(
@@ -96,11 +96,11 @@
   );
 
   /* Control, widget, and overlay corner radii. */
-  --atbl-radius-control: 7px;
-  --atbl-radius-surface: 12px;
-  --atbl-radius-overlay: 16px;
+  --atbl-radius-control: 5px;
+  --atbl-radius-surface: 8px;
+  --atbl-radius-overlay: 10px;
 
-  /* Widget, overlay, and control elevation. */
+  /* Control and overlay elevation. Widgets are flat. */
   --atbl-shadow-surface: 0 3px 16px rgb(20 28 40 / 5%);
   --atbl-shadow-overlay: 0 18px 50px rgb(0 0 0 / 16%);
   --atbl-shadow-control: 0 1px 3px rgb(0 0 0 / 10%);

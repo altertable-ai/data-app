@@ -140,7 +140,7 @@ describe('widget URL', () => {
       expect(
         await page
           .getByRole('alert')
-          .getByText('Widget unavailable')
+          .getByText('Widget unavailable.')
           .isVisible()
       ).toBe(true);
     }
@@ -187,7 +187,7 @@ describe('widget URL', () => {
     expect(
       await page
         .getByRole('alert')
-        .getByText('Couldn’t load results')
+        .getByText('The data couldn’t be loaded.')
         .isVisible()
     ).toBe(true);
     expect(await page.getByRole('button', { name: 'Retry' }).count()).toBe(0);
@@ -201,7 +201,7 @@ describe('widget URL', () => {
     expect(
       await page
         .getByRole('alert')
-        .getByText('This widget couldn’t render')
+        .getByText('This widget is broken')
         .isVisible()
     ).toBe(true);
   });
@@ -265,7 +265,7 @@ describe('widget URL', () => {
     expect(
       await page
         .getByRole('alert')
-        .getByText('This widget couldn’t finish rendering')
+        .getByText('This widget didn’t finish drawing.')
         .isVisible()
     ).toBe(true);
   });

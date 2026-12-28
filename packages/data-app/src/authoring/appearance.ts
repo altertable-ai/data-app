@@ -12,6 +12,7 @@ export type AppearanceSettings = {
   chartColors: string[];
   density: 'compact' | 'comfortable' | 'spacious';
   cornerRadius: 'none' | 'small' | 'medium' | 'large';
+  /** Shadows of controls, menus, and overlays; widgets stay flat. */
   elevation: 'flat' | 'subtle' | 'raised';
   typography: { body: string; heading: string };
 };

@@ -1,0 +1,19 @@
+.altertable-recovery-button.altertable-button {
+  flex: none;
+  color: var(--atbl-text);
+  font-weight: var(--atbl-type-label-weight);
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: var(--atbl-muted);
+}
+/* The action keeps the line height of its sentence, but not its small target. */
+@media (any-pointer: coarse) {
+  .altertable-recovery-button.altertable-button {
+    position: relative;
+  }
+  .altertable-recovery-button.altertable-button::after {
+    content: '';
+    position: absolute;
+    inset: -14px -8px;
+  }
+}

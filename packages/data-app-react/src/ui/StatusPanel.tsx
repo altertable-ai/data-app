@@ -1,5 +1,6 @@
-import { AppIcon } from '@altertable/data-app-visualization/internal';
 import { type ReactNode } from 'react';
+
+import { sentence } from './presentation.ts';
 
 export type StatusPanelProps = {
   title: ReactNode;
@@ -7,16 +8,12 @@ export type StatusPanelProps = {
   action?: ReactNode;
 };
 
-/** What failed where data should be, and how to recover. */
+/** Why data is missing, in a sentence, and how to recover. */
 export function StatusPanel({ title, description, action }: StatusPanelProps) {
   return (
     <div className="altertable-status-panel" role="alert">
-      <AppIcon name="error" size={18} />
-      <div className="altertable-status-copy">
-        <strong>{title}</strong>
-        {description && <p>{description}</p>}
-      </div>
-      {action && <div className="altertable-status-action">{action}</div>}
+      {typeof title === 'string' ? sentence(title) : title} {description}{' '}
+      {action}
     </div>
   );
 }

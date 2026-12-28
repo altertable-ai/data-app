@@ -41,6 +41,7 @@ const view: DataView<number, string> =
               data: 1,
               displayedInput: 'previous',
               requestedInput: 'current',
+              currentInput: false,
               error: new Error('Unavailable'),
               message: 'Showing previous results.',
             }

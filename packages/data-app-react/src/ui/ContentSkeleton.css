@@ -3,10 +3,7 @@
   align-content: start;
   gap: 14px;
   min-width: 0;
-  padding: var(
-    --atbl-surface-padding,
-    clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
-  );
+  padding: var(--atbl-internal-panel-padding);
 }
 .altertable-content-skeleton-label {
   width: 38%;

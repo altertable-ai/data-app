@@ -4,23 +4,28 @@
   align-items: center;
   gap: var(--atbl-space-sm) var(--atbl-space-md);
   min-width: 0;
-  padding: var(--atbl-space-md);
-  border: 1px solid var(--atbl-border);
-  border-radius: var(--atbl-radius-surface);
+  /* In line with the content of widgets above and below. */
+  padding: var(--atbl-space-md) var(--atbl-internal-panel-padding);
+  border-radius: var(--atbl-internal-panel-radius, var(--atbl-radius-surface));
+  /* Outside the box, so its edges line up with widgets. */
+  outline: 1px solid var(--atbl-border);
   background: var(--atbl-subtle);
+  font-size: var(--atbl-type-meta-size);
+  line-height: 1.5;
 }
 .altertable-notice-icon {
   flex: none;
   align-self: flex-start;
-  margin-top: 2px;
+  /* Centered on the capitals of the first line, which sit just above its middle.
+     A margin would snap to whole pixels. */
+  margin-block-start: calc((1lh - 16px) / 2);
+  transform: translateY(-0.4px);
   color: var(--atbl-muted);
 }
 .altertable-notice-content {
   flex: 1 1 240px;
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: var(--atbl-type-meta-size);
-  line-height: 1.5;
 }
 .altertable-notice-content strong {
   font-weight: var(--atbl-type-label-weight);

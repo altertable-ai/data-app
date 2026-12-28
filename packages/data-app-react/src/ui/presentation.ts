@@ -26,3 +26,8 @@ export type BoundWidgetReading<Data> = {
   evidence: WidgetEvidence;
   skeleton?: SkeletonContent;
 };
+
+/** Authors write short messages without a period, but more words can follow one. */
+export function sentence(text: string) {
+  return /[.!?…]$/.test(text) ? text : `${text}.`;
+}
