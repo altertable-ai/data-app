@@ -70,6 +70,10 @@ for (const failure of [false, true]) {
         .poll(() => app.getByRole('alert').textContent())
         .toContain('Could not save annotation. Try again.');
       expect(await comment.inputValue()).toBe('Compare with last year');
+      // Focus stays in the text, ready to try again.
+      expect(
+        await comment.evaluate(element => element === document.activeElement)
+      ).toBe(true);
       await page
         .getByRole('button', { name: 'Allow annotations', exact: true })
         .click();

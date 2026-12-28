@@ -8,7 +8,7 @@ import {
   type DataAppAnnotationDraft,
   type DataAppAnnotationPresentation,
 } from '@altertable/data-app/contract';
-import { randomUuid } from '@altertable/data-app/internal';
+import { getDataAppLogger, randomUuid } from '@altertable/data-app/internal';
 import {
   autoUpdate,
   flip,
@@ -274,7 +274,8 @@ export function AnnotationControls({
               });
               return image;
             },
-            () => {
+            (error: unknown) => {
+              getDataAppLogger().error('Screenshot capture failed.', error);
               dispatch({
                 type: 'captureCompleted',
                 draftId: draft.id,
@@ -406,6 +407,8 @@ export function AnnotationControls({
       screenshot.current = undefined;
       dispatch({ type: 'editorClosed' });
     } catch (error) {
+      getDataAppLogger().error('Could not save annotation.', error);
+      textareaRef.current?.focus();
       dispatch({
         type: 'saveFailed',
         error:
