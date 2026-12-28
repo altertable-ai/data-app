@@ -200,3 +200,37 @@ test('right-to-left tabs fade only the edge they continue past', async ({
       /^linear-gradient\(to left, rgba\(0, 0, 0, 0\).*rgb\(0, 0, 0\)\)$/
     );
 });
+
+for (const mobile of [false, true]) {
+  test(`picker retry keeps keyboard focus inside its popup${mobile ? ' on touch' : ''}`, async ({
+    page,
+    mobilePage,
+  }) => {
+    const browserPage = mobile ? mobilePage : page;
+    await browserPage.goto('/appearance');
+    const trigger = browserPage.getByRole('button', {
+      name: 'Retryable country',
+      exact: true,
+    });
+    await trigger.click();
+    const popup = browserPage.getByRole('dialog', {
+      name: 'Retryable country options',
+      exact: true,
+    });
+    const retry = popup.getByRole('button', { name: 'Retry', exact: true });
+    await retry.focus();
+    await browserPage.keyboard.press('Enter');
+    await expect
+      .poll(() =>
+        popup.getByRole('option', { name: 'France', exact: true }).isVisible()
+      )
+      .toBe(true);
+    await browserPage.keyboard.press('Escape');
+    await expect.poll(() => popup.count()).toBe(0);
+    await expect
+      .poll(() =>
+        trigger.evaluate(element => element === document.activeElement)
+      )
+      .toBe(true);
+  });
+}
