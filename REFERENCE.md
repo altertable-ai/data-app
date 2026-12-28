@@ -1107,7 +1107,7 @@ FilterBar (component, @altertable/data-app-react/ui): (props: FilterBarProps)
 FilterBar.…: plus props inherited from React
 FilterBarProps (type, @altertable/data-app-react/ui): <HTMLAttributes<HTMLDivElement>, HTMLDivElement>
 FilterBarProps.…: plus props inherited from React
-FilterCollection (type, @altertable/data-app/contract): = { [x: string]: SearchFilter | BooleanFilter | ChoiceFilter<any> | DateTimeRangeFilter | DimensionFilter<any> | FacetFilter<...> | MultiChoiceFilter | NumberFilter | SourceDimensionFilter<...>; }
+FilterCollection (type, @altertable/data-app/contract): = { [x: string]: BooleanFilter | ChoiceFilter<any> | DateTimeRangeFilter | DimensionFilter<any> | FacetFilter<any, string> | MultiChoiceFilter | NumberFilter | SearchFilter | SourceDimensionFilter<...>; }
 FilterInput (type, @altertable/data-app/contract): <Filters> = keyof Filters extends never ? Record<string, never> : { [Name in keyof Filters]: FilterInputValue<Filters[Name]>; } — An operation's input: one flat field per declared filter.
 FilterOperationDefinition (type, @altertable/data-app/contract): <Filters, Output, Queries> — An operation that reads app filters. Its input has one field per filter, validated by the filters themselves; views derive their filters, scope, and period from it.
 FilterOperationDefinition.filters?: CheckedOperationFilters<Filters> — The filters `run` reads. Omit for an operation without inputs.
@@ -1958,6 +1958,7 @@ SearchFilter.read: (params: URLSearchParams) => string
 SearchFilter.write: (value: string) => Record<string, string | null>
 SearchFilter.valid: (value: unknown) => value is string — Narrow an untrusted value, such as a URL, host, or request field, to this filter's value.
 SearchFilter.same: (left: string, right: string) => boolean
+SearchFilter.maxLength: number
 SearchHit (type, @altertable/data-app-react/ui): <Item>
 SearchHit.item: Item
 SearchHit.score: number

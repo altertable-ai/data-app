@@ -322,6 +322,7 @@ export function useFilterControls<Collection extends FilterCollection>(
   const clearedFilters: Partial<FilterValues<Collection>> = {};
   const searchControls: ReactNode[] = [];
   let searchName: string | undefined;
+  let setSearch: ((query: string) => void) | undefined;
   const refinements: SearchRefinement[] = [];
   // Whether any filter can be suggested, whatever its current value, so the field
   // keeps its role while values are selected.
@@ -409,7 +410,18 @@ export function useFilterControls<Collection extends FilterCollection>(
     if (definition.kind === 'search') {
       if (widgetControl) continue;
       const primary = searchControls.length === 0;
-      if (primary) searchName = name;
+      if (primary) {
+        searchName = name;
+        setSearch = query =>
+          filters.set(
+            name,
+            // Table text can be longer than the search accepts.
+            query.slice(
+              0,
+              definition.maxLength
+            ) as FilterValues<Collection>[typeof name]
+          );
+      }
       searchControls.push(
         <ViewSearchField
           key={name}
@@ -433,6 +445,7 @@ export function useFilterControls<Collection extends FilterCollection>(
           }
           committed={value as string}
           resetValue={definition.defaultValue}
+          inputProps={{ maxLength: definition.maxLength }}
           onCommit={next =>
             filters.set(name, next as FilterValues<Collection>[typeof name])
           }
@@ -631,17 +644,9 @@ export function useFilterControls<Collection extends FilterCollection>(
     ...displayOptions.primary,
     ...displayOptions.secondary,
   ];
-  const primarySearch = searchName;
   return {
     searchName,
-    setSearch:
-      primarySearch === undefined
-        ? undefined
-        : (query: string) =>
-            filters.set(
-              primarySearch,
-              query as FilterValues<Collection>[typeof primarySearch]
-            ),
+    setSearch,
     searchControls: searchControls.length ? searchControls : null,
     filterControls:
       allFilters.length > 0 || orderedDisplayOptions.length > 0 ? (
