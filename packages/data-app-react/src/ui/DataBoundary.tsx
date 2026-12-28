@@ -67,14 +67,10 @@ export function DataBoundary<T, Input>({
   let report: SectionFailure['report'];
   if (failed && reportsInWidget)
     report =
-      failed.kind === 'stale-error' && !failed.outdated
+      failed.kind === 'stale-error' && failed.currentInput
         ? {
             kind: 'status',
-            status: {
-              kind: 'error',
-              message: `Couldn’t refresh. ${failed.message}`,
-              onRetry,
-            },
+            status: { kind: 'error', message: failed.message, onRetry },
           }
         : { kind: 'notice', content: failure(failed) };
 

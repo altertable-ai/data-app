@@ -1,8 +1,8 @@
 import { Tooltip } from '@altertable/data-app-visualization/internal';
 import { createContext } from 'react';
 
+import { sentence } from './presentation.ts';
 import { RecoveryButton } from './RecoveryButton.tsx';
-import { focusSection } from './SectionFailure.ts';
 import { ShimmerText } from './ShimmerText.tsx';
 
 /** Idle keeps the same reserved space as refresh and failure. Initial loading belongs to skeletons. */
@@ -43,11 +43,7 @@ type WidgetStatusControlProps = { status?: WidgetStatus };
 export function WidgetStatusControl({ status }: WidgetStatusControlProps) {
   if (!status) return null;
   const failed = status.kind === 'error';
-  // Without its period, so the advice after it reads as the next sentence.
-  const message = ((failed && status.message) || 'Couldn’t refresh').replace(
-    /\.$/,
-    ''
-  );
+  const message = sentence((failed && status.message) || 'Couldn’t refresh');
 
   return (
     <div
@@ -59,21 +55,16 @@ export function WidgetStatusControl({ status }: WidgetStatusControlProps) {
       {status.kind === 'updating' && <ShimmerText>Refreshing</ShimmerText>}
       {failed && (
         <Tooltip
-          content={`${message}. ${status.onRetry ? 'Retry to refresh these results.' : 'Refresh this view to retry.'}`}
+          content={
+            status.onRetry ? message : `${message} Refresh this view to retry.`
+          }
           tabIndex={status.onRetry ? undefined : 0}
         >
           <span className="altertable-widget-status-failure">
-            <span className="altertable-sr-only">{message}.</span>
+            <span className="altertable-sr-only">{message}</span>
             <span aria-hidden>Outdated</span>
             {status.onRetry && (
-              <RecoveryButton
-                onClick={event => {
-                  focusSection(event.currentTarget);
-                  status.onRetry?.();
-                }}
-              >
-                Retry
-              </RecoveryButton>
+              <RecoveryButton onClick={status.onRetry}>Retry</RecoveryButton>
             )}
           </span>
         </Tooltip>

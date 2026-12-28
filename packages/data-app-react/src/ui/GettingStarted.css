@@ -12,7 +12,6 @@
   min-width: 0;
   padding: 30px;
   border: 1px solid var(--atbl-border);
-  border-radius: var(--atbl-radius-surface);
   background: var(--atbl-surface);
 }
 .starter-connection-icon {
@@ -101,7 +100,6 @@
   min-width: 0;
   padding: 20px;
   border: 1px solid var(--atbl-border);
-  border-radius: var(--atbl-radius-surface);
   background: var(--atbl-surface);
   counter-increment: starter-step;
 }

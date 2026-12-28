@@ -34,6 +34,7 @@ import { EmptyState } from './EmptyState.tsx';
 import { InspectionVisual } from './InspectionProvider.tsx';
 import { LoadingStatus } from './LoadingStatus.tsx';
 import type { EmptyContent, BoundWidgetReading } from './presentation.ts';
+import { RecoveryButton } from './RecoveryButton.tsx';
 import {
   WidgetStatusControl,
   DisplayedDataContext,
@@ -143,9 +144,9 @@ function DataWidgetContent({
   const inspectionVisual = use(InspectionVisual);
   const Heading = `h${headingLevel}` as ElementType;
   const busy = props['aria-busy'] === true || props['aria-busy'] === 'true';
-  // The request this widget waits for has failed.
-  const missing = busy && failure !== undefined;
-  const loading = busy && !missing;
+  // A widget still waiting when its request fails has nothing to show.
+  const missing = busy && failure ? (notice ?? 'Not loaded') : undefined;
+  const loading = busy && !failure;
   const updating =
     !loading &&
     (suppliedStatus?.kind === 'updating' || sectionStatus?.updating === true);
@@ -159,13 +160,7 @@ function DataWidgetContent({
         footer={emptyFallback ? undefined : footer}
         loadingLabel={loading ? 'Loading' : undefined}
         updating={updating}
-        missing={
-          missing
-            ? (notice ?? (
-                <p className="altertable-data-widget-not-loaded">Not loaded</p>
-              ))
-            : undefined
-        }
+        missing={missing}
       >
         <WidgetBoundary
           name={typeof title === 'string' ? title : 'Widget'}
@@ -300,7 +295,9 @@ function WidgetContent({
         data-missing={missing !== undefined || undefined}
       >
         {children}
-        {missing !== undefined && <div>{missing}</div>}
+        {missing !== undefined && (
+          <div className="altertable-data-widget-missing">{missing}</div>
+        )}
         {loadingLabel && <LoadingStatus label={loadingLabel} />}
       </div>
       {footer && (
@@ -321,7 +318,7 @@ export const DataWidget = withWidgetBoundary(DataWidgetInner);
 
 type RenderFailureProps = { cause: unknown };
 
-/** Viewers learn that the rest still works. The cause shows to those who can act on it:
+/** Viewers learn who can fix the widget. The cause shows to those who can act on it:
  * authors whose code broke a contract, and anyone in a host that can repair the app. */
 function RenderFailure({ cause }: RenderFailureProps) {
   const bridge = getDataAppTransport();
@@ -356,13 +353,15 @@ function RenderFailure({ cause }: RenderFailureProps) {
           : 'Ask the app owner to fix it.'
       }
       action={
-        repair === undefined || repair === 'unsupported'
-          ? undefined
-          : {
-              label: 'Fix error',
-              disabled: pending || repair === 'pending',
-              onClick: requestRepair,
-            }
+        repair !== undefined &&
+        repair !== 'unsupported' && (
+          <RecoveryButton
+            disabled={pending || repair === 'pending'}
+            onClick={requestRepair}
+          >
+            Fix error
+          </RecoveryButton>
+        )
       }
     />
   );

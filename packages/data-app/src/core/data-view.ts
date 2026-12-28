@@ -15,8 +15,8 @@ export type DataView<T, Input = unknown> =
       data: T;
       requestedInput: Input;
       displayedInput: Input;
-      /** The visible data answers an earlier input, not the requested one. */
-      outdated: boolean;
+      /** The visible data answers the requested input, not an earlier one. */
+      currentInput: boolean;
       error: Error;
       message: string;
     };
@@ -70,11 +70,11 @@ export function resolveDataView<Data, Input>({
       data: shown.data,
       displayedInput: shown.input,
       requestedInput,
-      outdated: !currentInput,
+      currentInput,
       error,
       message: currentInput
-        ? `Showing the last result for ${describe(shown.input)}.`
-        : `Showing ${describe(shown.input)} while ${describe(requestedInput)} is unavailable.`,
+        ? `Couldn’t refresh. Showing the last result for ${describe(shown.input)}.`
+        : `Couldn’t refresh. Showing ${describe(shown.input)} while ${describe(requestedInput)} is unavailable.`,
     };
   if (pending || !currentInput)
     return {

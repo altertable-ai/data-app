@@ -5,7 +5,7 @@ import { type ReactNode, type ComponentProps } from 'react';
 import { DataBoundary } from './DataBoundary.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { type EmptyContent } from './presentation.ts';
-import { focusSection } from './SectionFailure.ts';
+import { RecoveryButton } from './RecoveryButton.tsx';
 import { StatusPanel } from './StatusPanel.tsx';
 
 /** What a reader can understand and do about a failed request. */
@@ -92,6 +92,8 @@ export function DataSectionBoundary<Data, Input>({
     fallback,
     'A section needs an empty fallback from its result or props.'
   );
+  const retry = error?.onRetry ?? (() => void result.refetch());
+
   return (
     <DataBoundary
       {...props}
@@ -102,36 +104,24 @@ export function DataSectionBoundary<Data, Input>({
       notice={notice}
       loadingFallback={loadingFallback}
       emptyFallback={<EmptyState {...fallback} />}
-      onRetry={error?.onRetry ?? (() => void result.refetch())}
+      onRetry={retry}
       failure={failed => {
         const presentation = errorPresentation(failed.error);
         const stale = failed.kind === 'stale-error';
-        const retry =
-          error?.onRetry ??
-          (stale || presentation.retryable
-            ? () => void result.refetch()
-            : undefined);
+        const { title, description } = stale
+          ? { title: failed.message }
+          : (error ?? presentation);
+        const recoverable =
+          stale || error?.onRetry !== undefined || presentation.retryable;
 
         return (
           <StatusPanel
-            title={
-              stale ? 'Couldn’t refresh.' : (error?.title ?? presentation.title)
-            }
-            description={
-              stale
-                ? failed.message
-                : error
-                  ? error.description
-                  : presentation.description
-            }
+            title={title}
+            description={description}
             action={
-              retry && {
-                label: 'Retry',
-                onClick: button => {
-                  focusSection(button);
-                  retry();
-                },
-              }
+              recoverable && (
+                <RecoveryButton onClick={retry}>Retry</RecoveryButton>
+              )
             }
           />
         );

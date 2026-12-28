@@ -21,20 +21,22 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--atbl-space-md);
-  min-height: 30px;
   /* The row is taller than its title, so the title sits as far from the top
      line as from the side. */
   margin-block-start: -6px;
 }
 .altertable-data-widget-heading-row > .altertable-widget-heading {
   flex: 1 1 max-content;
+  align-content: center;
   min-width: 0;
+  min-height: 30px;
 }
 .altertable-data-widget-help {
   display: flex;
   flex: none;
   align-items: center;
   max-width: 100%;
+  margin-inline-start: auto;
 }
 .altertable-data-widget-actions {
   display: flex;
@@ -181,11 +183,9 @@
   visibility: hidden;
 }
 /* The title already leads, so the reason stays quiet and its action stands out. */
-.altertable-data-widget .altertable-status-panel {
-  color: var(--atbl-muted);
-}
-.altertable-data-widget-not-loaded {
-  margin: 0;
+.altertable-widget-error,
+.altertable-data-widget-missing,
+.altertable-data-widget-notice {
   color: var(--atbl-muted);
   font-size: var(--atbl-type-label-size);
   line-height: 1.45;

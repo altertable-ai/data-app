@@ -1,6 +1,5 @@
 .altertable-status-panel {
   max-width: var(--atbl-text-measure);
-  color: var(--atbl-text);
   font-size: var(--atbl-type-label-size);
   line-height: 1.45;
   overflow-wrap: anywhere;

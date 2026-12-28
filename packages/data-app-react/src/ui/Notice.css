@@ -5,8 +5,8 @@
   gap: var(--atbl-space-sm) var(--atbl-space-md);
   min-width: 0;
   padding: var(--atbl-space-md);
-  border: 1px solid var(--atbl-border);
-  border-radius: var(--atbl-radius-surface);
+  /* Outside the box, so its edges line up with widgets. */
+  outline: 1px solid var(--atbl-border);
   background: var(--atbl-subtle);
 }
 .altertable-notice-icon {

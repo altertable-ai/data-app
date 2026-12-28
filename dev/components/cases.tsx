@@ -73,6 +73,7 @@ import { DataBoundary } from '@/packages/data-app-react/src/ui/DataBoundary.tsx'
 import { DataSectionBoundary as DataSection } from '@/packages/data-app-react/src/ui/DataSectionBoundary.tsx';
 import { DataViewToast } from '@/packages/data-app-react/src/ui/DataViewToast.tsx';
 import { Kbd } from '@/packages/data-app-react/src/ui/Kbd.tsx';
+import { RecoveryButton } from '@/packages/data-app-react/src/ui/RecoveryButton.tsx';
 import { StatusPanel } from '@/packages/data-app-react/src/ui/StatusPanel.tsx';
 
 import '@/dev/components/components.css';
@@ -295,7 +296,7 @@ export function Cases({ category }: CasesProps) {
                   data: '42 recorded events',
                   displayedInput: 'September',
                   requestedInput: 'October',
-                  outdated: true,
+                  currentInput: false,
                   error: new Error('Fixture failure'),
                   message: 'October couldn’t refresh',
                 };
@@ -789,10 +790,11 @@ export function Cases({ category }: CasesProps) {
             failure={() => (
               <StatusPanel
                 title="The request failed."
-                action={{
-                  label: 'Recover request',
-                  onClick: () => setRequest('ready'),
-                }}
+                action={
+                  <RecoveryButton onClick={() => setRequest('ready')}>
+                    Recover request
+                  </RecoveryButton>
+                }
               />
             )}
             notice="inline"
@@ -837,7 +839,7 @@ export function Cases({ category }: CasesProps) {
           <StatusPanel
             title="This view couldn’t be loaded."
             description="Check the connection."
-            action={{ label: 'Retry initial request', onClick: () => {} }}
+            action={<RecoveryButton>Retry initial request</RecoveryButton>}
           />
         </Case>
       </Section>

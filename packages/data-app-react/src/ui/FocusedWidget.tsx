@@ -132,7 +132,7 @@ export function FocusedWidget({ target }: FocusedWidgetProps) {
   if (target.kind === 'invalid')
     return (
       <FocusedWidgetSurface capture={{ state: 'invalid-target' }}>
-        <StatusPanel title="Widget unavailable." description={target.reason} />
+        <StatusPanel title="Widget unavailable" description={target.reason} />
       </FocusedWidgetSurface>
     );
   const { widget } = target;
@@ -199,7 +199,10 @@ class FocusedRenderBoundary extends Component<
       <FocusedWidgetSurface
         capture={{ state: 'error', widgetId: this.props.id }}
       >
-        <StatusPanel title="This widget is broken. Ask the app owner to fix it." />
+        <StatusPanel
+          title="This widget is broken."
+          description="Ask the app owner to fix it."
+        />
       </FocusedWidgetSurface>
     ) : (
       this.props.children

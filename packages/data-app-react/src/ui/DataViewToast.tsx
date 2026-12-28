@@ -20,5 +20,5 @@ export function DataViewToast<Data, Input>({
   const settled = useDelayedLoading(failure !== undefined, 3000);
 
   if (!settled || failure === undefined) return null;
-  return <Toast onRetry={onRetry}>Couldn’t refresh. {failure}</Toast>;
+  return <Toast onRetry={onRetry}>{failure}</Toast>;
 }

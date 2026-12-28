@@ -24,10 +24,3 @@ export function useWidgetFailure() {
   useLayoutEffect(() => register?.(), [register]);
   return failure;
 }
-
-/** A retry removes its own button, so it first leaves focus on the section around it. */
-export function focusSection(control: Element) {
-  control
-    .closest<HTMLElement>('.altertable-data-boundary')
-    ?.focus({ preventScroll: true });
-}
