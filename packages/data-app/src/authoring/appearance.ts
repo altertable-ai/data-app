@@ -11,7 +11,9 @@ export type AppearanceSettings = {
   darkAccentColor?: string;
   chartColors: string[];
   density: 'compact' | 'comfortable' | 'spacious';
+  /** Corners of controls, menus, and overlays; widgets stay square. */
   cornerRadius: 'none' | 'small' | 'medium' | 'large';
+  /** Shadows of controls, menus, and overlays; widgets stay flat. */
   elevation: 'flat' | 'subtle' | 'raised';
   typography: { body: string; heading: string };
 };

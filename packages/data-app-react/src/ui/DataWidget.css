@@ -1,10 +1,8 @@
 .altertable-data-widget {
   min-width: 0;
-  border: 1px solid var(--atbl-border);
-  border-radius: calc(var(--atbl-radius-surface) * 1.5);
-  corner-shape: squircle;
+  /* Outside the box, so neighbors 1px apart in a Grid share one line. */
+  outline: 1px solid var(--atbl-border);
   background: var(--atbl-surface);
-  box-shadow: var(--atbl-shadow-surface);
 }
 .altertable-data-widget-header {
   padding: var(
@@ -125,12 +123,6 @@
   )
   > .altertable-table {
   --atbl-internal-table-gutter: var(--atbl-space-md);
-}
-/* The last row's fill stays inside a card whose corners outgrow its padding. */
-.altertable-data-widget-body:has(.altertable-table) {
-  overflow: clip;
-  border-radius: 0 0 calc(var(--atbl-radius-surface) * 1.5 - 1px)
-    calc(var(--atbl-radius-surface) * 1.5 - 1px);
 }
 .altertable-data-widget-body[data-updating],
 .altertable-data-widget-body[data-updating]

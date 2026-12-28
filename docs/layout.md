@@ -37,25 +37,32 @@ Grids wrap to fit their container and spans collapse when needed. Set widget
 
 The page fills the window up to 2560px, and chart plots grow taller as their widget widens.
 Set `columns` to the number of peers that belong side by side on a wide
-screen, up to six; the grid drops columns as space runs out. Give each row of
-a dashboard its own `<Grid>`, led by the summary that answers the question:
+screen, up to six; the grid drops columns as space runs out.
+
+A `<Grid>` joins its widgets into one sheet with shared lines. Nest a `<Grid>`
+per row to join rows with different columns, led by the summary that answers
+the question:
 
 ```tsx
 // ... ordersMetric, revenueMetric, refundsMetric, trendContent, mixContent
-<Stack>
-  <Grid columns={3} minItemWidth="compact" align="stretch">
+<Grid>
+  <Grid columns={3} minItemWidth="compact">
     <MetricWidget metric={ordersMetric} source={result} />
     <MetricWidget metric={revenueMetric} source={result} />
     <MetricWidget metric={refundsMetric} source={result} />
   </Grid>
-  <Grid columns={3} align="stretch">
+  <Grid columns={3}>
     <GridItem span={2}>
       <DataSection content={trendContent} />
     </GridItem>
     <DataSection content={mixContent} />
   </Grid>
-</Stack>
+</Grid>
 ```
+
+Put separate topics in separate grids inside a `<Stack>`. Set `gap` when the
+widgets of one grid should stand apart. Next to widgets, use `<TextWidget>` for
+prose: a grid that holds anything but widgets keeps its cells apart.
 
 Span the primary chart across more tracks than its supporting breakdowns.
 Leave chart heights to the SDK unless the brief needs a fixed size.

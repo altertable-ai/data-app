@@ -86,8 +86,8 @@ AppearanceOptions.accentColor?: string — Emphasis color for checked controls a
 AppearanceOptions.darkAccentColor?: string
 AppearanceOptions.chartColors?: string[]
 AppearanceOptions.density?: 'comfortable' | 'compact' | 'spacious'
-AppearanceOptions.cornerRadius?: 'large' | 'medium' | 'none' | 'small'
-AppearanceOptions.elevation?: 'flat' | 'raised' | 'subtle'
+AppearanceOptions.cornerRadius?: 'large' | 'medium' | 'none' | 'small' — Corners of controls, menus, and overlays; widgets stay square.
+AppearanceOptions.elevation?: 'flat' | 'raised' | 'subtle' — Shadows of controls, menus, and overlays; widgets stay flat.
 AppearanceOptions.typography?: Partial<{ body: string; heading: string; }>
 AppearanceSettings (type, @altertable/data-app/appearance)
 AppearanceSettings.theme: ThemePreference
@@ -96,8 +96,8 @@ AppearanceSettings.accentColor: string — Emphasis color for checked controls a
 AppearanceSettings.darkAccentColor?: string
 AppearanceSettings.chartColors: string[]
 AppearanceSettings.density: 'comfortable' | 'compact' | 'spacious'
-AppearanceSettings.cornerRadius: 'large' | 'medium' | 'none' | 'small'
-AppearanceSettings.elevation: 'flat' | 'raised' | 'subtle'
+AppearanceSettings.cornerRadius: 'large' | 'medium' | 'none' | 'small' — Corners of controls, menus, and overlays; widgets stay square.
+AppearanceSettings.elevation: 'flat' | 'raised' | 'subtle' — Shadows of controls, menus, and overlays; widgets stay flat.
 AppearanceSettings.typography: { body: string; heading: string; }
 AppFilter (type, @altertable/data-app/contract): <Value, Kind> — An app-owned value with one URL representation. Controls never parse or write routes.
 AppFilter.kind: Kind
@@ -1237,12 +1237,12 @@ GradientScroll.axis?: 'horizontal' | 'vertical'
 GradientScroll.fadeStart?: boolean — Disable the start fade when sticky controls share the scrollport.
 GradientScroll.…: plus props inherited from React
 GradientScrollProps (type, @altertable/data-app-react/ui): = props listed as GradientScroll.*
-Grid (component, @altertable/data-app-react): (props: GridProps) — Responsive layout for peer cards and panels. Cards keep their content height by default.
+Grid (component, @altertable/data-app-react): (props: GridProps) — Responsive layout for peer widgets, joined into one sheet. Nest grids to join rows with different columns, and use `<Stack>` to keep groups apart.
 Grid.children: ReactNode
 Grid.columns?: 1 | 2 | 3 | 4 | 5 | 6 — Maximum columns, reached on wide screens; cards wrap sooner when the container cannot fit their minimum width. Match the peers in a row, such as one column per KPI.
 Grid.minItemWidth?: 'compact' | 'regular' | 'wide'
-Grid.gap?: 'lg' | 'md' | 'sm'
-Grid.align?: 'start' | 'stretch' — `stretch` gives widgets in each row the same height.
+Grid.gap?: 'lg' | 'md' | 'sm' — Separate the widgets. Without it, a grid of only widgets joins them with shared lines.
+Grid.align?: 'start' | 'stretch' — `start` keeps each widget at its content height instead of filling its row.
 Grid.…: plus props inherited from React
 GridItem (component, @altertable/data-app-react): (props: GridItemProps)
 GridItem.children: ReactNode

@@ -333,7 +333,7 @@ test('a report explicitly installs styles under CSP and can style another docume
   function styled(report: Page | FrameLocator) {
     return report
       .getByRole('region', { name: 'start short', exact: true })
-      .evaluate(element => getComputedStyle(element).borderTopWidth !== '0px');
+      .evaluate(element => getComputedStyle(element).outlineStyle !== 'none');
   }
   expect(await styled(page)).toBe(false);
   await page
@@ -584,8 +584,48 @@ test('layout spacing is independent of widget padding', async ({ page }) => {
   const heading = (await layout
     .getByRole('heading', { name: 'Padding example', exact: true })
     .boundingBox())!;
-  // The 12px widget padding sits inside its 1px border.
-  expect(heading.x - example.x).toBe(13);
+  // The widget's line sits outside its box, so only its 12px padding remains.
+  expect(heading.x - example.x).toBe(12);
+});
+
+test('a grid joins its widgets with shared lines, and a gap keeps them apart', async ({
+  page,
+}) => {
+  await page.route('**/layout-data/activity', route =>
+    route.fulfill({
+      json: {
+        data: [42],
+        requestId: 'activity',
+        queriedAt: '2026-10-07T00:00:00Z',
+        queryIds: [],
+        queries: [],
+      },
+    })
+  );
+  await page.goto('/layout');
+  async function boxes(grid: string) {
+    const widgets = page
+      .getByLabel(grid)
+      .getByRole('region', { name: 'Events', exact: true });
+    await expect
+      .poll(() => widgets.filter({ hasText: '42' }).count())
+      .toBe(grid === 'Joined rows' ? 3 : 2);
+    return Promise.all(
+      (await widgets.all()).map(async widget => (await widget.boundingBox())!)
+    );
+  }
+  const [first, second, below] = await boxes('Joined rows');
+  expect(first!.height).toBeCloseTo(second!.height, 1);
+  // One 1px line separates neighbors, in a row and across nested rows.
+  expect(second!.x - first!.x - first!.width).toBeCloseTo(1, 1);
+  expect(below!.y - second!.y - second!.height).toBeCloseTo(1, 1);
+  expect(below!.x).toBeCloseTo(first!.x, 1);
+  expect(below!.width).toBeCloseTo(second!.x + second!.width - first!.x, 1);
+  // Cells that hold more than a widget keep their spacing.
+  const [captioned, plain] = await boxes('Captioned cards');
+  expect(plain!.x - captioned!.x - captioned!.width).toBeGreaterThan(15);
+  const [left, right] = await boxes('Separate cards');
+  expect(right!.x - left!.x - left!.width).toBeCloseTo(16, 1);
 });
 
 test('compact controls and selected-control elevation follow appearance presets', async ({

@@ -95,12 +95,12 @@
     calc(var(--atbl-radius-surface) - var(--atbl-dropdown-padding) - 1px)
   );
 
-  /* Control, widget, and overlay corner radii. */
+  /* Control, panel, and overlay corner radii. Widgets are square. */
   --atbl-radius-control: 7px;
   --atbl-radius-surface: 12px;
   --atbl-radius-overlay: 16px;
 
-  /* Widget, overlay, and control elevation. */
+  /* Raised button, overlay, and control elevation. Widgets are flat. */
   --atbl-shadow-surface: 0 3px 16px rgb(20 28 40 / 5%);
   --atbl-shadow-overlay: 0 18px 50px rgb(0 0 0 / 16%);
   --atbl-shadow-control: 0 1px 3px rgb(0 0 0 / 10%);

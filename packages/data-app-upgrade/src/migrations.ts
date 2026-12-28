@@ -132,4 +132,18 @@ export const migrationsByVersion: Readonly<
         'Tables are now ARIA grids: query them by role `grid` and their cells by role `gridcell`.',
     },
   ],
+  '0.87.0': [
+    {
+      id: 'joined-grid-widgets',
+      pattern: /<Grid\b/,
+      message:
+        'Grids now join their widgets with shared lines. Set `gap="lg"` to keep widgets apart, or nest grids to join rows.',
+    },
+    {
+      id: 'square-flat-widgets',
+      pattern: /\b(?:cornerRadius|elevation)\s*:/,
+      message:
+        '`cornerRadius` and `elevation` no longer change widgets, which are square and flat. They still style controls, menus, and overlays.',
+    },
+  ],
 };

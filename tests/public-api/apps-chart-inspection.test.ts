@@ -144,6 +144,8 @@ test('nested data keys inspect stacked bars and follow refreshed rows', async ({
 test('a time axis reads every series at the hovered time, wherever the pointer is', async ({
   page,
 }) => {
+  // Short enough that reaching the plot scrolls the page, leaving room to scroll back.
+  await page.setViewportSize({ width: 1280, height: 400 });
   await openChartExamples(page, ['Query activity over time']);
   const chart = page.getByRole('figure', {
     name: 'Query activity over time',
@@ -165,7 +167,7 @@ test('a time axis reads every series at the hovered time, wherever the pointer i
   // Bars mark the inspected time with a band.
   expect(await chart.locator('.altertable-chart-band').count()).toBe(1);
   // Scrolling moves the plot from under the pointer, so inspection ends until the next move.
-  await page.evaluate(() => window.scrollBy(0, 10));
+  await page.evaluate(() => window.scrollBy(0, -10));
   await expect.poll(() => tooltip.count()).toBe(0);
   await page.mouse.move(box.x + box.width / 2 + 4, box.y + 40);
   await expect.poll(() => tooltip.count()).toBe(1);

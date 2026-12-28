@@ -33,12 +33,22 @@
   min-width: 0;
   min-height: 0;
 }
+/* Stretching reaches the widget through the elements that hold it. */
 .altertable-grid[data-align='stretch'] {
   align-items: stretch;
+  align-content: stretch;
 }
-.altertable-grid[data-align='stretch'] > .altertable-grid-item {
+.altertable-grid[data-align='stretch']
+  :is(.altertable-grid-item, .altertable-data-boundary-content) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+}
+.altertable-grid[data-align='stretch'] .altertable-data-boundary {
+  display: flex;
+  flex-direction: column;
+}
+.altertable-grid[data-align='stretch'] .altertable-data-boundary-content {
+  flex: 1;
 }
 .altertable-grid[data-gap='sm'] {
   --atbl-grid-gap: var(--atbl-space-sm);
@@ -56,6 +66,30 @@
 .altertable-grid-item {
   min-width: 0;
   min-height: 0;
+}
+
+/* When every cell is a widget, a section, or a grid, cells sit 1px apart, where
+   widget outlines meet as one line. Captions and prose keep their spacing. */
+.altertable-grid:not(
+  [data-gap],
+  :has(
+    > :not(
+      .altertable-data-widget,
+      .altertable-widget-boundary,
+      .altertable-data-boundary,
+      .altertable-grid,
+      .altertable-grid-item
+    ),
+    > .altertable-grid-item
+      > :not(
+        .altertable-data-widget,
+        .altertable-widget-boundary,
+        .altertable-data-boundary,
+        .altertable-grid
+      )
+  )
+) {
+  --atbl-grid-gap: var(--atbl-layout-gap, 1px);
 }
 
 /* Resolve the fitting track count on children, where cqw refers to this grid.

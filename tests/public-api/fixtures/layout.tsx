@@ -86,6 +86,34 @@ const content = view.content(result => (
       <MetricWidget metric={metric} source={result} headingLevel={3} />
       <MetricWidget metric={metric} source={result} headingLevel={3} />
     </Grid>
+    <Grid aria-label="Joined rows">
+      <Grid columns={2} minItemWidth="compact">
+        <MetricWidget metric={metric} source={result} headingLevel={3} />
+        <MetricWidget
+          metric={metric}
+          source={result}
+          headingLevel={3}
+          description="A taller card"
+        />
+      </Grid>
+      <MetricWidget metric={metric} source={result} headingLevel={3} />
+    </Grid>
+    <Grid columns={2} minItemWidth="compact" aria-label="Captioned cards">
+      <Stack gap="sm">
+        <p>Caption</p>
+        <MetricWidget metric={metric} source={result} headingLevel={3} />
+      </Stack>
+      <MetricWidget metric={metric} source={result} headingLevel={3} />
+    </Grid>
+    <Grid
+      columns={2}
+      minItemWidth="compact"
+      gap="md"
+      aria-label="Separate cards"
+    >
+      <MetricWidget metric={metric} source={result} headingLevel={3} />
+      <MetricWidget metric={metric} source={result} headingLevel={3} />
+    </Grid>
   </Stack>
 ));
 function App() {
