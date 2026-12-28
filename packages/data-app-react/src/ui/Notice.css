@@ -16,8 +16,10 @@
 .altertable-notice-icon {
   flex: none;
   align-self: flex-start;
-  /* Centered on the first line of text. */
+  /* Centered on the capitals of the first line, which sit just above its middle.
+     A margin would snap to whole pixels. */
   margin-block-start: calc((1lh - 16px) / 2);
+  transform: translateY(-0.4px);
   color: var(--atbl-muted);
 }
 .altertable-notice-content {
