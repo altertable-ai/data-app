@@ -381,9 +381,11 @@ function stackSeries(
 
 /** Nice evenly spaced ticks that cover [min, max]. */
 export function valueTicks(min: number, max: number, count: number) {
-  if (min === max) {
-    if (min === 0) return { domain: [0, 1] as const, ticks: [0, 1] };
-    const pad = Math.abs(min) * 0.1;
+  // Sums of equal amounts can differ by a rounding error, which no step divides.
+  const magnitude = Math.max(Math.abs(min), Math.abs(max));
+  if (max - min <= magnitude * 1e-12) {
+    if (magnitude === 0) return { domain: [0, 1] as const, ticks: [0, 1] };
+    const pad = magnitude * 0.1;
     return valueTicks(min - pad, max + pad, count);
   }
   const size = tickStep(min, max, Math.max(2, count));

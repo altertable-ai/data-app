@@ -112,3 +112,16 @@ test('text on a fill takes its color from that fill', () => {
     /^oklch\(from var\(--atbl-chart-3\) /
   );
 });
+
+test('values that differ only by rounding share a flat scale', () => {
+  for (const domain of [
+    [3.3, 3.3000000000000003],
+    [0.3, 0.1 + 0.2],
+    [2 ** 60, 2 ** 60 + 256],
+  ] as const) {
+    const scale = scaleLinear({ domain, range: [0, 100] });
+    expect(scale.ticks.length).toBeLessThan(20);
+    // Near the middle, as equal values are.
+    expect(Math.abs(scale(domain[0]) - 50)).toBeLessThan(10);
+  }
+});
