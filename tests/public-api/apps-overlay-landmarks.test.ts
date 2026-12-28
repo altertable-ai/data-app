@@ -52,3 +52,42 @@ for (const width of [320, 1200]) {
     });
   }
 }
+
+test('date range syntax help adds no page landmark', async ({ page }) => {
+  await page.goto('/datetime');
+  await page.getByRole('combobox', { name: 'Date range', exact: true }).click();
+  await page.getByRole('option', { name: /^Type a range/ }).hover();
+  await expect
+    .poll(() =>
+      page.getByRole('group', { name: 'Date range syntax help' }).isVisible()
+    )
+    .toBe(true);
+  expect(await page.getByRole('complementary').count()).toBe(0);
+});
+
+test('annotation review and its sheets add no page landmarks', async ({
+  page,
+}) => {
+  await page.goto(
+    '/annotations-host?annotations&annotation-existing&annotation-send'
+  );
+  await page.getByRole('button', { name: 'Annotate', exact: true }).click();
+  await page.getByRole('button', { name: /review annotations$/ }).click();
+  await expect
+    .poll(() =>
+      page.getByRole('dialog', { name: 'Review annotations' }).isVisible()
+    )
+    .toBe(true);
+  expect(await page.getByRole('banner').count()).toBe(0);
+
+  await page.getByRole('button', { name: 'Discard all annotations' }).click();
+  const sheet = page.getByRole('dialog', {
+    name: 'Discard all pending annotations?',
+  });
+  await expect
+    .poll(() => sheet.getByRole('button', { name: 'Cancel' }).isVisible())
+    .toBe(true);
+  // This sheet renders outside `<main>`, where a header or footer is a page landmark.
+  expect(await page.getByRole('banner').count()).toBe(0);
+  expect(await page.getByRole('contentinfo').count()).toBe(0);
+});

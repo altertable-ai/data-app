@@ -337,7 +337,8 @@ export function RangeSyntaxHelp({
   );
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Hover retains the help panel while crossing the popup gap.
-    <aside
+    <div
+      role="group"
       aria-label="Date range syntax help"
       className="altertable-datetime-help"
       data-side={side}
@@ -371,6 +372,6 @@ export function RangeSyntaxHelp({
           })}
         </section>
       ))}
-    </aside>
+    </div>
   );
 }
