@@ -48,14 +48,17 @@ const view = defineView({
   isEmpty: rows => rows.length === 0,
   emptyFallback: { title: 'No activity' },
 });
-const metric = view.metric(
-  {
-    id: 'activity',
-    label: 'Events',
-    format: { kind: 'count' },
-    glossaryId: 'activity',
-  },
-  rows => ({ current: rows[0]! })
+// One metric per card, so each landmark has its own name.
+const metrics = Array.from({ length: 15 }, (_, index) =>
+  view.metric(
+    {
+      id: `activity-${index + 1}`,
+      label: `Events ${index + 1}`,
+      format: { kind: 'count' },
+      glossaryId: 'activity',
+    },
+    rows => ({ current: rows[0]! })
+  )
 );
 const dataset = view.dataset({
   name: 'Activity',
@@ -68,42 +71,42 @@ const content = view.content(result => (
   <Stack>
     <Grid columns={2} minItemWidth="compact" aria-label="Activity cards">
       <GridItem span={2}>
-        <MetricWidget metric={metric} source={result} headingLevel={3} />
+        <MetricWidget metric={metrics[0]!} source={result} headingLevel={3} />
       </GridItem>
       <GridItem>
-        <MetricWidget metric={metric} source={result} headingLevel={3} />
+        <MetricWidget metric={metrics[1]!} source={result} headingLevel={3} />
       </GridItem>
     </Grid>
     <Grid columns={6} minItemWidth="compact" aria-label="Wide cards">
       <GridItem span={4}>
-        <MetricWidget metric={metric} source={result} headingLevel={3} />
+        <MetricWidget metric={metrics[2]!} source={result} headingLevel={3} />
       </GridItem>
-      <MetricWidget metric={metric} source={result} headingLevel={3} />
-      <MetricWidget metric={metric} source={result} headingLevel={3} />
+      <MetricWidget metric={metrics[3]!} source={result} headingLevel={3} />
+      <MetricWidget metric={metrics[4]!} source={result} headingLevel={3} />
     </Grid>
     <Grid columns={4} minItemWidth="compact" aria-label="Odd cards">
-      <MetricWidget metric={metric} source={result} headingLevel={3} />
-      <MetricWidget metric={metric} source={result} headingLevel={3} />
-      <MetricWidget metric={metric} source={result} headingLevel={3} />
+      <MetricWidget metric={metrics[5]!} source={result} headingLevel={3} />
+      <MetricWidget metric={metrics[6]!} source={result} headingLevel={3} />
+      <MetricWidget metric={metrics[7]!} source={result} headingLevel={3} />
     </Grid>
     <Grid aria-label="Joined rows">
       <Grid columns={2} minItemWidth="compact">
-        <MetricWidget metric={metric} source={result} headingLevel={3} />
+        <MetricWidget metric={metrics[8]!} source={result} headingLevel={3} />
         <MetricWidget
-          metric={metric}
+          metric={metrics[9]!}
           source={result}
           headingLevel={3}
           description="A taller card"
         />
       </Grid>
-      <MetricWidget metric={metric} source={result} headingLevel={3} />
+      <MetricWidget metric={metrics[10]!} source={result} headingLevel={3} />
     </Grid>
     <Grid columns={2} minItemWidth="compact" aria-label="Captioned cards">
       <Stack gap="sm">
         <p>Caption</p>
-        <MetricWidget metric={metric} source={result} headingLevel={3} />
+        <MetricWidget metric={metrics[11]!} source={result} headingLevel={3} />
       </Stack>
-      <MetricWidget metric={metric} source={result} headingLevel={3} />
+      <MetricWidget metric={metrics[12]!} source={result} headingLevel={3} />
     </Grid>
     <Grid
       columns={2}
@@ -111,8 +114,8 @@ const content = view.content(result => (
       gap="md"
       aria-label="Separate cards"
     >
-      <MetricWidget metric={metric} source={result} headingLevel={3} />
-      <MetricWidget metric={metric} source={result} headingLevel={3} />
+      <MetricWidget metric={metrics[13]!} source={result} headingLevel={3} />
+      <MetricWidget metric={metrics[14]!} source={result} headingLevel={3} />
     </Grid>
   </Stack>
 ));

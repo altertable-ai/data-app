@@ -130,7 +130,7 @@ for (const width of [375, 1280]) {
     respond!(null);
     const failure = page
       .getByRole('alert')
-      .filter({ hasText: 'Couldn’t load results' });
+      .filter({ hasText: 'The data couldn’t be loaded' });
     await expect.poll(() => failure.isVisible()).toBe(true);
     await readable(failure);
     respond = undefined;
@@ -152,7 +152,7 @@ for (const width of [375, 1280]) {
     // The same cards fill in, so what a reader focused or opened stays put.
     expect(await loadingCards!.evaluate(card => card.isConnected)).toBe(true);
     await readable(cards);
-    const metrics = cards.getByRole('region', { name: 'Events', exact: true });
+    const metrics = cards.getByRole('region', { name: /^Events \d+$/ });
     const first = (await metrics.nth(0).boundingBox())!;
     const second = (await metrics.nth(1).boundingBox())!;
     expect(second.y).toBeGreaterThan(first.y + first.height);
@@ -168,7 +168,7 @@ for (const width of [375, 1280]) {
     await readable(cards);
     expect(
       await cards
-        .getByRole('region', { name: 'Events', exact: true })
+        .getByRole('region', { name: /^Events \d+$/ })
         .filter({ hasText: '42' })
         .count()
     ).toBe(2);
@@ -184,7 +184,7 @@ for (const width of [375, 1280]) {
     await readable(cards);
     expect(
       await cards
-        .getByRole('region', { name: 'Events', exact: true })
+        .getByRole('region', { name: /^Events \d+$/ })
         .filter({ hasText: '42' })
         .count()
     ).toBe(2);
@@ -192,7 +192,7 @@ for (const width of [375, 1280]) {
     // share the row; narrower screens wrap them below.
     const wide = page
       .getByLabel('Wide cards')
-      .getByRole('region', { name: 'Events', exact: true });
+      .getByRole('region', { name: /^Events \d+$/ });
     async function wideBoxes() {
       const boxes = [];
       for (let index = 0; index < 3; index++)
@@ -206,7 +206,7 @@ for (const width of [375, 1280]) {
       await page.setViewportSize({ width: 700, height: 900 });
       const odd = page
         .getByLabel('Odd cards')
-        .getByRole('region', { name: 'Events', exact: true });
+        .getByRole('region', { name: /^Events \d+$/ });
       await expect
         .poll(async () => {
           const [first, second, last] = await Promise.all(
@@ -606,7 +606,7 @@ test('a grid joins its widgets with shared lines, and a gap keeps them apart', a
   async function boxes(grid: string) {
     const widgets = page
       .getByLabel(grid)
-      .getByRole('region', { name: 'Events', exact: true });
+      .getByRole('region', { name: /^Events \d+$/ });
     await expect
       .poll(() => widgets.filter({ hasText: '42' }).count())
       .toBe(grid === 'Joined rows' ? 3 : 2);
@@ -791,7 +791,7 @@ test('tables skip rows with repeated keys and keep the rest', async ({
     1
   );
   expect(await table.getByText('Repeated key').count()).toBe(0);
-  expect(await page.getByText('This widget couldn’t render').count()).toBe(0);
+  expect(await page.getByText('This widget is broken').count()).toBe(0);
 });
 
 test('table loading omits counts and search recovery preserves authored actions and reset values', async ({

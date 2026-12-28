@@ -18,6 +18,9 @@
     clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
   );
 }
+.altertable-metric-widget > .altertable-data-widget-body[data-missing] {
+  padding-top: var(--atbl-space-sm);
+}
 .altertable-metric-value {
   margin: var(--atbl-space-sm) 0 2px;
   color: var(--atbl-text);

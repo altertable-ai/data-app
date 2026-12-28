@@ -22,6 +22,9 @@
   justify-content: space-between;
   gap: var(--atbl-space-md);
   min-height: 30px;
+  /* The row is taller than its title, so the title sits as far from the top
+     line as from the side. */
+  margin-block-start: -6px;
 }
 .altertable-data-widget-heading-row > .altertable-widget-heading {
   flex: 1 1 max-content;
@@ -141,10 +144,6 @@
       clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
     );
 }
-.altertable-data-widget-body > .altertable-status-panel {
-  margin: 0;
-  padding: 0;
-}
 
 .altertable-widget-heading-trigger .altertable-data-widget-count {
   margin-inline-start: 0;
@@ -160,33 +159,40 @@
 .altertable-widget-error {
   box-sizing: border-box;
   min-height: 140px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 16px;
   width: 100%;
-  max-width: 520px;
-  margin-inline: auto;
-  text-align: center;
-  color: var(--atbl-muted);
-  font-family: var(--atbl-font);
-  font-size: var(--atbl-type-meta-size);
-  line-height: 1.5;
   overflow: auto;
-  overflow-wrap: anywhere;
 }
-.altertable-widget-error-copy {
-  min-width: 0;
+.altertable-widget-error.altertable-data-widget {
+  padding: var(
+    --atbl-surface-padding,
+    clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
+  );
 }
-.altertable-widget-error strong {
-  color: var(--atbl-text);
+/* Content that never loaded keeps its size under the reason it is missing. */
+.altertable-data-widget-body[data-missing] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.altertable-data-widget-body[data-missing] > * {
+  grid-area: 1 / 1;
+}
+.altertable-data-widget-body[data-missing] > .altertable-widget-boundary {
+  display: block;
+  visibility: hidden;
+}
+.altertable-data-widget-not-loaded {
+  margin: 0;
+  color: var(--atbl-muted);
   font-size: var(--atbl-type-label-size);
-  font-weight: var(--atbl-type-label-weight);
+  line-height: 1.45;
 }
-.altertable-widget-error p {
-  margin: 4px 0 0;
+.altertable-data-widget-notice {
+  padding: var(--atbl-space-md)
+    var(
+      --atbl-surface-padding,
+      clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
+    )
+    0;
 }
 .altertable-widget-error-frame {
   display: flex;

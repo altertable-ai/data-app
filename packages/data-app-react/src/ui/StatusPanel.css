@@ -1,31 +1,25 @@
 .altertable-status-panel {
-  box-sizing: border-box;
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
-  align-items: start;
-  gap: 18px 14px;
-  width: min(100%, 520px);
-  margin: clamp(16px, 4vw, 48px) auto 0;
-  padding: var(--atbl-space-lg);
-  border-radius: var(--atbl-radius-surface);
-  color: var(--atbl-muted);
-  font-size: var(--atbl-type-label-size);
-  line-height: 1.5;
-}
-.altertable-status-panel > svg {
-  margin-top: 1px;
-  color: var(--atbl-danger);
-}
-.altertable-status-copy {
-  min-width: 0;
-}
-.altertable-status-panel strong {
+  max-width: var(--atbl-text-measure);
   color: var(--atbl-text);
-  font-weight: var(--atbl-type-heading-weight);
+  font-size: var(--atbl-type-label-size);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
-.altertable-status-panel p {
-  margin: 4px 0 0;
+.altertable-status-panel > .altertable-button {
+  font-weight: var(--atbl-type-label-weight);
+  text-decoration: underline;
+  text-decoration-color: var(--atbl-muted);
+  text-underline-offset: 3px;
 }
-.altertable-status-action {
-  grid-column: 2;
+/* The action keeps the line height of its sentence, but not its small target. */
+@media (any-pointer: coarse) {
+  .altertable-status-panel > .altertable-button {
+    position: relative;
+  }
+  .altertable-status-panel > .altertable-button::after {
+    content: '';
+    position: absolute;
+    inset: -14px -8px;
+  }
 }

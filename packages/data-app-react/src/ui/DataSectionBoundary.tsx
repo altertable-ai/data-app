@@ -1,4 +1,3 @@
-import { Button } from '@altertable/data-app-visualization/internal';
 import { DataAppError } from '@altertable/data-app/client';
 import { type DataView, assertAuthoring } from '@altertable/data-app/internal';
 import { type ReactNode, type ComponentProps } from 'react';
@@ -6,53 +5,45 @@ import { type ReactNode, type ComponentProps } from 'react';
 import { DataBoundary } from './DataBoundary.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { type EmptyContent } from './presentation.ts';
+import { focusSection } from './SectionFailure.ts';
 import { StatusPanel } from './StatusPanel.tsx';
 
+/** What a reader can understand and do about a failed request. */
 export function errorPresentation(cause: Error) {
   const code = cause instanceof DataAppError ? cause.code : 'request_failed';
   switch (code) {
     case 'source_unauthorized':
       return {
-        title: 'Connection needs attention',
-        description: 'Ask the app owner to reconnect the lakehouse.',
+        title: 'The lakehouse is disconnected.',
+        description: 'Ask the app owner to reconnect it.',
         retryable: false,
       };
     case 'source_forbidden':
       return {
-        title: 'Data access denied',
-        description:
-          'The selected profile cannot read this data. Ask the app owner for access.',
+        title: 'This profile can’t read the data.',
+        description: 'Ask the app owner for access.',
         retryable: false,
       };
     case 'source_query_rejected':
       return {
-        title: 'Couldn’t load results',
-        description:
-          'This data app’s query was rejected. Ask the app owner to fix it.',
+        title: 'The lakehouse rejected this query.',
+        description: 'Ask the app owner to fix it.',
         retryable: false,
       };
     case 'source_rate_limited':
-      return {
-        title: 'Data source is busy',
-        description: 'The lakehouse is handling too many requests.',
-        retryable: true,
-      };
+      return { title: 'The lakehouse is busy.', retryable: true };
     case 'timeout':
       return {
-        title: 'Request timed out',
-        description: 'The lakehouse took too long to respond.',
+        title: 'The lakehouse took too long to respond.',
         retryable: true,
       };
     case 'source_unavailable':
-      return {
-        title: 'Couldn’t load results',
-        description: 'The lakehouse isn’t responding.',
-        retryable: true,
-      };
+      return { title: 'The lakehouse isn’t responding.', retryable: true };
     default:
       return {
-        title: 'Couldn’t load results',
-        description: 'The data request failed.',
+        title: navigator.onLine
+          ? 'The data couldn’t be loaded.'
+          : 'You’re offline.',
         retryable: true,
       };
   }
@@ -111,25 +102,40 @@ export function DataSectionBoundary<Data, Input>({
       notice={notice}
       loadingFallback={loadingFallback}
       emptyFallback={<EmptyState {...fallback} />}
-      error={cause => {
-        const presentation = errorPresentation(cause);
-        const retryAction =
+      onRetry={error?.onRetry ?? (() => void result.refetch())}
+      failure={failed => {
+        const presentation = errorPresentation(failed.error);
+        const stale = failed.kind === 'stale-error';
+        const retry =
           error?.onRetry ??
-          (presentation.retryable ? () => void result.refetch() : undefined);
+          (stale || presentation.retryable
+            ? () => void result.refetch()
+            : undefined);
 
         return (
           <StatusPanel
-            title={error?.title ?? presentation.title}
-            description={error?.description ?? presentation.description}
-            action={retryAction && <Button onClick={retryAction}>Retry</Button>}
+            title={
+              stale ? 'Couldn’t refresh.' : (error?.title ?? presentation.title)
+            }
+            description={
+              stale
+                ? failed.message
+                : error
+                  ? error.description
+                  : presentation.description
+            }
+            action={
+              retry && {
+                label: 'Retry',
+                onClick: button => {
+                  focusSection(button);
+                  retry();
+                },
+              }
+            }
           />
         );
       }}
-      staleError={() => (
-        <Button onClick={error?.onRetry ?? (() => void result.refetch())}>
-          Retry
-        </Button>
-      )}
     >
       {children}
     </DataBoundary>

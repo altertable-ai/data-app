@@ -295,6 +295,7 @@ export function Cases({ category }: CasesProps) {
                   data: '42 recorded events',
                   displayedInput: 'September',
                   requestedInput: 'October',
+                  outdated: true,
                   error: new Error('Fixture failure'),
                   message: 'October couldn’t refresh',
                 };
@@ -785,14 +786,13 @@ export function Cases({ category }: CasesProps) {
             view={dataView}
             loadingFallback={<ContentSkeleton variant="panel" />}
             emptyFallback={<EmptyState {...empty} />}
-            error={() => (
+            failure={() => (
               <StatusPanel
-                title="Request failed"
-                action={
-                  <Button onClick={() => setRequest('ready')}>
-                    Recover request
-                  </Button>
-                }
+                title="The request failed."
+                action={{
+                  label: 'Recover request',
+                  onClick: () => setRequest('ready'),
+                }}
               />
             )}
             notice="inline"
@@ -835,9 +835,9 @@ export function Cases({ category }: CasesProps) {
         </Case>
         <Case title="Initial failure">
           <StatusPanel
-            title="Couldn’t load this view"
-            description="Check the connection and try again."
-            action={<Button>Retry initial request</Button>}
+            title="This view couldn’t be loaded."
+            description="Check the connection."
+            action={{ label: 'Retry initial request', onClick: () => {} }}
           />
         </Case>
       </Section>

@@ -162,7 +162,7 @@ test('a page retry keeps refreshes that are still running forced', async ({
   await refresh.click();
   const retry = page
     .getByRole('alert')
-    .getByRole('button', { name: 'Try again', exact: true });
+    .getByRole('button', { name: 'Retry', exact: true });
   await retry.waitFor();
   expect(host.take()).toEqual(['dated forced', 'plain forced']);
 
@@ -412,7 +412,7 @@ test('a failed options refresh stays in its filter and its retry stays forced', 
   await page.getByRole('button', { name: /^Team / }).click();
   const retry = page
     .getByRole('dialog', { name: 'Team options', exact: true })
-    .getByRole('button', { name: 'Try again', exact: true });
+    .getByRole('button', { name: 'Retry', exact: true });
   await retry.waitFor();
   expect(host.take()).toEqual(['teams forced']);
 

@@ -1,5 +1,4 @@
 import {
-  Button,
   classNames,
   HiddenItemsContext,
   useHiddenItemCount,
@@ -10,7 +9,10 @@ import {
   getDataAppTransport,
 } from '@altertable/data-app/client';
 import { formatCount } from '@altertable/data-app/format';
-import { isInvariantError } from '@altertable/data-app/internal';
+import {
+  isAuthoringError,
+  isInvariantError,
+} from '@altertable/data-app/internal';
 import {
   useId,
   Component,
@@ -38,6 +40,8 @@ import {
   WidgetStatusContext,
   type WidgetStatus,
 } from './RequestHint.tsx';
+import { useWidgetFailure } from './SectionFailure.ts';
+import { StatusPanel } from './StatusPanel.tsx';
 import { WidgetFrameContext } from './widget-frame.ts';
 import type { WidgetEvidence } from './WidgetEvidence.ts';
 
@@ -127,14 +131,21 @@ function DataWidgetContent({
   const framed = use(WidgetFrameContext);
   const titleId = useId();
   const sectionStatus = use(WidgetStatusContext);
+  const failure = useWidgetFailure();
+  const report = failure?.report;
+  const notice = report?.kind === 'notice' ? report.content : undefined;
   const status =
     suppliedStatus ??
+    (report?.kind === 'status' ? report.status : undefined) ??
     (sectionStatus && {
       kind: sectionStatus.showUpdating ? 'updating' : 'idle',
     });
   const inspectionVisual = use(InspectionVisual);
   const Heading = `h${headingLevel}` as ElementType;
-  const loading = props['aria-busy'] === true || props['aria-busy'] === 'true';
+  const busy = props['aria-busy'] === true || props['aria-busy'] === 'true';
+  // The request this widget waits for has failed.
+  const missing = busy && failure !== undefined;
+  const loading = busy && !missing;
   const updating =
     !loading &&
     (suppliedStatus?.kind === 'updating' || sectionStatus?.updating === true);
@@ -148,6 +159,13 @@ function DataWidgetContent({
         footer={emptyFallback ? undefined : footer}
         loadingLabel={loading ? 'Loading' : undefined}
         updating={updating}
+        missing={
+          missing
+            ? (notice ?? (
+                <p className="altertable-data-widget-not-loaded">Not loaded</p>
+              ))
+            : undefined
+        }
       >
         <WidgetBoundary
           name={typeof title === 'string' ? title : 'Widget'}
@@ -158,12 +176,12 @@ function DataWidgetContent({
       </WidgetContent>
     </HiddenItemsContext>
   );
-  const hiddenNote = hiddenItems.hidden > 0 && !loading && (
+  const hiddenNote = hiddenItems.hidden > 0 && !busy && (
     <HiddenItemsNote count={hiddenItems.hidden} />
   );
   const explicitAnnotationId = annotationId ?? props.id;
   const help =
-    evidence && !loading ? (
+    evidence && !busy ? (
       <AboutData
         id={evidence.id}
         references={{
@@ -195,6 +213,7 @@ function DataWidgetContent({
   return (
     <section
       {...props}
+      aria-busy={loading || undefined}
       {...getAnnotationProps({
         id: explicitAnnotationId ?? evidence?.id ?? titleId,
         fallbackId:
@@ -232,6 +251,9 @@ function DataWidgetContent({
         </div>
         {description && <p>{description}</p>}
       </header>
+      {!missing && notice && (
+        <div className="altertable-data-widget-notice">{notice}</div>
+      )}
       {visual}
     </section>
   );
@@ -254,6 +276,8 @@ type WidgetContentProps = {
   footer?: ReactNode;
   updating: boolean;
   loadingLabel?: string;
+  /** Stands in for content that never loaded, which keeps its size underneath. */
+  missing?: ReactNode;
   children: ReactNode;
 };
 
@@ -263,6 +287,7 @@ function WidgetContent({
   footer,
   updating,
   loadingLabel,
+  missing,
   children,
 }: WidgetContentProps) {
   return (
@@ -272,8 +297,10 @@ function WidgetContent({
         data-padding={bodyPadding}
         aria-busy={updating || undefined}
         data-updating={updating || undefined}
+        data-missing={missing !== undefined || undefined}
       >
         {children}
+        {missing !== undefined && <div>{missing}</div>}
         {loadingLabel && <LoadingStatus label={loadingLabel} />}
       </div>
       {footer && (
@@ -292,37 +319,52 @@ export function WidgetRender({ render }: WidgetRenderProps) {
 
 export const DataWidget = withWidgetBoundary(DataWidgetInner);
 
-function RepairButton() {
+type RenderFailureProps = { cause: unknown };
+
+/** Viewers learn that the rest still works. The cause shows to those who can act on it:
+ * authors whose code broke a contract, and anyone in a host that can repair the app. */
+function RenderFailure({ cause }: RenderFailureProps) {
   const bridge = getDataAppTransport();
   const [state, setState] = useState(bridge?.snapshot());
   const [pending, setPending] = useState(false);
   useEffect(() => bridge?.subscribe(setState), [bridge]);
-  const status =
+  const repair =
     state && typeof state === 'object' && 'repair' in state
       ? state.repair
       : undefined;
+  const explained = repair !== undefined || isAuthoringError(cause);
+
+  function requestRepair() {
+    if (!bridge || pending) return;
+    setPending(true);
+    // Send the report and manual intent atomically through the shared controller.
+    void bridge
+      .request({
+        route: 'diagnostics:repair',
+        payload: appDiagnostics.snapshot(),
+      })
+      .catch(() => {})
+      .finally(() => setPending(false));
+  }
+
   return (
-    <Button
-      size="compact"
-      variant="outline"
-      disabled={
-        pending || status === 'pending' || !status || status === 'unsupported'
+    <StatusPanel
+      title="This widget is broken."
+      description={
+        explained && cause instanceof Error && cause.message
+          ? cause.message.slice(0, 240)
+          : 'Ask the app owner to fix it.'
       }
-      onClick={() => {
-        if (!bridge || pending) return;
-        setPending(true);
-        // Send the report and manual intent atomically through the shared controller.
-        void bridge
-          .request({
-            route: 'diagnostics:repair',
-            payload: appDiagnostics.snapshot(),
-          })
-          .catch(() => {})
-          .finally(() => setPending(false));
-      }}
-    >
-      Fix error
-    </Button>
+      action={
+        repair === undefined || repair === 'unsupported'
+          ? undefined
+          : {
+              label: 'Fix error',
+              disabled: pending || repair === 'pending',
+              onClick: requestRepair,
+            }
+      }
+    />
   );
 }
 
@@ -385,10 +427,6 @@ class RenderBoundary extends Component<
     // An SDK bug leaves no state worth showing; the app root fails instead.
     if (isInvariantError(this.state.error)) throw this.state.error;
     const { error: cause } = this.state;
-    const message =
-      cause instanceof Error
-        ? cause.message.slice(0, 240)
-        : 'An unexpected render error occurred.';
     const { height, width } = this.props.getDimensions();
     const error = (
       <section
@@ -409,11 +447,7 @@ class RenderBoundary extends Component<
             : undefined
         }
       >
-        <div className="altertable-widget-error-copy" role="alert">
-          <strong>This widget couldn’t render</strong>
-          <p>{message || 'Other content is still available.'}</p>
-        </div>
-        <RepairButton />
+        <RenderFailure cause={cause} />
       </section>
     );
     if (this.props.mode !== 'widget') return error;

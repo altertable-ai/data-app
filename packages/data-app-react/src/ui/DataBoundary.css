@@ -1,31 +1,13 @@
 .altertable-data-boundary {
   min-width: 0;
 }
+.altertable-data-boundary:focus {
+  outline: none;
+}
 .altertable-data-boundary-notice {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-height: 44px;
-  margin: 0 0 14px;
-  padding: 8px 0;
-  border: 0;
-  border-radius: var(--atbl-radius-control);
-  color: var(--atbl-muted);
-  background: transparent;
-  font-size: var(--atbl-type-meta-size);
-  line-height: 1.45;
+  margin-block-end: var(--atbl-space-md);
 }
-.altertable-data-boundary-notice > svg {
-  flex: none;
-  color: var(--atbl-danger);
-}
-.altertable-data-boundary-message {
-  flex: 1 1 240px;
-}
-.altertable-data-boundary-action {
-  margin-left: auto;
-}
-.altertable-data-boundary-action button {
-  min-height: 32px;
+/* Placeholders would promise data that is no longer on its way. */
+.altertable-data-boundary-content[data-failed] .altertable-skeleton {
+  visibility: hidden;
 }

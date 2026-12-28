@@ -5,6 +5,7 @@ import {
 } from '@altertable/data-app-visualization/internal';
 import { createContext } from 'react';
 
+import { focusSection } from './SectionFailure.ts';
 import { ShimmerText } from './ShimmerText.tsx';
 
 /** Idle keeps the same reserved space as refresh and failure. Initial loading belongs to skeletons. */
@@ -39,7 +40,7 @@ export function RequestHint({ message, onRetry }: RequestHintProps) {
       </span>
       {onRetry && (
         <Button variant="ghost" size="compact" onClick={onRetry}>
-          Try again
+          Retry
         </Button>
       )}
     </div>
@@ -52,7 +53,11 @@ type WidgetStatusControlProps = { status?: WidgetStatus };
 export function WidgetStatusControl({ status }: WidgetStatusControlProps) {
   if (!status) return null;
   const failed = status.kind === 'error';
-  const message = (failed && status.message) || 'Couldn’t refresh';
+  // Without its period, so the advice after it reads as the next sentence.
+  const message = ((failed && status.message) || 'Couldn’t refresh').replace(
+    /\.$/,
+    ''
+  );
 
   return (
     <div
@@ -66,12 +71,15 @@ export function WidgetStatusControl({ status }: WidgetStatusControlProps) {
         <>
           <span className="altertable-sr-only">{message}</span>
           <Tooltip
-            content={`${message}. ${status.onRetry ? 'Try again to refresh these results.' : 'Refresh this view to try again.'}`}
+            content={`${message}. ${status.onRetry ? 'Retry to refresh these results.' : 'Refresh this view to retry.'}`}
           >
             <Button
               variant="ghost"
               size="compact"
-              onClick={status.onRetry}
+              onClick={event => {
+                focusSection(event.currentTarget);
+                status.onRetry?.();
+              }}
               disabled={!status.onRetry}
             >
               <AppIcon name="error" size={14} />
