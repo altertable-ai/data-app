@@ -47,7 +47,7 @@ test('preset keyboard navigation retains input focus, and syntax errors recover 
   expect(await input.inputValue()).toBe('not a date');
   expect(await input.getAttribute('aria-invalid')).toBe('true');
   await page
-    .getByRole('complementary', { name: 'Date range syntax help' })
+    .getByRole('group', { name: 'Date range syntax help' })
     .getByRole('button', { name: /^45m/ })
     .click();
   await expect
@@ -59,7 +59,7 @@ test('preset keyboard navigation retains input focus, and syntax errors recover 
   await input.press('End');
   expect(
     await page
-      .getByRole('complementary', { name: 'Date range syntax help' })
+      .getByRole('group', { name: 'Date range syntax help' })
       .isVisible()
   ).toBe(true);
   await input.press('Escape');
@@ -235,7 +235,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page
       .getByRole('option', { name: 'Type a range…', exact: true })
       .click();
-    const help = page.getByRole('complementary', {
+    const help = page.getByRole('group', {
       name: 'Date range syntax help',
     });
     await help.scrollIntoViewIfNeeded();
@@ -846,7 +846,7 @@ test('syntax examples show the dates they select, near the last day with data', 
   const input = page.getByRole('combobox', { name: 'Date range', exact: true });
   await input.click();
   await page.getByRole('option', { name: 'Type a range…' }).click();
-  const help = page.getByRole('complementary', {
+  const help = page.getByRole('group', {
     name: 'Date range syntax help',
   });
   expect(

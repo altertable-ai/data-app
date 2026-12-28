@@ -147,7 +147,7 @@ export function Sheet({
     >
       <PopoverContainerContext value={portalContainer ?? undefined}>
         <div className="altertable-sheet-shell">
-          <header className="altertable-sheet-header">
+          <div className="altertable-sheet-header">
             <div>
               <h2 id={titleId}>{title}</h2>
               {description && <p id={descriptionId}>{description}</p>}
@@ -164,13 +164,11 @@ export function Sheet({
                 <AppIcon name="close" />
               </Button>
             </div>
-          </header>
+          </div>
           <GradientScroll className="altertable-sheet-body" fadeStart={false}>
             {children}
           </GradientScroll>
-          {footer && (
-            <footer className="altertable-sheet-footer">{footer}</footer>
-          )}
+          {footer && <div className="altertable-sheet-footer">{footer}</div>}
         </div>
       </PopoverContainerContext>
     </dialog>
