@@ -35,8 +35,12 @@ export async function executeDataOperation(
   let input: unknown;
   try {
     input = operation.input(value);
-  } catch {
-    throw new OperationInputError();
+  } catch (error) {
+    // The public message stays general; diagnostics show why the input failed.
+    throw new OperationInputError(
+      error instanceof Error ? error.message : undefined,
+      { cause: error }
+    );
   }
 
   const timeout = AbortSignal.timeout(operation.policy.maxDurationMs);
