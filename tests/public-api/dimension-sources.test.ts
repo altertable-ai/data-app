@@ -222,6 +222,52 @@ for (const kind of ['include', 'exclude'] as const) {
   });
 }
 
+test('selected members are checked together, a few at a time, until one fails', async () => {
+  const { operations, input } = sourceApp('multiple');
+  const members = Array.from({ length: 20 }, (_, index) => ({
+    kind: 'value' as const,
+    value: index,
+  }));
+  async function load(rejected?: number) {
+    let running = 0;
+    let peak = 0;
+    const checked: number[] = [];
+    const client = createDataClient({
+      operations,
+      lakehouse: {
+        async queryAllById(queryId, { params }) {
+          if (queryId !== 'customers') return { columns: [], rows: [] };
+          const member = params!.member as number;
+          checked.push(member);
+          peak = Math.max(peak, ++running);
+          await new Promise(resolve => setTimeout(resolve, 5));
+          running--;
+          return {
+            columns: [{ name: 'value' }, { name: 'label' }],
+            rows: member === rejected ? [] : [[member, `Customer ${member}`]],
+          };
+        },
+      },
+    });
+    const result = await client
+      .query('sales', { ...input, customer: { kind: 'include', members } })
+      .then(
+        () => 'loaded',
+        (error: { code: string }) => error.code
+      );
+    await new Promise(resolve => setTimeout(resolve, 20));
+    return { result, peak, checked };
+  }
+  const loaded = await load();
+  expect(loaded.result).toBe('loaded');
+  expect(loaded.checked).toEqual(members.map(({ value }) => value));
+  expect(loaded.peak).toBeGreaterThan(1);
+  expect(loaded.peak).toBeLessThanOrEqual(6);
+  const failed = await load(0);
+  expect(failed.result).toBe('invalid_input');
+  expect(failed.checked.length).toBeLessThan(members.length);
+});
+
 test('malformed selections fail at the parser boundary', () => {
   const { operations, input } = sourceApp();
   for (const members of [

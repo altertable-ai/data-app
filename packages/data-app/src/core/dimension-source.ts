@@ -155,20 +155,31 @@ async function loadOptions<Value extends DimensionValue>(
     throw new DimensionMembershipError(`Invalid ${filter.label} member.`);
   return options;
 }
+const MAX_MEMBER_LOOKUPS = 6;
+
 /** Source dimension selections must name members the source query returns. */
 export async function validateSourceMembers(
   filters: FilterCollection,
   input: unknown,
   query: Query
 ) {
+  // Every worker takes from one iterator, so a failure also stops the others.
+  const lookups = selectedMembers(filters, input);
+  async function check() {
+    for (const { filter, member } of lookups)
+      await loadOptions(filter, member, query);
+  }
+  await Promise.all(Array.from({ length: MAX_MEMBER_LOOKUPS }, check));
+}
+
+function* selectedMembers(filters: FilterCollection, input: unknown) {
   for (const [name, filter] of Object.entries(filters)) {
     if (filter.kind !== 'dimension' || !(dimensionSource in filter)) continue;
     const selection = (input as Record<string, DimensionSelection>)[name];
     invariant(selection, `Missing ${filter.label} selection.`);
     if (selection.kind === 'all') continue;
     for (const member of selection.members)
-      if (member.kind === 'value')
-        await loadOptions(filter, member.value, query);
+      if (member.kind === 'value') yield { filter, member: member.value };
   }
 }
 export function attachDimensionSelectors(
