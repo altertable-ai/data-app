@@ -16,11 +16,12 @@
     0;
 }
 .altertable-data-widget-heading-row {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--atbl-space-md);
+  gap: var(--atbl-space-md) var(--atbl-space-sm);
   /* The row is taller than its title, so the title sits as far from the top
      line as from the side. */
   margin-block-start: -6px;
@@ -37,6 +38,22 @@
   align-items: center;
   max-width: 100%;
   margin-inline-start: auto;
+}
+/* A status alone beside the title takes no space, so it never pushes the content
+   down. In a tight widget it covers the end of the title while it shows. */
+.altertable-data-widget-help:has(> .altertable-widget-status:only-child) {
+  display: contents;
+}
+.altertable-data-widget-help > .altertable-widget-status:only-child {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  width: auto;
+  background: var(--atbl-surface);
+}
+.altertable-data-widget-help
+  > .altertable-widget-status:only-child:not(:empty) {
+  padding-inline-start: var(--atbl-space-sm);
 }
 .altertable-data-widget-actions {
   display: flex;

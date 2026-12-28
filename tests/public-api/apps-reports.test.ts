@@ -152,7 +152,7 @@ for (const width of [375, 1280]) {
     // The same cards fill in, so what a reader focused or opened stays put.
     expect(await loadingCards!.evaluate(card => card.isConnected)).toBe(true);
     await readable(cards);
-    const metrics = cards.getByRole('region', { name: /^Events \d+$/ });
+    const metrics = cards.getByRole('region', { name: /[Ee]vents \d+$/ });
     const first = (await metrics.nth(0).boundingBox())!;
     const second = (await metrics.nth(1).boundingBox())!;
     expect(second.y).toBeGreaterThan(first.y + first.height);
@@ -168,7 +168,7 @@ for (const width of [375, 1280]) {
     await readable(cards);
     expect(
       await cards
-        .getByRole('region', { name: /^Events \d+$/ })
+        .getByRole('region', { name: /[Ee]vents \d+$/ })
         .filter({ hasText: '42' })
         .count()
     ).toBe(2);
@@ -184,7 +184,7 @@ for (const width of [375, 1280]) {
     await readable(cards);
     expect(
       await cards
-        .getByRole('region', { name: /^Events \d+$/ })
+        .getByRole('region', { name: /[Ee]vents \d+$/ })
         .filter({ hasText: '42' })
         .count()
     ).toBe(2);
@@ -192,7 +192,7 @@ for (const width of [375, 1280]) {
     // share the row; narrower screens wrap them below.
     const wide = page
       .getByLabel('Wide cards')
-      .getByRole('region', { name: /^Events \d+$/ });
+      .getByRole('region', { name: /[Ee]vents \d+$/ });
     async function wideBoxes() {
       const boxes = [];
       for (let index = 0; index < 3; index++)
@@ -206,7 +206,7 @@ for (const width of [375, 1280]) {
       await page.setViewportSize({ width: 700, height: 900 });
       const odd = page
         .getByLabel('Odd cards')
-        .getByRole('region', { name: /^Events \d+$/ });
+        .getByRole('region', { name: /[Ee]vents \d+$/ });
       await expect
         .poll(async () => {
           const [first, second, last] = await Promise.all(
@@ -606,7 +606,7 @@ test('a grid joins its widgets with shared lines, and a gap keeps them apart', a
   async function boxes(grid: string) {
     const widgets = page
       .getByLabel(grid)
-      .getByRole('region', { name: /^Events \d+$/ });
+      .getByRole('region', { name: /[Ee]vents \d+$/ });
     await expect
       .poll(() => widgets.filter({ hasText: '42' }).count())
       .toBe(grid === 'Joined rows' ? 3 : 2);
@@ -939,4 +939,26 @@ test('table search invalidates normalized fields when the searchable text change
   await expect
     .poll(() => table.getByRole('row').allTextContents())
     .toEqual(['NameCount', 'Café <table>1234']);
+});
+
+test('metric values line up across a row at every width', async ({ page }) => {
+  await page.goto('/layout');
+  await expect.poll(() => page.getByText(/[Ee]vents \d+$/).count()).toBe(15);
+  for (let width = 320; width <= 1400; width += 40) {
+    await page.setViewportSize({ width, height: 800 });
+    const offsets = await page
+      .locator('.altertable-metric-widget:not(:has(header p))')
+      .evaluateAll(widgets =>
+        widgets.map(widget => {
+          const value = widget.querySelector('.altertable-metric-value')!;
+          return Math.round(
+            value.getBoundingClientRect().top -
+              widget.getBoundingClientRect().top
+          );
+        })
+      );
+    expect(new Set(offsets).size, `at ${width}px: ${offsets.join()}`).toBe(1);
+    // An empty status leaves the value one line below its title.
+    expect(offsets[0]).toBeLessThan(80);
+  }
 });

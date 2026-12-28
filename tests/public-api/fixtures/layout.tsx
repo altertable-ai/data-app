@@ -53,7 +53,8 @@ const metrics = Array.from({ length: 15 }, (_, index) =>
   view.metric(
     {
       id: `activity-${index + 1}`,
-      label: `Events ${index + 1}`,
+      // One longer name, as real metrics in a row differ in length.
+      label: index === 6 ? 'Average events 7' : `Events ${index + 1}`,
       format: { kind: 'count' },
       glossaryId: 'activity',
     },

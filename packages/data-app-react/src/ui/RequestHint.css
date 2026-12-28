@@ -19,7 +19,7 @@
   align-items: center;
   justify-content: flex-end;
   flex: none;
-  width: 90px;
+  width: 88px;
   height: 30px;
   color: var(--atbl-muted);
   font: var(--atbl-type-meta-size)/var(--atbl-type-label-leading)
@@ -27,5 +27,5 @@
 }
 .altertable-widget-status-failure {
   display: flex;
-  gap: 6px;
+  gap: var(--atbl-space-xs);
 }
