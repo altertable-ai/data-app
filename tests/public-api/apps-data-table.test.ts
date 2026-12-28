@@ -640,7 +640,7 @@ test('rows span their card, and bars line up', async ({ page }) => {
   }
   await page.goto('/data-table');
   await expect.poll(() => bodyRowCount(page)).toBe(12);
-  expect(await insets()).toEqual({ start: 1, end: 1, text: 0 });
+  expect(await insets()).toEqual({ start: 0, end: 0, text: 0 });
   const bars = await table(page)
     .locator('.altertable-table-bar')
     .evaluateAll(elements =>
@@ -656,14 +656,14 @@ test('rows span their card, and bars line up', async ({ page }) => {
   await columnMenu(page, 'Plan').focus();
   await page.keyboard.press('Shift+ArrowLeft');
   await page.keyboard.press('Shift+ArrowLeft');
-  await expect.poll(insets).toEqual({ start: 1, end: 1, text: 0 });
+  await expect.poll(insets).toEqual({ start: 0, end: 0, text: 0 });
 
   // Nor does it cut the row actions there.
   await page.goto('/data-table?actions');
   await expect.poll(() => bodyRowCount(page)).toBe(12);
   await columnMenu(page, 'Plan').focus();
   await page.keyboard.press('Shift+ArrowLeft');
-  await expect.poll(insets).toEqual({ start: 1, end: 1, text: 0 });
+  await expect.poll(insets).toEqual({ start: 0, end: 0, text: 0 });
   const action = page.getByText('Open account').first();
   expect(
     await action.evaluate(button => {

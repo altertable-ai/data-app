@@ -63,7 +63,7 @@ describe('export', () => {
         .isVisible()
     ).toBe(true);
     const downloaded = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Try again', exact: true }).click();
+    await page.getByRole('button', { name: 'Retry', exact: true }).click();
     expect(await contents(await downloaded)).toContain('Alice');
     await expect
       .poll(() =>
@@ -181,8 +181,7 @@ describe('export', () => {
         app
           .getByRole('alert')
           .filter({
-            hasText:
-              'Couldn’t refresh. Showing group Beta while group Alpha is unavailable.',
+            hasText: 'Showing group Beta while group Alpha is unavailable.',
           })
           .isVisible()
       )
@@ -222,14 +221,14 @@ describe('export', () => {
     await button.click();
     await expect
       .poll(() => app.getByRole('alert').textContent())
-      .toBe('Couldn’t export data.Try again');
+      .toBe('Couldn’t export data.Retry');
 
     await expect.poll(() => button.isEnabled()).toBe(true);
     await page
       .getByRole('button', { name: 'Allow exports', exact: true })
       .click();
     const downloaded = page.waitForEvent('download');
-    await app.getByRole('button', { name: 'Try again', exact: true }).click();
+    await app.getByRole('button', { name: 'Retry', exact: true }).click();
     expect((await downloaded).suggestedFilename()).toBe(
       'sample-counts-all-data.csv'
     );

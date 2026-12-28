@@ -1,39 +1,67 @@
+/* Every surface that pads its content, so text lines up across them. Optional
+   public --atbl-surface-padding overrides it. */
+.altertable-data-widget,
+.altertable-visualization-widget-content,
+.altertable-content-skeleton,
+.altertable-notice,
+.altertable-app-content-footer {
+  --atbl-internal-panel-padding: var(
+    --atbl-surface-padding,
+    clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
+  );
+}
 .altertable-data-widget {
   min-width: 0;
-  border: 1px solid var(--atbl-border);
-  border-radius: calc(var(--atbl-radius-surface) * 1.5);
-  corner-shape: squircle;
+  /* A Grid that joins its widgets rounds their outer corners instead. */
+  border-radius: var(--atbl-internal-panel-radius, var(--atbl-radius-surface));
+  /* Outside the box, so neighbors 1px apart in a Grid share one line. */
+  outline: 1px solid var(--atbl-border);
   background: var(--atbl-surface);
-  box-shadow: var(--atbl-shadow-surface);
+  overflow: clip;
 }
 .altertable-data-widget-header {
-  padding: var(
-      --atbl-surface-padding,
-      clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
-    )
-    var(
-      --atbl-surface-padding,
-      clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
-    )
+  padding: var(--atbl-internal-panel-padding) var(--atbl-internal-panel-padding)
     0;
 }
 .altertable-data-widget-heading-row {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--atbl-space-md);
-  min-height: 30px;
+  gap: var(--atbl-space-md) var(--atbl-space-sm);
+  /* The row is taller than its title, so the title sits as far from the top
+     line as from the side. */
+  margin-block-start: -6px;
 }
 .altertable-data-widget-heading-row > .altertable-widget-heading {
   flex: 1 1 max-content;
+  align-content: center;
   min-width: 0;
+  min-height: 30px;
 }
 .altertable-data-widget-help {
   display: flex;
   flex: none;
   align-items: center;
   max-width: 100%;
+  margin-inline-start: auto;
+}
+/* A status alone beside the title takes no space, so it never pushes the content
+   down. In a tight widget it covers the end of the title while it shows. */
+.altertable-data-widget-help:has(> .altertable-widget-status:only-child) {
+  display: contents;
+}
+.altertable-data-widget-help > .altertable-widget-status:only-child {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  width: auto;
+  background: var(--atbl-surface);
+}
+.altertable-data-widget-help
+  > .altertable-widget-status:only-child:not(:empty) {
+  padding-inline-start: var(--atbl-space-sm);
 }
 .altertable-data-widget-actions {
   display: flex;
@@ -90,17 +118,17 @@
   line-height: 1.45;
 }
 .altertable-data-widget-body {
+  /* Concentric corners for panels inside: the outer radius less the padding between
+     them, and never sharper than a control. */
+  --atbl-internal-inset-radius: max(
+    var(--atbl-radius-control),
+    var(--atbl-radius-surface) - var(--atbl-internal-panel-padding)
+  );
+  --atbl-internal-panel-radius: var(--atbl-internal-inset-radius);
   position: relative;
   min-width: 0;
-  padding: var(--atbl-space-md)
-    var(
-      --atbl-surface-padding,
-      clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
-    )
-    var(
-      --atbl-surface-padding,
-      clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
-    );
+  padding: var(--atbl-space-md) var(--atbl-internal-panel-padding)
+    var(--atbl-internal-panel-padding);
 }
 .altertable-data-widget-body[data-padding='flush'] {
   padding: 0;
@@ -113,10 +141,7 @@
   > .altertable-table,
 .altertable-visualization-widget-content > .altertable-table,
 .altertable-table-widget-content > .altertable-table {
-  --atbl-internal-table-gutter: var(
-    --atbl-surface-padding,
-    clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
-  );
+  --atbl-internal-table-gutter: var(--atbl-internal-panel-padding);
 }
 .altertable-focused-widget
   :is(
@@ -125,12 +150,6 @@
   )
   > .altertable-table {
   --atbl-internal-table-gutter: var(--atbl-space-md);
-}
-/* The last row's fill stays inside a card whose corners outgrow its padding. */
-.altertable-data-widget-body:has(.altertable-table) {
-  overflow: clip;
-  border-radius: 0 0 calc(var(--atbl-radius-surface) * 1.5 - 1px)
-    calc(var(--atbl-radius-surface) * 1.5 - 1px);
 }
 .altertable-data-widget-body[data-updating],
 .altertable-data-widget-body[data-updating]
@@ -143,15 +162,7 @@
   color: color-mix(in srgb, var(--atbl-text) 20%, var(--atbl-muted));
 }
 .altertable-data-widget-footer {
-  padding: var(--atbl-space-md)
-    var(
-      --atbl-surface-padding,
-      clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
-    );
-}
-.altertable-data-widget-body > .altertable-status-panel {
-  margin: 0;
-  padding: 0;
+  padding: var(--atbl-space-md) var(--atbl-internal-panel-padding);
 }
 
 .altertable-widget-heading-trigger .altertable-data-widget-count {
@@ -168,33 +179,34 @@
 .altertable-widget-error {
   box-sizing: border-box;
   min-height: 140px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 16px;
   width: 100%;
-  max-width: 520px;
-  margin-inline: auto;
-  text-align: center;
-  color: var(--atbl-muted);
-  font-family: var(--atbl-font);
-  font-size: var(--atbl-type-meta-size);
-  line-height: 1.5;
   overflow: auto;
-  overflow-wrap: anywhere;
 }
-.altertable-widget-error-copy {
-  min-width: 0;
+.altertable-widget-error.altertable-data-widget {
+  padding: var(--atbl-internal-panel-padding);
 }
-.altertable-widget-error strong {
-  color: var(--atbl-text);
+/* Content that never loaded keeps its size under the reason it is missing. */
+.altertable-data-widget-body[data-missing] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.altertable-data-widget-body[data-missing] > * {
+  grid-area: 1 / 1;
+}
+.altertable-data-widget-body[data-missing] > .altertable-widget-boundary {
+  display: block;
+  visibility: hidden;
+}
+/* The title already leads, so the reason stays quiet and its action stands out. */
+.altertable-widget-error,
+.altertable-data-widget-missing,
+.altertable-data-widget-notice {
+  color: var(--atbl-muted);
   font-size: var(--atbl-type-label-size);
-  font-weight: var(--atbl-type-label-weight);
+  line-height: 1.45;
 }
-.altertable-widget-error p {
-  margin: 4px 0 0;
+.altertable-data-widget-notice {
+  padding: var(--atbl-space-md) var(--atbl-internal-panel-padding) 0;
 }
 .altertable-widget-error-frame {
   display: flex;

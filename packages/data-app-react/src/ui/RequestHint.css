@@ -8,9 +8,6 @@
   font: var(--atbl-type-meta-size)/var(--atbl-type-label-leading)
     var(--atbl-font);
 }
-.altertable-request-hint > button {
-  flex: none;
-}
 .altertable-request-hint-message {
   min-width: 0;
   overflow: hidden;
@@ -20,27 +17,15 @@
 .altertable-widget-status {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   flex: none;
-  width: 78px;
+  width: 88px;
   height: 30px;
   color: var(--atbl-muted);
   font: var(--atbl-type-meta-size)/var(--atbl-type-label-leading)
     var(--atbl-font);
 }
-.altertable-widget-status .altertable-button {
-  gap: 5px;
-}
-.altertable-widget-status .altertable-button svg {
-  color: var(--atbl-danger);
-}
-.altertable-request-hint-copy {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-.altertable-request-hint-copy > svg {
-  flex: none;
-  color: var(--atbl-danger);
+.altertable-widget-status-failure {
+  display: flex;
+  gap: var(--atbl-space-xs);
 }

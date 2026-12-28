@@ -1,7 +1,20 @@
 # Layout
 
-Use `<Stack>` for reading order, `<Grid>` for peer widgets, and `<GridItem>` for
-spans. The shell owns page width and gutters; parents own spacing and widgets
+Use `<Stack>` for reading order and `<Grid>` for peer widgets, then nest them:
+
+| You want                                | Compose                                              |
+| --------------------------------------- | ---------------------------------------------------- |
+| Peers side by side, joined as one panel | `<Grid columns={n}>`                                 |
+| Joined rows with different columns      | A `<Grid>` per row inside an outer `<Grid>`          |
+| A main chart wider than its breakdowns  | `<GridItem span={n}>` around the chart               |
+| Prose joined to widgets                 | `<TextWidget>` in the grid                           |
+| Prose or a heading between groups       | `<TextContent>` or `<SectionHeading>` in a `<Stack>` |
+| Separate topics on one page             | A `<Grid>` per topic inside a `<Stack>`              |
+| Distinct questions, one at a time       | `<Tabs>`                                             |
+| Peers that stand apart                  | `gap` on the `<Grid>`                                |
+| Widgets apart, at their content height  | `align="start"` on the `<Grid>`                      |
+
+The shell owns page width and gutters; parents own spacing and widgets
 own internal padding. Lay out sections the same way as widgets; static headings
 and prose stay outside their loading boundaries. Keep default density unless
 customization is requested.
@@ -37,25 +50,31 @@ Grids wrap to fit their container and spans collapse when needed. Set widget
 
 The page fills the window up to 2560px, and chart plots grow taller as their widget widens.
 Set `columns` to the number of peers that belong side by side on a wide
-screen, up to six; the grid drops columns as space runs out. Give each row of
-a dashboard its own `<Grid>`, led by the summary that answers the question:
+screen, up to six; the grid drops columns as space runs out.
+
+Lead a dashboard with the summary that answers the question, joined to the
+detail behind it:
 
 ```tsx
 // ... ordersMetric, revenueMetric, refundsMetric, trendContent, mixContent
-<Stack>
-  <Grid columns={3} minItemWidth="compact" align="stretch">
+<Grid>
+  <Grid columns={3} minItemWidth="compact">
     <MetricWidget metric={ordersMetric} source={result} />
     <MetricWidget metric={revenueMetric} source={result} />
     <MetricWidget metric={refundsMetric} source={result} />
   </Grid>
-  <Grid columns={3} align="stretch">
+  <Grid columns={3}>
     <GridItem span={2}>
       <DataSection content={trendContent} />
     </GridItem>
     <DataSection content={mixContent} />
   </Grid>
-</Stack>
+</Grid>
 ```
+
+A grid joins only when every cell is a widget, a section, or another grid.
+Captions, plain prose, and custom wrappers keep its cells apart, even inside a
+nested grid or a section.
 
 Span the primary chart across more tracks than its supporting breakdowns.
 Leave chart heights to the SDK unless the brief needs a fixed size.

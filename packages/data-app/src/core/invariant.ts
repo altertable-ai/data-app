@@ -19,6 +19,11 @@ export function isInvariantError(error: unknown): boolean {
   return error instanceof Error && error.name === 'InvariantError';
 }
 
+/** Whether a thrown value tells the app's author what to fix. Checks the name, as above. */
+export function isAuthoringError(error: unknown): boolean {
+  return error instanceof Error && error.name === 'AuthoringError';
+}
+
 /** Assert a guarantee the SDK owns; a failure is an SDK bug. */
 export function invariant(
   condition: unknown,

@@ -361,7 +361,7 @@ function OrderResults({ result }: OrderResultsProps) {
           );
         }}
       </TextWidget>
-      <Grid columns={4} minItemWidth="compact" align="stretch">
+      <Grid columns={4} minItemWidth="compact">
         <MetricWidget
           metric={orderCountMetric}
           source={result}
@@ -383,7 +383,7 @@ function OrderResults({ result }: OrderResultsProps) {
           description="Refunded order value, attributed to the order date."
         />
       </Grid>
-      <Grid columns={3} align="stretch">
+      <Grid columns={3}>
         <GridItem span={2}>
           <VisualizationWidget
             title="Orders per day"

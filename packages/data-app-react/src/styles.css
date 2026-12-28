@@ -30,6 +30,7 @@
 @import './ui/DataViewToast.css' layer(atbl.components);
 @import './ui/DataBoundary.css' layer(atbl.components);
 @import './ui/StatusPanel.css' layer(atbl.components);
+@import './ui/RecoveryButton.css' layer(atbl.components);
 @import './ui/GettingStarted.css' layer(atbl.components);
 @import './ui/Stack.css' layer(atbl.components);
 @import './ui/Notice.css' layer(atbl.components);

@@ -129,9 +129,21 @@ const summaryContent = summaryView.content(
       </>
     )
 );
-const trendContent = trendView.content(
-  result => !result.loading && <RegionResult title="Trend" {...result.input} />
-);
+const trendContent = trendView.content(result => (
+  <DataWidget
+    title="Regional trend"
+    evidence={{ id: 'trend', queryNames: ['trend'] }}
+    reading={
+      result.loading
+        ? { loading: true }
+        : { loading: false, value: result.input.region }
+    }
+    isEmpty={() => false}
+    emptyFallback={{ title: 'No trend' }}
+  >
+    {region => <RegionResult title="Trend" region={region} />}
+  </DataWidget>
+));
 const breakdownContent = breakdownView.content(
   result =>
     !result.loading && <RegionResult title="Breakdown" {...result.input} />

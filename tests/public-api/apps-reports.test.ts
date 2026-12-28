@@ -130,7 +130,7 @@ for (const width of [375, 1280]) {
     respond!(null);
     const failure = page
       .getByRole('alert')
-      .filter({ hasText: 'Couldn’t load results' });
+      .filter({ hasText: 'The data couldn’t be loaded' });
     await expect.poll(() => failure.isVisible()).toBe(true);
     await readable(failure);
     respond = undefined;
@@ -152,7 +152,7 @@ for (const width of [375, 1280]) {
     // The same cards fill in, so what a reader focused or opened stays put.
     expect(await loadingCards!.evaluate(card => card.isConnected)).toBe(true);
     await readable(cards);
-    const metrics = cards.getByRole('region', { name: 'Events', exact: true });
+    const metrics = cards.getByRole('region', { name: /[Ee]vents \d+$/ });
     const first = (await metrics.nth(0).boundingBox())!;
     const second = (await metrics.nth(1).boundingBox())!;
     expect(second.y).toBeGreaterThan(first.y + first.height);
@@ -168,7 +168,7 @@ for (const width of [375, 1280]) {
     await readable(cards);
     expect(
       await cards
-        .getByRole('region', { name: 'Events', exact: true })
+        .getByRole('region', { name: /[Ee]vents \d+$/ })
         .filter({ hasText: '42' })
         .count()
     ).toBe(2);
@@ -184,7 +184,7 @@ for (const width of [375, 1280]) {
     await readable(cards);
     expect(
       await cards
-        .getByRole('region', { name: 'Events', exact: true })
+        .getByRole('region', { name: /[Ee]vents \d+$/ })
         .filter({ hasText: '42' })
         .count()
     ).toBe(2);
@@ -192,7 +192,7 @@ for (const width of [375, 1280]) {
     // share the row; narrower screens wrap them below.
     const wide = page
       .getByLabel('Wide cards')
-      .getByRole('region', { name: 'Events', exact: true });
+      .getByRole('region', { name: /[Ee]vents \d+$/ });
     async function wideBoxes() {
       const boxes = [];
       for (let index = 0; index < 3; index++)
@@ -206,7 +206,7 @@ for (const width of [375, 1280]) {
       await page.setViewportSize({ width: 700, height: 900 });
       const odd = page
         .getByLabel('Odd cards')
-        .getByRole('region', { name: 'Events', exact: true });
+        .getByRole('region', { name: /[Ee]vents \d+$/ });
       await expect
         .poll(async () => {
           const [first, second, last] = await Promise.all(
@@ -333,7 +333,7 @@ test('a report explicitly installs styles under CSP and can style another docume
   function styled(report: Page | FrameLocator) {
     return report
       .getByRole('region', { name: 'start short', exact: true })
-      .evaluate(element => getComputedStyle(element).borderTopWidth !== '0px');
+      .evaluate(element => getComputedStyle(element).outlineStyle !== 'none');
   }
   expect(await styled(page)).toBe(false);
   await page
@@ -584,8 +584,84 @@ test('layout spacing is independent of widget padding', async ({ page }) => {
   const heading = (await layout
     .getByRole('heading', { name: 'Padding example', exact: true })
     .boundingBox())!;
-  // The 12px widget padding sits inside its 1px border.
-  expect(heading.x - example.x).toBe(13);
+  // The widget's line sits outside its box, so only its 12px padding remains.
+  expect(heading.x - example.x).toBe(12);
+});
+
+test('a grid joins its widgets with shared lines, and a gap keeps them apart', async ({
+  page,
+}) => {
+  await page.route('**/layout-data/activity', route =>
+    route.fulfill({
+      json: {
+        data: [42],
+        requestId: 'activity',
+        queriedAt: '2026-10-07T00:00:00Z',
+        queryIds: [],
+        queries: [],
+      },
+    })
+  );
+  await page.goto('/layout');
+  async function boxes(grid: string) {
+    const widgets = page
+      .getByLabel(grid)
+      .getByRole('region', { name: /[Ee]vents \d+$/ });
+    await expect
+      .poll(() => widgets.filter({ hasText: '42' }).count())
+      .toBe({ 'Joined rows': 3, 'Four cards': 4 }[grid] ?? 2);
+    return Promise.all(
+      (await widgets.all()).map(async widget => (await widget.boundingBox())!)
+    );
+  }
+  const [first, second, below] = await boxes('Joined rows');
+  expect(first!.height).toBeCloseTo(second!.height, 1);
+  // One 1px line separates neighbors, in a row and across nested rows.
+  expect(second!.x - first!.x - first!.width).toBeCloseTo(1, 1);
+  expect(below!.y - second!.y - second!.height).toBeCloseTo(1, 1);
+  expect(below!.x).toBeCloseTo(first!.x, 1);
+  expect(below!.width).toBeCloseTo(second!.x + second!.width - first!.x, 1);
+  // Cells that hold more than a widget keep their spacing.
+  const [captioned, plain] = await boxes('Captioned cards');
+  expect(plain!.x - captioned!.x - captioned!.width).toBeGreaterThan(15);
+  const [left, right] = await boxes('Separate cards');
+  expect(right!.x - left!.x - left!.width).toBeCloseTo(16, 1);
+  const [short, tall] = await boxes('Natural heights');
+  expect(tall!.x - short!.x - short!.width).toBeGreaterThan(15);
+  const [above, nested] = await boxes('Nested caption');
+  expect(nested!.y - above!.y - above!.height).toBeGreaterThan(15);
+
+  // Four peers never leave an incomplete row.
+  for (const [width, rows] of [
+    [360, 4],
+    [600, 2],
+    [800, 2],
+    [1200, 1],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(async () => new Set((await boxes('Four cards')).map(b => b.y)).size)
+      .toBe(rows);
+  }
+
+  // A joined grid rounds its outer corners; separate widgets round their own.
+  async function corners(grid: string) {
+    const outer = page.getByLabel(grid);
+    function radius(locator: Locator) {
+      return locator.evaluate(
+        element => getComputedStyle(element).borderRadius
+      );
+    }
+    return {
+      grid: await radius(outer),
+      widget: await radius(outer.getByRole('region').first()),
+    };
+  }
+  expect(await corners('Joined rows')).toEqual({ grid: '8px', widget: '0px' });
+  expect(await corners('Separate cards')).toEqual({
+    grid: '0px',
+    widget: '8px',
+  });
 });
 
 test('compact controls and selected-control elevation follow appearance presets', async ({
@@ -751,7 +827,7 @@ test('tables skip rows with repeated keys and keep the rest', async ({
     1
   );
   expect(await table.getByText('Repeated key').count()).toBe(0);
-  expect(await page.getByText('This widget couldn’t render').count()).toBe(0);
+  expect(await page.getByText('This widget is broken').count()).toBe(0);
 });
 
 test('table loading omits counts and search recovery preserves authored actions and reset values', async ({
@@ -899,4 +975,26 @@ test('table search invalidates normalized fields when the searchable text change
   await expect
     .poll(() => table.getByRole('row').allTextContents())
     .toEqual(['NameCount', 'Café <table>1234']);
+});
+
+test('metric values line up across a row at every width', async ({ page }) => {
+  await page.goto('/layout');
+  await expect.poll(() => page.getByText(/[Ee]vents \d+$/).count()).toBe(23);
+  for (let width = 320; width <= 1400; width += 40) {
+    await page.setViewportSize({ width, height: 800 });
+    const offsets = await page
+      .locator('.altertable-metric-widget:not(:has(header p))')
+      .evaluateAll(widgets =>
+        widgets.map(widget => {
+          const value = widget.querySelector('.altertable-metric-value')!;
+          return Math.round(
+            value.getBoundingClientRect().top -
+              widget.getBoundingClientRect().top
+          );
+        })
+      );
+    expect(new Set(offsets).size, `at ${width}px: ${offsets.join()}`).toBe(1);
+    // An empty status leaves the value one line below its title.
+    expect(offsets[0]).toBeLessThan(80);
+  }
 });

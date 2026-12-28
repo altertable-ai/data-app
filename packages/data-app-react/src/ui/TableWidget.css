@@ -12,13 +12,14 @@
 .altertable-table-header-filtered {
   color: var(--atbl-accent);
 }
+/* Rows and pagination carry their own space. */
 .altertable-table-widget .altertable-data-widget-body {
-  padding-block-start: var(--atbl-space-sm);
+  padding-block: var(--atbl-space-sm);
 }
 
 .altertable-table-widget .altertable-loading-status {
   /* Center over the placeholder rows, below the single-line heading and its 9px cell padding. */
-  inset-block-start: calc(var(--atbl-space-sm) + 1lh + 19px);
+  inset-block: calc(var(--atbl-space-sm) + 1lh + 19px) var(--atbl-space-sm);
 }
 
 /* Active column filters. */

@@ -199,7 +199,10 @@ class FocusedRenderBoundary extends Component<
       <FocusedWidgetSurface
         capture={{ state: 'error', widgetId: this.props.id }}
       >
-        <StatusPanel title="This widget couldn’t render" />
+        <StatusPanel
+          title="This widget is broken."
+          description="Ask the app owner to fix it."
+        />
       </FocusedWidgetSurface>
     ) : (
       this.props.children
@@ -250,7 +253,7 @@ function FocusedWidgetResult({ widget }: FocusedWidgetResultProps) {
       ) : kind === 'empty' ? (
         <EmptyState {...result.emptyFallback} />
       ) : drawn === 'error' ? (
-        <StatusPanel title="This widget couldn’t finish rendering" />
+        <StatusPanel title="This widget didn’t finish drawing." />
       ) : (
         <Suspense fallback={<WidgetLoading reset={setOutcome} />}>
           <DateFormattingContext value={{ timeZone: result.timeZone }}>

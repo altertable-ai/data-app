@@ -52,7 +52,7 @@ test('public widget renderers isolate early failures without changing healthy gr
     .boundingBox())!;
   await frame.getByRole('button', { name: 'Break renderers' }).click();
   await expect
-    .poll(() => frame.getByText('This widget couldn’t render').count())
+    .poll(() => frame.getByText('This widget is broken').count())
     .toBe(3);
   const failedHeading = (await frame
     .getByRole('region', { name: 'Widget error', exact: true })
@@ -116,7 +116,7 @@ test('skipped data renders the remaining items and reports warnings without requ
     )
     .toBe('1');
   expect(await frame.getByText(/not shown/).count()).toBe(1);
-  expect(await frame.getByText('This widget couldn’t render').count()).toBe(0);
+  expect(await frame.getByText('This widget is broken').count()).toBe(0);
   expect(await page.getByLabel('Observed app errors').textContent()).toBe('0');
   expect(await page.getByRole('region', { name: 'App errors' }).count()).toBe(
     0
@@ -262,7 +262,7 @@ test('independent widget and operation failures share latest repair report and p
     .boundingBox();
   await frame.getByRole('button', { name: 'Break widgets' }).click();
   await expect
-    .poll(() => frame.getByText('This widget couldn’t render').count())
+    .poll(() => frame.getByText('This widget is broken').count())
     .toBe(2);
   await expect
     .poll(() => page.getByLabel('Repair requests').textContent())
@@ -465,9 +465,9 @@ test('an unsupported host cannot request repairs from the host or widgets', asyn
   expect(
     await page.getByRole('button', { name: 'Fix errors' }).isDisabled()
   ).toBe(true);
-  expect(
-    await frame.getByRole('button', { name: 'Fix error' }).first().isDisabled()
-  ).toBe(true);
+  expect(await frame.getByRole('button', { name: 'Fix error' }).count()).toBe(
+    0
+  );
   expect(await page.getByLabel('Repair requests').textContent()).toBe('0');
 });
 

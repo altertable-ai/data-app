@@ -1,14 +1,7 @@
 .altertable-visualization-widget-content {
   min-width: 0;
-  padding: var(--atbl-space-md)
-    var(
-      --atbl-surface-padding,
-      clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
-    )
-    var(
-      --atbl-surface-padding,
-      clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
-    );
+  padding: var(--atbl-space-md) var(--atbl-internal-panel-padding)
+    var(--atbl-internal-panel-padding);
 }
 :where(.altertable-data-widget-body) > .altertable-visualization-widget-content,
 :where(.altertable-data-widget-body > .altertable-widget-boundary)

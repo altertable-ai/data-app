@@ -7,18 +7,20 @@ export type GridProps = {
    * cannot fit their minimum width. Match the peers in a row, such as one column per KPI. */
   columns?: 1 | 2 | 3 | 4 | 5 | 6;
   minItemWidth?: 'compact' | 'regular' | 'wide';
+  /** Separate the widgets. Without it, a grid of only widgets joins them into one panel. */
   gap?: 'sm' | 'md' | 'lg';
-  /** `stretch` gives widgets in each row the same height. */
+  /** `start` keeps each widget at its content height, and apart, instead of filling its row. */
   align?: 'stretch' | 'start';
 } & Omit<ComponentProps<'div'>, 'children'>;
 
-/** Responsive layout for peer cards and panels. Cards keep their content height by default. */
+/** Responsive layout for peer widgets, joined into one panel. Nest grids to join rows with
+ * different columns, and use `<Stack>` to keep groups apart. */
 export function Grid({
   children,
   columns = 1,
   minItemWidth = 'regular',
-  gap = 'lg',
-  align = 'start',
+  gap,
+  align = 'stretch',
   className,
   style,
   ...props

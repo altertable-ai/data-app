@@ -49,6 +49,7 @@ import { defineDataContent } from '@/packages/data-app-react/src/content.ts';
 import { ControlBar } from '@/packages/data-app-react/src/ui/ControlBar.tsx';
 import { DataBoundary } from '@/packages/data-app-react/src/ui/DataBoundary.tsx';
 import { writeSearch } from '@/packages/data-app-react/src/ui/search.ts';
+import { StatusPanel } from '@/packages/data-app-react/src/ui/StatusPanel.tsx';
 
 const options = [
   { id: 'http', label: 'HTTP' },
@@ -202,13 +203,11 @@ function TextExamples() {
           view={view}
           loadingFallback={narrative.loadingFallback}
           emptyFallback={null}
-          error={() => (
-            <TextContent>
-              <p>
-                Couldn’t load this selection. Resolve the text request to try
-                again.
-              </p>
-            </TextContent>
+          failure={() => (
+            <StatusPanel
+              title="This selection couldn’t be loaded."
+              description="Resolve the text request to load it."
+            />
           )}
           notice="inline"
         >

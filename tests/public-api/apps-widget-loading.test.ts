@@ -281,6 +281,45 @@ for (const width of [375, 1280]) {
   });
 }
 
+test('widgets that share a failed request keep their place and report it once', async ({
+  page,
+}) => {
+  await page.goto('/loading?widgets&summary');
+  const section = page.getByRole('region', {
+    name: 'Independent section',
+    exact: true,
+  });
+  const widgets = [
+    'Secondary results',
+    'Secondary table',
+    'Secondary chart',
+  ].map(name => section.getByRole('region', { name, exact: true }));
+  for (const widget of widgets)
+    await expect.poll(() => widget.getAttribute('aria-busy')).toBe('true');
+  function heights() {
+    return Promise.all(
+      widgets.map(async widget => (await widget.boundingBox())!.height)
+    );
+  }
+  const loading = await heights();
+  await page
+    .getByRole('button', { name: 'Fail secondary', exact: true })
+    .click();
+
+  await expect.poll(() => section.getByRole('alert').count()).toBe(1);
+  expect(
+    await section.getByRole('button', { name: 'Retry', exact: true }).count()
+  ).toBe(1);
+  for (const widget of widgets) {
+    expect(await widget.getByRole('heading').isVisible()).toBe(true);
+    expect(await widget.getByText('Not loaded', { exact: true }).count()).toBe(
+      1
+    );
+    expect(await widget.getAttribute('aria-busy')).toBe(null);
+  }
+  expect(await heights()).toEqual(loading);
+});
+
 test('a retry clears stale failure feedback and marks only its own view busy', async ({
   page,
 }) => {
@@ -432,7 +471,7 @@ test('primary refresh failures appear while a summary request is still pending',
   expect(await withinBusyRegion(secondary)).toBe(true);
 
   // Retrying the primary request still hides the previous failure immediately.
-  await failure.getByRole('button', { name: 'Try again', exact: true }).click();
+  await failure.getByRole('button', { name: 'Retry', exact: true }).click();
   await page.clock.runFor(50);
   await expect.poll(() => withinBusyRegion(primary)).toBe(true);
   expect(await failure.count()).toBe(0);

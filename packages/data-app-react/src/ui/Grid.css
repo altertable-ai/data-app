@@ -4,12 +4,13 @@
   min-width: 0;
   align-items: start;
   align-content: start;
-  /* Optional public --atbl-layout-gap overrides responsive section/widget spacing. */
+  /* Optional public --atbl-layout-gap overrides the space between separate cells. */
   --atbl-grid-gap: var(
     --atbl-layout-gap,
     clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
   );
   --atbl-grid-min-item-width: 280px;
+  --atbl-internal-grid-step: 1;
   /* Grid sets --atbl-grid-max-columns inline. A track's share of a full row caps
      the column count; the minimum width lets narrow containers wrap. */
   --atbl-grid-column-width: calc(
@@ -33,12 +34,22 @@
   min-width: 0;
   min-height: 0;
 }
+/* Stretching reaches the widget through the elements that hold it. */
 .altertable-grid[data-align='stretch'] {
   align-items: stretch;
+  align-content: stretch;
 }
-.altertable-grid[data-align='stretch'] > .altertable-grid-item {
+.altertable-grid[data-align='stretch']
+  :is(.altertable-grid-item, .altertable-data-boundary-content) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+}
+.altertable-grid[data-align='stretch'] .altertable-data-boundary {
+  display: flex;
+  flex-direction: column;
+}
+.altertable-grid[data-align='stretch'] .altertable-data-boundary-content {
+  flex: 1;
 }
 .altertable-grid[data-gap='sm'] {
   --atbl-grid-gap: var(--atbl-space-sm);
@@ -58,6 +69,55 @@
   min-height: 0;
 }
 
+/* A grid that holds only panels becomes one panel: its cells sit 1px apart, where
+   their outlines meet as one line, and it rounds the outer corners for them.
+   Prose, custom wrappers, `gap`, and `align="start"` keep cells apart, also from
+   inside a cell. */
+.altertable-grid:not(
+  [data-gap],
+  [data-align='start'],
+  :empty,
+  :has(
+    > :not(
+      .altertable-data-widget,
+      .altertable-widget-boundary,
+      .altertable-data-boundary,
+      .altertable-empty-state,
+      .altertable-grid:not([data-gap], [data-align='start']),
+      .altertable-grid-item
+    ),
+    :is(
+        .altertable-grid,
+        .altertable-grid-item,
+        .altertable-data-boundary-content
+      )
+      > :not(
+        .altertable-data-widget,
+        .altertable-widget-boundary,
+        .altertable-data-boundary,
+        .altertable-empty-state,
+        .altertable-grid:not([data-gap], [data-align='start']),
+        .altertable-grid-item,
+        .altertable-data-widget *
+      )
+  )
+) {
+  --atbl-grid-gap: 1px;
+  border-radius: var(--atbl-internal-inset-radius, var(--atbl-radius-surface));
+  outline: 1px solid var(--atbl-border);
+  background: var(--atbl-surface);
+  overflow: clip;
+  /* Cells read these: see the note on `:has()` below. */
+  --atbl-internal-panel-radius: 0px;
+
+  & > .altertable-grid,
+  &
+    :is(.altertable-grid-item, .altertable-data-boundary-content)
+    > .altertable-grid {
+    border-radius: 0;
+  }
+}
+
 /* Resolve the fitting track count on children, where cqw refers to this grid.
    tan(atan2(width, track)) is a unitless ratio across browsers without typed
    length division. The 0.001px tolerance avoids flooring an exact boundary
@@ -73,9 +133,22 @@
           var(--atbl-grid-min-item-width) + var(--atbl-grid-gap)
         )
       ),
-      1
+      var(--atbl-internal-grid-step)
     ),
     var(--atbl-grid-max-columns, 1)
+  );
+}
+/* Four peers wrap to two rows of two, never three and one: too narrow for four
+   tracks, each takes half the row. */
+.altertable-grid[data-columns='4'] {
+  --atbl-internal-grid-step: 2;
+  --atbl-grid-column-width: max(
+    (100% - 3 * var(--atbl-grid-gap)) / 4,
+    min(
+      (100% - var(--atbl-grid-gap)) / 2,
+      (4 * var(--atbl-grid-min-item-width) + 3 * var(--atbl-grid-gap) - 100%) *
+        9999
+    )
   );
 }
 /* GridItem sets --atbl-grid-span inline; spans shrink to the tracks that fit. */
@@ -84,17 +157,17 @@
     min(var(--atbl-grid-span, 1), var(--atbl-grid-fitting-columns));
 }
 
-/* Below three tracks, a grid of three or more columns lets an unpaired card fill
-   the row; three-column grids also stack their spans. The grid tells its cards
-   whether they fill, 0 or 1: a `:has()` that styled the cards itself would make
-   the browser restyle the whole page whenever anything in it changes. */
+/* At two tracks, an unpaired last card fills the row; three-column grids also
+   stack their spans. The grid tells its cards whether they fill, 0 or 1: a
+   `:has()` that styled the cards itself would make the browser restyle the whole
+   page whenever anything in it changes. */
 .altertable-grid[data-columns='3'] {
   --atbl-internal-grid-fill: 0;
 }
-.altertable-grid:not([data-columns='1'], [data-columns='2']) {
+.altertable-grid:not([data-columns='1']) {
   --atbl-internal-grid-fill-last: 1;
 }
-.altertable-grid:not([data-columns='1'], [data-columns='2']):has(
+.altertable-grid:not([data-columns='1']):has(
     > .altertable-grid-item:not([data-span='1'])
   ) {
   --atbl-internal-grid-fill-last: 0;
@@ -106,7 +179,7 @@
   --atbl-internal-grid-fill-last: 1;
 }
 .altertable-grid[data-columns='3'] > *,
-.altertable-grid:not([data-columns='1'], [data-columns='2']) > :last-child {
+.altertable-grid:not([data-columns='1']) > :last-child {
   --atbl-internal-grid-fill-span: min(
     (3 - var(--atbl-grid-fitting-columns)) * 2,
     var(--atbl-grid-fitting-columns)
@@ -117,7 +190,7 @@
   grid-column: span
     max(1, var(--atbl-internal-grid-fill) * var(--atbl-internal-grid-fill-span));
 }
-.altertable-grid:not([data-columns='1'], [data-columns='2'])
+.altertable-grid:not([data-columns='1'])
   > :last-child:nth-child(odd):not(.altertable-grid-item:not([data-span='1'])) {
   grid-column: span
     max(

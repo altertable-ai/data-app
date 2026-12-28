@@ -14,7 +14,7 @@ export function Toast({ children, onRetry, position = 'bottom' }: ToastProps) {
       <div className="altertable-data-view-toast" role="alert">
         <AppIcon name="error" size={16} />
         <span>{children}</span>
-        {onRetry && <Button onClick={onRetry}>Try again</Button>}
+        {onRetry && <Button onClick={onRetry}>Retry</Button>}
       </div>
     </div>
   );

@@ -274,7 +274,7 @@ export function App() {
           </TabList>
           <TabPanels>
             <TabPanel id="overview">
-              <Stack>
+              <Grid>
                 <Grid columns={3}>
                   <GridItem span={2}>
                     <DataSection content={trendContent} />
@@ -284,13 +284,13 @@ export function App() {
                   </GridItem>
                 </Grid>
                 <DataSection content={memberContent} />
-              </Stack>
+              </Grid>
             </TabPanel>
             <TabPanel id="data">
-              <Stack>
+              <Grid>
                 <DataSection content={memberTableContent} />
                 <DataSection content={rowsContent} />
-              </Stack>
+              </Grid>
             </TabPanel>
           </TabPanels>
         </Tabs>

@@ -1,10 +1,6 @@
 .altertable-loading-status {
   position: absolute;
-  inset: var(--atbl-space-md) 0
-    var(
-      --atbl-surface-padding,
-      clamp(var(--atbl-space-md), 2.5vw, var(--atbl-space-lg))
-    );
+  inset: var(--atbl-space-md) 0 var(--atbl-internal-panel-padding);
   display: grid;
   place-items: center;
   padding-inline: var(--atbl-space-md);

@@ -32,6 +32,7 @@ export {
   assertAuthoring,
   assertInput,
   invariant,
+  isAuthoringError,
   isInvariantError,
 } from './core/invariant.ts';
 export { isRecord } from './core/record.ts';

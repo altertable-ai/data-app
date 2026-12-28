@@ -115,9 +115,9 @@
   --atbl-radius-overlay: 0px;
 }
 :root[data-atbl-radius='small'] {
-  --atbl-radius-control: 4px;
-  --atbl-radius-surface: 7px;
-  --atbl-radius-overlay: 9px;
+  --atbl-radius-control: 3px;
+  --atbl-radius-surface: 5px;
+  --atbl-radius-overlay: 6px;
 }
 :root[data-atbl-radius='large'] {
   --atbl-radius-control: 10px;

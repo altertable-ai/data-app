@@ -295,9 +295,11 @@ export function ChoicePicker(props: ChoicePickerProps) {
                   ))}
                 </div>
               ) : (
-                <div className="altertable-choice-picker-empty">
-                  {error ? 'Values are unavailable' : feedback}
-                </div>
+                !error && (
+                  <div className="altertable-choice-picker-empty">
+                    {feedback}
+                  </div>
+                )
               )}
             </GradientScroll>
             {error && (

@@ -181,3 +181,57 @@ test('a widget that failed stays put through a refresh and tries again with new 
   await expect.poll(() => widget.getByText('5 letters').count()).toBe(1);
   expect(await failure.count()).toBe(0);
 });
+
+test('a section with one widget reports its failures inside the widget', async ({
+  page,
+}) => {
+  await page.goto('/lazy-sections?failing=trend');
+  const section = page.getByRole('region', {
+    name: 'Trend section',
+    exact: true,
+  });
+  const widget = section.getByRole('region', {
+    name: 'Regional trend',
+    exact: true,
+  });
+  const alert = widget.getByRole('alert');
+  const retry = widget.getByRole('button', { name: 'Retry', exact: true });
+  await expect
+    .poll(() => alert.textContent())
+    .toContain('The data couldn’t be loaded');
+  expect(
+    await widget.getByRole('heading', { name: 'Regional trend' }).isVisible()
+  ).toBe(true);
+  expect(await widget.getAttribute('aria-busy')).toBe(null);
+  expect(await section.getByRole('alert').count()).toBe(1);
+
+  // The button leaves with the failure, so keyboard readers stay in the section.
+  await page.evaluate(() => (document.body.dataset.failing = ''));
+  await retry.focus();
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(() => sectionResult(page, 'Trend'))
+    .toBe('Trend for all regions');
+  expect(await alert.count()).toBe(0);
+  expect(
+    await section.evaluate(element => element.contains(document.activeElement))
+  ).toBe(true);
+
+  // A failed refresh keeps the requested data exactly where it was.
+  const loaded = await widget.boundingBox();
+  await page.evaluate(() => (document.body.dataset.failing = 'trend'));
+  await page.keyboard.press('Alt+KeyR');
+  await expect.poll(() => alert.textContent()).toContain('Couldn’t refresh');
+  expect(await sectionResult(page, 'Trend')).toBe('Trend for all regions');
+  expect(await widget.boundingBox()).toEqual(loaded);
+
+  // Data for other filters needs its scope in view.
+  await page.goto('/lazy-sections?region=eu');
+  await expect.poll(() => sectionResult(page, 'Trend')).toBe('Trend for eu');
+  await page.evaluate(() => (document.body.dataset.failing = 'trend'));
+  const search = page.getByRole('searchbox', { name: 'Region', exact: true });
+  await search.fill('far');
+  await search.press('Enter');
+  const reason = widget.getByText('Showing eu while far is unavailable.');
+  await expect.poll(() => reason.isVisible()).toBe(true);
+});

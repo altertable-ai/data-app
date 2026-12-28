@@ -98,7 +98,12 @@ function App() {
       <Button onClick={() => setExplicitLocalTokens(true)}>
         Override local defaults
       </Button>
-      <Grid aria-label="Spacing layout" columns={2} style={spacingStyle}>
+      <Grid
+        aria-label="Spacing layout"
+        columns={2}
+        gap="lg"
+        style={spacingStyle}
+      >
         <DataWidget title="Padding example">
           <p>Content</p>
         </DataWidget>
