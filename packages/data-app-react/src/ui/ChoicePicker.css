@@ -117,6 +117,12 @@
   padding: 12px 10px;
   color: var(--atbl-muted);
 }
+.altertable-choice-picker-feedback {
+  display: block;
+  padding: 8px 10px 4px;
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
+}
 .altertable-choice-picker-actions {
   display: flex;
   padding: var(--atbl-dropdown-padding);
