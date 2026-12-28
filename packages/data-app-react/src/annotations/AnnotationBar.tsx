@@ -468,7 +468,7 @@ export function AnnotationBar({
               }
             }}
           >
-            <header>
+            <div className="altertable-annotation-bar-heading">
               <strong>Annotations</strong>
               <Button
                 variant="ghost"
@@ -478,7 +478,7 @@ export function AnnotationBar({
               >
                 <Minus size={16} aria-hidden />
               </Button>
-            </header>
+            </div>
             <div aria-label="Annotation drafts">
               {annotations.map((annotation, index) => (
                 <div

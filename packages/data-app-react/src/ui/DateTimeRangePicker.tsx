@@ -317,6 +317,8 @@ export function DateTimeRangePicker({
     if (focus) input.current?.focus();
   }
   function commit(range: DateTimeRange, isLive = false) {
+    // Keyboard submission must meet the same limits as the calendar's Apply button.
+    if (rangeError(range, limits)) return;
     onChange(range, isLive);
     close(true);
   }

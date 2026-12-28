@@ -47,7 +47,7 @@ test('preset keyboard navigation retains input focus, and syntax errors recover 
   expect(await input.inputValue()).toBe('not a date');
   expect(await input.getAttribute('aria-invalid')).toBe('true');
   await page
-    .getByRole('complementary', { name: 'Date range syntax help' })
+    .getByRole('group', { name: 'Date range syntax help' })
     .getByRole('button', { name: /^45m/ })
     .click();
   await expect
@@ -59,7 +59,7 @@ test('preset keyboard navigation retains input focus, and syntax errors recover 
   await input.press('End');
   expect(
     await page
-      .getByRole('complementary', { name: 'Date range syntax help' })
+      .getByRole('group', { name: 'Date range syntax help' })
       .isVisible()
   ).toBe(true);
   await input.press('Escape');
@@ -235,7 +235,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page
       .getByRole('option', { name: 'Type a range…', exact: true })
       .click();
-    const help = page.getByRole('complementary', {
+    const help = page.getByRole('group', {
       name: 'Date range syntax help',
     });
     await help.scrollIntoViewIfNeeded();
@@ -846,7 +846,7 @@ test('syntax examples show the dates they select, near the last day with data', 
   const input = page.getByRole('combobox', { name: 'Date range', exact: true });
   await input.click();
   await page.getByRole('option', { name: 'Type a range…' }).click();
-  const help = page.getByRole('complementary', {
+  const help = page.getByRole('group', {
     name: 'Date range syntax help',
   });
   expect(
@@ -867,3 +867,39 @@ test('syntax examples show the dates they select, near the last day with data', 
     )
     .toContain('"from":"2026-07-03T00:00:00.000Z","to":"2026-07-08');
 });
+
+for (const valid of [false, true])
+  test(`calendar field Enter ${valid ? 'commits valid times' : 'rejects reversed times'}`, async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date('2026-07-20T14:30:00Z'));
+    await page.goto('/datetime?controls');
+    const input = page.getByRole('combobox', {
+      name: 'Custom period',
+      exact: true,
+    });
+    const output = page.getByRole('status', { name: 'Custom selection' });
+    await input.click();
+    await page.getByRole('option', { name: 'Select from calendar…' }).click();
+    const calendar = page.getByRole('dialog', {
+      name: 'Custom period calendar',
+    });
+    const day = calendar.getByRole('button', { name: /July 8, 2026/ });
+    await day.click();
+    await day.click();
+    await calendar.getByLabel('Start time').fill('16:00');
+    await calendar.getByLabel('End time').fill(valid ? '18:30' : '09:00');
+    await input.focus();
+    expect(
+      await calendar.getByRole('button', { name: 'Apply' }).isDisabled()
+    ).toBe(!valid);
+    await input.press('Enter');
+    if (!valid) expect(await calendar.isVisible()).toBe(true);
+    const selected = JSON.parse((await output.textContent())!);
+    if (valid)
+      expect(selected.value).toEqual({
+        from: '2026-07-08T16:00:00.000Z',
+        to: '2026-07-08T18:30:00.000Z',
+      });
+    else expect(selected.value).toBeNull();
+  });
