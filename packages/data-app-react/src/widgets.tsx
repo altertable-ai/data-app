@@ -286,8 +286,8 @@ function VisualizationWidgetContent<Row, Data, Input>(
     source,
     navigation
   );
-  const state =
-    breakdown && breakdownState(breakdown, RegisteredBinding.owner(dataset));
+  const owner = RegisteredBinding.owner(dataset);
+  const state = breakdown && breakdownState(breakdown, owner);
   const controlRef = useRef<ComponentRef<'div'>>(null);
   const recoverFocus = useRef(false);
   useEffect(() => {
@@ -300,8 +300,11 @@ function VisualizationWidgetContent<Row, Data, Input>(
     return itemActions(row).map((action): MenuAction => ({
       ...action,
       onSelect(origin) {
-        recoverFocus.current = true;
         action.onSelect?.(origin);
+        // Only a new breakdown replaces the item that opened the menu.
+        recoverFocus.current =
+          !!breakdown &&
+          breakdownState(breakdown, owner).value !== state?.value;
       },
     }));
   }

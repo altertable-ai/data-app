@@ -130,6 +130,10 @@ test('value, range, and day filters narrow rows and show removable chips', async
   await page.getByRole('button', { name: 'Remove Seats filter' }).click();
   await expect.poll(() => bodyRowCount(page)).toBe(12);
   expect(await chips.count()).toBe(0);
+  // The removed button had focus; the keyboard continues from the rows.
+  expect(
+    await page.evaluate(() => document.activeElement?.closest('table') !== null)
+  ).toBe(true);
 
   // Missing values have their own option.
   await (
