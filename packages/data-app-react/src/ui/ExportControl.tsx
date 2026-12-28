@@ -7,6 +7,7 @@ import {
   MenuItem,
   Tooltip,
 } from '@altertable/data-app-visualization/internal';
+import { getDataAppLogger } from '@altertable/data-app/internal';
 import { useState } from 'react';
 
 import {
@@ -29,7 +30,8 @@ export function useCsvExport(csv: CsvExportSource | undefined) {
     try {
       await exportCsv(csv, table);
       setStatus('idle');
-    } catch {
+    } catch (error) {
+      getDataAppLogger().error('CSV export failed.', error);
       setStatus('error');
     }
   }

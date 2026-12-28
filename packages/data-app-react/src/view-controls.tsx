@@ -1,3 +1,4 @@
+import { appDiagnostics } from '@altertable/data-app/client';
 import {
   parseFacetOptions,
   type DateTimeRangeSelection,
@@ -160,7 +161,15 @@ export function useFilterControls<Collection extends FilterCollection>(
   }) {
     function run(signal: AbortSignal, forceRefresh: boolean) {
       return loadFacet(operation, input, { signal, forceRefresh }).then(
-        result => parseFacetOptions(result, filter)
+        result => {
+          try {
+            return parseFacetOptions(result, filter);
+          } catch (error) {
+            // The operation itself succeeded, so nothing else reports this.
+            appDiagnostics.record('operation', operation, error);
+            throw error;
+          }
+        }
       );
     }
     return {
