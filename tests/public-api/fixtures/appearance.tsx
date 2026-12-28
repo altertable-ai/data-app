@@ -24,6 +24,7 @@ const actionStyle: DataAppStyle = {
   color: 'var(--atbl-accent)',
 };
 function App() {
+  const [retryOptions, setRetryOptions] = useState(false);
   const [customStatus, setCustomStatus] = useState(false);
   const [live, setLive] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -46,6 +47,15 @@ function App() {
     <main>
       {customStatus && <style>{':root { --atbl-positive: #8040c0; }'}</style>}
       <h1>Appearance consumer</h1>
+      <ChoicePicker
+        label="Retryable country"
+        selectionMode="single"
+        value=""
+        options={retryOptions ? [{ id: 'fr', label: 'France' }] : []}
+        error={!retryOptions}
+        onRetry={() => setRetryOptions(true)}
+        onChange={() => {}}
+      />
       <Button style={actionStyle}>Custom action</Button>
       <Button
         onClick={() => {

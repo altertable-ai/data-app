@@ -6,7 +6,7 @@ import {
 export type RecoveryButtonProps = Omit<ButtonProps, 'variant' | 'size'>;
 
 /** The action that follows a failure message, in the same line of text. Recovery removes
- * the button, so it first leaves focus on the section around it. */
+ * the button, so it first leaves focus in its popup or section. */
 export function RecoveryButton({ onClick, ...props }: RecoveryButtonProps) {
   return (
     <Button
@@ -15,7 +15,7 @@ export function RecoveryButton({ onClick, ...props }: RecoveryButtonProps) {
       className="altertable-recovery-button"
       onClick={event => {
         event.currentTarget
-          .closest<HTMLElement>('.altertable-data-boundary')
+          .closest<HTMLElement>('[role="dialog"], .altertable-data-boundary')
           ?.focus({ preventScroll: true });
         onClick?.(event);
       }}
