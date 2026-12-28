@@ -867,3 +867,39 @@ test('syntax examples show the dates they select, near the last day with data', 
     )
     .toContain('"from":"2026-07-03T00:00:00.000Z","to":"2026-07-08');
 });
+
+for (const valid of [false, true])
+  test(`calendar field Enter ${valid ? 'commits valid times' : 'rejects reversed times'}`, async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date('2026-07-20T14:30:00Z'));
+    await page.goto('/datetime?controls');
+    const input = page.getByRole('combobox', {
+      name: 'Custom period',
+      exact: true,
+    });
+    const output = page.getByRole('status', { name: 'Custom selection' });
+    await input.click();
+    await page.getByRole('option', { name: 'Select from calendar…' }).click();
+    const calendar = page.getByRole('dialog', {
+      name: 'Custom period calendar',
+    });
+    const day = calendar.getByRole('button', { name: /July 8, 2026/ });
+    await day.click();
+    await day.click();
+    await calendar.getByLabel('Start time').fill('16:00');
+    await calendar.getByLabel('End time').fill(valid ? '18:30' : '09:00');
+    await input.focus();
+    expect(
+      await calendar.getByRole('button', { name: 'Apply' }).isDisabled()
+    ).toBe(!valid);
+    await input.press('Enter');
+    if (!valid) expect(await calendar.isVisible()).toBe(true);
+    const selected = JSON.parse((await output.textContent())!);
+    if (valid)
+      expect(selected.value).toEqual({
+        from: '2026-07-08T16:00:00.000Z',
+        to: '2026-07-08T18:30:00.000Z',
+      });
+    else expect(selected.value).toBeNull();
+  });
