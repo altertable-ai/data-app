@@ -4,6 +4,11 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
+if [ "$(uname -m)" != x86_64 ]; then
+  echo "This setup supports x64 machines only, not $(uname -m)." >&2
+  exit 1
+fi
+
 root() {
   if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi
 }
