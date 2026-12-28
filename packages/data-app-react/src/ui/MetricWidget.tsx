@@ -153,10 +153,7 @@ function MetricVisual({
         <TrendChange
           change={change}
           percent={change.percent}
-          periodLabel={
-            comparison?.previous?.periodLabel?.toLowerCase() ??
-            'previous period'
-          }
+          periodLabel={comparison?.previous?.periodLabel ?? 'previous period'}
           iconSize={14}
         />
       </span>
