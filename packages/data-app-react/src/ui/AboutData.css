@@ -7,7 +7,6 @@
   overscroll-behavior-x: none;
   overflow-y: hidden;
   border: 1px solid var(--atbl-border);
-  border-radius: var(--atbl-radius-surface);
   background: var(--atbl-subtle);
 }
 .altertable-about-visual > * {
