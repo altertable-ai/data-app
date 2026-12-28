@@ -1,10 +1,7 @@
-import {
-  Button,
-  AppIcon,
-  Tooltip,
-} from '@altertable/data-app-visualization/internal';
+import { Tooltip } from '@altertable/data-app-visualization/internal';
 import { createContext } from 'react';
 
+import { RecoveryButton } from './RecoveryButton.tsx';
 import { focusSection } from './SectionFailure.ts';
 import { ShimmerText } from './ShimmerText.tsx';
 
@@ -32,17 +29,10 @@ type RequestHintProps = { message: string; onRetry?: () => void };
 export function RequestHint({ message, onRetry }: RequestHintProps) {
   return (
     <div className="altertable-request-hint" role="alert" aria-atomic="true">
-      <span className="altertable-request-hint-copy">
-        <AppIcon name="error" size={14} />
-        <span className="altertable-request-hint-message" title={message}>
-          {message}
-        </span>
+      <span className="altertable-request-hint-message" title={message}>
+        {message}
       </span>
-      {onRetry && (
-        <Button variant="ghost" size="compact" onClick={onRetry}>
-          Retry
-        </Button>
-      )}
+      {onRetry && <RecoveryButton onClick={onRetry}>Retry</RecoveryButton>}
     </div>
   );
 }
@@ -68,25 +58,25 @@ export function WidgetStatusControl({ status }: WidgetStatusControlProps) {
     >
       {status.kind === 'updating' && <ShimmerText>Refreshing</ShimmerText>}
       {failed && (
-        <>
-          <span className="altertable-sr-only">{message}</span>
-          <Tooltip
-            content={`${message}. ${status.onRetry ? 'Retry to refresh these results.' : 'Refresh this view to retry.'}`}
-          >
-            <Button
-              variant="ghost"
-              size="compact"
-              onClick={event => {
-                focusSection(event.currentTarget);
-                status.onRetry?.();
-              }}
-              disabled={!status.onRetry}
-            >
-              <AppIcon name="error" size={14} />
-              Retry
-            </Button>
-          </Tooltip>
-        </>
+        <Tooltip
+          content={`${message}. ${status.onRetry ? 'Retry to refresh these results.' : 'Refresh this view to retry.'}`}
+          tabIndex={status.onRetry ? undefined : 0}
+        >
+          <span className="altertable-widget-status-failure">
+            <span className="altertable-sr-only">{message}.</span>
+            <span aria-hidden>Outdated</span>
+            {status.onRetry && (
+              <RecoveryButton
+                onClick={event => {
+                  focusSection(event.currentTarget);
+                  status.onRetry?.();
+                }}
+              >
+                Retry
+              </RecoveryButton>
+            )}
+          </span>
+        </Tooltip>
       )}
     </div>
   );

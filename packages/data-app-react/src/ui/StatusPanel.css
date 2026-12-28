@@ -6,20 +6,3 @@
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
-.altertable-status-panel > .altertable-button {
-  font-weight: var(--atbl-type-label-weight);
-  text-decoration: underline;
-  text-decoration-color: var(--atbl-muted);
-  text-underline-offset: 3px;
-}
-/* The action keeps the line height of its sentence, but not its small target. */
-@media (any-pointer: coarse) {
-  .altertable-status-panel > .altertable-button {
-    position: relative;
-  }
-  .altertable-status-panel > .altertable-button::after {
-    content: '';
-    position: absolute;
-    inset: -14px -8px;
-  }
-}

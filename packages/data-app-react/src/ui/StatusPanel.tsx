@@ -1,5 +1,6 @@
-import { Button } from '@altertable/data-app-visualization/internal';
 import { type ReactNode } from 'react';
+
+import { RecoveryButton } from './RecoveryButton.tsx';
 
 export type StatusPanelProps = {
   title: ReactNode;
@@ -20,13 +21,12 @@ export function StatusPanel({ title, description, action }: StatusPanelProps) {
       {action && (
         <>
           {' '}
-          <Button
-            variant="inline"
+          <RecoveryButton
             disabled={action.disabled}
             onClick={event => action.onClick(event.currentTarget)}
           >
             {action.label}
-          </Button>
+          </RecoveryButton>
         </>
       )}
     </div>

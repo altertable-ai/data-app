@@ -8,9 +8,6 @@
   font: var(--atbl-type-meta-size)/var(--atbl-type-label-leading)
     var(--atbl-font);
 }
-.altertable-request-hint > button {
-  flex: none;
-}
 .altertable-request-hint-message {
   min-width: 0;
   overflow: hidden;
@@ -22,29 +19,13 @@
   align-items: center;
   justify-content: flex-end;
   flex: none;
-  width: 78px;
+  width: 96px;
   height: 30px;
   color: var(--atbl-muted);
   font: var(--atbl-type-meta-size)/var(--atbl-type-label-leading)
     var(--atbl-font);
 }
-.altertable-widget-status .altertable-button {
-  gap: 5px;
-}
-/* Its label ends where the widget's content does. */
-.altertable-widget-status:last-child .altertable-button {
-  margin-inline-end: calc(var(--atbl-control-padding-inline) * -2 / 3);
-}
-.altertable-widget-status .altertable-button svg {
-  color: var(--atbl-danger);
-}
-.altertable-request-hint-copy {
-  display: inline-flex;
-  align-items: center;
+.altertable-widget-status-failure {
+  display: flex;
   gap: 6px;
-  min-width: 0;
-}
-.altertable-request-hint-copy > svg {
-  flex: none;
-  color: var(--atbl-danger);
 }

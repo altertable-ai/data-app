@@ -180,6 +180,10 @@
   display: block;
   visibility: hidden;
 }
+/* The title already leads, so the reason stays quiet and its action stands out. */
+.altertable-data-widget .altertable-status-panel {
+  color: var(--atbl-muted);
+}
 .altertable-data-widget-not-loaded {
   margin: 0;
   color: var(--atbl-muted);
