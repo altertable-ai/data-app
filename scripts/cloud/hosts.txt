@@ -1,0 +1,13 @@
+archive.ubuntu.com
+auth.docker.io
+cdn.playwright.dev
+ghcr.io
+github.com
+nodejs.org
+pkg-containers.githubusercontent.com
+playwright.download.prss.microsoft.com
+production.cloudfront.docker.com
+registry-1.docker.io
+registry.npmjs.org
+security.ubuntu.com
+storage.googleapis.com

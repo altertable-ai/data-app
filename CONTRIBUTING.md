@@ -20,6 +20,10 @@ the checkout.
 Docker must be running for the SQL-backed business-evidence browser tests. They
 start an isolated Altertable mock using the same pinned image as the Playground.
 
+In a cloud session, setup is automatic. See
+[cloud environments](https://github.com/altertable-ai/data-app/blob/main/scripts/cloud/README.md)
+to configure one, start Docker, or allow a site that the network refuses.
+
 ## Preview a change
 
 Run the dev command for what you are changing. The first three each open a dev
