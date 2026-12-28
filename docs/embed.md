@@ -224,7 +224,9 @@ The source bridge's `startupTimeoutMs` defaults to 30 seconds.
 
 Use `onDiagnostic` or `logger` to inspect delivery and failures. With a
 `logger`, SDK warnings and uncaught app errors go to it instead of the iframe's
-console. Diagnostics omit tokens and payloads. Handlers must authorize every data request; message
+console. Handler failures that the app sees only as a failed request reach the
+`logger` with their cause, or the host's console without one. Diagnostics omit
+tokens and payloads. Handlers must authorize every data request; message
 validation and iframe isolation do not grant data access.
 
 ## Message routes
@@ -259,7 +261,8 @@ const router = createMessageRouter(routes, {
 ```
 
 `router.dispatch()` validates route input and output. Use `MessageRoutingError`
-for intentional public failures; other handler errors are hidden.
+for intentional public failures. The app never sees other handler errors; they
+go to the bridge's `logger`, as does a `MessageRoutingError`'s `cause`.
 
 Use `registeredQueryRoute` for data requests, or `dataAppRoutes` for the shared
 registered-query and navigation contracts. Handlers must resolve IDs against

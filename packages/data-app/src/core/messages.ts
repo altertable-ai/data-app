@@ -117,7 +117,9 @@ export function createMessageRouter<const Routes extends MessageRoutes>(
       if (error instanceof MessageRoutingError) throw error;
       throw new MessageRoutingError(
         'invalid_payload',
-        'Invalid message payload.'
+        'Invalid message payload.',
+        undefined,
+        { cause: error }
       );
     }
     context.signal.throwIfAborted();
@@ -129,7 +131,9 @@ export function createMessageRouter<const Routes extends MessageRoutes>(
       if (error instanceof MessageRoutingError) throw error;
       throw new MessageRoutingError(
         'request_failed',
-        'The message request failed. Retry the request.'
+        'The message request failed. Retry the request.',
+        undefined,
+        { cause: error }
       );
     }
     context.signal.throwIfAborted();
@@ -139,7 +143,9 @@ export function createMessageRouter<const Routes extends MessageRoutes>(
       if (error instanceof MessageRoutingError) throw error;
       throw new MessageRoutingError(
         'invalid_response',
-        'Invalid message response.'
+        'Invalid message response.',
+        undefined,
+        { cause: error }
       );
     }
   }

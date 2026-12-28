@@ -34,6 +34,14 @@ function Host() {
   function record(level: string, args: unknown[]) {
     setLoggerCalls(previous => previous + 1);
     if (brokenLogger.current) throw new Error('Consumer logger failed');
+    if (String(args[0]).startsWith('Data app request failed')) {
+      const [message, cause] = args as [string, Error];
+      setLogs(previous => [
+        ...previous,
+        [version, level, message, cause.message],
+      ]);
+      return;
+    }
     if (!['plain', 'completed', 'slow', 'failed'].includes(String(args[0])))
       return;
     setLogs(previous => [...previous, [version, level, ...args]]);
@@ -65,6 +73,7 @@ function Host() {
     },
     'test:echo'({ period }) {
       setEchoRequests(value => value + 1);
+      if (period === 'broken') throw new Error('The database is locked.');
       return { period, version };
     },
   });

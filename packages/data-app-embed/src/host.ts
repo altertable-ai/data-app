@@ -443,6 +443,7 @@ export function attachDataAppConnection({
       if (pending.get(id) === controller) send('result', { id, response });
     } catch (failure) {
       if (pending.get(id) === controller) {
+        logFailure(message.route, failure);
         if (failure instanceof MessageRoutingError)
           error(id, failure.code, failure.message, failure.requestId);
         else
@@ -455,6 +456,19 @@ export function attachDataAppConnection({
     } finally {
       clearTimeout(timer);
       if (pending.get(id) === controller) pending.delete(id);
+    }
+  }
+
+  /** The app learns only that a request failed, so its cause is recorded here. */
+  function logFailure(route: string, failure: unknown) {
+    const cause =
+      failure instanceof MessageRoutingError ? failure.cause : failure;
+    // A host's own public error without a cause is already the whole story.
+    if (cause === undefined) return;
+    try {
+      (logger ?? console).error(`Data app request failed: ${route}`, cause);
+    } catch {
+      // A host logger failure must not break bridge delivery.
     }
   }
 
