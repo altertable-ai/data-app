@@ -116,7 +116,10 @@ export function useCopy() {
   return {
     copy,
     status: error ? (
-      <output className="altertable-chart-copy-status">{error}</output>
+      // An alert is read out even though it mounts with its text.
+      <span role="alert" className="altertable-chart-copy-status">
+        {error}
+      </span>
     ) : null,
   };
 }
