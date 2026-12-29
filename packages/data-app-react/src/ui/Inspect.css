@@ -15,14 +15,16 @@
   color: var(--atbl-text);
 }
 @media (hover: hover) and (pointer: fine) {
-  .altertable-data-widget .altertable-data-widget-help {
+  .altertable-data-widget
+    :is(.altertable-data-widget-help, .altertable-widget-menu-trigger) {
     opacity: 0;
     transition: opacity var(--atbl-duration-fast) var(--atbl-ease-standard);
   }
   :is(
     .altertable-data-widget-help[data-has-action='true'],
-    .altertable-data-widget:hover .altertable-data-widget-help,
-    .altertable-data-widget:focus-within .altertable-data-widget-help,
+    .altertable-data-widget:is(:hover, :focus-within)
+      :is(.altertable-data-widget-help, .altertable-widget-menu-trigger),
+    .altertable-widget-menu-trigger[aria-expanded='true'],
     .altertable-data-widget-help:has(
       > .altertable-widget-status:not([data-state='idle'])
     ),
@@ -35,6 +37,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .altertable-inspect-trigger,
+  .altertable-widget-menu-trigger,
   .altertable-data-widget-help {
     transition: none;
   }

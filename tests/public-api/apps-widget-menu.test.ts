@@ -148,3 +148,35 @@ test('a widget menu reports a query the host could not open, and hides the actio
     await app.getByRole('menuitem', { name: 'Open in Query' }).count()
   ).toBe(0);
 });
+
+test('a widget menu button shows on hover, on focus, while open, and always on touch', async ({
+  page,
+  mobilePage,
+}) => {
+  function opacity(target: Page) {
+    return target
+      .getByRole('button', { name: 'Summary options' })
+      .evaluate(element => getComputedStyle(element).opacity);
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/inspection-app');
+  const widget = page.getByRole('region', { name: 'Summary', exact: true });
+  const trigger = widget.getByRole('button', { name: 'Summary options' });
+  await trigger.waitFor();
+  await page.mouse.move(0, 0);
+  await expect.poll(() => opacity(page)).toBe('0');
+
+  await widget.hover();
+  await expect.poll(() => opacity(page)).toBe('1');
+  await page.mouse.move(0, 0);
+  await expect.poll(() => opacity(page)).toBe('0');
+
+  await trigger.focus();
+  await expect.poll(() => opacity(page)).toBe('1');
+  await page.keyboard.press('Enter');
+  await page.getByRole('menu', { name: 'Summary options' }).waitFor();
+  expect(await opacity(page)).toBe('1');
+
+  await mobilePage.goto('/inspection-app');
+  expect(await opacity(mobilePage)).toBe('1');
+});

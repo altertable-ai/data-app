@@ -20,7 +20,7 @@ to join rows, change spans, or separate topics.
 `<Skeleton>` supports custom fallback content.
 
 A widget with evidence has a menu that shows its `description`, opens its details,
-and copies its SQL. Keep what readers must see at a glance, such as a scope or a
+and copies its SQL. Its button appears on hover or focus, and always on touch. Keep what readers must see at a glance, such as a scope or a
 caveat, in the title or the content. Name `queryNames` in the evidence when a widget
 reads only some of its glossary terms' queries; otherwise the menu lists them all.
 

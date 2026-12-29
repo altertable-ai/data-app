@@ -203,6 +203,21 @@ test('a rate finding compares the same population and retains its numerator and 
         .isVisible()
     )
     .toBe(true);
+  // The same query ran for both periods, so its dates tell the two apart.
+  await page
+    .getByRole('button', { name: 'Conversion evidence options' })
+    .click();
+  await page.getByRole('menuitem', { name: 'Copy SQL' }).click();
+  const queryMenu = page.getByRole('menu', { name: 'Copy SQL' });
+  for (const name of [
+    'businessTotals 2026-03-09, 2026-03-16',
+    'businessTotals 2026-03-02, 2026-03-09',
+    'businessBySegment',
+  ])
+    await queryMenu.getByRole('menuitem', { name, exact: true }).waitFor();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect.poll(() => page.getByRole('menu').count()).toBe(0);
   const evidence = page.getByRole('region', {
     name: 'Conversion evidence',
     exact: true,

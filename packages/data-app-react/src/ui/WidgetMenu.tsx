@@ -160,7 +160,8 @@ function queryEntry({
   queries: readonly DisclosedQuery[];
   onSelect: (query: DisclosedQuery) => void;
 }): MenuEntry {
-  const [query, ...others] = queries;
+  const choices = distinctQueries(queries);
+  const [query, ...others] = choices;
   if (!query) return { id, label, icon, disabled: true, onSelect: () => {} };
   if (others.length === 0)
     return { id, label, icon, onSelect: () => onSelect(query) };
@@ -170,11 +171,39 @@ function queryEntry({
     label,
     icon,
     sections: [
-      queries.map((item, index) => ({
+      choices.map((item, index) => ({
         id: `${id}-${index}`,
         label: item.name,
+        detail: differingValues(item, choices),
         onSelect: () => onSelect(item),
       })),
     ],
   };
+}
+
+/** Drops queries that ran again with the same parameters. */
+function distinctQueries(queries: readonly DisclosedQuery[]) {
+  return [
+    ...new Map(
+      queries.map(query => [JSON.stringify([query.name, query.params]), query])
+    ).values(),
+  ];
+}
+
+/** The values that set a query apart from the others with its name, such as the dates
+ * of the current and the previous period. */
+function differingValues(
+  { name, params = {} }: DisclosedQuery,
+  queries: readonly DisclosedQuery[]
+): string | undefined {
+  const namesakes = queries.filter(query => query.name === name);
+  return (
+    Object.entries(params)
+      .filter(([key, value]) =>
+        namesakes.some(query => query.params?.[key] !== value)
+      )
+      // Midnight adds nothing to a date.
+      .map(([, value]) => String(value).replace(/T00:00:00(\.0+)?Z?$/, ''))
+      .join(', ') || undefined
+  );
 }
