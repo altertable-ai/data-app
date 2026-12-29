@@ -16,6 +16,11 @@
   color: var(--atbl-text);
   cursor: var(--atbl-cursor-action);
 }
+@media (any-pointer: coarse) {
+  .altertable-datetime-input {
+    min-height: max(44px, var(--atbl-control-height));
+  }
+}
 /* The space around the text leaves room for the date boxes. */
 .altertable-datetime-text {
   position: relative;
@@ -59,6 +64,14 @@
   border-radius: var(--atbl-radius-control);
   background: transparent;
   color: var(--atbl-muted);
+}
+/* A touch target that keeps the field's height and the icon's place. */
+@media (any-pointer: coarse) {
+  .altertable-datetime-reset {
+    width: 44px;
+    height: 44px;
+    margin: calc((1.5rem - 44px) / 2);
+  }
 }
 .altertable-datetime-reset:hover {
   color: var(--atbl-text);

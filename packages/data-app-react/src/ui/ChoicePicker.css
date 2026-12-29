@@ -65,6 +65,11 @@
   border-bottom: 1px solid var(--atbl-border);
   border-radius: 0;
 }
+@media (any-pointer: coarse) {
+  .altertable-choice-picker-dialog .altertable-search-input-wrap {
+    padding-block: 0;
+  }
+}
 .altertable-choice-picker-dialog .altertable-search-input-wrap:focus-within {
   outline: none;
 }

@@ -265,3 +265,14 @@
     outline-offset: -2px;
   }
 }
+
+/* Rows of menus and pickers meet the 44px touch target, like buttons. */
+@media (any-pointer: coarse) {
+  [data-atbl-internal-surface='option']:is(
+    [role='option'],
+    [role^='menuitem']
+  ) {
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+}

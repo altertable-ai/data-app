@@ -154,7 +154,9 @@ function layoutOf(target: Page | Frame) {
   return target.evaluate(() => {
     const root = document.documentElement;
     const controls = document.querySelectorAll(
-      'button, [role="button"], [role="combobox"], select, summary'
+      `button, [role="button"], [role="combobox"], select, summary,
+      .altertable-search-input, .altertable-datetime-input,
+      .altertable-number-field [data-atbl-internal-surface="field"]`
     );
     const small = [...controls]
       .filter(
@@ -167,6 +169,8 @@ function layoutOf(target: Page | Frame) {
           element.getAttribute('data-variant') !== 'inline' &&
           // Dates read as part of their cell or sentence (WCAG 2.5.8 inline targets).
           !element.matches('.altertable-date-display-trigger') &&
+          // The field around a date range's text is its target.
+          !element.matches('.altertable-datetime-input input') &&
           // Chart labels follow the plot's geometry; their icon buttons do not.
           (!element.closest('figure') ||
             element.matches('[data-size^="icon"]')) &&

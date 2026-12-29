@@ -30,6 +30,11 @@
   color: var(--atbl-text);
   box-sizing: border-box;
 }
+@media (any-pointer: coarse) {
+  .altertable-number-field [data-atbl-internal-surface='field'] {
+    min-height: max(44px, var(--atbl-control-height));
+  }
+}
 .altertable-number-field input {
   width: 100%;
   min-width: 0;

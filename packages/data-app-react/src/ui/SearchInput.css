@@ -74,7 +74,12 @@
 }
 
 @media (any-pointer: coarse) {
-  .altertable-search-input-wrap .altertable-search-input {
+  /* The field is as tall as its action's touch target, so the action fills it. */
+  .altertable-search-input-wrap[data-size] {
+    --atbl-internal-field-action-inset: 0px;
+    --atbl-internal-field-height: 46px;
+  }
+  .altertable-search-input-wrap[data-size] .altertable-search-input {
     min-block-size: 44px;
   }
 }
