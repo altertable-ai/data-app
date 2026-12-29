@@ -31,6 +31,19 @@ test('fractional values fill the tracks relative to the larger value', () => {
   expect(render(-5, 10).tracks).toEqual(['0%', '100%']);
 });
 
+test('zero and missing values show no bar', () => {
+  expect(render(80, 0).tracks).toEqual(['100%']);
+  const html = renderToStaticMarkup(
+    <Comparison
+      label="Orders"
+      current={{ value: 80, formattedValue: '80' }}
+      previous={{ value: null, formattedValue: '—' }}
+    />
+  );
+  expect(html).toContain('<strong data-missing="true">—</strong>');
+  expect(html.match(/style="width:/g)).toHaveLength(1);
+});
+
 test('custom period labels preserve calendar and proper-name capitalization', () => {
   const html = renderToStaticMarkup(
     <Comparison

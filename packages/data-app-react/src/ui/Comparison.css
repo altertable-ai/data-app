@@ -38,6 +38,9 @@
   overflow-wrap: anywhere;
   letter-spacing: -0.04em;
 }
+.altertable-comparison-row strong[data-missing] {
+  color: var(--atbl-muted);
+}
 .altertable-comparison-track {
   display: block;
   width: 100%;
