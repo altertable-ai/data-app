@@ -48,6 +48,8 @@ for (const search of ['', '?static'])
   test(`a capture waits for the map to load${search && ', in static mode'}`, async ({
     page,
   }) => {
+    // Without a GPU, each frame of a page-wide map is slow enough to time out captures.
+    await page.setViewportSize({ width: 360, height: 400 });
     const { promise, resolve } = Promise.withResolvers<'serve'>();
     const requests = await openHost(page, search, () => promise);
     const map = page.getByRole('figure', { name: 'Visitors' });
