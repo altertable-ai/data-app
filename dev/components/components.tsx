@@ -30,7 +30,7 @@ import {
   BarChart,
 } from '@altertable/data-app-react/ui';
 import { getDataAppNavigation } from '@altertable/data-app/client';
-import { resolveDataView } from '@altertable/data-app/internal';
+import { appUrlKeys, resolveDataView } from '@altertable/data-app/internal';
 import { useEffect, useState } from 'react';
 
 import { Cases } from '@/dev/components/cases';
@@ -450,7 +450,7 @@ function Components() {
             ? 'overview'
             : sections[id]?.category;
       if (category) {
-        writeSearch({ view: category }, 'replace');
+        writeSearch({ [appUrlKeys.view]: category }, 'replace');
         requestAnimationFrame(() =>
           document.getElementById(id)?.scrollIntoView()
         );

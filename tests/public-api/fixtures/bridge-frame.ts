@@ -55,6 +55,14 @@ document.getElementById('query')!.addEventListener('click', () => {
     result.textContent = JSON.stringify(response);
   });
 });
+const broken = document.createElement('button');
+broken.textContent = 'Broken query';
+broken.addEventListener('click', () => {
+  void messages.request('test:echo', { period: 'broken' }).catch(error => {
+    result.textContent = error.message;
+  });
+});
+document.body.append(broken);
 document.getElementById('filter')!.addEventListener('click', () => {
   window.history.pushState(null, '', '?period=last-7#daily');
   navigation.publish('push');

@@ -164,13 +164,13 @@ export function breakdownState(
     'Breakdown targets must belong to the dataset view.'
   );
   const filter = filters[key] as ChoiceFilter;
-  const values = appliedValues(filters);
   return {
     label: filter.label ?? 'Break down by',
     options: filter.options,
-    value: values[key] as string,
+    value: appliedValues(filters)[key] as string,
     set(id: string) {
-      commit(filters, { ...values, [key]: id });
+      // Other filters may have changed since this rendered.
+      commit(filters, { ...appliedValues(filters), [key]: id });
     },
   };
 }

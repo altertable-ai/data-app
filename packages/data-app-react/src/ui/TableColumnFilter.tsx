@@ -168,10 +168,10 @@ function ValuesFilterEditor({
     attributes: [{ name: 'label', getter: ({ key }) => valueLabel(key) }],
   });
   const listed = matches.slice(0, MAX_LISTED_VALUES);
-  const status =
-    matches.length > listed.length
-      ? `Showing ${listed.length} of ${matches.length} values. Search to find more.`
-      : `${matches.length} ${matches.length === 1 ? 'value' : 'values'}`;
+  const truncated = matches.length > listed.length;
+  const status = truncated
+    ? `Showing ${listed.length} of ${matches.length}. Search to find more.`
+    : `${matches.length} ${matches.length === 1 ? 'value' : 'values'}`;
 
   function select(selection: Selection) {
     if (selection === 'all') return;
@@ -191,14 +191,16 @@ function ValuesFilterEditor({
         value={search}
         onChange={event => setSearch(event.currentTarget.value)}
         onKeyDown={event => {
-          if (event.key !== 'ArrowDown' || !listed.length) return;
+          if (
+            event.key !== 'ArrowDown' ||
+            event.nativeEvent.isComposing ||
+            !listed.length
+          )
+            return;
           event.preventDefault();
           listRef.current?.focus();
         }}
       />
-      <output id={statusId} className="altertable-sr-only" aria-live="polite">
-        {status}
-      </output>
       <GradientScroll className="altertable-choice-picker-options">
         {listed.length > 0 ? (
           <ListBox
@@ -238,6 +240,17 @@ function ValuesFilterEditor({
             No matching values
           </div>
         )}
+        <output
+          id={statusId}
+          className={
+            truncated
+              ? 'altertable-choice-picker-feedback'
+              : 'altertable-sr-only'
+          }
+          aria-live="polite"
+        >
+          {status}
+        </output>
       </GradientScroll>
     </>
   );

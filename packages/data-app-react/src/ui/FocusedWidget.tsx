@@ -6,6 +6,7 @@ import {
   readWidgetCaptureRequest,
   appUrlKeys,
   type WidgetCaptureRenderState,
+  getDataAppLogger,
 } from '@altertable/data-app/internal';
 import {
   Component,
@@ -316,8 +317,10 @@ function DrawingObserver({ element, drawing, settle }: DrawingObserverProps) {
       () => {
         if (!signal.aborted) settle({ drawing, state: 'ready' });
       },
-      () => {
-        if (!signal.aborted) settle({ drawing, state: 'error' });
+      (error: unknown) => {
+        if (signal.aborted) return;
+        getDataAppLogger().error('A widget could not be drawn.', error);
+        settle({ drawing, state: 'error' });
       }
     );
     return () => abort.abort();

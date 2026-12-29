@@ -381,9 +381,11 @@ function stackSeries(
 
 /** Nice evenly spaced ticks that cover [min, max]. */
 export function valueTicks(min: number, max: number, count: number) {
-  if (min === max) {
-    if (min === 0) return { domain: [0, 1] as const, ticks: [0, 1] };
-    const pad = Math.abs(min) * 0.1;
+  // Sums of equal amounts can differ by a rounding error, which no step divides.
+  const magnitude = Math.max(Math.abs(min), Math.abs(max));
+  if (max - min <= magnitude * 1e-12) {
+    if (magnitude === 0) return { domain: [0, 1] as const, ticks: [0, 1] };
+    const pad = magnitude * 0.1;
     return valueTicks(min - pad, max + pad, count);
   }
   const size = tickStep(min, max, Math.max(2, count));
@@ -409,8 +411,8 @@ export type ChartView = {
   barRadius: number;
   /** Draws a row per sample, with bars growing across the plot. */
   horizontal: boolean;
-  /** Whether a horizontal chart needs room above its rows to name references. */
-  hasReferences: boolean;
+  /** Lines the scale reaches; above the rows of a horizontal chart, they need room. */
+  references: readonly { value: number; axis?: 'start' | 'end' }[];
 };
 
 type ValueAxis = {
@@ -520,7 +522,7 @@ export function layoutChart<Row>(
   const hasBars = shown.some(series => series.mark === 'bar');
   const count = data.keys.length;
   const room = view.horizontal
-    ? rowRoom(data, size, view.hasReferences, measure)
+    ? rowRoom(data, size, view.references.length > 0, measure)
     : null;
   const height = size.height ?? room?.height ?? 0;
 
@@ -569,6 +571,15 @@ export function layoutChart<Row>(
       }
     }
     if (!Number.isFinite(min)) [min, max] = [0, 1];
+    for (const { value, axis } of view.references) {
+      // A reference whose axis is not shown sits on the one that is.
+      const drawnOn = shown.some(series => series.axis === (axis ?? 'start'))
+        ? (axis ?? 'start')
+        : side;
+      if (drawnOn !== side || !Number.isFinite(value)) continue;
+      min = Math.min(min, value);
+      max = Math.max(max, value);
+    }
     // Lines keep zero in view unless the values sit in a narrow band far from it.
     const narrow = min > 0 && (max - min) / max < 0.25;
     if (includeZero || !narrow) {
@@ -587,7 +598,7 @@ export function layoutChart<Row>(
     if (
       !room &&
       !hasEndAxis &&
-      !view.hasReferences &&
+      !view.references.length &&
       ticks.length >= 4 &&
       high - max > step / 4
     ) {

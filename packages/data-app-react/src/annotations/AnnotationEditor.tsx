@@ -59,7 +59,8 @@ export function AnnotationEditor({
         rows={1}
         maxLength={2000}
         value={editor.comment}
-        disabled={disabled}
+        // Unlike disabled, read-only text keeps focus while it is saved.
+        readOnly={disabled}
         onChange={event => onCommentChange(event.target.value)}
         onKeyDown={event => {
           if (matchesShortcut(event.nativeEvent, shortcuts.sendAnnotations)) {

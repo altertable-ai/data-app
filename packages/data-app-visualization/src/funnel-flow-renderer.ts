@@ -65,8 +65,11 @@ export function createFunnelFlowRenderer({
 
   function targetLevels() {
     const [first = 0] = counts;
+    // Counts should not grow; one that does still fits the canvas.
     return counts.map(count =>
-      count > 0 ? Math.max((count / first) ** HEIGHT_EXPONENT, MIN_LEVEL) : 0
+      count > 0
+        ? Math.max(Math.min(count / first, 1) ** HEIGHT_EXPONENT, MIN_LEVEL)
+        : 0
     );
   }
 

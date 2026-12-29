@@ -59,6 +59,23 @@ test('typed routes validate both boundaries and reject unknown routes before inv
   ).toMatchObject({
     code: 'invalid_payload',
     message: 'Invalid message payload.',
+    // The host can log why; the bridge sends only the code and message.
+    cause: expect.any(Error),
+  });
+  const failure = new Error('The database is locked.');
+  const failing = createMessageRouter(routes, {
+    'math:double'() {
+      throw failure;
+    },
+  });
+  expect(
+    await failing
+      .dispatch({ route: 'math:double', payload: 1 }, context())
+      .catch(error => error)
+  ).toMatchObject({
+    code: 'request_failed',
+    message: 'The message request failed. Retry the request.',
+    cause: failure,
   });
   expect(calls).toBe(1);
   const invalid = createMessageRouter(routes, {

@@ -99,7 +99,10 @@ export function Select({
       className={classNames('altertable-select', 'altertable-field', className)}
       data-label-placement={labelPlacement}
     >
-      <Label id={labelId} className={inline ? 'altertable-sr-only' : undefined}>
+      <Label
+        id={labelId}
+        className={inline ? 'altertable-sr-only' : 'altertable-field-label'}
+      >
         {label}
       </Label>
       {icon && inline ? <Tooltip content={label}>{trigger}</Tooltip> : trigger}

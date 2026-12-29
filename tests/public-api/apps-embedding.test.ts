@@ -72,6 +72,36 @@ test('a host cancels timed-out queries and aborts old work when the iframe reloa
     .toContain('"version":1');
 });
 
+test('a failed host handler tells the app only that it failed and the host why', async ({
+  page,
+}) => {
+  await page.goto('/bridge-host');
+  const app = page.frameLocator('iframe');
+  await app.getByRole('button', { name: 'Broken query' }).click();
+  await expect
+    .poll(() => app.getByRole('status', { name: 'Query result' }).textContent())
+    .toBe('The message request failed. Retry the request.');
+  expect(
+    await page.getByRole('status', { name: 'Host logs' }).textContent()
+  ).toBe(
+    JSON.stringify([
+      [
+        1,
+        'error',
+        'Data app request failed: test:echo',
+        'The database is locked.',
+      ],
+    ])
+  );
+  // A logger that throws cannot keep the answer from the app.
+  await app.getByRole('button', { name: 'Query', exact: true }).click();
+  await page.getByRole('button', { name: 'Break logger' }).click();
+  await app.getByRole('button', { name: 'Broken query' }).click();
+  await expect
+    .poll(() => app.getByRole('status', { name: 'Query result' }).textContent())
+    .toBe('The message request failed. Retry the request.');
+});
+
 test('iframe log delivery follows the current public host logger and can be disabled', async ({
   page,
 }) => {

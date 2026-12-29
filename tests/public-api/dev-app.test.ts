@@ -875,11 +875,14 @@ document.title = 'Public preview';
     '--eval',
     `
 import { serveAppFile } from '@altertable/data-app-bun/preview';
+import { DataSourceError } from '@altertable/data-app/contract';
 const preview = await serveAppFile({
   file: ${JSON.stringify(file)},
   port: 0,
   lakehouse: {
-    async queryAll(statement, { limit, params }) {
+    async queryAll(statement, { limit, params, signal }) {
+      if (params?.marker === 'rejected') throw new DataSourceError('query_rejected', 400, { cause: new Error('No such column: markr') });
+      if (params?.marker === 'slow') { console.log('slow started'); await new Promise((_, reject) => signal.addEventListener('abort', () => { console.log('slow stopped'); reject(signal.reason); })); }
       if (params?.marker === 'over-limit') return { columns: [{ name: 'marker' }], rows: [['first'], ['second']] };
       return { columns: [{ name: 'statement', type: 'VARCHAR' }], rows: [[statement]], queryId: String(params?.marker ?? limit) };
     },
@@ -919,6 +922,36 @@ process.on('SIGTERM', async () => { await preview.stop(); process.exit(0); });
   });
   expect(overLimit.status).toBe(502);
   expect(await overLimit.json()).toEqual({ reason: 'unavailable' });
+  // The browser learns only the reason; the terminal says what to fix.
+  const sourceFailure = await fetch(queryUrl, {
+    method: 'POST',
+    headers: { origin },
+    body: JSON.stringify({
+      queryId: 'marker',
+      limit: 1,
+      params: { marker: 'rejected' },
+    }),
+  });
+  expect(sourceFailure.status).toBe(400);
+  expect(await sourceFailure.json()).toEqual({ reason: 'query_rejected' });
+  await waitForOutput(command, /query_rejected\): SELECT \$marker/);
+  await waitForOutput(command, /No such column: markr/);
+  // A query the app cancels, as a filter change does, is not a failure.
+  const cancelled = new AbortController();
+  const slow = fetch(queryUrl, {
+    method: 'POST',
+    headers: { origin },
+    body: JSON.stringify({
+      queryId: 'marker',
+      limit: 1,
+      params: { marker: 'slow' },
+    }),
+    signal: cancelled.signal,
+  }).catch(error => error.name);
+  await waitForOutput(command, /slow started/);
+  cancelled.abort();
+  expect(await slow).toBe('AbortError');
+  await waitForOutput(command, /slow stopped/);
   for (const name of ['undeclared', 'constructor']) {
     const rejected = await fetch(queryUrl, {
       method: 'POST',
@@ -1033,6 +1066,7 @@ process.on('SIGTERM', async () => { await preview.stop(); process.exit(0); });
       })
     ).status
   ).toBe(413);
+  expect(command.output()).not.toContain('AbortError');
 });
 
 test('the public Bun preview keeps remaining reload clients working and releases resources on stop', async () => {

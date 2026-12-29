@@ -59,19 +59,17 @@ function ComparisonContent({
           <span>{current.periodLabel ?? 'Current period'}</span>
           <strong>{current.formattedValue}</strong>
         </div>
-        <span className="altertable-comparison-track">
-          <span style={{ width: trackWidth(current.value, max) }} />
-        </span>
+        <ComparisonTrack value={current.value} max={max} />
       </div>
       {previous && (
         <div className="altertable-comparison-row" data-period="previous">
           <div>
             <span>{previous.periodLabel ?? 'Previous period'}</span>
-            <strong>{previous.formattedValue}</strong>
+            <strong data-missing={previous.value === null || undefined}>
+              {previous.formattedValue}
+            </strong>
           </div>
-          <span className="altertable-comparison-track">
-            <span style={{ width: trackWidth(previous.value ?? 0, max) }} />
-          </span>
+          <ComparisonTrack value={previous.value ?? 0} max={max} />
         </div>
       )}
       <p className="altertable-comparison-change" data-tone={tone}>
@@ -90,6 +88,15 @@ function ComparisonContent({
   );
 }
 
-function trackWidth(value: number, max: number) {
-  return `${Math.max(0, value / max) * 100}%`;
+type ComparisonTrackProps = { value: number; max: number };
+
+/** A small value still shows a sliver, so zero and missing values show no bar. */
+function ComparisonTrack({ value, max }: ComparisonTrackProps) {
+  return (
+    <span className="altertable-comparison-track">
+      {value !== 0 && (
+        <span style={{ width: `${Math.max(0, value / max) * 100}%` }} />
+      )}
+    </span>
+  );
 }

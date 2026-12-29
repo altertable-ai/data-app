@@ -18,6 +18,9 @@ import {
   MenuItem,
   MenuSection,
   MenuSeparator,
+  Tabs,
+  TabList,
+  Tab,
   type DataAppStyle,
 } from '@altertable/data-app-react/ui';
 import { useState } from 'react';
@@ -33,6 +36,42 @@ const options = [
   { id: 'fr', label: 'France' },
   { id: 'uk', label: 'United Kingdom' },
 ];
+const days = Array.from({ length: 60 }, (_, index) => ({
+  id: `day-${index + 1}`,
+  label: `Day ${index + 1}`,
+}));
+/** Selections that start out of view. */
+function LongLists() {
+  const [day, setDay] = useState('day-50');
+  const [tab, setTab] = useState('day-9');
+  const [refreshes, setRefreshes] = useState(0);
+  return (
+    <main>
+      <Tabs selectedKey={tab} onSelectionChange={key => setTab(String(key))}>
+        <TabList aria-label="Days">
+          {days.slice(0, 12).map(({ id, label }) => (
+            <Tab key={id} id={id} aria-description={`Refresh ${refreshes}`}>
+              {label}
+            </Tab>
+          ))}
+        </TabList>
+      </Tabs>
+      <button type="button" onClick={() => setTab('day-1')}>
+        First day
+      </button>
+      <button type="button" onClick={() => setRefreshes(refreshes + 1)}>
+        Refresh {refreshes}
+      </button>
+      <ChoicePicker
+        selectionMode="single"
+        label="Day"
+        options={days}
+        value={day}
+        onChange={setDay}
+      />
+    </main>
+  );
+}
 const inputStyle = {
   fontFamily: 'var(--atbl-font)',
   '--atbl-control-text-size': '13px',
@@ -169,4 +208,7 @@ function App() {
   );
 }
 injectDataAppStyles();
-mountDataApp({ app: dataApp, component: App });
+mountDataApp({
+  app: dataApp,
+  component: new URLSearchParams(location.search).has('long') ? LongLists : App,
+});

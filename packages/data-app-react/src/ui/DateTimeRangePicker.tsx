@@ -427,6 +427,7 @@ export function DateTimeRangePicker({
     return true;
   }
   function onKeyDown(event: KeyboardEvent<ComponentRef<'input'>>) {
+    if (event.nativeEvent.isComposing) return;
     const { key } = event;
     const isArrow = key.startsWith('Arrow');
     const modified =

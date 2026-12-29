@@ -158,6 +158,7 @@ export type ChartRange = { start: Date; end: Date };
 
 /** A labeled horizontal line, such as a goal or a limit. */
 export type ChartReference = NonNullable<ChartSpec['references']>[number];
+const noReferences: readonly ChartReference[] = [];
 
 type Inspection =
   | { kind: 'idle' }
@@ -195,7 +196,7 @@ export function Chart<Row>({
   valueFormat,
   comparisonLabel = 'Previous period',
   link: suppliedLink,
-  references,
+  references = noReferences,
   itemActions,
   menu: menuEntries,
   tooltip,
@@ -284,12 +285,11 @@ export function Chart<Row>({
         ? link.zoom
         : controlledZoom;
   const height = suppliedHeight ?? plotHeight(size?.width);
-  const hasReferences = !!references?.length;
   const layout = useMemo(() => {
     // Without rows, axes would only show made-up ticks.
     if (!size || loading || data.keys.length === 0) return null;
     const { width, barRadius, measure } = size;
-    const view = { hidden, zoom, barRadius, hasReferences };
+    const view = { hidden, zoom, barRadius, references };
     if (!horizontal) {
       const columns = layoutChart(
         data,
@@ -316,7 +316,7 @@ export function Chart<Row>({
     loading,
     orientation,
     horizontal,
-    hasReferences,
+    references,
   ]);
 
   // Rows that shrink while a sample is inspected end the inspection, so no
@@ -360,9 +360,16 @@ export function Chart<Row>({
     clear
   );
 
-  // A scroll that moves the plot from under the pointer ends pointer inspection.
+  const [menuOpen, setMenuOpen] = useState(false);
+  // Escape, or a scroll that moves the plot from under the pointer, ends pointer
+  // inspection. Focus can be anywhere, so the page hears Escape.
   const pointing = inspection.kind === 'pointer';
   const endPointing = useEffectEvent(() => inspect({ kind: 'idle' }));
+  const escapePointing = useEffectEvent((event: globalThis.KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.defaultPrevented || menuOpen) return;
+    event.preventDefault();
+    clear();
+  });
   useEffect(() => {
     const frame = frameRef.current;
     if (!pointing || !frame) return;
@@ -373,8 +380,16 @@ export function Chart<Row>({
         endPointing();
     }
     const options = { capture: true, passive: true };
+    // Called through, as an effect event cannot be passed along.
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      escapePointing(event);
+    }
     window.addEventListener('scroll', onScroll, options);
-    return () => window.removeEventListener('scroll', onScroll, options);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('scroll', onScroll, options);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, [pointing]);
   const applyRange = use(ChartRangeContext);
   function zoomTo(range: readonly [number, number] | null) {
@@ -408,7 +423,6 @@ export function Chart<Row>({
   const surface = useRef<ComponentRef<'div'>>(null);
   const menu = useMenu();
   const openMenuRequest = menu.open;
-  const [menuOpen, setMenuOpen] = useState(false);
   const { copy, status: copyStatus } = useCopy();
   // Every sample has a menu: the row's actions, then copying its label and reading.
   const copySections = useCallback(
@@ -495,6 +509,8 @@ export function Chart<Row>({
     );
   }
   function onPointerDown(event: PointerEvent<ComponentRef<'div'>>) {
+    // A selection released outside the page never sent the click it swallows.
+    swallowClick.current = false;
     if (!layout || event.button !== 0 || isControl(event)) return;
     const at = alongSamples(event);
     pointer.current = { at, dragged: false };
@@ -1239,7 +1255,7 @@ type ChartPlotProps = {
   grid: boolean;
   /** Sample label menus replace the axis labels. */
   labelControls: boolean;
-  references: readonly ChartReference[] | undefined;
+  references: readonly ChartReference[];
   highlighted: string | null;
 };
 
@@ -1451,7 +1467,7 @@ const ChartPlot = memo(function ChartPlot({
           })
         )}
       </g>
-      {references?.map(reference => {
+      {references.map(reference => {
         const axis =
           (reference.axis === 'end' ? endAxis : startAxis) ?? gridAxis;
         if (!axis) return null;

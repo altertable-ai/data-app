@@ -17,6 +17,7 @@ import { CaptureContext } from './capture.ts';
 import { formatterFor } from './chart-model.ts';
 import { unitFor, withUnit } from './chart-unit.ts';
 import { classNames } from './classNames.ts';
+import { useDataWarning } from './data-warnings.ts';
 import { type ItemActions } from './ExplorationActionControl.tsx';
 import { createFunnelFlowRenderer } from './funnel-flow-renderer.ts';
 import { ControlIcon, GoalIcon } from './icons.ts';
@@ -92,7 +93,15 @@ export function FunnelFlow<Step>({
     (_, index) => counts[index] ?? goal
   );
   const lost = counts.map((reached, index) =>
-    index < counts.length - 1 ? reached - (counts[index + 1] ?? 0) : 0
+    index < counts.length - 1
+      ? Math.max(0, reached - (counts[index + 1] ?? 0))
+      : 0
+  );
+  useDataWarning(
+    ariaLabel,
+    counts.some((reached, index) => reached > (counts[index - 1] ?? reached))
+      ? 'Some funnel steps count more than the step before them, so their drop-off reads as none.'
+      : undefined
   );
   const biggest = biggestDrop(lost);
   if (loading || steps.length === 0)

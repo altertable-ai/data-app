@@ -353,3 +353,15 @@ test('page search shortcuts remain unconsumed inside a native modal sheet', asyn
     expect(await sheet.isVisible()).toBe(true);
   }
 });
+
+test('search text stops at the length the page accepts', async ({ page }) => {
+  await page.goto(url);
+  const input = page.getByRole('combobox', { name: 'Search customers' });
+  await input.click();
+  await page.keyboard.insertText('a'.repeat(250));
+  expect(await input.inputValue()).toHaveLength(200);
+  await input.press('Enter');
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get('q'))
+    .toBe('a'.repeat(200));
+});

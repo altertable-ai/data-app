@@ -6,7 +6,9 @@ import { appUrlKeys } from '@altertable/data-app/internal';
 import { useMergeRefs } from '@floating-ui/react';
 import {
   useCallback,
+  use,
   useEffect,
+  useRef,
   useSyncExternalStore,
   type RefAttributes,
   type ComponentRef,
@@ -14,6 +16,7 @@ import {
 } from 'react';
 import {
   Tabs as AriaTabs,
+  TabListStateContext,
   TabList as AriaTabList,
   type TabListProps,
   Tab as AriaTab,
@@ -21,6 +24,7 @@ import {
   TabPanel as AriaTabPanel,
 } from 'react-aria-components/Tabs';
 
+import { revealItem } from './reveal.ts';
 import { searchParams, subscribeSearch, writeSearch } from './search.ts';
 
 /** React Aria tabs with keyboard and ARIA behavior; pair each Tab and TabPanel by stable id. */
@@ -32,7 +36,18 @@ export function TabList<T>({
   ...props
 }: TabListProps<T> & RefAttributes<ComponentRef<'div'>>) {
   const scroll = useScrollFade('horizontal');
-  const mergedRef = useMergeRefs([scroll.ref, ref]);
+  const listRef = useRef<ComponentRef<'div'>>(null);
+  const mergedRef = useMergeRefs([scroll.ref, listRef, ref]);
+  const state = use(TabListStateContext);
+  const selected = state?.selectedKey;
+  // The tabs themselves arrive after the first render.
+  const count = state?.collection.size;
+  useEffect(() => {
+    // A link or the app can select a tab that is out of view.
+    const list = listRef.current;
+    const tab = list?.querySelector('[role="tab"][aria-selected="true"]');
+    if (list && tab) revealItem(list, tab);
+  }, [selected, count]);
 
   return (
     <AriaTabList

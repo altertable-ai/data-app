@@ -56,11 +56,17 @@ export function writeSearch(
 }
 
 export function slug(value: string): string {
+  // Names without Latin letters or digits keep their own, so they stay distinct.
   return (
-    value
-      .normalize('NFKD')
-      .replace(/[^\w]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .toLowerCase() || 'item'
+    dashed(value.normalize('NFKD'), /[^\w]+/g) ||
+    dashed(value.normalize('NFC'), /[^\p{L}\p{M}\p{N}]+/gu) ||
+    'item'
   );
+}
+
+function dashed(value: string, separators: RegExp) {
+  return value
+    .replace(separators, '-')
+    .replace(/^-+|-+$/g, '')
+    .toLowerCase();
 }

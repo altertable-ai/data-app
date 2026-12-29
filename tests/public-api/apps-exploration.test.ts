@@ -959,7 +959,7 @@ test('copy failures show feedback instead of reporting success', async ({
     .getByRole('menuitem', { name: 'Copy “Europe”', exact: true })
     .click();
   await expect
-    .poll(() => page.getByRole('status').allTextContents())
+    .poll(() => page.getByRole('alert').allTextContents())
     .toContain('Couldn’t copy. Try again.');
 });
 

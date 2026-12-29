@@ -604,37 +604,6 @@ function TableWidgetContent<Row>({
     return day ? { kind: 'days', from: day, to: day } : undefined;
   }
 
-  const filterChips = activeFilters.length > 0 && (
-    <ul className="altertable-table-filters" aria-label="Column filters">
-      {activeFilters.map(({ column, filter }) => (
-        <li key={column.id} className="altertable-table-filter-chip">
-          <span>
-            <span className="altertable-table-filter-chip-label">
-              {column.label}
-            </span>{' '}
-            {describeFilter(filter, locale)}
-          </span>
-          <button
-            type="button"
-            data-atbl-focus="ring"
-            data-atbl-control="action"
-            aria-label={`Remove ${column.label} filter`}
-            onClick={() => setColumnFilter(column.id, undefined)}
-          >
-            <AppIcon name="close" size={14} />
-          </button>
-        </li>
-      ))}
-      {activeFilters.length > 1 && (
-        <li>
-          <Button variant="ghost" size="compact" onClick={() => setFilters({})}>
-            Clear all
-          </Button>
-        </li>
-      )}
-    </ul>
-  );
-
   return (
     <VisualizationWidget
       {...props}
@@ -650,7 +619,12 @@ function TableWidgetContent<Row>({
           <TableWidgetTable
             name={name}
             columns={tableColumns}
-            filterChips={filterChips}
+            filterChips={activeFilters.map(({ column, filter }) => ({
+              id: column.id,
+              label: column.label,
+              text: describeFilter(filter, locale),
+            }))}
+            onRemoveColumnFilter={id => setColumnFilter(id, undefined)}
             rows={filtered}
             rowKey={rowKey}
             rowCount={rows.length}
@@ -740,6 +714,8 @@ type TableOptions<Row> = Pick<
   | 'onColumnVisibilityChange'
 >;
 
+type FilterChip = { id: string; label: string; text: string };
+
 type TableWidgetTableProps<Row> = Pick<
   TableWidgetBaseProps<Row>,
   | 'rowKey'
@@ -751,7 +727,8 @@ type TableWidgetTableProps<Row> = Pick<
   name: string;
   search: Omit<DataTableSearch, 'itemCount'> | undefined;
   columns: readonly [TableColumn<Row>, ...TableColumn<Row>[]];
-  filterChips: ReactNode;
+  filterChips: readonly FilterChip[];
+  onRemoveColumnFilter: (id: string) => void;
   rows: readonly Row[];
   rowCount: number;
   searchCount: number;
@@ -766,6 +743,7 @@ function TableWidgetTable<Row>({
   name,
   columns,
   filterChips,
+  onRemoveColumnFilter,
   rows,
   rowKey,
   rowCount,
@@ -796,7 +774,8 @@ function TableWidgetTable<Row>({
     const input = searchInputRef.current;
     if (!table || !input) return;
     function intoResults(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.key !== 'ArrowDown') return;
+      if (event.defaultPrevented || event.isComposing) return;
+      if (event.key !== 'ArrowDown') return;
       if (!table?.querySelector('tbody [data-row]')) return;
       event.preventDefault();
       table.focus();
@@ -887,7 +866,17 @@ function TableWidgetTable<Row>({
             : ''}
         </output>
       )}
-      {filterChips}
+      {filterChips.length > 0 && (
+        <ColumnFilterChips
+          chips={filterChips}
+          // The removed button had focus, which moves on to the rows.
+          onRemove={id => {
+            onRemoveColumnFilter(id);
+            tableRef.current?.focus();
+          }}
+          onClear={clearColumnFilters}
+        />
+      )}
       <Table
         {...table}
         ref={tableRef}
@@ -916,5 +905,47 @@ function TableWidgetTable<Row>({
         }
       />
     </>
+  );
+}
+
+type ColumnFilterChipsProps = {
+  chips: readonly FilterChip[];
+  onRemove: (id: string) => void;
+  onClear: () => void;
+};
+
+/** The table's active column filters, each with its own way out. */
+function ColumnFilterChips({
+  chips,
+  onRemove,
+  onClear,
+}: ColumnFilterChipsProps) {
+  return (
+    <ul className="altertable-table-filters" aria-label="Column filters">
+      {chips.map(({ id, label, text }) => (
+        <li key={id} className="altertable-table-filter-chip">
+          <span>
+            <span className="altertable-table-filter-chip-label">{label}</span>{' '}
+            {text}
+          </span>
+          <button
+            type="button"
+            data-atbl-focus="ring"
+            data-atbl-control="action"
+            aria-label={`Remove ${label} filter`}
+            onClick={() => onRemove(id)}
+          >
+            <AppIcon name="close" size={14} />
+          </button>
+        </li>
+      ))}
+      {chips.length > 1 && (
+        <li>
+          <Button variant="ghost" size="compact" onClick={onClear}>
+            Clear all
+          </Button>
+        </li>
+      )}
+    </ul>
   );
 }

@@ -31,6 +31,13 @@
   margin-left: auto;
   color: var(--atbl-muted);
 }
+/* Where the popover has little room, only the options shrink, so the last one and
+   the footer stay in reach. */
+.altertable-choice-picker-popover,
+.altertable-choice-picker-dialog {
+  display: flex;
+  flex-direction: column;
+}
 .altertable-choice-picker-popover {
   z-index: 150;
   width: min(300px, calc(100vw - 24px));
@@ -38,23 +45,37 @@
   overflow: hidden;
 }
 .altertable-choice-picker-dialog {
+  /* Where the rows' marks start. */
+  --atbl-internal-picker-inset: calc(
+    var(--atbl-dropdown-padding) + var(--atbl-dropdown-item-padding-inline)
+  );
+  min-height: 0;
   outline: none;
 }
-/* Picker search uses a stable divider instead of a nested field surface. */
+/* Picker search uses a stable divider instead of a nested field surface. Its icon
+   and text line up with the marks and values of the rows below. */
 .altertable-choice-picker-dialog .altertable-search-input-wrap {
+  flex: none;
   width: 100%;
   margin: 0;
-  padding: 6px 18px;
-  gap: calc(10px + var(--atbl-control-icon-size) - 17px);
+  padding: 6px var(--atbl-internal-picker-inset);
+  gap: var(--atbl-control-gap);
   box-sizing: border-box;
   border: 0;
   border-bottom: 1px solid var(--atbl-border);
   border-radius: 0;
 }
+@media (any-pointer: coarse) {
+  .altertable-choice-picker-dialog .altertable-search-input-wrap {
+    padding-block: 0;
+  }
+}
 .altertable-choice-picker-dialog .altertable-search-input-wrap:focus-within {
   outline: none;
 }
 .altertable-choice-picker-dialog .altertable-search-input-wrap > svg {
+  width: var(--atbl-control-icon-size);
+  height: var(--atbl-control-icon-size);
   opacity: 0.65;
 }
 .altertable-choice-picker-dialog
@@ -114,8 +135,14 @@
   min-width: 0;
 }
 .altertable-choice-picker-empty {
-  padding: 12px 10px;
+  padding: 12px var(--atbl-internal-picker-inset);
   color: var(--atbl-muted);
+}
+.altertable-choice-picker-feedback {
+  display: block;
+  padding: 4px var(--atbl-internal-picker-inset) 10px;
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-meta-size);
 }
 .altertable-choice-picker-actions {
   display: flex;
@@ -135,7 +162,7 @@
   align-items: center;
   gap: 6px;
   height: auto;
-  margin: 12px 10px 4px;
+  margin: 12px 10px;
   text-align: center;
 }
 .altertable-choice-picker-skeletons {

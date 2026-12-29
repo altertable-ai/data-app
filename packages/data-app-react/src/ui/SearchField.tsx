@@ -194,6 +194,7 @@ export function SearchField({
                 <Button
                   variant="ghost"
                   size="icon-compact"
+                  disabled={inputProps?.disabled}
                   data-atbl-focus="inset"
                   aria-label={`Clear ${label.toLowerCase()}`}
                   onClick={() => {

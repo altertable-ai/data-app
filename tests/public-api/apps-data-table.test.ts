@@ -130,6 +130,10 @@ test('value, range, and day filters narrow rows and show removable chips', async
   await page.getByRole('button', { name: 'Remove Seats filter' }).click();
   await expect.poll(() => bodyRowCount(page)).toBe(12);
   expect(await chips.count()).toBe(0);
+  // The removed button had focus; the keyboard continues from the rows.
+  expect(
+    await page.evaluate(() => document.activeElement?.closest('table') !== null)
+  ).toBe(true);
 
   // Missing values have their own option.
   await (
@@ -154,6 +158,27 @@ test('value, range, and day filters narrow rows and show removable chips', async
   await expect.poll(() => rowHeaders(page)).toEqual(['Account 9']);
   // One year for a range within it.
   expect(await chips.innerText()).toMatch(/Signed up Sep 1\s–\s18, 2026/);
+});
+
+test('a long column filter ends with a hint that a short screen can reach', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 620 });
+  await page.goto('/data-table?rows=500');
+  await page.getByRole('columnheader', { name: 'Name' }).click();
+  await page.getByRole('menuitem', { name: /Filter/ }).click();
+  const editor = page.getByRole('dialog', { name: 'Filter Name' });
+  const search = editor.getByRole('searchbox');
+  const searchTop = (await search.boundingBox())!.y;
+
+  // Only the options scroll: the search stays above them.
+  const hint = editor.getByText('Showing 100 of 500. Search to find more.');
+  await hint.scrollIntoViewIfNeeded();
+  expect((await search.boundingBox())!.y).toBe(searchTop);
+  const last = editor.getByRole('option', { name: 'Account 100' });
+  const lastBox = await last.boundingBox();
+  const hintBox = await hint.boundingBox();
+  expect(hintBox!.y).toBeGreaterThanOrEqual(lastBox!.y + lastBox!.height);
 });
 
 test('filters with no matching rows offer to clear them', async ({ page }) => {

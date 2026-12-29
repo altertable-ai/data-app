@@ -113,7 +113,9 @@ type ScalarFilterOptions = {
   presentation?: FilterPresentation;
 };
 
-export type SearchFilter = AppFilter<string, 'search'>;
+export type SearchFilter = AppFilter<string, 'search'> & {
+  maxLength: number;
+};
 export type ChoiceOption = { id: string; label: string; description?: string };
 export type ChoiceFilter<Value extends string = string> = AppFilter<
   Value,
@@ -156,6 +158,7 @@ export function searchFilter({
     clearValue: '',
     describe: value => value,
     history,
+    maxLength,
     read(params) {
       const value = params.get(key);
       return value !== null && valid(value) ? value : defaultValue;

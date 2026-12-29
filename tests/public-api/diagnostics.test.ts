@@ -356,6 +356,38 @@ test('operation timeouts report their code and time limit', async () => {
   }
 });
 
+test('a rejected input reports why to diagnostics and only that it failed to readers', async () => {
+  const operations = {
+    totals: {
+      input(): object {
+        throw new Error('Choose at most 31 days.');
+      },
+      checks: [{}] as const,
+      queries: { totals: { statement: 'SELECT 1' } },
+      policy: { maxQueryRows: 10, maxDurationMs: 1000 },
+      run: async () => ({}),
+    },
+  } satisfies DataOperations;
+  const client = createDataClient({
+    operations,
+    lakehouse: { queryAllById: async () => ({ columns: [], rows: [] }) },
+  });
+  try {
+    await expect(client.query('totals', {})).rejects.toMatchObject({
+      code: 'invalid_input',
+      message: "Check this operation's inputs.",
+    });
+    expect(
+      appDiagnostics.snapshot().failures.find(({ name }) => name === 'totals')
+    ).toMatchObject({
+      code: 'invalid_input',
+      message: 'Choose at most 31 days.',
+    });
+  } finally {
+    appDiagnostics.clear('operation', 'totals');
+  }
+});
+
 test('repair reports keep failure codes', () => {
   const session = createDataAppRepairSession({
     state: { automaticRequests: 0, attemptedRevisions: [] },

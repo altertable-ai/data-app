@@ -75,11 +75,19 @@ export async function queryResponse(
     }
     return Response.json(result);
   } catch (error) {
-    if (error instanceof DataSourceError)
+    // Nobody reads this response: the app cancelled the query, as filter changes do.
+    if (signal.aborted) return new Response(null, { status: 499 });
+    if (error instanceof DataSourceError) {
+      // The app shows a general message; the reason belongs in the terminal.
+      console.error(
+        `Query failed (${error.reason}): ${definition.statement}`,
+        error.cause ?? error
+      );
       return Response.json(
         { reason: error.reason },
         { status: errorStatus[error.reason] }
       );
+    }
     console.error(error);
     return Response.json({ reason: 'unavailable' }, { status: 502 });
   }

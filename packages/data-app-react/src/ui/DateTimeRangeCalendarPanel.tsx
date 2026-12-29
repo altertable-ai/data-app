@@ -81,14 +81,7 @@ export function DateTimeRangeCalendarPanel({
         onChange={selectDays}
         onCompleteChange={changeComplete}
       />
-      <form
-        onSubmit={event => {
-          event.preventDefault();
-          // React events cross the portal; a form around the picker must not submit.
-          event.stopPropagation();
-          if (range) onApply(range);
-        }}
-      >
+      <form>
         <div
           className="altertable-datetime-times"
           onInput={() => setIsTyping(true)}
@@ -124,6 +117,12 @@ export function DateTimeRangeCalendarPanel({
             type="submit"
             variant="primary"
             disabled={!complete || !range || !!error}
+            // Enter in a time clicks this too. Sandboxed frames without
+            // `allow-forms` never fire submit.
+            onClick={event => {
+              event.preventDefault();
+              if (range) onApply(range);
+            }}
           >
             Apply
           </Button>
