@@ -12,7 +12,7 @@
    and meta weight beside it. */
 .altertable-number-field > label,
 .altertable-radio-group > .altertable-control-label,
-.altertable-checkbox-group > :is(label, legend),
+.altertable-checkbox-group > legend,
 .altertable-number-range-field legend {
   color: var(--atbl-muted);
   font-size: var(--atbl-type-label-size);
@@ -188,6 +188,7 @@
   padding: 0;
 }
 .altertable-checkbox-group legend {
+  padding: 0;
   margin-bottom: var(--atbl-space-xs);
 }
 
