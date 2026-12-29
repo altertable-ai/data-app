@@ -7,6 +7,7 @@ import {
   dataAppRoutes,
   registeredQueryRoute,
   navigationUpdateRoute,
+  openQueryRoute,
 } from '@altertable/data-app/contract';
 import { expect, test } from 'vitest';
 
@@ -264,4 +265,19 @@ test('registered query messages carry an ID and parameters without SQL', async (
     await expect(
       router.dispatch({ route: 'data:query', payload }, context())
     ).rejects.toMatchObject({ code: 'invalid_payload' });
+});
+
+test('opening a query names a registered query and never carries SQL', () => {
+  expect(
+    openQueryRoute.input({
+      queryId: 'orders',
+      params: { country: 'FR' },
+      statement: 'DROP TABLE orders',
+    })
+  ).toEqual({ queryId: 'orders', params: { country: 'FR' } });
+  for (const query of [
+    { queryId: 'SELECT 1' },
+    { queryId: 'orders', params: { country: ['FR'] } },
+  ])
+    expect(() => openQueryRoute.input(query)).toThrow('Invalid query to open.');
 });

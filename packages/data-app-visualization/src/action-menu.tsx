@@ -84,6 +84,8 @@ export type MenuOrigin = HTMLElement | SVGElement;
 export type MenuRequest = {
   /** Names what the menu is for, such as the inspected sample. */
   label: string;
+  /** Text to show above the entries, such as what a widget measures. */
+  description?: ReactNode;
   sections: MenuSections;
   anchor: MenuAnchor;
   onClose: () => void;

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 import { type InstalledTransport } from './useDataAppTransport.ts';
 
-function presentationFromBridgeState(state: unknown) {
+export function presentationFromBridgeState(state: unknown) {
   const presentation =
     state && typeof state === 'object'
       ? (state as { presentation?: unknown }).presentation

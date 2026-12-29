@@ -267,3 +267,19 @@ body:has(.playground-host) #root {
   min-height: 0;
   height: auto;
 }
+
+.playground-query {
+  width: min(720px, calc(100vw - 32px));
+  max-height: 80vh;
+  border: 1px solid var(--host-border);
+  border-radius: 8px;
+  background: var(--host-surface, Canvas);
+  color: var(--host-text);
+}
+
+.playground-query pre {
+  overflow: auto;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}

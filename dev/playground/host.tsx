@@ -27,6 +27,7 @@ import {
   annotationUpdateRoute,
   createMessageRouter,
   openExternalLinkRoute,
+  openQueryRoute,
   defineMessageRoute,
   DataSourceError,
 } from '@altertable/data-app/contract';
@@ -154,10 +155,36 @@ function HostPageActions({ actions, run, portalRoot }: HostPageActionsProps) {
   ));
 }
 
+type OpenedQuery = { statement: string; rowCount: number };
+type QueryEditorProps = OpenedQuery & { onClose: () => void };
+
+/** Stands in for the host's query editor. */
+function QueryEditor({ statement, rowCount, onClose }: QueryEditorProps) {
+  return (
+    <dialog
+      ref={dialog => {
+        if (dialog && !dialog.open) dialog.showModal();
+      }}
+      className="playground-query"
+      aria-label="Query"
+      onClose={onClose}
+    >
+      <pre>{statement}</pre>
+      <p>
+        Ran without parameters: {rowCount} {rowCount === 1 ? 'row' : 'rows'}
+      </p>
+      <form method="dialog">
+        <button>Close</button>
+      </form>
+    </dialog>
+  );
+}
+
 function Host() {
   const bridge = useRef<DataAppBridgeHandle>(null);
   const [actions, setActions] = useState<DataAppActions>({});
   const [sentCount, setSentCount] = useState(0);
+  const [openedQuery, setOpenedQuery] = useState<OpenedQuery>();
   const hostRef = useRef<ComponentRef<'div'>>(null);
   const [theme, setTheme] = useState<Theme>('dark');
   const [embedded, setEmbedded] = useState(true);
@@ -204,6 +231,7 @@ function Host() {
         surface,
         theme,
         sizing: sizesToContent ? 'content' : 'frame',
+        openQuery: true,
         // Without an in-frame toolbar, the host always owns annotation mode.
         annotations: annotationsHost.presentation,
       } as const)
@@ -254,6 +282,7 @@ function Host() {
       'annotation:send': annotationSendRoute,
       'annotation:update': annotationUpdateRoute,
       'navigation:openExternal': openExternalLinkRoute,
+      'query:open': openQueryRoute,
       'export:csv': fileExportRoute,
       'export:zip': fileExportRoute,
     },
@@ -261,6 +290,17 @@ function Host() {
       ...annotationsHost.handlers,
       'annotation:send': sendAnnotations,
       'navigation:openExternal': openExternalLink,
+      async 'query:open'(query, { signal }) {
+        const response = await fetch('/api/open-query', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(query),
+          signal,
+        });
+        if (!response.ok) throw new Error('The query could not run.');
+        setOpenedQuery((await response.json()) as OpenedQuery);
+        return null;
+      },
       'export:csv': downloadExport,
       'export:zip': downloadExport,
       async 'data:query'({ queryId, limit, params }, { signal }) {
@@ -505,6 +545,12 @@ function Host() {
             }}
           />
         </section>
+        {openedQuery && (
+          <QueryEditor
+            {...openedQuery}
+            onClose={() => setOpenedQuery(undefined)}
+          />
+        )}
         {isContentSizing && sizesToContent && (
           <footer className="playground-context">
             This is parent-page content after the app.

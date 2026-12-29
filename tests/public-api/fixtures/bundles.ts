@@ -12,6 +12,7 @@ const entries = {
   'starter-data-app':
     'packages/data-app-examples/templates/starter-data-app/index.tsx',
   bundle: 'tests/public-api/fixtures/bundle-app.tsx',
+  'inspection-app': 'tests/public-api/fixtures/inspection-app.tsx',
   'cost-dashboard': 'tests/public-api/fixtures/cost-dashboard.tsx',
   'starter-authoring-features':
     'tests/public-api/fixtures/authoring-features-app.tsx',

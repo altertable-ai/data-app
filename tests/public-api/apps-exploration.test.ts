@@ -826,7 +826,11 @@ test('action menus and breakdown dropdowns share public spacing overrides', asyn
   expect(
     await page
       .getByRole('menu')
-      .evaluate(element => getComputedStyle(element.parentElement!).padding)
+      .evaluate(
+        element =>
+          getComputedStyle(element.closest('.altertable-popover-surface')!)
+            .padding
+      )
   ).toBe('7px');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /Revenue breakdown/ }).click();
@@ -947,6 +951,7 @@ test('copy failures show feedback instead of reporting success', async ({
         },
       },
     });
+    document.execCommand = () => false;
   });
   await page.goto('/exploration');
   await page

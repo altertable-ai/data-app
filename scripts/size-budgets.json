@@ -1,7 +1,7 @@
 {
   "files": {
     "packages/data-app-runtime/dist/index.js": {
-      "gzip": 479800,
+      "gzip": 481000,
       "loadedBy": "every hosted app, once per page"
     },
     "packages/data-app-embed/dist/runtime-html.js": {
@@ -12,12 +12,12 @@
   "imports": {
     "chartColor": 950,
     "ActionMenu": 1200,
-    "RankedList": 8450,
-    "ChartFrame": 18400,
+    "RankedList": 8600,
+    "ChartFrame": 18550,
     "PieChart": 19250,
-    "Chart": 38700,
+    "Chart": 38850,
     "Table": 40800,
-    "Visualization": 89000,
+    "Visualization": 89250,
     "WorldMap": 34900
   }
 }

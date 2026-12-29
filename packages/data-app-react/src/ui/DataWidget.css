@@ -1,6 +1,7 @@
 /* Every surface that pads its content, so text lines up across them. Optional
    public --atbl-surface-padding overrides it. */
 .altertable-data-widget,
+.altertable-about-visual,
 .altertable-visualization-widget-content,
 .altertable-content-skeleton,
 .altertable-notice,
@@ -34,11 +35,19 @@
      line as from the side. */
   margin-block-start: -6px;
 }
-.altertable-data-widget-heading-row > .altertable-widget-heading {
+.altertable-data-widget-title {
+  display: flex;
   flex: 1 1 max-content;
-  align-content: center;
+  align-items: center;
+  gap: var(--atbl-space-xs);
   min-width: 0;
   min-height: 30px;
+}
+.altertable-data-widget-title > .altertable-widget-heading {
+  min-width: 0;
+}
+.altertable-widget-menu-trigger {
+  color: var(--atbl-muted);
 }
 .altertable-data-widget-help {
   display: flex;

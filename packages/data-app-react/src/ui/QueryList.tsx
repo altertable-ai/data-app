@@ -2,6 +2,7 @@ import {
   Button,
   AppIcon,
   Tooltip,
+  copyText,
 } from '@altertable/data-app-visualization/internal';
 import { type DisclosedQuery } from '@altertable/data-app/contract';
 import { useEffect, useState } from 'react';
@@ -56,7 +57,7 @@ function useCopy() {
 
   async function copy(text: string) {
     try {
-      await navigator.clipboard.writeText(text);
+      await copyText(text);
       setCopyState('copied');
     } catch {
       setCopyState('error');

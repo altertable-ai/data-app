@@ -86,3 +86,6 @@ export {
   type OpenExternalLink,
   type ExternalLinkResult,
 } from './external-link.ts';
+
+export { openQueryRoute, type OpenQuery } from './open-query.ts';
+export { inlineQueryParameters } from './parameter-sql.ts';

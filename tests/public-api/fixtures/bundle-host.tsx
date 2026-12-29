@@ -16,6 +16,8 @@ import { dataAppRuntimeVersion } from '@altertable/data-app-runtime/bundler';
 import {
   createMessageRouter,
   openExternalLinkRoute,
+  openQueryRoute,
+  type OpenQuery,
   defineMessageRoute,
   DataSourceError,
   MessageRoutingError,
@@ -150,6 +152,7 @@ function Host() {
   >([]);
   const [actions, setActions] = useState<DataAppActions>({});
   const [externalNavigation, setExternalNavigation] = useState('');
+  const [openedQuery, setOpenedQuery] = useState<OpenQuery>();
   function navigateNewWindowOrTab(
     url: string,
     event: KeyboardEvent | ReactKeyboardEvent | ReactMouseEvent
@@ -245,6 +248,7 @@ function Host() {
     {
       ...bridgeRoutes,
       'navigation:openExternal': openExternalLinkRoute,
+      'query:open': openQueryRoute,
       'export:csv': fileRoute,
       'export:zip': fileRoute,
     },
@@ -282,6 +286,12 @@ function Host() {
         return response.json();
       },
       'navigation:openExternal': openExternalLink,
+      'query:open'(query) {
+        if (params.get('open-query') === 'fails')
+          throw new Error('Query is unavailable');
+        setOpenedQuery(query);
+        return null;
+      },
       'export:csv': download,
       'export:zip': download,
     }
@@ -304,6 +314,7 @@ function Host() {
       <output aria-label="Host diagnostics" style={offscreen}>
         {JSON.stringify(diagnostics)}
       </output>
+      <output aria-label="Opened query">{JSON.stringify(openedQuery)}</output>
       <output aria-label="External navigation">{externalNavigation}</output>
       <button onClick={changeHandler}>Change handler</button>
       <button
@@ -381,6 +392,7 @@ function Host() {
             theme,
             surface: 'embedded',
             ...(contentSizing ? { sizing: 'content' } : {}),
+            openQuery: params.has('open-query'),
           }}
           source={
             params.has('url')

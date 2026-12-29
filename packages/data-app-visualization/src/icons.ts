@@ -1,4 +1,8 @@
-import type { LucideIcon, LucideProps } from 'lucide-react';
+import {
+  createLucideIcon,
+  type LucideIcon,
+  type LucideProps,
+} from 'lucide-react';
 import { createElement, type CSSProperties } from 'react';
 
 /** The icons that visualizations draw, named for what they mean. Import only those a
@@ -25,6 +29,24 @@ export {
   X as ResetIcon,
   X as CloseIcon,
 } from 'lucide-react';
+
+/** The letters SQL, as Altertable marks its Query page. Lucide has no such icon, so
+ * the paths come from Tabler Icons (MIT, © Paweł Kuna). */
+export const SqlIcon = /* @__PURE__ */ createLucideIcon('sql', [
+  [
+    'path',
+    { d: 'M12 8a2 2 0 0 1 2 2v4a2 2 0 1 1 -4 0v-4a2 2 0 0 1 2 -2', key: 'q' },
+  ],
+  ['path', { d: 'M17 8v8h4', key: 'l' }],
+  ['path', { d: 'M13 15l1 1', key: 'tail' }],
+  [
+    'path',
+    {
+      d: 'M3 15a1 1 0 0 0 1 1h2a1 1 0 0 0 1 -1v-2a1 1 0 0 0 -1 -1h-2a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1',
+      key: 's',
+    },
+  ],
+]);
 
 export type ControlIconProps = Omit<LucideProps, 'size'> & {
   icon: LucideIcon;

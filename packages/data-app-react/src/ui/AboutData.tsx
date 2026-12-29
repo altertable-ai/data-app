@@ -157,6 +157,15 @@ function glossaryQueries(subject: AboutSubject): string[] | undefined {
   return names.length ? names : undefined;
 }
 
+/** The disclosed queries behind a subject: those it names, or all when it names none. */
+export function subjectQueries(
+  subject: AboutSubject,
+  queries: readonly DisclosedQuery[] = []
+): readonly DisclosedQuery[] {
+  const names = glossaryQueries(subject);
+  return names ? queries.filter(query => names.includes(query.name)) : queries;
+}
+
 function subjectId({ id, title }: AboutSubject): string {
   if (id) return id;
 
@@ -222,9 +231,7 @@ export function InspectionSheet({
       );
     }
   }
-  const shownQueries = (resolvedQueries ?? []).filter(
-    query => !names || names.includes(query.name)
-  );
+  const shownQueries = subjectQueries(subject, resolvedQueries);
   const heading = title ?? 'About the data';
   const activeTab = tab === 'records' && !records ? 'glossary' : tab;
   const summary =

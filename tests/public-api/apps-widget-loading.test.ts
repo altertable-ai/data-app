@@ -152,7 +152,6 @@ for (const width of [375, 1280]) {
         ...values,
         columnHeader,
         pager,
-        secondary.getByText('Measured secondary count', { exact: true }),
         secondary.getByText('Secondary coverage', { exact: true }),
         metric.getByText('Measured primary count', { exact: true }),
       ];
