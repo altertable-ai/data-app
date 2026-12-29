@@ -143,6 +143,8 @@ Other column options:
   value. Wrap text in `cell.mark(cell.text)` to keep search marks.
 - `format: { kind: 'category' }` gives each value the color it has in charts.
 - `glossaryId` shows that glossary entry's definition on the column header.
+- `filter` names the filter this column's values narrow, for
+  [drilling into a row](#explore-a-widget).
 - `priority: 'low'` hides the column on narrow tables until the person shows it.
 - `search: true` marks the page search only in the columns it reads.
 
@@ -221,6 +223,38 @@ and empty copy, and an empty row selection shows that fallback. A
 visualization's `views` keep the chosen view in its inspection sheet: give
 views stable IDs, and keep interactive state above the widget, since
 inspection may render it again.
+
+## Explore a widget
+
+A widget's title opens its Explore panel. The panel starts from the page's
+filters and keeps its own: changing them reruns the widget's operation and leaves
+the page alone. The path above the data undoes steps, the URL holds them for Back
+and shared links, and **Apply to page** gives the page the panel's filters.
+
+To let people drill into a row, name the filter that a column's values narrow:
+
+```ts
+// ... salesView, whose operation reads { country, period }
+const salesByCountry = salesView.dataset({
+  name: 'Sales by country',
+  rowKey: row => row.country,
+  evidence: { id: 'sales-by-country', glossaryIds: ['sales'] },
+  columns: {
+    country: { filter: 'country' },
+    sales: { format: { kind: 'count' } },
+  },
+});
+```
+
+- Tables need nothing else. Pass a chart the `actions` its callback receives, as
+  `itemActions={actions}`; the widget needs no `actions` of its own.
+- A column can narrow a dimension, choice, multi-choice, or date filter. Its
+  `value` is the filter's own value, not a label. A date filter takes one
+  calendar day, such as `2026-03-09`; use `action.filter()` for weeks or months.
+- Read rows, metrics, and scope from the binding or callback. Content that reads
+  `result.data` or `result.input` directly keeps showing the page's.
+- Widgets of a [detail destination](views.md#detail-destinations) have no page
+  filters to change, so their panel shows the data as displayed.
 
 ## Exploration actions
 

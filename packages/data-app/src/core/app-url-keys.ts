@@ -5,6 +5,8 @@ export const appUrlKeys = {
   view: '_view',
   about: '_about',
   tab: '_tab',
+  /** The steps an open Explore panel took from the page's filters. */
+  explore: '_explore',
   details: '_details',
   widget: '_widget',
   theme: '_theme',

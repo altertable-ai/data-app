@@ -9,7 +9,14 @@ export function ownedSource<Source extends object>(
 ): Source {
   const displayed = { ...source };
   owners.set(displayed, owner);
+  // A scope label travels alone, such as in `<DataValue scope={result.scope} />`.
+  if ('scope' in source && source.scope instanceof Object)
+    owners.set(source.scope, owner);
   return displayed;
+}
+
+export function sourceOwner(source: object): object | undefined {
+  return owners.get(source);
 }
 
 export function assertSourceOwner(owner: object, source: object): void {

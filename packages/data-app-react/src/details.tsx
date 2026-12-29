@@ -228,7 +228,11 @@ function writeRoute(
     {
       [detailsParam]: entries.length ? serialized : null,
       ...(entries.length
-        ? { [appUrlKeys.about]: null, [appUrlKeys.tab]: null }
+        ? {
+            [appUrlKeys.about]: null,
+            [appUrlKeys.tab]: null,
+            [appUrlKeys.explore]: null,
+          }
         : {}),
     },
     mode
@@ -243,7 +247,9 @@ export type DetailNavigation = {
   ): void;
 };
 
-const DetailNavigationContext = createContext<DetailNavigation | null>(null);
+export const DetailNavigationContext = createContext<DetailNavigation | null>(
+  null
+);
 
 /** Resolve a detail target from an interaction. The destination validates input before fetching. */
 export function useDetailNavigation(): DetailNavigation {

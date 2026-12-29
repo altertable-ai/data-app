@@ -1,5 +1,6 @@
-import { useState, type ReactNode, type ComponentProps } from 'react';
+import { use, useState, type ReactNode, type ComponentProps } from 'react';
 
+import { WidgetExplorationContext } from '../widget-exploration.ts';
 import { DataWidget, type DataWidgetProps } from './DataWidget.tsx';
 import { type BoundWidgetReading } from './presentation.ts';
 import { WidgetViewTabs } from './WidgetViewTabs.tsx';
@@ -96,7 +97,8 @@ function VisualizationWidgetWithViews<Data>({
 }) {
   const [selected, setSelected] = useState(initialView ?? views[0]?.id ?? '');
 
-  return (
+  const exploration = use(WidgetExplorationContext);
+  const widget = (
     <DataWidget {...shell} reading={reading}>
       {data => (
         <div className="altertable-visualization-widget-content">
@@ -113,5 +115,14 @@ function VisualizationWidgetWithViews<Data>({
         </div>
       )}
     </DataWidget>
+  );
+  if (!exploration) return widget;
+  // The panel starts on the view the page shows, then keeps its own.
+  return (
+    <WidgetExplorationContext
+      value={{ ...exploration, widget: () => exploration.widget(selected) }}
+    >
+      {widget}
+    </WidgetExplorationContext>
   );
 }

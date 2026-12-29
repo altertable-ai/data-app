@@ -19,6 +19,7 @@ import {
   DetailView,
   type DetailNavigation,
 } from './details.tsx';
+import type { FilterColumn } from './exploration.ts';
 import { assertSourceOwner } from './source-owner.ts';
 import type {
   CsvCell,
@@ -80,6 +81,9 @@ type DatasetColumnBase<Row> = {
   label?: string;
   /** The glossary entry that defines the column: its header shows the definition. */
   glossaryId?: string;
+  /** The filter this column's values narrow. In the widget's Explore panel, people drill
+   * into a row by it. A date filter takes the calendar day, such as `2026-03-09`. */
+  filter?: string;
   /** A `low` column hides first when the table is narrow; its header menu shows it again. */
   priority?: 'low';
   /** The view's search reads this column, so its cells mark the search's terms.
@@ -220,6 +224,7 @@ export class ExportDataset<Data, Input> extends RegisteredBinding {
 export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
   readonly evidence: WidgetEvidence;
   #select: (data: Data, input: Input) => readonly Row[];
+  #filterColumns: readonly FilterColumn<Row>[];
   #table: {
     title: string;
     columns: [TableWidgetColumn<Row>, ...TableWidgetColumn<Row>[]];
@@ -346,6 +351,9 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
     );
     this.evidence = definition.evidence;
     this.#select = select;
+    this.#filterColumns = fields.flatMap(({ filter, value }) =>
+      filter === undefined ? [] : [{ filter, value }]
+    );
     this.#table = {
       title: definition.name,
       columns,
@@ -373,6 +381,9 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
     source: ViewSource<Data, Input>
   ) {
     return { ...dataset.#table, reading: dataset.read(source) };
+  }
+  static filterColumns<Data, Input, Row>(dataset: Dataset<Data, Input, Row>) {
+    return dataset.#filterColumns;
   }
 }
 

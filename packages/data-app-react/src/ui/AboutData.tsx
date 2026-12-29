@@ -22,6 +22,7 @@ import {
 } from 'react';
 
 import { DateFormattingContext } from '../date-formatting.ts';
+import { WidgetExplorationContext } from '../widget-exploration.ts';
 import { type DataContext, type GlossaryEntry } from './data-context.ts';
 import { EmptyState } from './EmptyState.tsx';
 import { useInspectionDefaults } from './InspectionContext.tsx';
@@ -183,6 +184,16 @@ function GlossaryDetail({ entry }: GlossaryDetailProps) {
   );
 }
 
+export type InspectionSheetProps = AboutDataProps & {
+  /** What data the panel shows, and the controls that change it. */
+  scopeBar?: ReactNode;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  tab: AboutTab;
+  onTabChange: (tab: AboutTab) => void;
+  returnFocus: RefObject<ComponentRef<'button'> | null>;
+};
+
 /**
  * Open state uses `?_about=`; tab selection uses `?_tab=`. Enable the global shortcut only on the
  * page-level trigger.
@@ -205,13 +216,8 @@ export function InspectionSheet({
   tab,
   onTabChange,
   returnFocus,
-}: AboutDataProps & {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  tab: AboutTab;
-  onTabChange: (tab: AboutTab) => void;
-  returnFocus: RefObject<ComponentRef<'button'> | null>;
-}) {
+  scopeBar,
+}: InspectionSheetProps) {
   const defaults = useInspectionDefaults();
   const resolvedContext = dataContext ?? defaults?.dataContext;
   const resolvedQueries = queries ?? defaults?.queries;
@@ -250,6 +256,7 @@ export function InspectionSheet({
       footer={footer}
       headerActions={headerActions}
     >
+      {scopeBar}
       {visual && (
         <div className="altertable-about-visual" data-kind={visualKind}>
           {visual}
@@ -334,6 +341,7 @@ function InspectionTrigger({
 }: InspectionTriggerProps) {
   const defaults = useInspectionDefaults();
   const dateFormatting = use(DateFormattingContext);
+  const exploration = use(WidgetExplorationContext);
   const triggerRef = useRef<ComponentRef<'button'>>(null);
   const mergedTrigger = useMergeRefs([triggerRef, ref]);
   const key = useId();
@@ -349,6 +357,7 @@ function InspectionTrigger({
   const inspection = {
     key,
     id,
+    exploration,
     trigger: triggerRef,
     props: {
       ...props,

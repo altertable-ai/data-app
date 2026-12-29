@@ -1,0 +1,58 @@
+.altertable-explore-scope {
+  display: grid;
+  gap: var(--atbl-space-sm);
+  margin-bottom: var(--atbl-space-md);
+}
+.altertable-explore-position {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--atbl-space-md);
+}
+.altertable-explore-position > .altertable-button {
+  flex: none;
+  white-space: nowrap;
+}
+.altertable-explore-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  /* Every step has the same box, so the first one's text meets the edge. */
+  margin: 0 0 0 calc(-1px - var(--atbl-space-sm));
+  padding: 0;
+  list-style: none;
+  font-size: var(--atbl-type-label-size);
+}
+.altertable-explore-path > li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  /* As tall as the buttons, so the first step moves nothing. */
+  min-height: 30px;
+}
+.altertable-explore-path .altertable-button[data-size] {
+  padding-inline: var(--atbl-space-sm);
+  font-size: inherit;
+  white-space: nowrap;
+}
+.altertable-explore-separator {
+  flex: none;
+  color: var(--atbl-muted);
+  rotate: -90deg;
+}
+.altertable-explore-current {
+  border: 1px solid transparent;
+  padding: 0 var(--atbl-space-sm);
+  font-weight: var(--atbl-type-heading-weight);
+  overflow-wrap: anywhere;
+}
+.altertable-explore-breakdown {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--atbl-space-sm) var(--atbl-space-sm) 0;
+}
+@media (any-pointer: coarse) {
+  .altertable-explore-path > li {
+    min-height: 44px;
+  }
+}

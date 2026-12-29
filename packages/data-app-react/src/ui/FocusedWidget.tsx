@@ -138,7 +138,7 @@ export function FocusedWidget({ target }: FocusedWidgetProps) {
     );
   const { widget } = target;
   return (
-    <WidgetFrameContext value={false}>
+    <WidgetFrameContext value="content">
       <FocusedRenderBoundary
         id={widget.id}
         identity={identity}

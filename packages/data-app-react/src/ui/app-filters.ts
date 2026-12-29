@@ -10,13 +10,18 @@ import {
 import { today } from '@internationalized/date';
 import {
   startTransition,
+  use,
   useEffect,
   useReducer,
   useState,
   useSyncExternalStore,
 } from 'react';
 
-import { searchParams, subscribeSearch, writeSearch } from './search.ts';
+import {
+  FilterScopeContext,
+  pageScope,
+  type FilterScope,
+} from '../filter-scope.ts';
 export {
   type FilterValues,
   type FilterCollection,
@@ -24,8 +29,8 @@ export {
 
 /** The URL without the runtime's own keys, which no filter reads: a table that
  * saves its sort there must not redraw the app. */
-function currentSearch() {
-  const params = [...searchParams()].filter(
+function currentSearch(scope: FilterScope) {
+  const params = [...scope.params()].filter(
     ([key]) => !key.startsWith(APP_URL_KEY_PREFIX)
   );
   return new URLSearchParams(params).toString();
@@ -39,9 +44,15 @@ function serverSearch() {
 export function useAppFilters<const Collection extends FilterCollection>(
   definitions: Collection
 ) {
+  const scope = use(FilterScopeContext);
   return useFiltersFromSearch(
     definitions,
-    useSyncExternalStore(subscribeSearch, currentSearch, serverSearch)
+    useSyncExternalStore(
+      scope.subscribe,
+      () => currentSearch(scope),
+      serverSearch
+    ),
+    scope
   );
 }
 
@@ -50,21 +61,23 @@ export function useAppFilters<const Collection extends FilterCollection>(
 export function useAppFiltersInTransition<
   const Collection extends FilterCollection,
 >(definitions: Collection) {
-  const [search, setSearch] = useState(currentSearch);
+  const scope = use(FilterScopeContext);
+  const [search, setSearch] = useState(() => currentSearch(scope));
   useEffect(() => {
     function sync() {
-      startTransition(() => setSearch(currentSearch()));
+      startTransition(() => setSearch(currentSearch(scope)));
     }
     // The URL may have changed between this render and the subscription.
     sync();
-    return subscribeSearch(sync);
-  }, []);
-  return useFiltersFromSearch(definitions, search);
+    return scope.subscribe(sync);
+  }, [scope]);
+  return useFiltersFromSearch(definitions, search, scope);
 }
 
 function useFiltersFromSearch<const Collection extends FilterCollection>(
   definitions: Collection,
-  search: string
+  search: string,
+  scope: FilterScope
 ) {
   defineAppFilters(definitions);
   const zones = Object.values(definitions).flatMap(item =>
@@ -104,12 +117,13 @@ function useFiltersFromSearch<const Collection extends FilterCollection>(
   useEffect(() => {
     // A transition may render an older URL; only canonicalize the current one.
     if (
-      search === currentSearch() &&
+      scope === pageScope &&
+      search === currentSearch(scope) &&
       Object.entries(canonical).some(
         ([key, value]) => params.get(key) !== value
       )
     )
-      writeSearch(canonical);
+      scope.write(canonical);
   });
 
   function update(
@@ -130,7 +144,7 @@ function useFiltersFromSearch<const Collection extends FilterCollection>(
       Object.assign(changes, filter.write(value));
       if (!history && filter.history === 'push') mode = 'push';
     }
-    writeSearch(changes, mode);
+    scope.write(changes, mode);
   }
 
   function set<Key extends keyof Collection & string>(

@@ -42,6 +42,7 @@ export type DeclaredViewDefinition = {
   filters: FilterCollection;
   /** The filter that sets the reporting period. */
   dateFilter?: string;
+  describeInput: (input: never) => string;
   clientFilters: ClientFilters;
 };
 
@@ -85,6 +86,10 @@ export type FilterControls = {
   searchName?: string;
   /** Applies a query to the first declared search, such as from a table cell. */
   setSearch?: (query: string) => void;
+  /** Each scope filter's control by filter name, for a panel with its own scope. */
+  scopeControls: ReadonlyMap<string, ReactNode>;
+  /** Names a filter value for readers, with the option labels loaded so far. */
+  describeValue: (name: string, value: unknown) => string;
   searchControls: ReactNode;
   filterControls: ReactNode;
 };

@@ -5,6 +5,7 @@ import type {
 } from '@altertable/data-app/client';
 import type { DataOperations } from '@altertable/data-app/contract';
 import {
+  assertAuthoring,
   combineOperationFilters,
   displayedSnapshot,
   floorReference,
@@ -125,13 +126,57 @@ type BoundDatasetDefinition<
   Row,
   Columns extends Record<string, object>,
   Context extends AuthoringDataContext,
+  FilterName extends string = never,
 > = DatasetDefinition<Data, Input, Row, Parameters<Context['evidence']>[0]> &
   DatasetSelect<Data, Input, Row> & {
     columns: Columns &
       NonEmptyColumns<Columns> &
       DatasetColumns<NoInfer<Row>, NoInfer<Columns>> &
-      Record<string, { glossaryId?: keyof Context['glossary'] & string }>;
+      Record<
+        string,
+        {
+          glossaryId?: keyof Context['glossary'] & string;
+          filter?: FilterName;
+        }
+      >;
   };
+
+/** The filters one row's value can narrow, leaving out searches, number and boolean
+ * filters, and display choices. */
+type DrillFilterName<Filters extends FilterCollection> = {
+  [Name in keyof Filters & string]: Filters[Name] extends {
+    presentation: { group: 'display' };
+  }
+    ? never
+    : Filters[Name]['kind'] extends DrillFilterKind
+      ? Name
+      : never;
+}[keyof Filters & string];
+type DrillFilterKind = 'dimension' | 'choice' | 'multiChoice' | 'dateTimeRange';
+const drillFilterKinds: ReadonlySet<string> = new Set<DrillFilterKind>([
+  'dimension',
+  'choice',
+  'multiChoice',
+  'dateTimeRange',
+]);
+
+/** Types catch this first; plain JavaScript reaches it unchecked. */
+function checkFilterColumns(
+  name: string,
+  columns: Readonly<Record<string, { filter?: string }>>,
+  filters: FilterCollection
+) {
+  for (const [id, { filter: filterName }] of Object.entries(columns)) {
+    if (filterName === undefined) continue;
+    const filter = filters[filterName];
+    assertAuthoring(
+      filter &&
+        drillFilterKinds.has(filter.kind) &&
+        filter.presentation?.group !== 'display',
+      `Column ${id} of dataset ${name} cannot narrow “${filterName}”. Name a dimension, choice, or date filter that its operation reads.`
+    );
+  }
+}
 
 /** The filters an operation declares; `{}` when it reads none. */
 type FiltersOf<Operation> = Operation extends {
@@ -206,7 +251,8 @@ type BoundView<
       FilterInput<Filters>,
       Row,
       Columns,
-      Context
+      Context,
+      DrillFilterName<Filters>
     >
   ): Dataset<Data, FilterInput<Filters>, Row>;
   metric(
@@ -452,7 +498,17 @@ export function createDataHooks<Operations extends DataOperations>(
         dataset<
           Row = DatasetRows<Data>,
           const Columns extends Record<string, object> = Record<string, object>,
-        >(dataset: BoundDatasetDefinition<Data, Input, Row, Columns, Context>) {
+        >(
+          dataset: BoundDatasetDefinition<
+            Data,
+            Input,
+            Row,
+            Columns,
+            Context,
+            DrillFilterName<Filters>
+          >
+        ) {
+          checkFilterColumns(dataset.name, dataset.columns, filters);
           return new Dataset(
             {
               ...dataset,

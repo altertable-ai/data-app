@@ -28,6 +28,7 @@ import {
 } from 'react';
 
 import { getAnnotationProps } from '../annotations/getAnnotationProps.ts';
+import { WidgetExplorationContext } from '../widget-exploration.ts';
 import { AboutData, type InspectionRecords } from './AboutData.tsx';
 import { ContentSkeletonBody } from './ContentSkeleton.tsx';
 import { EmptyState } from './EmptyState.tsx';
@@ -132,7 +133,8 @@ function DataWidgetContent({
   emptyFallback?: EmptyContent;
   children: ReactNode;
 }) {
-  const framed = use(WidgetFrameContext);
+  const frame = use(WidgetFrameContext);
+  const exploration = use(WidgetExplorationContext);
   const titleId = useId();
   const exploreRef = useRef<ComponentRef<'button'>>(null);
   const sectionStatus = use(WidgetStatusContext);
@@ -158,7 +160,7 @@ function DataWidgetContent({
     (suppliedStatus?.kind === 'updating' || sectionStatus?.updating === true);
   const hiddenItems = useHiddenItemCount();
   const content = emptyFallback ? <EmptyState {...emptyFallback} /> : children;
-  if (!framed) return content;
+  if (frame === 'content') return content;
   const visual = (
     <HiddenItemsContext value={hiddenItems.report}>
       <WidgetContent
@@ -180,6 +182,16 @@ function DataWidgetContent({
   const hiddenNote = hiddenItems.hidden > 0 && !busy && (
     <HiddenItemsNote count={hiddenItems.hidden} />
   );
+  if (frame === 'body')
+    return (
+      <WidgetFrameContext value="full">
+        {report?.kind === 'status' && <WidgetStatusControl status={status} />}
+        {!missing && notice && (
+          <div className="altertable-data-widget-notice">{notice}</div>
+        )}
+        {visual}
+      </WidgetFrameContext>
+    );
   const explicitAnnotationId = annotationId ?? props.id;
   const references = evidence && {
     kind: 'ids' as const,
@@ -212,7 +224,7 @@ function DataWidgetContent({
       </AboutData>
     ) : undefined;
 
-  return (
+  const section = (
     <section
       {...props}
       aria-busy={loading || undefined}
@@ -236,7 +248,13 @@ function DataWidgetContent({
               className="altertable-widget-heading"
               aria-label={typeof title === 'string' ? title : undefined}
             >
-              {help ?? title}
+              {help ? (
+                <WidgetExplorationContext value={exploration}>
+                  {help}
+                </WidgetExplorationContext>
+              ) : (
+                title
+              )}
               {!help && count !== undefined && (
                 <span className="altertable-data-widget-count">
                   {formatCount(count)}
@@ -269,6 +287,12 @@ function DataWidgetContent({
       )}
       {visual}
     </section>
+  );
+  // Only the title opens this widget's panel; widgets inside it open their own.
+  return exploration ? (
+    <WidgetExplorationContext value={null}>{section}</WidgetExplorationContext>
+  ) : (
+    section
   );
 }
 
@@ -506,7 +530,7 @@ function WidgetBoundary({
   mode = 'widget',
   shell,
 }: WidgetBoundaryProps) {
-  const framed = use(WidgetFrameContext);
+  const framed = use(WidgetFrameContext) !== 'content';
   const data = use(DisplayedDataContext);
   const identity = useId();
   const ref = useRef<ComponentRef<'div'>>(null);

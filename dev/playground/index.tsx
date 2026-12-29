@@ -193,7 +193,7 @@ const countryDataset = orderView.dataset({
   rowKey: row => row.country,
   evidence: { id: 'revenue', glossaryIds: ['revenue', 'orders'] },
   columns: {
-    country: { value: row => row.country },
+    country: { value: row => row.country, filter: 'country' },
     orderCount: { label: 'Orders', value: row => row.orderCount },
     revenue: {
       label: 'Paid revenue',
@@ -214,7 +214,7 @@ const dayDataset = orderView.dataset({
     glossaryIds: ['orders'],
   },
   columns: {
-    day: { value: row => row.day },
+    day: { value: row => row.day, filter: 'period' },
     orderCount: { label: 'Orders', value: row => row.orderCount },
   },
 });
@@ -248,9 +248,9 @@ const orderDefinition = {
   emptyFallback: { title: 'No orders in this range' },
   columns: {
     id: { label: 'Order', value: row => row.id },
-    day: { label: 'Date', value: row => row.day },
+    day: { label: 'Date', value: row => row.day, filter: 'period' as const },
     customer: { value: row => row.customer },
-    country: { value: row => row.country },
+    country: { value: row => row.country, filter: 'country' as const },
     status: { value: row => row.status },
     campaign: { value: row => row.campaign },
     amount: {
@@ -399,7 +399,9 @@ function OrderResults({ result }: OrderResultsProps) {
             dataset={dayDataset}
             source={result}
           >
-            {days => <DailyLineChart days={days} />}
+            {(days, actions) => (
+              <DailyLineChart days={days} itemActions={actions} />
+            )}
           </VisualizationWidget>
         </GridItem>
         <VisualizationWidget
@@ -418,7 +420,9 @@ function OrderResults({ result }: OrderResultsProps) {
         source={result}
         skeleton={{ variant: 'ranking', rows: 5 }}
       >
-        {countries => <CountryRanking countries={countries} />}
+        {(countries, actions) => (
+          <CountryRanking countries={countries} itemActions={actions} />
+        )}
       </VisualizationWidget>
       <TableWidget
         dataset={tableDataset}

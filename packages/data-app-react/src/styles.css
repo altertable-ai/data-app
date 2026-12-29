@@ -17,6 +17,7 @@
 @import './ui/Sheet.css' layer(atbl.components);
 @import './ui/Tabs.css' layer(atbl.components);
 @import './ui/AboutData.css' layer(atbl.components);
+@import './ui/ExplorePanel.css' layer(atbl.components);
 @import './ui/AppHeader.css' layer(atbl.components);
 @import './ui/AppFooter.css' layer(atbl.components);
 @import './ui/AppLayout.css' layer(atbl.components);

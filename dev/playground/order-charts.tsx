@@ -1,10 +1,10 @@
-import { Ranking } from '@altertable/data-app-react';
-import { LineChart, PieChart } from '@altertable/data-app-react/ui';
 import {
-  formatCount,
-  formatMetric,
-  pluralize,
-} from '@altertable/data-app/format';
+  LineChart,
+  PieChart,
+  RankedList,
+  type ItemActions,
+} from '@altertable/data-app-react/ui';
+import { formatCount, pluralize } from '@altertable/data-app/format';
 
 import type {
   CountryRevenue,
@@ -18,20 +18,25 @@ const dayLabel = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 });
 const currency = { kind: 'currency', currency: 'USD' } as const;
-type DailyLineChartProps = { days: readonly OrderDay[] };
+type DailyLineChartProps = {
+  days: readonly OrderDay[];
+  itemActions: ItemActions<OrderDay>;
+};
 
-export function DailyLineChart({ days }: DailyLineChartProps) {
+export function DailyLineChart({ days, itemActions }: DailyLineChartProps) {
   return (
     <LineChart
       ariaLabel="Orders per day"
       unit="orders"
       formatValue={value => formatCount(value, { compact: true })}
       items={days.map(day => ({
+        ...day,
         id: day.day,
         label: dayLabel.format(new Date(day.day)),
         value: day.orderCount,
         time: new Date(day.day).getTime(),
       }))}
+      itemActions={itemActions}
     />
   );
 }
@@ -56,19 +61,26 @@ export function OrderValuePieChart({ bands }: OrderValuePieChartProps) {
 }
 type CountryRankingProps = {
   countries: readonly CountryRevenue[];
+  itemActions: ItemActions<CountryRevenue>;
 };
 
-export function CountryRanking({ countries }: CountryRankingProps) {
+export function CountryRanking({
+  countries,
+  itemActions,
+}: CountryRankingProps) {
   return (
-    <Ranking
-      aria-label="Paid revenue by country"
-      formatValue={value => formatMetric(value, currency)}
-      items={countries.map(({ country, orderCount, revenue }) => ({
-        id: country,
-        label: country,
-        value: revenue,
-        detail: `${formatCount(orderCount)} ${pluralize(orderCount, 'order')}`,
+    <RankedList
+      ariaLabel="Paid revenue by country"
+      rows={countries.map(row => ({
+        ...row,
+        orders: `${formatCount(row.orderCount)} ${pluralize(row.orderCount, 'order')}`,
       }))}
+      id="country"
+      label="country"
+      value="revenue"
+      detail="orders"
+      valueFormat={currency}
+      itemActions={itemActions}
     />
   );
 }

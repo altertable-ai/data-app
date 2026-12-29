@@ -10,18 +10,22 @@ import {
   type RefObject,
 } from 'react';
 
+import type { WidgetExploration } from '../widget-exploration.ts';
 import {
   InspectionSheet,
   resolveAboutTab,
   type AboutDataProps,
   type AboutTab,
 } from './AboutData.tsx';
+import { ExplorePanel } from './ExplorePanel.tsx';
 import { searchParams, subscribeSearch, writeSearch } from './search.ts';
 
 type Inspection = {
   key: string;
   id: string;
   props: AboutDataProps;
+  /** Set when the panel can change what its widget shows. */
+  exploration: WidgetExploration | null;
   trigger: RefObject<ComponentRef<'button'> | null>;
 };
 type Selection = {
@@ -73,19 +77,27 @@ function createInspectionStore() {
     const tab =
       inspection.props.tab ??
       (inspection.props.records ? 'records' : 'glossary');
+    const shown = searchParams().get(appUrlKeys.about) === inspection.id;
     publish({ inspection, open: true, tab });
     writeSearch(
-      { [appUrlKeys.about]: inspection.id, [appUrlKeys.tab]: tab },
-      searchParams().get(appUrlKeys.about) === inspection.id
-        ? 'replace'
-        : 'push'
+      {
+        [appUrlKeys.about]: inspection.id,
+        [appUrlKeys.tab]: tab,
+        // Another subject's steps do not apply to this one.
+        ...(shown ? {} : { [appUrlKeys.explore]: null }),
+      },
+      shown ? 'replace' : 'push'
     );
   }
   function dismiss(key: string) {
     if (!selection?.open || selection.inspection.key !== key) return;
     publish({ ...selection, open: false });
     if (searchParams().get(appUrlKeys.about) === selection.inspection.id)
-      writeSearch({ [appUrlKeys.about]: null, [appUrlKeys.tab]: null });
+      writeSearch({
+        [appUrlKeys.about]: null,
+        [appUrlKeys.tab]: null,
+        [appUrlKeys.explore]: null,
+      });
   }
   return {
     subscribe(this: void, listener: () => void) {
@@ -172,18 +184,29 @@ function InspectionHost({ store }: InspectionHostProps) {
   useEffect(() => subscribeSearch(store.sync), [store]);
   if (!selection) return null;
   const { inspection, open, tab } = selection;
+  const { exploration } = inspection;
+  const sheet = {
+    ...inspection.props,
+    open,
+    tab,
+    returnFocus: inspection.trigger,
+    onOpenChange(next: boolean) {
+      if (next) store.open(inspection);
+      else store.close(inspection.key);
+    },
+    onTabChange: store.selectTab,
+  };
   return (
     <InspectionVisual value={true}>
-      <InspectionSheet
-        {...inspection.props}
-        open={open}
-        tab={tab}
-        returnFocus={inspection.trigger}
-        onOpenChange={next =>
-          next ? store.open(inspection) : store.close(inspection.key)
-        }
-        onTabChange={store.selectTab}
-      />
+      {exploration ? (
+        <ExplorePanel
+          key={inspection.key}
+          {...sheet}
+          exploration={exploration}
+        />
+      ) : (
+        <InspectionSheet {...sheet} />
+      )}
     </InspectionVisual>
   );
 }

@@ -34,6 +34,7 @@ import datetime from '@/tests/public-api/fixtures/datetime.html';
 import declaredApp from '@/tests/public-api/fixtures/declared-app.html';
 import diagnosticsHost from '@/tests/public-api/fixtures/diagnostics-host.html';
 import exploration from '@/tests/public-api/fixtures/exploration.html';
+import explorePanel from '@/tests/public-api/fixtures/explore-panel.html';
 import filterPresentation from '@/tests/public-api/fixtures/filter-presentation.html';
 import filters from '@/tests/public-api/fixtures/filters.html';
 import focusRings from '@/tests/public-api/fixtures/focus-rings.html';
@@ -97,6 +98,7 @@ const server = Bun.serve({
   routes: {
     '/business-evidence': businessEvidence,
     '/exploration': exploration,
+    '/explore-panel': explorePanel,
     '/date-axes': dateAxes,
     '/bundle-host': bundleHost,
     '/starter-data-app': bundleHost,
