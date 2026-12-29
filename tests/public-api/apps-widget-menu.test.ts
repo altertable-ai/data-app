@@ -59,6 +59,12 @@ test('a widget menu copies SQL where the browser denies the Clipboard API', asyn
     Object.defineProperty(navigator.clipboard, 'writeText', {
       value: () => Promise.reject(new Error('Write permission denied.')),
     });
+    // WebKit copies but reports a failure when nothing is selected.
+    const execCommand = document.execCommand.bind(document);
+    document.execCommand = command => {
+      execCommand(command);
+      return false;
+    };
   });
   await page.goto('/inspection-app');
   const widget = page.getByRole('region', { name: 'Summary', exact: true });

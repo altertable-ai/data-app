@@ -21,7 +21,10 @@ function runCopyCommand(text: string): boolean {
   }
   document.addEventListener('copy', onCopy, { capture: true });
   try {
-    return document.execCommand('copy') && copied;
+    // With nothing selected, WebKit copies the text but returns false. The event is
+    // reliable, because browsers send it only when they allow the copy.
+    document.execCommand('copy');
+    return copied;
   } finally {
     document.removeEventListener('copy', onCopy, { capture: true });
   }
