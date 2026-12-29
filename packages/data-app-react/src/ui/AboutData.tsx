@@ -185,8 +185,6 @@ function GlossaryDetail({ entry }: GlossaryDetailProps) {
 }
 
 export type InspectionSheetProps = AboutDataProps & {
-  /** What data the panel shows, and the controls that change it. */
-  scopeBar?: ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   tab: AboutTab;
@@ -194,30 +192,13 @@ export type InspectionSheetProps = AboutDataProps & {
   returnFocus: RefObject<ComponentRef<'button'> | null>;
 };
 
-/**
- * Open state uses `?_about=`; tab selection uses `?_tab=`. Enable the global shortcut only on the
- * page-level trigger.
- */
-export function InspectionSheet({
-  title,
-  description,
-  visual,
-  visualKind,
-  dataContext,
+/** What a subject's glossary and queries show, wherever its panel puts them. */
+export function useAboutContent({
   references,
+  dataContext,
   queries,
-  records,
   empty,
-  footer,
-  sheetProps,
-  headerActions,
-  open,
-  onOpenChange,
-  tab,
-  onTabChange,
-  returnFocus,
-  scopeBar,
-}: InspectionSheetProps) {
+}: Pick<AboutSubject, 'references' | 'dataContext' | 'queries' | 'empty'>) {
   const defaults = useInspectionDefaults();
   const resolvedContext = dataContext ?? defaults?.dataContext;
   const resolvedQueries = queries ?? defaults?.queries;
@@ -238,12 +219,51 @@ export function InspectionSheet({
     }
   }
   const shownQueries = subjectQueries(subject, resolvedQueries);
+  return {
+    description: resolvedContext?.description,
+    glossary: listed.length ? (
+      <div className="altertable-about-glossary-list">
+        {listed.map(entry => (
+          <GlossaryDetail key={entry.term} entry={entry} />
+        ))}
+      </div>
+    ) : (
+      <EmptyState {...resolvedEmpty.glossary} />
+    ),
+    queries:
+      shownQueries.length > 0 ? (
+        <QueryList queries={shownQueries} />
+      ) : (
+        <EmptyState {...resolvedEmpty.queries} />
+      ),
+  };
+}
+
+/**
+ * Open state uses `?_about=`; tab selection uses `?_tab=`. Enable the global shortcut only on the
+ * page-level trigger.
+ */
+export function InspectionSheet({
+  title,
+  description,
+  visual,
+  visualKind,
+  records,
+  footer,
+  sheetProps,
+  headerActions,
+  open,
+  onOpenChange,
+  tab,
+  onTabChange,
+  returnFocus,
+  ...subject
+}: InspectionSheetProps) {
+  const about = useAboutContent(subject);
   const heading = title ?? 'About the data';
   const activeTab = tab === 'records' && !records ? 'glossary' : tab;
   const summary =
-    description ??
-    resolvedContext?.description ??
-    'Glossary and queries for this view.';
+    description ?? about.description ?? 'Glossary and queries for this view.';
   return (
     <Sheet
       {...sheetProps}
@@ -256,7 +276,6 @@ export function InspectionSheet({
       footer={footer}
       headerActions={headerActions}
     >
-      {scopeBar}
       {visual && (
         <div className="altertable-about-visual" data-kind={visualKind}>
           {visual}
@@ -285,29 +304,24 @@ export function InspectionSheet({
                 {activeTab === 'records' ? records.content : null}
               </TabPanel>
             )}
-            <TabPanel id="glossary">
-              {listed.length ? (
-                <div className="altertable-about-glossary-list">
-                  {listed.map(entry => (
-                    <GlossaryDetail key={entry.term} entry={entry} />
-                  ))}
-                </div>
-              ) : (
-                <EmptyState {...resolvedEmpty.glossary} />
-              )}
-            </TabPanel>
-            <TabPanel id="queries">
-              {shownQueries.length > 0 ? (
-                <QueryList queries={shownQueries} />
-              ) : (
-                <EmptyState {...resolvedEmpty.queries} />
-              )}
-            </TabPanel>
+            <TabPanel id="glossary">{about.glossary}</TabPanel>
+            <TabPanel id="queries">{about.queries}</TabPanel>
           </TabPanels>
         </Tabs>
       </div>
     </Sheet>
   );
+}
+
+/** Whether two subjects are about the same thing. A shared query is not enough: one query
+ * often returns several measures, and one says nothing about another. */
+export function sharesTerm(left: AboutSubject, right: AboutSubject) {
+  const terms = glossaryIds(left);
+  return glossaryIds(right).some(id => terms.includes(id));
+}
+
+function glossaryIds({ references }: AboutSubject): readonly string[] {
+  return (references?.kind === 'ids' && references.glossaryIds) || [];
 }
 
 export function AboutData(props: AboutDataProps) {

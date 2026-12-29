@@ -225,7 +225,7 @@ const valueDataset = orderView.dataset({
   evidence: {
     id: 'order-values',
     queryNames: [queryNames.ordersByValue],
-    glossaryIds: ['orderValue'],
+    glossaryIds: ['orderValue', 'orders'],
   },
   emptyFallback: {
     title: 'No orders',

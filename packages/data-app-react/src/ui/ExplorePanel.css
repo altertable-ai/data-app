@@ -1,33 +1,86 @@
-.altertable-explore-scope {
+.altertable-explore {
   display: grid;
-  gap: var(--atbl-space-sm);
-  margin-bottom: var(--atbl-space-md);
+  gap: var(--atbl-space-lg);
+  min-width: 0;
 }
-.altertable-explore-position {
+/* The panel is the frame, so its data needs no box of its own. */
+.altertable-explore-data {
+  display: grid;
+  gap: var(--atbl-space-lg);
+  min-width: 0;
+  --atbl-surface-padding: 0px;
+}
+.altertable-explore-data > * {
+  min-width: 0;
+}
+.altertable-explore-figures {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--atbl-space-md) var(--atbl-space-xl);
+}
+.altertable-explore-figures > div {
+  min-width: 0;
+}
+.altertable-explore-figures h3 {
+  margin: 0;
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-label-size);
+  font-weight: var(--atbl-type-label-weight);
+}
+.altertable-explore-figures .altertable-metric-value {
+  margin-block: 0;
+}
+.altertable-explore-figures h3 + * .altertable-metric-value {
+  font-size: var(--atbl-type-section-size);
+  line-height: var(--atbl-type-heading-leading);
+  letter-spacing: -0.02em;
+}
+/* On the page this explains the figure; here only the widget's own figure needs it. */
+.altertable-explore-figures h3 + * .altertable-metric-description {
+  display: none;
+}
+.altertable-explore-note {
+  margin: 0;
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-label-size);
+}
+.altertable-explore-about {
+  display: grid;
+  gap: var(--atbl-space-lg);
+  min-width: 0;
+}
+.altertable-explore-breakdown {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--atbl-space-sm);
+}
+.altertable-explore-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   gap: var(--atbl-space-md);
 }
-.altertable-explore-position > .altertable-button {
-  flex: none;
+.altertable-explore-steps > .altertable-button {
   white-space: nowrap;
 }
 .altertable-explore-path {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   /* Every step has the same box, so the first one's text meets the edge. */
-  margin: 0 0 0 calc(-1px - var(--atbl-space-sm));
+  margin-inline-start: calc(-1px - var(--atbl-space-sm));
+  overflow-x: auto;
+  overscroll-behavior-x: none;
+  scrollbar-width: none;
+}
+.altertable-explore-path > ol {
+  display: flex;
+  width: max-content;
+  margin: 0;
   padding: 0;
   list-style: none;
   font-size: var(--atbl-type-label-size);
 }
-.altertable-explore-path > li {
+.altertable-explore-path li {
   display: flex;
   align-items: center;
-  min-width: 0;
-  /* As tall as the buttons, so the first step moves nothing. */
   min-height: 30px;
 }
 .altertable-explore-path .altertable-button[data-size] {
@@ -44,15 +97,10 @@
   border: 1px solid transparent;
   padding: 0 var(--atbl-space-sm);
   font-weight: var(--atbl-type-heading-weight);
-  overflow-wrap: anywhere;
-}
-.altertable-explore-breakdown {
-  display: flex;
-  justify-content: flex-end;
-  padding: var(--atbl-space-sm) var(--atbl-space-sm) 0;
+  white-space: nowrap;
 }
 @media (any-pointer: coarse) {
-  .altertable-explore-path > li {
+  .altertable-explore-path li {
     min-height: 44px;
   }
 }

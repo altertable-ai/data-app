@@ -251,7 +251,7 @@ test('country filters apply independently and survive changing or clearing regio
     .toBe(1);
 });
 
-test('metric records use the existing inspection tabs and load only on Records', async ({
+test('metric records sit beside About and load only on Records', async ({
   page,
 }) => {
   await page.goto('/exploration?_about=total&_tab=glossary');
@@ -259,13 +259,13 @@ test('metric records use the existing inspection tabs and load only on Records',
     name: 'Order count',
     exact: true,
   });
-  await inspection
-    .getByRole('tab', { name: 'Glossary', exact: true })
-    .waitFor();
-  expect(
-    await page.locator('body').getAttribute('data-order-requests')
-  ).toBeNull();
-  await inspection.getByRole('tab', { name: 'Queries', exact: true }).click();
+  // Links from before the Explore panel still open its reference tab.
+  await expect
+    .poll(() =>
+      inspection.getByRole('tab', { selected: true }).allTextContents()
+    )
+    .toEqual(['About']);
+  await expect.poll(() => inspection.innerText()).toContain('SELECT sales');
   expect(
     await page.locator('body').getAttribute('data-order-requests')
   ).toBeNull();
@@ -285,8 +285,7 @@ test('metric records use the existing inspection tabs and load only on Records',
   ).toBe(0);
   expect(await inspection.getByRole('tab').allTextContents()).toEqual([
     'Records',
-    'Glossary',
-    'Queries',
+    'About',
   ]);
 });
 
@@ -636,7 +635,7 @@ test('shared metric records links select the dashboard metric', async ({
     exact: true,
   });
   await expect.poll(() => inspection.innerText()).toContain('order-1');
-  await inspection.getByRole('tab', { name: 'Queries', exact: true }).click();
+  await inspection.getByRole('tab', { name: 'About', exact: true }).click();
   await expect.poll(() => inspection.innerText()).toContain('SELECT sales');
   expect(errors).toEqual([]);
 });

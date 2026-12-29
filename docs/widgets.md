@@ -228,8 +228,15 @@ inspection may render it again.
 
 A widget's title opens its Explore panel. The panel starts from the page's
 filters and keeps its own: changing them reruns the widget's operation and leaves
-the page alone. The path above the data undoes steps, the URL holds them for Back
+the page alone. The path at the bottom undoes steps, the URL holds them for Back
 and shared links, and **Apply to page** gives the page the panel's filters.
+
+Its tabs are the page's other tables and visualizations on the same view whose
+evidence shares a glossary term, each drawn from the panel's result. Metrics that
+share one stay above them. So a "Sales" metric beside "Sales by country" and "Sales
+by day" breaks down by both, and picking a country moves on to its days. In
+`glossaryIds`, name every term a widget measures and no other; a widget that shares
+none stands alone. The **About** tab holds the description, glossary, and SQL.
 
 To let people drill into a row, name the filter that a column's values narrow:
 

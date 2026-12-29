@@ -1,5 +1,14 @@
-import { Button, AppIcon } from '@altertable/data-app-visualization/internal';
-import { isRecord, type AppFilter } from '@altertable/data-app/internal';
+import {
+  AppIcon,
+  Button,
+  useScrollFade,
+} from '@altertable/data-app-visualization/internal';
+import {
+  isRecord,
+  type AppFilter,
+  type FilterCollection,
+} from '@altertable/data-app/internal';
+import { useMergeRefs } from '@floating-ui/react';
 import {
   useEffect,
   useMemo,
@@ -7,6 +16,8 @@ import {
   useRef,
   useSyncExternalStore,
   type ComponentRef,
+  type ReactNode,
+  type RefObject,
 } from 'react';
 
 import { DateFormattingContext } from '../date-formatting.ts';
@@ -27,50 +38,190 @@ import {
   type ExploredSource,
   type WidgetExploration,
 } from '../widget-exploration.ts';
-import { InspectionSheet, type InspectionSheetProps } from './AboutData.tsx';
+import {
+  useAboutContent,
+  type AboutSubject,
+  type InspectionSheetProps,
+} from './AboutData.tsx';
 import { ControlBar } from './ControlBar.tsx';
 import { DataSectionBoundary } from './DataSectionBoundary.tsx';
 import { WidgetStatusControl } from './RequestHint.tsx';
-import { searchParams, subscribeSearch } from './search.ts';
+import { revealItem } from './reveal.ts';
+import { searchParams, slug, subscribeSearch } from './search.ts';
+import { Sheet } from './Sheet.tsx';
+import { Tab, TabList, TabPanel, TabPanels, Tabs } from './Tabs.tsx';
 import { useDelayedLoading } from './useDelayedLoading.ts';
 import { WidgetFrameContext } from './widget-frame.ts';
 
-type ExplorePanelProps = InspectionSheetProps & {
+/** Another of the page's widgets on the same view that shares a glossary term. */
+export type ExploredSubject = {
+  props: AboutSubject;
   exploration: WidgetExploration;
 };
 
+type ExplorePanelProps = Omit<InspectionSheetProps, 'tab' | 'onTabChange'> & {
+  exploration: WidgetExploration;
+  related: readonly ExploredSubject[];
+  /** As the URL names it, so the panel may have no such tab. */
+  tab: string | undefined;
+  onTabChange: (tab: string) => void;
+};
+
+/** A row a reader picked: the step it added, the tab it left, and the filter that now
+ * keeps only that member. */
+type Drill = { step: number; from: string; pinned: string | undefined };
+
 /** A widget's panel with its own filters. It starts from the page's, runs the widget's
- * operation for the reader's changes, and leaves the page as it is. */
-export function ExplorePanel({ exploration, ...props }: ExplorePanelProps) {
+ * operation for the reader's changes, and leaves the page as it is. The page's other
+ * widgets about the same thing break the result down further. */
+export function ExplorePanel({
+  exploration,
+  related,
+  tab: requestedTab,
+  onTabChange,
+  ...props
+}: ExplorePanelProps) {
   const { view, input } = exploration;
+  const { filters } = DeclaredView.definition(view);
+  const explore = useMemo(() => createExploreScope(filters), [filters]);
   const [moves, countMove] = useReducer((count: number) => count + 1, 0);
+  const drills = useRef<readonly Drill[]>([]);
+  const breakdowns = breakdownsOf(exploration, related);
+  const tab = resolveTab(requestedTab, breakdowns, !!exploration.records);
   const pageTime = referenceOf(input);
-  const scope = useMemo(() => {
-    const explore = createExploreScope(DeclaredView.definition(view).filters);
-    return {
-      ...explore,
-      // Counting from the page's time, the panel starts from the page's own result.
-      reference: pageTime === undefined ? undefined : new Date(pageTime),
-      narrow(changes: ExploreStep) {
-        countMove();
-        explore.narrow(changes);
-      },
-      truncate(count: number) {
-        countMove();
-        explore.truncate(count);
-      },
-    };
-  }, [view, pageTime]);
+  const scope = {
+    ...explore,
+    // Counting from the page's time, the panel starts from the page's own result.
+    reference: pageTime === undefined ? undefined : new Date(pageTime),
+    narrow(changes: ExploreStep, pinned?: string) {
+      const steps = explore.steps();
+      const kept = drills.current.filter(
+        drill => drill.step < steps.length && holds(steps, filters, drill)
+      );
+      drills.current = [...kept, { step: steps.length, from: tab, pinned }];
+      countMove();
+      explore.narrow(changes);
+      const next = pinned && nextBreakdown(breakdowns, tab, drills.current);
+      if (next) onTabChange(next);
+    },
+    truncate(count: number) {
+      const undone = drills.current.find(drill => drill.step === count);
+      countMove();
+      explore.truncate(count);
+      if (undone) onTabChange(undone.from);
+    },
+  };
   return (
     <FilterScopeContext value={scope}>
       <ExploredSheet
         {...props}
         exploration={exploration}
+        figures={figuresOf(exploration, related)}
+        breakdowns={breakdowns}
+        tab={tab}
+        onTabChange={onTabChange}
         scope={scope}
         moves={moves}
       />
     </FilterScopeContext>
   );
+}
+
+type Figure = { label?: ReactNode; widget: () => ReactNode };
+type Breakdown = Figure & {
+  id: string;
+  label: ReactNode;
+  /** The filters its rows narrow. */
+  filters: readonly string[];
+};
+
+/** The numbers above a breakdown: the widget's own, or those it breaks down. */
+function figuresOf(
+  { shows, widget }: WidgetExploration,
+  related: readonly ExploredSubject[]
+): readonly Figure[] {
+  if (shows.kind === 'figure') return [{ widget }];
+  return related.flatMap(({ props, exploration }) =>
+    exploration.shows.kind === 'figure'
+      ? [{ label: props.title, widget: exploration.widget }]
+      : []
+  );
+}
+
+/** The widget itself, unless it is a figure, then the others with rows. */
+function breakdownsOf(
+  { shows, widget, records }: WidgetExploration,
+  related: readonly ExploredSubject[]
+): readonly Breakdown[] {
+  const used = new Map<string, number>();
+  const others = related.flatMap(({ props, exploration }): Breakdown[] => {
+    if (exploration.shows.kind !== 'rows') return [];
+    const name =
+      typeof props.title === 'string' ? slug(props.title) : (props.id ?? '');
+    const count = (used.get(name) ?? 0) + 1;
+    used.set(name, count);
+    return [
+      {
+        id: `by-${name}${count > 1 ? `-${count}` : ''}`,
+        label: props.title,
+        filters: exploration.shows.filters,
+        widget: exploration.widget,
+      },
+    ];
+  });
+  if (shows.kind === 'figure') {
+    if (others.length > 0 || records) return others;
+    // The figure stands above every tab with data, so it alone leaves this one empty.
+    return [
+      { id: 'overview', label: 'Overview', filters: [], widget: () => null },
+    ];
+  }
+  const filters = shows.kind === 'rows' ? shows.filters : [];
+  return [{ id: 'overview', label: 'Overview', filters, widget }, ...others];
+}
+
+/** The tab to show: the one asked for, or the first with data. Links may still name the
+ * tabs of a panel that cannot explore. */
+function resolveTab(
+  requested: string | undefined,
+  breakdowns: readonly Breakdown[],
+  hasRecords: boolean
+) {
+  if (requested === 'records' && hasRecords) return requested;
+  if (requested && ['about', 'glossary', 'queries'].includes(requested))
+    return 'about';
+  const shown =
+    breakdowns.find(({ id }) => id === requested) ?? breakdowns.at(0);
+  return shown?.id ?? 'records';
+}
+
+/** Whether a drill's step still sets the filter it pinned; a control may have changed it. */
+function holds(
+  steps: readonly ExploreStep[],
+  filters: FilterCollection,
+  { step, pinned }: Drill
+) {
+  const keys = pinned === undefined ? [] : (filters[pinned]?.urlKeys ?? []);
+  return pinned === undefined || keys.some(key => steps[step]?.[key]);
+}
+
+/** Where a drill leads. A breakdown whose filters each keep one member has one row left,
+ * so the reader moves on to one that still splits the result. */
+function nextBreakdown(
+  breakdowns: readonly Breakdown[],
+  from: string,
+  drills: readonly Drill[]
+): string | undefined {
+  const pinned = new Set(drills.map(drill => drill.pinned));
+  function splits({ filters }: Breakdown) {
+    return filters.some(filter => !pinned.has(filter));
+  }
+  const current = breakdowns.find(({ id }) => id === from);
+  if (!current || splits(current)) return undefined;
+  return (
+    breakdowns.find(splits) ??
+    breakdowns.find(({ filters }) => filters.length === 0)
+  )?.id;
 }
 
 /** When the page's input resolved its relative ranges. */
@@ -82,7 +233,10 @@ function referenceOf(input: unknown): string | undefined {
   return undefined;
 }
 
-type ExploredSheetProps = ExplorePanelProps & {
+type ExploredSheetProps = Omit<ExplorePanelProps, 'related' | 'tab'> & {
+  figures: readonly Figure[];
+  breakdowns: readonly Breakdown[];
+  tab: string;
   scope: ExploreScope;
   /** How often a reader moved along the path, by drilling or going back a step. */
   moves: number;
@@ -90,14 +244,27 @@ type ExploredSheetProps = ExplorePanelProps & {
 
 function ExploredSheet({
   exploration,
+  figures,
+  breakdowns,
+  tab,
+  onTabChange,
   scope,
   moves,
+  title,
+  description,
+  open,
+  onOpenChange,
+  returnFocus,
+  sheetProps,
   headerActions,
-  ...props
+  footer,
+  ...subject
 }: ExploredSheetProps) {
-  const { view, widget, records } = exploration;
-  const result = useDeclaredResult(view, { enabled: props.open });
+  const { view, records: readRecords } = exploration;
+  const result = useDeclaredResult(view, { enabled: open });
   const { snapshot } = result;
+  const { useControls } = DeclaredView.definition(view).clientFilters;
+  const { scopeControls, describeValue } = useControls();
   // Until the first step, the panel shows the page's result, whose status the page tracks.
   const own = useSteps(scope).length > 0;
   const showUpdating = useDelayedLoading(result.refreshing);
@@ -118,16 +285,47 @@ function ExploredSheet({
     ) as ExploredSource;
   }, [view, snapshot]);
   const explored = useMemo(() => ({ view, source }), [view, source]);
-  const drawn = (
-    <WidgetFrameContext value="body">{widget()}</WidgetFrameContext>
-  );
+  const records = readRecords?.(source);
+  const about = useAboutContent({ ...subject, queries: result.queries });
+
+  const tabs = useRef<ComponentRef<'div'>>(null);
+  const current = useRef<ComponentRef<'span'>>(null);
+  // The row or step a reader picked may be gone, so focus moves to what it opened.
+  useEffect(() => {
+    if (moves === 0) return;
+    const target =
+      current.current ??
+      tabs.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    target?.focus({ preventScroll: true });
+  }, [moves]);
+
+  function data(content: ReactNode) {
+    const drawn = (
+      <div className="altertable-explore-data">
+        <Figures figures={figures} />
+        {content}
+      </div>
+    );
+    return (
+      <DataSectionBoundary
+        result={result}
+        loadingFallback={drawn}
+        notice={own ? 'inline' : 'none'}
+      >
+        {() => drawn}
+      </DataSectionBoundary>
+    );
+  }
   return (
     <ExploredSourceContext value={explored}>
       <DateFormattingContext value={{ timeZone: result.timeZone }}>
-        <InspectionSheet
-          {...props}
-          records={records?.(source)}
-          queries={result.queries}
+        <Sheet
+          {...sheetProps}
+          open={open}
+          onOpenChange={onOpenChange}
+          returnFocus={returnFocus}
+          wide
+          title={title}
           headerActions={
             own ? (
               <WidgetStatusControl
@@ -137,19 +335,114 @@ function ExploredSheet({
               headerActions
             )
           }
-          scopeBar={<ExploreScopeBar view={view} scope={scope} moves={moves} />}
-          visual={
-            <DataSectionBoundary
-              result={result}
-              loadingFallback={drawn}
-              notice={own ? 'inline' : 'none'}
-            >
-              {() => drawn}
-            </DataSectionBoundary>
+          footer={
+            own || footer ? (
+              <>
+                {own && (
+                  <ExploreSteps
+                    view={view}
+                    scope={scope}
+                    describeValue={describeValue}
+                    current={current}
+                  />
+                )}
+                {footer}
+              </>
+            ) : undefined
           }
-        />
+        >
+          <div className="altertable-explore" ref={tabs}>
+            <PanelFilters view={view} scopeControls={scopeControls} />
+            <Tabs
+              selectedKey={tab}
+              onSelectionChange={key => onTabChange(String(key))}
+            >
+              <TabList aria-label="Explore by">
+                {breakdowns.map(({ id, label }) => (
+                  <Tab key={id} id={id}>
+                    {label}
+                  </Tab>
+                ))}
+                {records && <Tab id="records">Records</Tab>}
+                <Tab id="about">About</Tab>
+              </TabList>
+              <TabPanels>
+                {breakdowns.map(({ id, widget }) => (
+                  <TabPanel key={id} id={id}>
+                    {data(
+                      <WidgetFrameContext value="body">
+                        {widget()}
+                      </WidgetFrameContext>
+                    )}
+                  </TabPanel>
+                ))}
+                {records && (
+                  <TabPanel id="records">
+                    {data(
+                      <>
+                        <p className="altertable-explore-note">
+                          {records.scope}
+                        </p>
+                        {records.content}
+                      </>
+                    )}
+                  </TabPanel>
+                )}
+                <TabPanel id="about">
+                  <div className="altertable-explore-about">
+                    {description && (
+                      <p className="altertable-explore-note">{description}</p>
+                    )}
+                    {about.glossary}
+                    {about.queries}
+                  </div>
+                </TabPanel>
+              </TabPanels>
+            </Tabs>
+          </div>
+        </Sheet>
       </DateFormattingContext>
     </ExploredSourceContext>
+  );
+}
+
+type PanelFiltersProps = Pick<FilterControls, 'scopeControls'> & {
+  view: DeclaredView<unknown, unknown>;
+};
+
+function PanelFilters({ view, scopeControls }: PanelFiltersProps) {
+  const own = Object.keys(DeclaredView.definition(view).filters).flatMap(
+    name => {
+      const control = scopeControls.get(name);
+      return control ? [control] : [];
+    }
+  );
+  if (own.length === 0) return null;
+  return (
+    <ControlBar
+      aria-label="Panel filters"
+      className="altertable-explore-filters"
+    >
+      {own}
+    </ControlBar>
+  );
+}
+
+type FiguresProps = { figures: readonly Figure[] };
+
+function Figures({ figures }: FiguresProps) {
+  if (figures.length === 0) return null;
+  return (
+    <div className="altertable-explore-figures">
+      {figures.map(({ label, widget }, index) => (
+        // Figures keep the page's order, and none is added while a panel shows them.
+        // oxlint-disable-next-line react/no-array-index-key -- see above.
+        <div key={index}>
+          {label && <h3>{label}</h3>}
+          <WidgetFrameContext value="body">{widget()}</WidgetFrameContext>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -168,58 +461,30 @@ function useSteps(scope: ExploreScope) {
   return useMemo(() => scope.steps(), [scope, search]);
 }
 
-type ExploreScopeBarProps = Pick<ExploredSheetProps, 'scope' | 'moves'> & {
+type ExploreStepsProps = Pick<FilterControls, 'describeValue'> & {
   view: DeclaredView<unknown, unknown>;
+  scope: ExploreScope;
+  current: RefObject<ComponentRef<'span'> | null>;
 };
 
-function ExploreScopeBar({ view, scope, moves }: ExploreScopeBarProps) {
-  const { clientFilters, filters } = DeclaredView.definition(view);
-  const controls = clientFilters.useControls();
-  const own = Object.keys(filters).flatMap(name => {
-    const control = controls.scopeControls.get(name);
-    return control ? [control] : [];
-  });
-  return (
-    <div className="altertable-explore-scope">
-      <div className="altertable-explore-position">
-        <ExplorePath
-          scope={scope}
-          filters={filters}
-          describeValue={controls.describeValue}
-          moves={moves}
-        />
-        <ApplyToPage scope={scope} />
-      </div>
-      {own.length > 0 && (
-        <ControlBar
-          aria-label="Panel filters"
-          className="altertable-explore-controls"
-        >
-          {own}
-        </ControlBar>
-      )}
-    </div>
-  );
-}
-
-type ExplorePathProps = Pick<FilterControls, 'describeValue'> &
-  Pick<ExploredSheetProps, 'scope' | 'moves'> & {
-    filters: Readonly<Record<string, unknown>>;
-  };
-
-/** The steps from the page's filters to what the panel shows; each one goes back to it. */
-function ExplorePath({
+/** How the panel differs from the page: the steps taken, each of which goes back to it,
+ * and a way to give them to the page. */
+function ExploreSteps({
+  view,
   scope,
-  filters,
   describeValue,
-  moves,
-}: ExplorePathProps) {
+  current,
+}: ExploreStepsProps) {
+  const { filters } = DeclaredView.definition(view);
   const steps = useSteps(scope);
-  const current = useRef<ComponentRef<'span'>>(null);
-  // The row or mark a reader drilled into may be gone, so focus moves to what it opened.
+  const scroll = useScrollFade('horizontal');
+  const path = useRef<ComponentRef<'div'>>(null);
+  const pathRef = useMergeRefs([scroll.ref, path]);
+  // A long path scrolls, and keeps where the reader is in view.
   useEffect(() => {
-    if (moves > 0) current.current?.focus({ preventScroll: true });
-  }, [moves]);
+    if (path.current && current.current)
+      revealItem(path.current, current.current);
+  }, [steps, current]);
   const labels = [
     'Page filters',
     ...steps.map((step, index) => {
@@ -237,55 +502,53 @@ function ExplorePath({
     }),
   ];
   return (
-    <nav aria-label="Exploration path">
-      <ol className="altertable-explore-path">
-        {labels.map((label, index) => (
-          // Steps have no identity beyond their place in the path.
-          // oxlint-disable-next-line react/no-array-index-key -- see above.
-          <li key={index}>
-            {index > 0 && (
-              <AppIcon
-                name="disclosure"
-                size={14}
-                className="altertable-explore-separator"
-              />
-            )}
-            {index === labels.length - 1 ? (
-              <span
-                ref={current}
-                tabIndex={-1}
-                aria-current="step"
-                className="altertable-explore-current"
-              >
-                {label}
-              </span>
-            ) : (
-              <Button
-                variant="ghost"
-                size="compact"
-                onClick={() => scope.truncate(index)}
-              >
-                {label}
-              </Button>
-            )}
-          </li>
-        ))}
-      </ol>
-    </nav>
-  );
-}
-
-type ApplyToPageProps = { scope: ExploreScope };
-
-function ApplyToPage({ scope }: ApplyToPageProps) {
-  const steps = useSteps(scope);
-  return (
-    <Button
-      size="compact"
-      disabled={steps.length === 0}
-      onClick={scope.applyToPage}
-    >
-      Apply to page
-    </Button>
+    <div className="altertable-explore-steps">
+      <nav aria-label="Exploration path">
+        <div
+          ref={pathRef}
+          className="altertable-explore-path altertable-gradient-scroll"
+          data-axis="horizontal"
+          data-fade-start={scroll.edges.start ? '' : undefined}
+          data-fade-end={scroll.edges.end ? '' : undefined}
+        >
+          <ol>
+            {labels.map((label, index) => (
+              // Steps have no identity beyond their place in the path.
+              // oxlint-disable-next-line react/no-array-index-key -- see above.
+              <li key={index}>
+                {index > 0 && (
+                  <AppIcon
+                    name="disclosure"
+                    size={14}
+                    className="altertable-explore-separator"
+                  />
+                )}
+                {index === labels.length - 1 ? (
+                  <span
+                    ref={current}
+                    tabIndex={-1}
+                    aria-current="step"
+                    className="altertable-explore-current"
+                  >
+                    {label}
+                  </span>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    size="compact"
+                    onClick={() => scope.truncate(index)}
+                  >
+                    {label}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </nav>
+      <Button size="compact" onClick={scope.applyToPage}>
+        Apply to page
+      </Button>
+    </div>
   );
 }

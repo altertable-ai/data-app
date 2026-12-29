@@ -9,6 +9,12 @@ import type { DeclaredView } from './view-runtime.tsx';
 /** What a widget gives its Explore panel, so the panel can draw it again from its own result. */
 export type WidgetExploration = {
   view: DeclaredView<unknown, unknown>;
+  /** What the widget can be in another widget's panel: a figure, or a breakdown by its
+   * rows, with the filters those rows narrow. Text is neither. */
+  shows:
+    | { kind: 'figure' }
+    | { kind: 'rows'; filters: readonly string[] }
+    | { kind: 'text' };
   /** The input whose data the page shows. */
   input?: unknown;
   /** The widget again. In the panel it reads the panel's result instead of the page's.

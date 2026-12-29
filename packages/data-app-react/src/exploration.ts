@@ -235,7 +235,7 @@ export function rowDrills<Row>(
       {
         id: `$drill-${name}`,
         label: `Drill into ${label}`,
-        onSelect: () => scope.narrow(target.write(selection)),
+        onSelect: () => scope.narrow(target.write(selection), name),
       },
     ];
   });

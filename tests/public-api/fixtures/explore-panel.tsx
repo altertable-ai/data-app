@@ -101,13 +101,18 @@ const sales = defineView({
         definition: 'Paid sales.',
         queryNames: ['sales'],
       },
+      refunds: {
+        term: 'Refunds',
+        definition: 'Returned sales.',
+        queryNames: ['sales'],
+      },
     },
   }),
 });
 function total(rows: readonly Fact[]) {
   return rows.reduce((sum, row) => sum + row.revenue, 0);
 }
-const evidence = { id: 'sales', queryNames: ['sales'] } as const;
+const evidence = { id: 'sales', glossaryIds: ['revenue'] } as const;
 const revenue = sales.metric(
   {
     id: 'revenue',
@@ -116,6 +121,16 @@ const revenue = sales.metric(
     format: { kind: 'count' },
   },
   rows => ({ current: total(rows) })
+);
+/** Read by the same query, but about something else. */
+const refunds = sales.metric(
+  {
+    id: 'refunds',
+    glossaryId: 'refunds',
+    label: 'Refunds',
+    format: { kind: 'count' },
+  },
+  () => ({ current: 0 })
 );
 const regions = sales.dataset({
   name: 'Revenue by region',
@@ -172,6 +187,7 @@ function RegionList({ label, rows, itemActions }: RegionListProps) {
 const content = sales.content(source => (
   <>
     <MetricWidget metric={revenue} source={source} />
+    <MetricWidget metric={refunds} source={source} />
     <VisualizationWidget
       dataset={regions}
       source={source}

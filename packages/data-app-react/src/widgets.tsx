@@ -126,8 +126,9 @@ function MetricWidgetContent<Data, Input>(
     );
   }
   const exploration = useExploration(RegisteredBinding.owner(metric), source, {
+    shows: { kind: 'figure' },
     widget: () => <MetricWidget {...props} />,
-    records: readRecords,
+    records: records && readRecords,
   });
   return (
     <WidgetExplorationContext value={exploration}>
@@ -209,6 +210,7 @@ function TableWidgetContent<Row, Data, Input>(
     [defaultColumnVisibility, url.columnVisibility]
   );
   const exploration = useExploration(RegisteredBinding.owner(dataset), source, {
+    shows: { kind: 'rows', filters: filterNames(dataset) },
     widget: () => <TableWidget {...props} />,
   });
   return (
@@ -245,13 +247,14 @@ function TableWidgetContent<Row, Data, Input>(
 function useExploration(
   owner: object | undefined,
   source: ViewSource<unknown, unknown>,
-  { widget, records }: Omit<WidgetExploration, 'view' | 'input'>
+  { shows, widget, records }: Omit<WidgetExploration, 'view' | 'input'>
 ): WidgetExploration | null {
   const navigation = use(DetailNavigationContext);
   // Only a view's page filters can change in a panel; a detail destination has none.
   if (!(owner instanceof DeclaredView)) return null;
   return {
     view: owner,
+    shows,
     input: source.loading ? undefined : source.input,
     widget: initialView => (
       <DetailNavigationContext value={navigation}>
@@ -260,6 +263,10 @@ function useExploration(
     ),
     records,
   };
+}
+
+function filterNames<Data, Input, Row>(dataset: Dataset<Data, Input, Row>) {
+  return Dataset.filterColumns(dataset).map(({ filter }) => filter);
 }
 
 /** A dataset row's actions: those its author declared, and in an Explore panel, the
@@ -426,6 +433,7 @@ function VisualizationWidgetContent<Row, Data, Input>(
     isEmpty: (rows: readonly Row[]) => rows.length === 0,
   };
   const exploration = useExploration(owner, source, {
+    shows: { kind: 'rows', filters: filterNames(dataset) },
     widget: initialView => (
       <VisualizationWidget
         {...(props.views ? { ...props, initialView } : props)}
@@ -496,7 +504,7 @@ function TextWidgetContent<Data, Input, Row>(
   const exploration = useExploration(
     RegisteredBinding.owner(props.metric ?? props.dataset),
     props.source,
-    { widget: () => <TextWidget {...props} /> }
+    { shows: { kind: 'text' }, widget: () => <TextWidget {...props} /> }
   );
   if (props.metric) {
     const { metric, source, title, children, ...presentation } = props;

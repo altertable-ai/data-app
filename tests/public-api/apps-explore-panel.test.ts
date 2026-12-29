@@ -19,6 +19,15 @@ function path(panel: Panel) {
     .getByRole('listitem')
     .allInnerTexts();
 }
+function tabs(panel: Panel) {
+  return panel
+    .getByRole('tablist', { name: 'Explore by' })
+    .getByRole('tab')
+    .allInnerTexts();
+}
+function currentTab(panel: Panel) {
+  return panel.getByRole('tab', { selected: true }).innerText();
+}
 function runs(page: Page) {
   return page.evaluate(() => document.body.dataset.runs);
 }
@@ -40,16 +49,23 @@ test('drilling narrows the panel alone, and Back and the path return', async ({
   const panel = await openPanel(page, 'Revenue by region');
   await panel.getByRole('list', { name: 'Region list' }).waitFor();
   expect(await runs(page)).toBe('1');
-  expect(await path(panel)).toEqual(['Page filters']);
+  expect(await tabs(panel)).toEqual([
+    'Overview',
+    'Revenue by day',
+    'Sales',
+    'About',
+  ]);
+  // Nothing differs from the page yet.
+  expect(await path(panel)).toEqual([]);
   expect(
-    await panel.getByRole('button', { name: 'Apply to page' }).isDisabled()
-  ).toBe(true);
+    await panel.getByRole('button', { name: 'Apply to page' }).count()
+  ).toBe(0);
 
   await panel.getByText('eu', { exact: true }).click();
   await expect.poll(() => path(panel)).toEqual(['Page filters', 'Europe']);
-  await expect
-    .poll(() => panel.getByText('us', { exact: true }).count())
-    .toBe(0);
+  // One region is left, so the reader moves on to what still splits it.
+  expect(await currentTab(panel)).toBe('Revenue by day');
+  await total(panel, '303').waitFor();
   expect(await runs(page)).toBe('2');
   expect(pageFilters(page)).toEqual([]);
   // Focus follows the drill: the row that had it may be gone.
@@ -58,12 +74,18 @@ test('drilling narrows the panel alone, and Back and the path return', async ({
     .toBe('Europe');
 
   await page.goBack();
-  await expect.poll(() => path(panel)).toEqual(['Page filters']);
+  await expect.poll(() => path(panel)).toEqual([]);
   await panel.getByText('us', { exact: true }).waitFor();
   await page.goForward();
   await expect.poll(() => path(panel)).toEqual(['Page filters', 'Europe']);
+  expect(await currentTab(panel)).toBe('Revenue by day');
+  // The path returns to the rows the reader picked from.
   await panel.getByRole('button', { name: 'Page filters' }).click();
-  await expect.poll(() => path(panel)).toEqual(['Page filters']);
+  await expect.poll(() => path(panel)).toEqual([]);
+  await panel.getByText('us', { exact: true }).waitFor();
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.textContent))
+    .toBe('Overview');
 
   await panel.getByRole('button', { name: 'Close panel' }).click();
   await expect.poll(() => new URL(page.url()).search).toBe('');
@@ -142,10 +164,43 @@ test('a link opens the same exploration and ignores what is not its own', async 
     '[1,null,{"_theme":"dark"},{"other":"x"},{"region":3}]',
   ]) {
     link.searchParams.set('_explore', steps);
+    link.searchParams.set('_tab', 'unknown');
     await page.goto(link.href);
-    await expect.poll(() => path(panel)).toEqual(['Page filters']);
+    await expect.poll(() => path(panel)).toEqual([]);
     await panel.getByText('eu', { exact: true }).waitFor();
   }
+});
+
+test('a figure is broken down by the widgets that share its term alone', async ({
+  page,
+}) => {
+  await page.goto('/explore-panel');
+  await total(page, '336').waitFor();
+  const revenue = await openPanel(page, 'Revenue');
+  expect(await tabs(revenue)).toEqual([
+    'Revenue by region',
+    'Revenue by day',
+    'Sales',
+    'About',
+  ]);
+  const before = await runs(page);
+  for (const name of ['Revenue by day', 'Sales', 'Revenue by region']) {
+    await revenue.getByRole('tab', { name, exact: true }).click();
+    await total(revenue, '336').waitFor();
+  }
+  // Every breakdown reads the result the panel already has.
+  expect(await runs(page)).toBe(before);
+  await revenue.getByRole('tab', { name: 'About' }).click();
+  await revenue.getByText('Paid sales.').waitFor();
+  await revenue.getByText('1 SQL query').waitFor();
+  await page.reload();
+  await expect.poll(() => currentTab(revenue)).toBe('About');
+  await revenue.getByRole('button', { name: 'Close panel' }).click();
+
+  // The same query reads refunds, but revenue does not explain them.
+  const refunds = await openPanel(page, 'Refunds');
+  expect(await tabs(refunds)).toEqual(['Overview', 'About']);
+  await total(refunds, '0').waitFor();
 });
 
 test('the panel opens on the view the page shows', async ({ page }) => {
@@ -176,7 +231,5 @@ test('a failed drill keeps the path and leaves the page alone', async ({
     delete document.body.dataset.fail;
   });
   await failure.getByRole('button', { name: 'Retry' }).click();
-  await expect
-    .poll(() => panel.getByText('us', { exact: true }).count())
-    .toBe(0);
+  await total(panel, '303').waitFor();
 });

@@ -33,10 +33,10 @@ test('primary and independent sections retain their own displayed input and insp
     .toBe('1 for 1');
   await page.getByRole('button', { name: 'Explore Beta', exact: true }).click();
   const inspection = page.getByRole('dialog');
+  await inspection.getByRole('tab', { name: 'About', exact: true }).click();
   await expect
     .poll(() => inspection.textContent())
     .toContain('Only the beta section owns this glossary entry.');
-  await inspection.getByRole('tab', { name: 'Queries', exact: true }).click();
   await expect.poll(() => inspection.textContent()).toContain('SELECT beta');
   await expect
     .poll(() => inspection.textContent())
