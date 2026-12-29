@@ -26,6 +26,7 @@ import {
   type ControlLabelPlacement,
 } from './PickerField.tsx';
 import { RequestHint } from './RequestHint.tsx';
+import { revealItem } from './reveal.ts';
 import { SearchInput } from './SearchInput.tsx';
 import { searchItems } from './searchItems.ts';
 import { SearchMatch } from './SearchMatch.tsx';
@@ -255,6 +256,11 @@ export function ChoicePicker(props: ChoicePickerProps) {
                 >
                   {hit => (
                     <ListBoxItem
+                      ref={
+                        !multiple && selected.has(hit.item.id)
+                          ? revealOption
+                          : undefined
+                      }
                       data-atbl-internal-surface="option"
                       data-atbl-focus="inset"
                       data-atbl-control="action"
@@ -322,4 +328,10 @@ export function ChoicePicker(props: ChoicePickerProps) {
       </DialogTrigger>
     </PickerField>
   );
+}
+
+/** Opens a long list at its selected option. */
+function revealOption(option: Element | null) {
+  const list = option?.closest('.altertable-choice-picker-options');
+  if (option && list) revealItem(list, option);
 }

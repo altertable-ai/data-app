@@ -200,3 +200,59 @@ test('right-to-left tabs fade only the edge they continue past', async ({
       /^linear-gradient\(to left, rgba\(0, 0, 0, 0\).*rgb\(0, 0, 0\)\)$/
     );
 });
+
+test('long tab lists and pickers show their selection without moving the page', async ({
+  mobilePage: page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/controls?long');
+  async function isShown(role: 'tab' | 'option', scroller: string) {
+    return page
+      .getByRole(role, { selected: true })
+      .evaluate((item, selector) => {
+        const box = item.getBoundingClientRect();
+        const view = item.closest(selector)!.getBoundingClientRect();
+        return (
+          box.left >= view.left &&
+          box.right <= view.right &&
+          box.top >= view.top &&
+          box.bottom <= view.bottom
+        );
+      }, scroller);
+  }
+  await expect.poll(() => isShown('tab', '[role="tablist"]')).toBe(true);
+  await page.getByRole('button', { name: 'First day' }).click();
+  await expect.poll(() => isShown('tab', '[role="tablist"]')).toBe(true);
+
+  // An update keeps the place a reader scrolled to.
+  const tabs = page.getByRole('tablist');
+  await tabs.evaluate(list => list.scrollTo({ left: 200 }));
+  await page.getByRole('button', { name: 'Refresh 0' }).click();
+  await page.getByRole('button', { name: 'Refresh 1' }).waitFor();
+  expect(await tabs.evaluate(list => list.scrollLeft)).toBe(200);
+
+  await page.getByRole('button', { name: 'Day Day 50' }).click();
+  await expect
+    .poll(() => isShown('option', '.altertable-choice-picker-options'))
+    .toBe(true);
+  const option = page.getByRole('option', { selected: true });
+  expect((await option.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test('labels above controls share a style that options do not take', async ({
+  page,
+}) => {
+  await page.goto('/controls');
+  function colorOf(text: string) {
+    return page
+      .getByRole('region', { name: 'Filter primitives' })
+      .getByText(text, { exact: true })
+      .first()
+      .evaluate(element => getComputedStyle(element).color);
+  }
+  const label = await colorOf('States');
+  expect(await colorOf('Currency')).toBe(label);
+  expect(await colorOf('Threshold')).toBe(label);
+  expect(await colorOf('Paid')).not.toBe(label);
+});
