@@ -80,3 +80,16 @@ test('keyboard inspection marks the same time in linked charts', async ({
   await page.keyboard.press('Escape');
   await expect.poll(() => cursor(page, 'Linked bar').count()).toBe(0);
 });
+
+test('a daily chart with actions keeps its date axis while days are narrower than their dates', async ({
+  page,
+}) => {
+  await page.goto('/chart-cursors?daily=1');
+  const daily = chart(page, 'Daily line');
+  await daily.getByText('Jan 1', { exact: true }).waitFor();
+  await daily
+    .getByRole('button', { name: /^Fri, Jan 2, 2026: 1 requests/ })
+    .waitFor();
+  // A menu button per day would cut every date to its first letter.
+  expect(await daily.locator('[title^="Fri, Jan 2"]').count()).toBe(0);
+});
