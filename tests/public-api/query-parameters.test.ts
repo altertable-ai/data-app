@@ -2,6 +2,7 @@ import { defineDataApp } from '@altertable/data-app';
 import { createDataClient } from '@altertable/data-app/client';
 import {
   dimensionFilter,
+  inlineQueryParameters,
   type QueryParameters,
 } from '@altertable/data-app/contract';
 import { expect, test } from 'vitest';
@@ -106,5 +107,27 @@ END)`,
   expect(delivered[0]!.queryId).toBe('orders');
   expect(response.queries?.[0]?.statement).toBe(
     dimensions.queries.orders.statement
+  );
+});
+
+test('inlined parameters make a statement that runs on its own', () => {
+  const params = {
+    from: "O'Brien\n$count",
+    count: -5,
+    ratio: 0.25,
+    enabled: false,
+    missing: null,
+  };
+  expect(
+    inlineQueryParameters(
+      'SELECT $from, 1 -$count, $ratio, $enabled, $missing::VARCHAR',
+      params
+    )
+  ).toBe("SELECT 'O''Brien\n$count', 1 -(-5), 0.25, FALSE, NULL::VARCHAR");
+  // Only code holds parameters: text, comments, and identifiers stay as written.
+  const text = `SELECT '$count', "$count", $$ $count $$, a$count -- $count\n/* $count */`;
+  expect(inlineQueryParameters(text, params)).toBe(text);
+  expect(inlineQueryParameters('SELECT $unknown, $toString', params)).toBe(
+    'SELECT $unknown, $toString'
   );
 });

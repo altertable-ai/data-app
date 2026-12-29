@@ -4,6 +4,8 @@ import { localLakehouse } from '@altertable/data-app-bun';
 import { createReloadChannel } from '@altertable/data-app-bun/reload';
 import {
   DataSourceError,
+  inlineQueryParameters,
+  openQueryRoute,
   parseDataAppAnnotationDraft,
   type QueryDefinitions,
   type QueryParameters,
@@ -45,6 +47,8 @@ serveSite({
       case 'POST /api/query':
         server.timeout(request, 0);
         return runQuery(request);
+      case 'POST /api/open-query':
+        return openQuery(request);
       case 'POST /api/annotations':
         return receiveAnnotations(request);
       default:
@@ -115,6 +119,25 @@ async function runQuery(request: Request) {
       { status: source?.reason === 'rate_limited' ? 429 : 502 }
     );
   }
+}
+
+/** Stands in for a query editor: runs a widget's query as the SQL it would open with. */
+async function openQuery(request: Request) {
+  const { queryId, params } = openQueryRoute.input(await request.json());
+  const registered = Object.hasOwn(queries, queryId)
+    ? queries[queryId]
+    : undefined;
+  if (!registered)
+    return Response.json(
+      { error: 'Unknown registered query' },
+      { status: 404 }
+    );
+  const statement = inlineQueryParameters(registered.statement.trim(), params);
+  const { rows } = await lakehouse.queryAll(statement, {
+    limit: 100,
+    signal: request.signal,
+  });
+  return Response.json({ statement, rowCount: rows.length });
 }
 
 async function receiveAnnotations(request: Request) {

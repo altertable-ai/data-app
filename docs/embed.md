@@ -214,6 +214,36 @@ Use the frontend helper, not the app-side bridge client with the same name.
 Choose permitted origins according to the host's data policy: URLs can carry app
 data, and the initial origin check does not constrain redirects at the destination.
 
+## Open in Query
+
+Every widget with evidence has a menu with its description, **Explore**, and
+**Copy SQL**. A host with a query editor can add **Open in Query**: register the
+route and set `openQuery` in the [presentation](#parent-presentation).
+
+```ts
+import {
+  createMessageRouter,
+  inlineQueryParameters,
+  openQueryRoute,
+} from '@altertable/data-app/contract';
+
+const router = createMessageRouter(
+  { 'query:open': openQueryRoute },
+  {
+    async 'query:open'({ queryId, params }) {
+      const { sql } = findRegisteredQuery(queryId);
+      await openQueryEditor(inlineQueryParameters(sql, params));
+      return null;
+    },
+  }
+);
+// Pass presentation={{ surface: 'embedded', theme, openQuery: true }}.
+```
+
+The message names a registered query and never carries SQL, so look the statement up
+and reject unknown IDs. `inlineQueryParameters` writes the widget's filter values into
+the statement, so it runs without parameters.
+
 ## Status and diagnostics
 
 `onStatusChange` receives `connecting`, `connected`, `ready`, `failed`, or

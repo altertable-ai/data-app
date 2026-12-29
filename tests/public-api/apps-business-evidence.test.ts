@@ -203,6 +203,21 @@ test('a rate finding compares the same population and retains its numerator and 
         .isVisible()
     )
     .toBe(true);
+  // The same query ran for both periods, so its dates tell the two apart.
+  await page
+    .getByRole('button', { name: 'Conversion evidence options' })
+    .click();
+  await page.getByRole('menuitem', { name: 'Copy SQL' }).click();
+  const queryMenu = page.getByRole('menu', { name: 'Copy SQL' });
+  for (const name of [
+    'businessTotals 2026-03-09, 2026-03-16',
+    'businessTotals 2026-03-02, 2026-03-09',
+    'businessBySegment',
+  ])
+    await queryMenu.getByRole('menuitem', { name, exact: true }).waitFor();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect.poll(() => page.getByRole('menu').count()).toBe(0);
   const evidence = page.getByRole('region', {
     name: 'Conversion evidence',
     exact: true,
@@ -309,15 +324,13 @@ test('a categorical finding explores a source without inventing a reporting peri
   await expect
     .poll(() =>
       page
-        .getByRole('region', { name: 'Samples by group', exact: true })
-        .textContent()
+        .getByRole('button', { name: 'Alpha: 2,200,000 samples', exact: true })
+        .count()
     )
-    .toContain('group Beta');
-  expect(
-    await page
-      .getByRole('button', { name: 'Alpha: 2,200,000 samples', exact: true })
-      .count()
-  ).toBe(0);
+    .toBe(0);
+  await page.getByRole('button', { name: 'Samples by group options' }).click();
+  await page.getByText(/group Beta/).waitFor();
+  await page.keyboard.press('Escape');
   expect(
     await page
       .getByText('Exploration: scope changed', { exact: true })
@@ -446,19 +459,8 @@ test('an additive semantic metric preserves the time grain and filters of its so
   await selectSegment(page, 'All segments', 'New');
   await expect.poll(() => table.textContent()).toContain('$900');
   expect(await table.textContent()).toContain('$300');
-  await expect
-    .poll(() =>
-      page
-        .getByRole('region', { name: 'Revenue over time', exact: true })
-        .filter({
-          has: page.getByRole('heading', {
-            name: 'Revenue over time',
-            exact: true,
-          }),
-        })
-        .textContent()
-    )
-    .toContain('segment New');
+  await page.getByRole('button', { name: 'Revenue over time options' }).click();
+  await page.getByText(/segment New/).waitFor();
 });
 
 test('non-additive semantic metrics aggregate their components rather than rates or averages', async ({

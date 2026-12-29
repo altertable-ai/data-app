@@ -208,7 +208,11 @@ const dayDataset = orderView.dataset({
   name: 'Orders per day',
   select: data => data.days,
   rowKey: row => row.day,
-  evidence: { id: 'orders-per-day', glossaryIds: ['orders'] },
+  evidence: {
+    id: 'orders-per-day',
+    queryNames: [queryNames.ordersByDay],
+    glossaryIds: ['orders'],
+  },
   columns: {
     day: { value: row => row.day },
     orderCount: { label: 'Orders', value: row => row.orderCount },
@@ -218,7 +222,11 @@ const valueDataset = orderView.dataset({
   name: 'Orders by value',
   select: data => data.bands,
   rowKey: row => row.band,
-  evidence: { id: 'order-values', glossaryIds: ['orderValue'] },
+  evidence: {
+    id: 'order-values',
+    queryNames: [queryNames.ordersByValue],
+    glossaryIds: ['orderValue'],
+  },
   emptyFallback: {
     title: 'No orders',
     description: 'No orders in the selected UTC dates.',
@@ -416,6 +424,8 @@ function OrderResults({ result }: OrderResultsProps) {
         dataset={tableDataset}
         source={result}
         description="Latest 100 orders in the selected range. Select an order to inspect its products."
+        // The pager already states the total.
+        showCount={false}
         pagination={{ pageSize: 10 }}
         search={{
           label: 'Search recent orders',

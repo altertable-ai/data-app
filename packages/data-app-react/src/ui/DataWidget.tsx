@@ -45,6 +45,7 @@ import { useWidgetFailure } from './SectionFailure.ts';
 import { StatusPanel } from './StatusPanel.tsx';
 import { WidgetFrameContext } from './widget-frame.ts';
 import type { WidgetEvidence } from './WidgetEvidence.ts';
+import { WidgetMenu } from './WidgetMenu.tsx';
 
 type DataWidgetBaseProps = {
   title: ReactNode;
@@ -54,6 +55,8 @@ type DataWidgetBaseProps = {
   annotationId?: string;
   /** Result count beside the heading. Derive from the displayed result; zero is visible. */
   count?: number;
+  /** What the widget shows. It opens from the widget's menu, or stays under the title
+   * of a widget without `evidence`, which has no menu. */
   description?: ReactNode;
   evidence?: WidgetEvidence;
   /** Lazy detail records rendered as the first inspection tab. */
@@ -131,6 +134,7 @@ function DataWidgetContent({
 }) {
   const framed = use(WidgetFrameContext);
   const titleId = useId();
+  const exploreRef = useRef<ComponentRef<'button'>>(null);
   const sectionStatus = use(WidgetStatusContext);
   const failure = useWidgetFailure();
   const report = failure?.report;
@@ -142,6 +146,8 @@ function DataWidgetContent({
       kind: sectionStatus.showUpdating ? 'updating' : 'idle',
     });
   const inspectionVisual = use(InspectionVisual);
+  // An inspected widget draws no controls of its own.
+  const hasMenu = !!evidence && !inspectionVisual;
   const Heading = `h${headingLevel}` as ElementType;
   const busy = props['aria-busy'] === true || props['aria-busy'] === 'true';
   // A widget still waiting when its request fails has nothing to show.
@@ -175,15 +181,17 @@ function DataWidgetContent({
     <HiddenItemsNote count={hiddenItems.hidden} />
   );
   const explicitAnnotationId = annotationId ?? props.id;
+  const references = evidence && {
+    kind: 'ids' as const,
+    glossaryIds: evidence.glossaryIds,
+    queryNames: evidence.queryNames,
+  };
   const help =
     evidence && !busy ? (
       <AboutData
+        ref={exploreRef}
         id={evidence.id}
-        references={{
-          kind: 'ids',
-          glossaryIds: evidence.glossaryIds,
-          queryNames: evidence.queryNames,
-        }}
+        references={references}
         variant="ghost"
         className="altertable-widget-heading-trigger"
         shortcut={false}
@@ -201,7 +209,6 @@ function DataWidgetContent({
             {formatCount(count)}
           </span>
         )}
-        {!inspectionVisual && <AppIcon name="openDetails" size="1em" />}
       </AboutData>
     ) : undefined;
 
@@ -223,18 +230,29 @@ function DataWidgetContent({
     >
       <header className="altertable-data-widget-header">
         <div className="altertable-data-widget-heading-row">
-          <Heading
-            id={titleId}
-            className="altertable-widget-heading"
-            aria-label={typeof title === 'string' ? title : undefined}
-          >
-            {help ?? title}
-            {!help && count !== undefined && (
-              <span className="altertable-data-widget-count">
-                {formatCount(count)}
-              </span>
+          <div className="altertable-data-widget-title">
+            <Heading
+              id={titleId}
+              className="altertable-widget-heading"
+              aria-label={typeof title === 'string' ? title : undefined}
+            >
+              {help ?? title}
+              {!help && count !== undefined && (
+                <span className="altertable-data-widget-count">
+                  {formatCount(count)}
+                </span>
+              )}
+            </Heading>
+            {hasMenu && (
+              <WidgetMenu
+                title={title}
+                description={description}
+                references={references}
+                // The title owns the sheet, so both ways in open the same one.
+                onExplore={help && (() => exploreRef.current?.click())}
+              />
             )}
-          </Heading>
+          </div>
           <div
             className="altertable-data-widget-help"
             data-has-action={!!action || undefined}
@@ -244,7 +262,7 @@ function DataWidgetContent({
             {action}
           </div>
         </div>
-        {description && <p>{description}</p>}
+        {description && !hasMenu && <p>{description}</p>}
       </header>
       {!missing && notice && (
         <div className="altertable-data-widget-notice">{notice}</div>

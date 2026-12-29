@@ -28,6 +28,8 @@ export {
   type MenuTriggerProps,
 } from './Menu.tsx';
 export { PopoverContainerContext, PopoverSurface } from './PopoverSurface.tsx';
+export { useMenu } from './action-menu.tsx';
+export { copyText } from './copy-text.ts';
 export { SelectionMark } from './SelectionMark.tsx';
 export {
   Tooltip,

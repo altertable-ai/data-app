@@ -1,9 +1,11 @@
 import {
   Fragment,
+  useId,
   useMemo,
   useRef,
   useState,
   type ComponentRef,
+  type FocusEvent,
   type ReactNode,
 } from 'react';
 import { I18nProvider, SubmenuTrigger, useLocale } from 'react-aria-components';
@@ -29,10 +31,12 @@ import { NARROW_WIDTH } from './narrow.ts';
 /** What `ActionMenu` loads on demand. */
 export function ActionMenuPopover({
   label,
+  description,
   sections,
   anchor,
   onClose,
 }: MenuRequest) {
+  const descriptionId = useId();
   const point = useRef<ComponentRef<'span'>>(null);
   const element = anchor instanceof Element ? anchor : null;
   const triggerRef = useMemo(
@@ -66,10 +70,38 @@ export function ActionMenuPopover({
         offset={element ? undefined : 2}
         className="altertable-exploration-action-menu"
       >
-        <MenuEntries label={label} sections={sections} onClose={onClose} />
+        {description && (
+          <>
+            <div id={descriptionId} className="altertable-menu-description">
+              {description}
+            </div>
+            <MenuSeparator />
+          </>
+        )}
+        <div role="presentation" onFocus={focusFirstEntry}>
+          <MenuEntries
+            label={label}
+            describedBy={description ? descriptionId : undefined}
+            sections={sections}
+            onClose={onClose}
+          />
+        </div>
       </MenuPopover>
     </MenuDirection>
   );
+}
+
+/** Passes focus from the menu itself to its first entry. A button pressed by keyboard
+ * clicks as a screen reader does, and React Aria then focuses only the menu, where
+ * Enter does nothing. */
+function focusFirstEntry({ target, currentTarget }: FocusEvent<HTMLElement>) {
+  // Submenus report focus here too, from outside this element.
+  if (target.role !== 'menu' || !currentTarget.contains(target)) return;
+  target
+    .querySelector<HTMLElement>(
+      '[role^="menuitem"]:not([aria-disabled="true"])'
+    )
+    ?.focus({ preventScroll: true });
 }
 
 type MenuDirectionProps = { rtl: boolean; children: ReactNode };
@@ -88,16 +120,27 @@ function MenuDirection({ rtl, children }: MenuDirectionProps) {
 
 type MenuEntriesProps = {
   label: string;
+  describedBy?: string;
   sections: MenuSections;
-  onClose?: () => void;
+  /** Closes the whole menu, also from a submenu, which would close only itself. */
+  onClose: () => void;
 };
 
-function MenuEntries({ label, sections, onClose }: MenuEntriesProps) {
+function MenuEntries({
+  label,
+  describedBy,
+  sections,
+  onClose,
+}: MenuEntriesProps) {
   const shown = filledSections(sections);
   return (
-    // A menu opened on request takes focus, as a native context menu does.
-    // oxlint-disable-next-line jsx-a11y/no-autofocus -- Menus move focus to their first item.
-    <Menu aria-label={label} autoFocus="first" onClose={onClose}>
+    <Menu
+      aria-label={label}
+      aria-describedby={describedBy}
+      // A menu opened on request takes focus, as a native context menu does.
+      // oxlint-disable-next-line jsx-a11y/no-autofocus -- Menus move focus to their first item.
+      autoFocus="first"
+    >
       {shown.map((section, index) => (
         <Fragment key={index}>
           {index > 0 && <MenuSeparator />}
@@ -106,7 +149,7 @@ function MenuEntries({ label, sections, onClose }: MenuEntriesProps) {
           ) : (
             <MenuSection>
               {section.map(entry => (
-                <MenuEntryItem key={entry.id} entry={entry} />
+                <MenuEntryItem key={entry.id} entry={entry} onClose={onClose} />
               ))}
             </MenuSection>
           )}
@@ -144,9 +187,9 @@ function MenuCheckboxSection({ items, onChange }: MenuCheckboxes) {
   );
 }
 
-type MenuEntryItemProps = { entry: MenuEntry };
+type MenuEntryItemProps = { entry: MenuEntry; onClose: () => void };
 
-function MenuEntryItem({ entry }: MenuEntryItemProps) {
+function MenuEntryItem({ entry, onClose }: MenuEntryItemProps) {
   const content = (
     <>
       {entry.icon && (
@@ -181,7 +224,11 @@ function MenuEntryItem({ entry }: MenuEntryItemProps) {
               : 'end top'
           }
         >
-          <MenuEntries label={entry.label} sections={entry.sections} />
+          <MenuEntries
+            label={entry.label}
+            sections={entry.sections}
+            onClose={onClose}
+          />
         </MenuPopover>
       </SubmenuTrigger>
     );
@@ -194,7 +241,10 @@ function MenuEntryItem({ entry }: MenuEntryItemProps) {
       target={entry.href && entry.newTab ? '_blank' : undefined}
       rel={entry.href && entry.newTab ? 'noopener noreferrer' : undefined}
       data-destructive={entry.destructive || undefined}
-      onAction={entry.onSelect}
+      onAction={() => {
+        entry.onSelect?.();
+        onClose();
+      }}
     >
       {content}
     </MenuItem>

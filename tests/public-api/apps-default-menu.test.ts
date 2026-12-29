@@ -12,11 +12,16 @@ const rows = [{ name: 'Ada', orders: 3 }];
 const renderMenu = location.search === '?own-menu'
   ? ({ label, onClose }) => <button onClick={onClose}>Host menu for {label}</button>
   : undefined;
+const menu = location.search === '?submenu'
+  ? row => [[{ kind: 'submenu', id: 'send', label: 'Send to', sections: [[
+      { id: 'sales', label: 'Sales', onSelect: () => { document.title = row.name + ' sent'; } },
+    ]] }]]
+  : undefined;
 
 createRoot(document.getElementById('root')).render(
   <VisualizationProvider renderMenu={renderMenu}>
     <h1>Orders</h1>
-    <RankedList ariaLabel="Customers" rows={rows} id="name" label="name" value="orders" />
+    <RankedList ariaLabel="Customers" rows={rows} id="name" label="name" value="orders" menu={menu} />
   </VisualizationProvider>
 );
 `;
@@ -87,4 +92,13 @@ test('a menu that fails to load reports it and gives focus back', async ({
   await expect.poll(() => errors.length).toBeGreaterThan(0);
   expect(await page.getByRole('menu').count()).toBe(0);
   await item.waitFor();
+});
+
+test('choosing from a submenu closes every menu', async ({ page }) => {
+  const { item } = await openHost(page, '?submenu');
+  await item.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Send to' }).click();
+  await page.getByRole('menuitem', { name: 'Sales' }).click();
+  await expect.poll(() => page.title()).toBe('Ada sent');
+  await expect.poll(() => page.getByRole('menu').count()).toBe(0);
 });

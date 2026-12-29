@@ -70,6 +70,7 @@ ActionBuilder.detail: <DestinationInput, Own>(config: DetailAction<Row, Input, D
 ActionBuilder.filter: <Patch extends object, const Values extends NoInfer<Patch>, Value extends string = never>(config: ActionCondition<Row> & { label: string; target: FilterTarget<Patch>; values: (row: Row) => Values & NoInfer<Patch>; breakdown?: { ...; } | undefined; }) => ActionDeclaration<...>
 ActionMenu (component, @altertable/data-app-react/ui): (request: MenuRequest) — The package's menu, for hosts that wrap or extend it. It loads when first needed, so a host that draws its own menus never downloads it.
 ActionMenu.label: string — Names what the menu is for, such as the inspected sample.
+ActionMenu.description?: ReactNode — Text to show above the entries, such as what a widget measures.
 ActionMenu.sections: MenuSections
 ActionMenu.anchor: MenuAnchor
 ActionMenu.onClose: () => void
@@ -769,7 +770,7 @@ DataWidget.title: ReactNode
 DataWidget.headingLevel?: 2 | 3 | 4 | 5 | 6 — Document outline level. The widget title keeps the shared widget-heading appearance.
 DataWidget.annotationId?: string — Unique stable target for persisted feedback; overrides automatic evidence identity.
 DataWidget.count?: number — Result count beside the heading. Derive from the displayed result; zero is visible.
-DataWidget.description?: ReactNode
+DataWidget.description?: ReactNode — What the widget shows. It opens from the widget's menu, or stays under the title of a widget without `evidence`, which has no menu.
 DataWidget.evidence?: WidgetEvidence [variant 1 of 2]
 DataWidget.records?: InspectionRecords — Lazy detail records rendered as the first inspection tab.
 DataWidget.action?: ReactNode
@@ -2257,7 +2258,7 @@ TextWidget (component, @altertable/data-app-react): <Data, Input, Row>(props: Te
 TextWidget.headingLevel?: 2 | 3 | 4 | 5 | 6 — Document outline level. The widget title keeps the shared widget-heading appearance.
 TextWidget.annotationId?: string — Unique stable target for persisted feedback; overrides automatic evidence identity.
 TextWidget.count?: number — Result count beside the heading. Derive from the displayed result; zero is visible.
-TextWidget.description?: ReactNode
+TextWidget.description?: ReactNode — What the widget shows. It opens from the widget's menu, or stays under the title of a widget without `evidence`, which has no menu.
 TextWidget.records?: InspectionRecords — Lazy detail records rendered as the first inspection tab.
 TextWidget.action?: ReactNode
 TextWidget.status?: WidgetStatus — Reserved feedback slot; retain displayed content while refreshing or after failure.
@@ -2332,7 +2333,7 @@ VisualizationWidget.skeleton?: SkeletonContent
 VisualizationWidget.headingLevel?: 2 | 3 | 4 | 5 | 6 — Document outline level. The widget title keeps the shared widget-heading appearance.
 VisualizationWidget.annotationId?: string — Unique stable target for persisted feedback; overrides automatic evidence identity.
 VisualizationWidget.count?: number — Result count beside the heading. Derive from the displayed result; zero is visible.
-VisualizationWidget.description?: ReactNode
+VisualizationWidget.description?: ReactNode — What the widget shows. It opens from the widget's menu, or stays under the title of a widget without `evidence`, which has no menu.
 VisualizationWidget.records?: InspectionRecords — Lazy detail records rendered as the first inspection tab.
 VisualizationWidget.action?: ReactNode
 VisualizationWidget.status?: WidgetStatus — Reserved feedback slot; retain displayed content while refreshing or after failure.

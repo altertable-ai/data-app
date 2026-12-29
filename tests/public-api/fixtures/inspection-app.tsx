@@ -95,7 +95,9 @@ const countsContent = countsView.content(result => (
     <DataWidget
       title={longHeading ? 'Show HN vs Ask HN vs Launch HN' : 'Summary'}
       description={
-        longHeading ? 'Posts per year by format (log scale).' : undefined
+        longHeading
+          ? 'Posts per year by format (log scale).'
+          : 'The bound count.'
       }
       style={longHeading ? { width: 350, maxWidth: '100%' } : undefined}
       evidence={{ id: 'summary', queryNames: ['counts'] }}

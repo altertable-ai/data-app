@@ -45,6 +45,19 @@ a.altertable-menu-item {
   color: var(--atbl-muted);
   font-variant-numeric: tabular-nums;
 }
+/* Wraps within the popover's readable width instead of setting it. */
+.altertable-menu-description {
+  max-width: 288px;
+  padding: var(--atbl-dropdown-item-padding-block)
+    var(--atbl-dropdown-item-padding-inline);
+  color: var(--atbl-muted);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+/* Parts the text from the entries across the whole popover. */
+.altertable-menu-description + .altertable-menu-separator {
+  margin-inline: calc(-1 * var(--atbl-dropdown-padding));
+}
 /* The chevron points down by default; it turns to where the submenu opens. */
 .altertable-menu-submenu-mark {
   color: var(--atbl-muted);
@@ -70,6 +83,7 @@ a.altertable-menu-item {
 .altertable-menu-separator {
   height: 1px;
   margin: 4px 0;
+  border: 0;
   background: var(--atbl-border);
 }
 

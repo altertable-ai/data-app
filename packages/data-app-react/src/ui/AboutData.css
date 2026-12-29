@@ -20,6 +20,11 @@
   padding: 0;
   background: var(--atbl-surface);
 }
+/* No header sits above the content here, so it keeps the same space on every side. */
+.altertable-about-visual
+  > .altertable-data-widget-body:not([data-padding='flush']) {
+  padding-top: var(--atbl-internal-panel-padding);
+}
 .altertable-about-body {
   display: grid;
   gap: 28px;

@@ -19,16 +19,9 @@ test('widget headings share primary foreground typography and preserve section h
   const headingSize = await witnessHeading.evaluate(element =>
     parseFloat(getComputedStyle(element).fontSize)
   );
-  // The decorative chevron is hidden from assistive technology, so only its
-  // rendered icon can locate it.
-  const chevronBox = await witnessHeading
-    .getByRole('button', { name: /^Explore Witness reports( [\d,.]+[KMB]?)?$/ })
-    .locator('svg')
-    .boundingBox();
   const countSize = await witnessHeading
     .getByText('3', { exact: true })
     .evaluate(element => parseFloat(getComputedStyle(element).fontSize));
-  expect(chevronBox!.width).toBeCloseTo(headingSize, 1);
   expect(countSize).toBeCloseTo(headingSize * 0.85, 1);
   const styles: string[][] = [];
   for (const name of [

@@ -10,6 +10,7 @@ import {
   type MenuRequest,
   type MenuSections,
 } from './action-menu.tsx';
+import { copyText } from './copy-text.ts';
 import { rowMenu, type ItemActions } from './ExplorationActionControl.tsx';
 import { ControlIcon, CopyIcon, TableIcon } from './icons.ts';
 
@@ -108,7 +109,7 @@ export function useCopy() {
   const copy = useCallback(async (text: string) => {
     setError('');
     try {
-      await navigator.clipboard.writeText(text);
+      await copyText(text);
     } catch {
       setError('Couldn’t copy. Try again.');
     }

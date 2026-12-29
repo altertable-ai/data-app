@@ -64,9 +64,9 @@ test('public widget renderers isolate early failures without changing healthy gr
       .getByRole('heading', { name: 'Narrative', exact: true })
       .isVisible()
   ).toBe(true);
-  expect(
-    await frame.getByText('Static narrative description').isVisible()
-  ).toBe(true);
+  await frame.getByRole('button', { name: 'Narrative options' }).click();
+  await frame.getByText('Static narrative description').waitFor();
+  await page.keyboard.press('Escape');
   expect(await frame.getByText('Static narrative footer').isVisible()).toBe(
     true
   );
