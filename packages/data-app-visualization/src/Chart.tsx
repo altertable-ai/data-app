@@ -158,6 +158,7 @@ export type ChartRange = { start: Date; end: Date };
 
 /** A labeled horizontal line, such as a goal or a limit. */
 export type ChartReference = NonNullable<ChartSpec['references']>[number];
+const noReferences: readonly ChartReference[] = [];
 
 type Inspection =
   | { kind: 'idle' }
@@ -195,7 +196,7 @@ export function Chart<Row>({
   valueFormat,
   comparisonLabel = 'Previous period',
   link: suppliedLink,
-  references,
+  references = noReferences,
   itemActions,
   menu: menuEntries,
   tooltip,
@@ -284,18 +285,11 @@ export function Chart<Row>({
         ? link.zoom
         : controlledZoom;
   const height = suppliedHeight ?? plotHeight(size?.width);
-  // Compared by content, so a new array of the same lines keeps the layout.
-  const referenceKey = JSON.stringify(references ?? []);
   const layout = useMemo(() => {
     // Without rows, axes would only show made-up ticks.
     if (!size || loading || data.keys.length === 0) return null;
     const { width, barRadius, measure } = size;
-    const view = {
-      hidden,
-      zoom,
-      barRadius,
-      references: JSON.parse(referenceKey) as ChartReference[],
-    };
+    const view = { hidden, zoom, barRadius, references };
     if (!horizontal) {
       const columns = layoutChart(
         data,
@@ -322,7 +316,7 @@ export function Chart<Row>({
     loading,
     orientation,
     horizontal,
-    referenceKey,
+    references,
   ]);
 
   // Rows that shrink while a sample is inspected end the inspection, so no
@@ -1261,7 +1255,7 @@ type ChartPlotProps = {
   grid: boolean;
   /** Sample label menus replace the axis labels. */
   labelControls: boolean;
-  references: readonly ChartReference[] | undefined;
+  references: readonly ChartReference[];
   highlighted: string | null;
 };
 
@@ -1473,7 +1467,7 @@ const ChartPlot = memo(function ChartPlot({
           })
         )}
       </g>
-      {references?.map(reference => {
+      {references.map(reference => {
         const axis =
           (reference.axis === 'end' ? endAxis : startAxis) ?? gridAxis;
         if (!axis) return null;

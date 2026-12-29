@@ -6,7 +6,6 @@
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  min-height: var(--atbl-control-height);
   padding: var(--atbl-control-padding-block) var(--atbl-control-padding-inline);
   font: var(--atbl-type-label-size) / var(--atbl-type-label-leading)
     var(--atbl-font);
@@ -15,11 +14,6 @@
   background: var(--atbl-surface);
   color: var(--atbl-text);
   cursor: var(--atbl-cursor-action);
-}
-@media (any-pointer: coarse) {
-  .altertable-datetime-input {
-    min-height: max(44px, var(--atbl-control-height));
-  }
 }
 /* The space around the text leaves room for the date boxes. */
 .altertable-datetime-text {
@@ -324,7 +318,6 @@
 .altertable-datetime-times input {
   width: 100%;
   min-width: 0;
-  min-height: var(--atbl-control-height);
   padding: 0 var(--atbl-control-padding-inline);
   border: 1px solid var(--atbl-border);
   border-radius: var(--atbl-radius-control);
@@ -332,11 +325,6 @@
   color: var(--atbl-text);
   font-family: inherit;
   font-variant-numeric: tabular-nums;
-}
-@media (any-pointer: coarse) {
-  .altertable-datetime-times input {
-    min-height: 44px;
-  }
 }
 .altertable-datetime-actions {
   display: flex;

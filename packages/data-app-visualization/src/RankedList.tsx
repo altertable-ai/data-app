@@ -124,9 +124,8 @@ export function RankedList<Row>({
     };
   }
   const values = rows.map(value);
-  // A loop, since long lists exceed how many arguments a call can take.
-  let max = 0;
-  for (const item of values) if (item > max) max = item;
+  // Folded, since long lists exceed how many arguments a call can take.
+  const max = values.reduce((most, item) => Math.max(most, item), 0);
   const hasChange = previous !== undefined;
   const hidden = rows.length - visible.length;
   const step = limit ?? hidden;

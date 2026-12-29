@@ -22,18 +22,12 @@
   /* Center the input's line box; as inline content it sits on a baseline with room below. */
   display: flex;
   align-items: center;
-  min-height: var(--atbl-control-height);
   padding: var(--atbl-control-padding-block) var(--atbl-control-padding-inline);
   border: 1px solid var(--atbl-border);
   border-radius: var(--atbl-radius-control);
   background: var(--atbl-surface);
   color: var(--atbl-text);
   box-sizing: border-box;
-}
-@media (any-pointer: coarse) {
-  .altertable-number-field [data-atbl-internal-surface='field'] {
-    min-height: max(44px, var(--atbl-control-height));
-  }
 }
 .altertable-number-field input {
   width: 100%;

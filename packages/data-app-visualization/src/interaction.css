@@ -266,8 +266,14 @@
   }
 }
 
-/* Rows of menus and pickers meet the 44px touch target, like buttons. */
+[data-atbl-internal-surface='field'] {
+  min-height: var(--atbl-control-height);
+}
+/* Fields, and rows of menus and pickers, meet the 44px touch target, like buttons. */
 @media (any-pointer: coarse) {
+  [data-atbl-internal-surface='field'] {
+    min-height: max(44px, var(--atbl-control-height));
+  }
   [data-atbl-internal-surface='option']:is(
     [role='option'],
     [role^='menuitem']
