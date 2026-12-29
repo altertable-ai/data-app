@@ -19,6 +19,7 @@ import {
 } from 'get-tsconfig';
 
 import {
+  IDLE_TIMEOUT_SECONDS,
   queryResponse,
   type LocalQueryDefinition,
   type QueryCache,
@@ -297,7 +298,7 @@ export async function serveAppFile({
   const server = Bun.serve({
     hostname: '127.0.0.1',
     port,
-    idleTimeout: 60,
+    idleTimeout: IDLE_TIMEOUT_SECONDS,
     async fetch(request, server) {
       const hosts = [`127.0.0.1:${server.port}`, `localhost:${server.port}`];
       if (!hosts.includes(request.headers.get('host') ?? ''))

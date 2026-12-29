@@ -23,6 +23,7 @@ export type {
 } from '../core/date-time-range-contract.ts';
 import { assertAuthoring, assertInput } from '../core/invariant.ts';
 import {
+  DEFAULT_MAX_DURATION_MS,
   MAX_QUERY_ROWS,
   snapshotQueries,
   runRegisteredQuery,
@@ -155,11 +156,12 @@ type OperationRun<Input, Output, Queries extends QueryDefinitions> = (
   },
   input: Input
 ) => Promise<Output>;
-const DEFAULT_MAX_DURATION_MS = 15_000;
 type ResolvedOperationPolicy = DataOperation<unknown, unknown>['policy'];
 /** Limits for one operation. `maxQueryRows` caps each query. */
 type OperationPolicy = Omit<ResolvedOperationPolicy, 'maxDurationMs'> & {
-  /** @default 15000 */
+  /** How long the operation may run, all its queries included. Each query also stops
+   * after 60 seconds.
+   * @default 60000 */
   maxDurationMs?: number;
 };
 

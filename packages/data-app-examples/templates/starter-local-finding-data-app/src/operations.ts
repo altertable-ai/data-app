@@ -3,7 +3,7 @@ import { queryDateTimeRangeParams } from '@altertable/data-app/contract';
 import { breakdown, grain, groupName, periodFilter } from '#app/filters.ts';
 import { dataApp } from '#config';
 
-const policy = { maxQueryRows: 500, maxDurationMs: 15000 };
+const policy = { maxQueryRows: 500 };
 export const operations = dataApp.defineOperations({
   sampleTotals: dataApp.defineOperation({
     filters: { period: periodFilter, groupName },

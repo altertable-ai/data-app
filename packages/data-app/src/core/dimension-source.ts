@@ -14,6 +14,7 @@ import type {
   QueryResult,
 } from './operation-types.ts';
 import {
+  DEFAULT_MAX_DURATION_MS,
   runRegisteredQuery,
   type QueryDefinitions,
   type QueryParameters,
@@ -24,6 +25,7 @@ type Source = {
   readonly operation: string;
   readonly query: string;
   readonly queries: QueryDefinitions;
+  readonly maxDurationMs: number;
 };
 export const dimensionSource = Symbol('data-app.dimensionSource');
 export type SourceDimensionFilter<Value extends DimensionValue> =
@@ -54,7 +56,12 @@ export type DimensionSourceConfig<Type extends 'string' | 'number'> =
   DimensionSettings & {
     allowMissing?: false;
     valueType: Type;
-    source: { query: string };
+    source: {
+      query: string;
+      /** How long loading the options may take, up to 60 seconds.
+       * @default 60000 */
+      maxDurationMs?: number;
+    };
   };
 export type DimensionSourceQueryName<
   Queries extends QueryDefinitions,
@@ -103,6 +110,11 @@ export function bindDimensionSource<const Type extends 'string' | 'number'>(
       (!count || (count.type === 'number' && count.nullable !== true)),
     'Dimension sources require a matching nullable member and concrete value, label, and count projections.'
   );
+  const { maxDurationMs = DEFAULT_MAX_DURATION_MS } = config.source;
+  assertAuthoring(
+    Number.isInteger(maxDurationMs) && maxDurationMs > 0,
+    'Dimension sources need a positive duration limit.'
+  );
   return Object.assign(
     createDimensionFilter<{ string: string; number: number }[Type]>(
       {
@@ -123,6 +135,7 @@ export function bindDimensionSource<const Type extends 'string' | 'number'>(
         operation: `__dimension:${config.key}`,
         query: config.source.query,
         queries,
+        maxDurationMs,
       }),
     }
   );
@@ -213,7 +226,7 @@ export function attachDimensionSelectors(
       },
       checks: [{ member: null }],
       policy: {
-        maxDurationMs: 15000,
+        maxDurationMs: source.maxDurationMs,
         maxQueryRows: 200,
         maxResponseBytes: 1000000,
       },

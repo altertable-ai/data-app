@@ -14,6 +14,8 @@ import { unsupportedParameterReference } from './parameter-sql.ts';
 import { isRecord } from './record.ts';
 
 export const MAX_QUERY_ROWS = 10_000;
+/** How long an operation or a dimension source may run unless it sets its own limit. */
+export const DEFAULT_MAX_DURATION_MS = 60_000;
 export const REGISTERED_QUERY_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
 
 const QUERY_CAST_ERROR = '##ERROR##';
