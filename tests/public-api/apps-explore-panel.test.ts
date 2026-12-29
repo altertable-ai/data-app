@@ -233,3 +233,30 @@ test('a failed drill keeps the path and leaves the page alone', async ({
   await failure.getByRole('button', { name: 'Retry' }).click();
   await total(panel, '303').waitFor();
 });
+
+test('tabs meet, so a click between two never misses', async ({ page }) => {
+  await page.goto('/explore-panel');
+  const panel = await openPanel(page, 'Revenue by region');
+  const list = panel.getByRole('tablist', { name: 'Explore by' });
+  function reached() {
+    return list.evaluate(element => {
+      const tabs = [...element.querySelectorAll('[role="tab"]')].map(tab =>
+        tab.getBoundingClientRect()
+      );
+      const { top, height } = tabs[0]!;
+      const names = [];
+      for (let x = tabs[0]!.left + 1; x < tabs.at(-1)!.right; x++)
+        names.push(
+          document
+            .elementFromPoint(x, top + height / 2)
+            ?.closest('[role="tab"]')?.textContent
+        );
+      return [...new Set(names)];
+    });
+  }
+  // The panel slides in first.
+  await expect.poll(reached).toEqual(await tabs(panel));
+  expect(
+    await list.evaluate(element => element.scrollWidth - element.clientWidth)
+  ).toBe(0);
+});
