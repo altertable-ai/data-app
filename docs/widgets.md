@@ -19,10 +19,10 @@ Use `<Stack>` for reading order and `<Grid>` for peers. Read [layout](layout.md)
 to join rows, change spans, or separate topics.
 `<Skeleton>` supports custom fallback content.
 
-A widget with evidence has a menu that shows its `description`, opens its details,
-and copies its SQL. Its button appears on hover or focus, and always on touch. Keep what readers must see at a glance, such as a scope or a
-caveat, in the title or the content. Name `queryNames` in the evidence when a widget
-reads only some of its glossary terms' queries; otherwise the menu lists them all.
+A widget with evidence shows its `description` only in its menu. Keep what readers
+must see at a glance, such as a scope or a caveat, in the title or the content.
+Name `queryNames` in the evidence when a widget reads only some of its glossary
+terms' queries; its menu and Explore panel then show only their SQL.
 
 ## Choose a visualization
 
@@ -226,21 +226,16 @@ inspection may render it again.
 
 ## Explore a widget
 
-A widget's title opens its Explore panel. The panel starts from the page's
-filters and keeps its own: changing them reruns the widget's operation and leaves
-the page alone. The path at the bottom undoes steps, the URL holds them for Back
-and shared links, and **Apply to page** gives the page the panel's filters.
+A widget's title opens its Explore panel, where people filter and drill into rows
+without changing the page. Two declarations shape it:
 
-Its tabs are the page's other tables and visualizations on the same view whose
-evidence shares a glossary term, each drawn from the panel's result. Metrics that
-share one stay above them. So a "Sales" metric beside "Sales by country" and "Sales
-by day" breaks down by both, and picking a country moves on to its days. In
-`glossaryIds`, name every term a widget measures and no other; a widget that shares
-none stands alone. The **About** tab holds the description, glossary, and SQL.
+- **`glossaryIds`** choose its breakdowns: widgets of the same view that share a
+  term become tabs in each other's panel. Name every term a widget measures, and
+  no other.
+- **`filter`** on a column makes its rows drillable. It names the filter that the
+  column's values narrow.
 
-To let people drill into a row, name the filter that a column's values narrow:
-
-```ts
+```tsx
 // ... salesView, whose operation reads { country, period }
 const salesByCountry = salesView.dataset({
   name: 'Sales by country',
@@ -251,17 +246,31 @@ const salesByCountry = salesView.dataset({
     sales: { format: { kind: 'count' } },
   },
 });
+const salesContent = salesView.content(result => (
+  <VisualizationWidget dataset={salesByCountry} source={result}>
+    {(rows, actions) => (
+      <RankedList
+        ariaLabel="Sales by country"
+        rows={rows}
+        id="country"
+        label="country"
+        value="sales"
+        itemActions={actions}
+      />
+    )}
+  </VisualizationWidget>
+));
 ```
 
-- Tables need nothing else. Pass a chart the `actions` its callback receives, as
-  `itemActions={actions}`; the widget needs no `actions` of its own.
-- A column can narrow a dimension, choice, multi-choice, or date filter. Its
-  `value` is the filter's own value, not a label. A date filter takes one
-  calendar day, such as `2026-03-09`; use `action.filter()` for weeks or months.
-- Read rows, metrics, and scope from the binding or callback. Content that reads
-  `result.data` or `result.input` directly keeps showing the page's.
-- Widgets of a [detail destination](views.md#detail-destinations) have no page
-  filters to change, so their panel shows the data as displayed.
+- A chart or list drills only with `itemActions={actions}`. A `<TableWidget>` needs
+  nothing more.
+- The column's `value` must be the filter's own value, not a label. For a date
+  filter, it is one day, such as `2026-03-09`.
+- Draw from the callback's rows. Content that reads `result.data` or
+  `result.input` ignores the panel's filters.
+
+To let a row filter the page, or narrow to a week or month, declare an
+`action.filter()` as below.
 
 ## Exploration actions
 
