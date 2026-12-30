@@ -16,7 +16,7 @@ import {
   resolveAboutTab,
   type AboutDataProps,
 } from './AboutData.tsx';
-import { ExplorePanel, type ExploredSubject } from './ExplorePanel.tsx';
+import { ExplorePanel } from './ExplorePanel.tsx';
 import { searchParams, subscribeSearch, writeSearch } from './search.ts';
 
 type Inspection = {
@@ -29,8 +29,6 @@ type Inspection = {
 };
 type Selection = {
   inspection: Inspection;
-  /** The page's other widgets on the same view. */
-  siblings: readonly ExploredSubject[];
   open: boolean;
   /** As the URL names it; each panel resolves it to a tab it has. */
   tab: string | undefined;
@@ -41,9 +39,8 @@ function createInspectionStore() {
   const subjects = new Map<string, Inspection>();
   const listeners = new Set<() => void>();
   let selection: Selection = null;
-  function publish(chosen: Omit<NonNullable<Selection>, 'siblings'>) {
+  function publish(next: NonNullable<Selection>) {
     const previous = selection;
-    const next = { ...chosen, siblings: siblingsOf(chosen.inspection) };
     selection = next;
     if (
       previous?.open &&
@@ -59,12 +56,17 @@ function createInspectionStore() {
       next.inspection.props.onOpenChange?.(true);
     listeners.forEach(listener => listener());
   }
-  function siblingsOf({ key, exploration }: Inspection) {
-    if (!exploration) return [];
-    return [...subjects.values()].flatMap((other): ExploredSubject[] =>
-      other.key !== key && other.exploration?.view === exploration.view
-        ? [{ props: other.props, exploration: other.exploration }]
-        : []
+  /** Widgets that share a dataset share its ID, so a link opens the one that shows its
+   * rows, which the link may narrow. */
+  function linked(id: string | null) {
+    const matching = [...subjects.values()].filter(
+      subject => subject.id === id
+    );
+    return (
+      matching.find(({ exploration }) => {
+        const shows = exploration?.shows;
+        return shows?.kind === 'content' && shows.filters.length > 0;
+      }) ?? matching[0]
     );
   }
   function sync() {
@@ -73,7 +75,7 @@ function createInspectionStore() {
     const inspection =
       selection && subjects.get(selection.inspection.key)?.id === id
         ? subjects.get(selection.inspection.key)
-        : [...subjects.values()].find(subject => subject.id === id);
+        : linked(id);
     const tab = params.get(appUrlKeys.tab) ?? undefined;
     if (inspection?.props.open === false) inspection.props.onOpenChange?.(true);
     else if (inspection) publish({ inspection, open: true, tab });
@@ -104,22 +106,6 @@ function createInspectionStore() {
       shown ? 'replace' : 'push'
     );
   }
-  /** Open a widget's panel already narrowed, in one history entry. */
-  function explore(id: string, step: Record<string, string | null>) {
-    const inspection = [...subjects.values()].find(
-      subject => subject.exploration?.id === id
-    );
-    if (!inspection) return;
-    publish({ inspection, open: true, tab: undefined });
-    writeSearch(
-      {
-        [appUrlKeys.about]: inspection.id,
-        [appUrlKeys.tab]: null,
-        [appUrlKeys.explore]: JSON.stringify([step]),
-      },
-      'push'
-    );
-  }
   function dismiss(key: string) {
     if (!selection?.open || selection.inspection.key !== key) return;
     publish({ ...selection, open: false });
@@ -139,7 +125,6 @@ function createInspectionStore() {
     },
     snapshot: () => selection,
     sync,
-    explore,
     register(inspection: Inspection) {
       const previous = subjects.get(inspection.key);
       subjects.set(inspection.key, inspection);
@@ -151,13 +136,11 @@ function createInspectionStore() {
         searchParams().get(appUrlKeys.about) === inspection.id
       )
         sync();
-      else if (!previous && selection?.open) publish(selection);
     },
     remove(key: string) {
       subjects.delete(key);
       if (selection?.inspection.key === key)
         publish({ ...selection, open: false });
-      else if (selection?.open) publish(selection);
     },
     open(inspection: Inspection) {
       if (inspection.props.open !== undefined)
@@ -217,7 +200,7 @@ function InspectionHost({ store }: InspectionHostProps) {
   );
   useEffect(() => subscribeSearch(store.sync), [store]);
   if (!selection) return null;
-  const { inspection, siblings, open, tab } = selection;
+  const { inspection, open, tab } = selection;
   const { exploration } = inspection;
   const sheet = {
     ...inspection.props,
@@ -237,7 +220,6 @@ function InspectionHost({ store }: InspectionHostProps) {
           {...sheet}
           tab={tab}
           exploration={exploration}
-          siblings={siblings}
         />
       ) : (
         <InspectionSheet {...sheet} tab={resolveAboutTab(tab)} />

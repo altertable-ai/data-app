@@ -14,9 +14,8 @@ export type FilterScope = {
   subscribe: (listener: () => void) => () => void;
   /** Change filter values, as a control does. */
   write: (changes: SearchChanges, mode?: HistoryMode) => void;
-  /** Narrow to what a reader picked in the data, which Back undoes. `pinned` names the
-   * filter that now keeps a single member. */
-  narrow: (changes: SearchChanges, pinned?: string) => void;
+  /** Narrow to what a reader picked in the data, which Back undoes. */
+  narrow: (changes: SearchChanges) => void;
 };
 
 export const pageScope: FilterScope = {

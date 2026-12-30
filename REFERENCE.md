@@ -597,6 +597,7 @@ DataApp.view: DataAppView<Data, Input> [variant 2 of 2] — The headline view. `
 DataApp.summaryViews?: SummaryViews [variant 2 of 2] — Views that load with `view` and share its data context. Include any other views that own exported datasets.
 DataApp.showSearchSuggestions?: boolean [variant 2 of 2] — Suggest matching filter values, such as an owner or country, on the first declared search. Defaults to true.
 DataApp.datasets?: (Datasets & OwnedDatasets<Datasets, AppDataset<Data, Input, SummaryViews>>) [variant 2 of 2] — Omit to leave CSV export out of the toolbar. Datasets may belong to `view` or a summary view.
+DataApp.explore?: readonly ExploreBinding[] [variant 2 of 2] — What people can explore from any widget: metrics, and datasets whose rows split them. A dataset splits a metric when one of its columns has the metric's `glossaryId`.
 DataApp.details?: readonly AnyDetailContent[] [variant 2 of 2] — Detail destinations available to dataset actions and metric record inspection.
 DataAppConfig (type, @altertable/data-app, @altertable/data-app/config): <Queries>
 DataAppConfig.title: string
@@ -636,6 +637,7 @@ DataAppProps.view: DataAppView<Data, Input> — The headline view. `<DataApp>` r
 DataAppProps.summaryViews?: SummaryViews — Views that load with `view` and share its data context. Include any other views that own exported datasets.
 DataAppProps.showSearchSuggestions?: boolean — Suggest matching filter values, such as an owner or country, on the first declared search. Defaults to true.
 DataAppProps.datasets?: (Datasets & OwnedDatasets<Datasets, AppDataset<Data, Input, SummaryViews>>) — Omit to leave CSV export out of the toolbar. Datasets may belong to `view` or a summary view.
+DataAppProps.explore?: readonly ExploreBinding[] — What people can explore from any widget: metrics, and datasets whose rows split them. A dataset splits a metric when one of its columns has the metric's `glossaryId`.
 DataAppProps.details?: readonly AnyDetailContent[] — Detail destinations available to dataset actions and metric record inspection.
 DataAppProvider (component, @altertable/data-app-react/ui): <const Queries extends QueryDefinitions>(props: {…}) — Provide one app identity and shared requests to a custom React root.
 DataAppProvider.app: DataAppDefinition<Queries>
@@ -851,7 +853,7 @@ DateTimeRangeFilter.request: (selection: DateTimeRangeSelection, now?: Date | un
 DateTimeRangeFilter.parseInput: (value: unknown) => DateTimeRangeInput — Validate untrusted input against coverage and return what the operation receives.
 DateTimeRangeFilter.previous: (selection: DateTimeRangeSelection) => ResolvedDateTimeRange | null
 DateTimeRangeFilterOptions (type, @altertable/data-app/contract, @altertable/data-app-react/ui): <Comparison> = props listed as dateTimeRangeFilter.options.*
-DateTimeRangeInput (type, @altertable/data-app/contract): = props listed as queryDateTimeRangeParams.input.* — What an operation receives for a date filter: resolved bounds, `from` inclusive and `to` exclusive, and the same window one selected length earlier while the comparison is on.
+DateTimeRangeInput (type, @altertable/data-app/contract): = props listed as queryDateTimeRangeParams.input.* — What an operation receives for a date filter: resolved bounds, `from` inclusive and `to` exclusive, and an earlier window of equal length while the comparison is on.
 DateTimeRangeParseFailureReason (type, @altertable/data-app/format): = 'ambiguous' | 'empty' | 'invalid-range' | 'unrecognized'
 DateTimeRangeParserOptions (type, @altertable/data-app/format)
 DateTimeRangeParserOptions.now?: Date — UTC-encoded reference fields for omitted dates/years. Defaults to the current UTC date/time.
@@ -870,16 +872,16 @@ DateTimeRangePicker.disabled?: boolean
 DateTimeRangePicker.isDefault?: boolean
 DateTimeRangePicker.onReset?: (() => void)
 DateTimeRangePicker.calendarFooter?: ReactNode — Content below the calendar's actions, such as a note about data coverage.
-DateTimeRangePicker.comparison?: { enabled: boolean; range: DateTimeRange | null; onChange: (enabled: boolean) => void; } — Optional controlled comparison with the immediately preceding equal-length interval.
+DateTimeRangePicker.comparison?: { enabled: boolean; baseline?: 'previous' | 'week' | undefined; range: DateTimeRange | null; onChange: (enabled: boolean) => void; } — Optional controlled comparison with an earlier equal-length interval.
 DateTimeRangePickerProps (type, @altertable/data-app-react, @altertable/data-app-react/ui): = props listed as DateTimeRangePicker.*
 DateTimeRangePolicy (type, @altertable/data-app/contract): A date filter's coverage, duration limit, and reporting time zone. Parsing preserves relative values.
 DateTimeRangePolicy.timeZone: string
 DateTimeRangePolicy.bounds: (now?: Date | undefined) => { minDate: string | undefined; maxDate: string; maxRangeDays: number | undefined; timeZone: string; }
 DateTimeRangePolicy.parse: (value: unknown, now?: Date | undefined) => DateTimeRange — Validate coverage and duration while preserving symbolic relative bounds.
 DateTimeRangePolicy.resolve: (value: unknown, now?: Date | undefined) => ResolvedDateTimeRange — Resolve to UTC-rebased bounds using reporting-zone wall-clock fields, then validate policy.
-DateTimeRangePolicy.comparison: (value: unknown, now?: Date | undefined) => ResolvedDateTimeRange | null — Return the comparison window, or null when source coverage excludes it.
+DateTimeRangePolicy.comparison: (value: unknown, now?: Date | undefined, base?: DateTimeRangeBaseline | undefined) => ResolvedDateTimeRange | null — Return the comparison window, or null when source coverage excludes it.
 DateTimeRangePolicy.endAtNow: (range: ResolvedDateTimeRange, now?: Date | undefined) => ResolvedDateTimeRange — End a resolved range at the reference time when it runs past it.
-DateTimeRangePolicy.request: (value: unknown, compare?: boolean | undefined, now?: Date | undefined) => DateTimeRangeInput — Resolve both periods against one reference instant, ending the range at now.
+DateTimeRangePolicy.request: (value: unknown, compare?: DateTimeRangeBaseline | undefined, now?: Date | undefined) => DateTimeRangeInput — Resolve both periods against one reference instant, ending the range at now.
 DateTimeRangePreset (type, @altertable/data-app/contract, @altertable/data-app-react/ui): A picker suggestion. Text ranges use the same natural-language parser as typed input.
 DateTimeRangePreset.label: string — Menu label, also shown when this preset matches the selected range.
 DateTimeRangePreset.range: string | DateTimeRange
@@ -893,7 +895,7 @@ dateTimeRangePresets.monitoring: readonly DateTimeRangePreset[]
 dateTimeRangePresets.analytics: readonly DateTimeRangePreset[]
 DateTimeRangeSelection (type, @altertable/data-app/contract, @altertable/data-app-react/ui): The picker's URL state: the selected range, relative or absolute, and the comparison toggle.
 DateTimeRangeSelection.range: DateTimeRange
-DateTimeRangeSelection.comparison?: 'previous'
+DateTimeRangeSelection.comparison?: 'previous' | 'week' — Compare with the range right before, or with the same days a week before.
 dateTimeRangeSql (function, @altertable/data-app/contract): (range: DateTimeRange, parameter?: string): { from: string; to: string; params: Record<string, string>; } — DuckDB timestamp expressions using the query session's timezone for relative anchors. Absolute fields remain UTC-rebased TIMESTAMP values. Start is inclusive, end exclusive.
 dateTimeRangeSql.range.from?: AbsoluteOrRelativeDateTime | null — Inclusive start; null or omitted means unbounded.
 dateTimeRangeSql.range.to?: AbsoluteOrRelativeDateTime | null — Exclusive end; null or omitted means now.

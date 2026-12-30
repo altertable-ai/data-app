@@ -313,13 +313,7 @@ export function InspectionSheet({
   );
 }
 
-/** Whether two subjects are about the same thing. A shared query is not enough: one query
- * often returns several measures, and one says nothing about another. */
-export function sharesTerm(left: AboutSubject, right: AboutSubject) {
-  const terms = glossaryIds(left);
-  return glossaryIds(right).some(id => terms.includes(id));
-}
-
+/** The terms a subject names, first the one it measures. */
 export function glossaryIds({ references }: AboutSubject): readonly string[] {
   return (references?.kind === 'ids' && references.glossaryIds) || [];
 }

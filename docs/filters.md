@@ -95,9 +95,21 @@ revenueByCampaign: {
 // ... in the operation: query('revenueByCampaign', { country: input.country })
 ```
 
-Dimension selections bind as JSON. Express multiple values, missing values, and
-exclusion in DuckDB SQL. Dimension, number, and boolean selections support
-`{ kind: 'all' }`. Offer only predicates the registered query supports.
+A dimension selection binds to a `{ type: 'dimension', valueType: 'string' }`
+parameter as JSON, such as `{"kind":"include","values":["FR"],"missing":false}`,
+where `kind` is `all`, `include`, or `exclude`. This is not the `members` shape
+that `run()` receives. One predicate covers every selection:
+
+```sql
+WHERE json_extract_string($country, '$.kind') = 'all'
+  OR coalesce(
+    list_contains(json_extract_string($country, '$.values[*]'), c.country),
+    CAST(json_extract($country, '$.missing') AS BOOLEAN)
+  ) = (json_extract_string($country, '$.kind') = 'include')
+```
+
+Number and boolean selections also support `{ kind: 'all' }`. Offer only
+predicates the registered query supports.
 
 ## Search
 
@@ -307,9 +319,10 @@ const dailyCounts = dataApp.defineOperation({
 - A range that runs past now ends at now: today picked in the calendar queries
   midnight through the current time.
 - `comparison: 'off'` or `'on'` offers the previous-period toggle, starting in
-  that state. `period.comparison` is the same window one selected length
-  earlier, such as yesterday through the same time, while the toggle is on, and
-  `null` otherwise. Omit `comparison` for no toggle.
+  that state. `period.comparison` is an earlier window of the same length while
+  the toggle is on, and `null` otherwise: the one right before, or the same
+  weekday a week earlier when a reader drills into a day. Omit `comparison` for
+  no toggle.
 - `defaultValue` and presets take range text such as `'24h'`, `'7d'`, `'MTD'`,
   `'previous month'`, or `'Q3 2026'`, or `{ from, to }`.
   `dateTimeRangePresets.analytics` covers days to a year;
@@ -328,7 +341,9 @@ const dailyCounts = dataApp.defineOperation({
 - Relative ranges such as `'7d'` resolve in `timeZone`, UTC by default.
 - `minDate`, `maxDate`, and `maxRangeDays` limit what readers can pick.
   Coverage runs through now; set `completeDays: true` to end it yesterday when
-  the source loads whole days.
+  the source loads whole days. `'30d'` and `'MTD'` then run past coverage, so
+  declare a default and presets that end yesterday, such as
+  `'30 days ago to yesterday'`.
 
 ## Exclusion, clear, and reset
 

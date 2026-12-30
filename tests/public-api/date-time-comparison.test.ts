@@ -100,3 +100,34 @@ test('comparison is unavailable outside coverage and an invalid comparison URL i
     period.defaultValue
   );
 });
+
+test('a weekly comparison sets a day against the same weekday, and never overlaps the range', () => {
+  const period = dateTimeRangeFilter({
+    key: 'period',
+    minDate: '2026-06-01',
+    maxRangeDays: 31,
+    comparison: 'off',
+    defaultValue: '7d',
+  });
+  function comparison(from: string, to: string) {
+    const selected = {
+      range: { from: new Date(from), to: new Date(to) },
+      comparison: 'week' as const,
+    };
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(period.write(selected)))
+      if (value !== null) params.set(key, value);
+    expect(params.get('compare')).toBe('week');
+    expect(period.read(params)).toEqual(selected);
+    return period.request(selected, new Date('2026-07-31T00:00:00Z'))
+      .comparison;
+  }
+  expect(comparison('2026-07-09', '2026-07-10')).toEqual({
+    from: new Date('2026-07-02'),
+    to: new Date('2026-07-03'),
+  });
+  expect(comparison('2026-07-10', '2026-07-20')).toEqual({
+    from: new Date('2026-06-30'),
+    to: new Date('2026-07-10'),
+  });
+});

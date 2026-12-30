@@ -209,10 +209,11 @@ export type FilterColumn<Row> = {
   filter: string;
   value: (row: Row) => unknown;
 };
-export type Drill = { id: string; label: string; onSelect: () => void };
+/** Narrowing a scope to one member of a filter, which the reader knows by name. */
+export type Drill = { id: string; member: string; onSelect: () => void };
 
-/** Narrow a panel to a row, one drill for each of its columns that names a filter.
- * A row that would change nothing, or whose value the filter rejects, offers none. */
+/** One drill for each of a row's columns that names a filter. A row that would change
+ * nothing, or whose value the filter rejects, offers none. */
 export function rowDrills<Row>(
   row: Row,
   columns: readonly FilterColumn<Row>[],
@@ -222,72 +223,109 @@ export function rowDrills<Row>(
 ): Drill[] {
   if (!columns.length || !displaysScope(filters, displayedInput, scope))
     return [];
-  const applied = appliedValues(filters, scope);
   return columns.flatMap(({ filter: name, value }): Drill[] => {
-    const filter = filters[name];
-    const member = filter && memberSelection(filter, value(row), applied[name]);
-    if (!member) return [];
-    const { selection, label } = member;
-    const target = filter as AppFilter<unknown>;
-    if (!target.valid(selection) || target.same(applied[name], selection))
+    const definition = filters[name];
+    if (!definition) return [];
+    const filter = definition as AppFilter<unknown>;
+    const member = value(row);
+    const selection = memberSelection(definition, member);
+    if (
+      selection === undefined ||
+      !filter.valid(selection) ||
+      filter.same(filter.read(scope.params()), selection)
+    )
       return [];
     return [
       {
         id: `$drill-${name}`,
-        label: `Drill into ${label}`,
-        onSelect: () => scope.narrow(target.write(selection), name),
+        member: memberLabel(definition, member),
+        onSelect: () => scope.narrow(filter.write(selection)),
       },
     ];
   });
 }
 
-/** How a filter names a member, such as "France" for `FR`. */
-export function memberLabel(filter: FilterCollection[string], value: unknown) {
-  if (filter.kind === 'dateTimeRange') return String(value);
-  return memberSelection(filter, value, undefined)?.label ?? String(value);
+/** How a filter names one of its members, such as "France" for `FR`. */
+export function memberLabel(
+  filter: FilterCollection[string],
+  value: unknown
+): string {
+  if (filter.kind === 'dateTimeRange')
+    return typeof value === 'string' ? formatDate(value) : text(value);
+  const described = filter as AppFilter<unknown>;
+  const selection = memberSelection(filter, value);
+  return (
+    (selection !== undefined && described.valid(selection)
+      ? described.describe?.(selection)
+      : undefined) ?? text(value)
+  );
+}
+
+/** A row's value as text, such as a name or a number. */
+export function text(value: unknown): string {
+  return typeof value === 'string' || typeof value === 'number'
+    ? String(value)
+    : 'None';
+}
+
+/** Whether a filter keeps a single member, so a breakdown by it has one row left. */
+export function keepsOneMember(
+  filter: FilterCollection[string],
+  params: URLSearchParams,
+  reference?: Date
+): boolean {
+  switch (filter.kind) {
+    case 'dimension': {
+      const value = filter.read(params);
+      return value.kind === 'include' && value.members.length === 1;
+    }
+    case 'multiChoice':
+      return filter.read(params).length === 1;
+    case 'choice': {
+      const value = filter.read(params);
+      return filter.clearValue !== undefined && value !== filter.clearValue;
+    }
+    case 'dateTimeRange': {
+      const { from, to } = filter.policy.resolve(
+        filter.read(params).range,
+        reference
+      );
+      return to.getTime() - from.getTime() <= 86_400_000;
+    }
+    default:
+      return false;
+  }
 }
 
 /** The filter value that keeps only one member: a dimension's or choice's value, or the
  * calendar day of a date column. */
 function memberSelection(
   filter: FilterCollection[string],
-  value: unknown,
-  _current: unknown
-): { selection: unknown; label: string } | undefined {
+  value: unknown
+): unknown {
   switch (filter.kind) {
-    case 'dimension': {
-      const selection = {
-        kind: 'include' as const,
+    case 'dimension':
+      return {
+        kind: 'include',
         members: [
           value === null || value === undefined
-            ? { kind: 'missing' as const }
-            : { kind: 'value' as const, value: value as string | number },
+            ? { kind: 'missing' }
+            : { kind: 'value', value },
         ],
       };
-      return { selection, label: filter.describe(selection) };
-    }
     case 'choice':
-      return {
-        selection: value,
-        label: filter.describe?.(value as string) ?? String(value),
-      };
-    case 'multiChoice': {
-      const selection = [String(value)];
-      return {
-        selection,
-        label: filter.describe?.(selection) ?? String(value),
-      };
-    }
+      return value;
+    case 'multiChoice':
+      return [String(value)];
     case 'dateTimeRange': {
       const range = typeof value === 'string' && dayRange(value);
       if (!range) return undefined;
-      // One day alone explains nothing, so it is compared whenever the filter can.
-      const compared = { range, comparison: 'previous' as const };
-      return {
-        selection:
-          filter.comparable && filter.valid(compared) ? compared : { range },
-        label: formatDate(value),
-      };
+      // A day is only unusual next to the same weekday.
+      const compared = [
+        { range, comparison: 'week' as const },
+        { range, comparison: 'previous' as const },
+      ];
+      return compared.find(selection => filter.valid(selection)) ?? { range };
     }
     default:
       return undefined;

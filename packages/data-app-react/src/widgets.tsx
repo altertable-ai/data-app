@@ -14,7 +14,6 @@ import {
   use,
   useCallback,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
@@ -36,14 +35,14 @@ import {
   type AnyDetailType,
   type DetailNavigation,
 } from './details.tsx';
-import type { DriverPart } from './drivers.ts';
 import {
   applyPeriod,
   breakdownState,
-  memberLabel,
   rowDrills,
   type BreakdownTarget,
 } from './exploration.ts';
+import { ExploreContext } from './explore-bindings.ts';
+import { openExploration } from './explore-scope.ts';
 import { FilterScopeContext, type FilterScope } from './filter-scope.ts';
 import { DisplayedSearchContext } from './search-suggestions.ts';
 import {
@@ -79,7 +78,6 @@ import {
   useDisplayed,
   WidgetExplorationContext,
   type WidgetExploration,
-  type WidgetSplit,
 } from './widget-exploration.ts';
 
 export type MetricWidgetProps<Data = unknown, Input = unknown> = Omit<
@@ -131,11 +129,7 @@ function MetricWidgetContent<Data, Input>(
     );
   }
   const exploration = useExploration(RegisteredBinding.owner(metric), source, {
-    shows: {
-      kind: 'figure',
-      metric: metric.definition,
-      values: metric.read as never,
-    },
+    shows: { kind: 'figure', metric },
     widget: () => <MetricWidget {...props} />,
     records: records && readRecords,
   });
@@ -193,8 +187,7 @@ function TableWidgetContent<Row, Data, Input>(
   const { searchColumns, ...data } = Dataset.table(dataset, source);
   const navigation = useDetailNavigation();
   // Stable actions keep the table's rows from redrawing on every render.
-  const widgetId = useId();
-  const rowActions = useRowActions(widgetId);
+  const rowActions = useRowActions();
   const itemActions = useMemo(
     () => rowActions(actions, dataset, source, navigation),
     [rowActions, actions, dataset, source, navigation]
@@ -219,15 +212,11 @@ function TableWidgetContent<Row, Data, Input>(
     () => ({ ...defaultColumnVisibility, ...url.columnVisibility }),
     [defaultColumnVisibility, url.columnVisibility]
   );
-  const exploration = useExploration(
-    RegisteredBinding.owner(dataset),
-    source,
-    {
-      shows: rowsShown(dataset),
-      widget: () => <TableWidget {...props} />,
-    },
-    widgetId
-  );
+  const exploration = useExploration(RegisteredBinding.owner(dataset), source, {
+    shows: { kind: 'content', filters: filterNames(dataset) },
+    binding: dataset.name,
+    widget: () => <TableWidget {...props} />,
+  });
   return (
     <WidgetExplorationContext value={exploration}>
       <DisplayTable
@@ -262,17 +251,22 @@ function TableWidgetContent<Row, Data, Input>(
 function useExploration(
   owner: object | undefined,
   source: ViewSource<unknown, unknown>,
-  { shows, widget, records }: Omit<WidgetExploration, 'id' | 'view' | 'input'>,
-  widgetId?: string
+  {
+    shows,
+    binding,
+    widget,
+    records,
+  }: Omit<WidgetExploration, 'view' | 'explore' | 'input'>
 ): WidgetExploration | null {
-  const ownId = useId();
   const navigation = use(DetailNavigationContext);
+  const explore = use(ExploreContext);
   // Only a view's page filters can change in a panel; a detail destination has none.
   if (!(owner instanceof DeclaredView)) return null;
   return {
-    id: widgetId ?? ownId,
     view: owner,
+    explore,
     shows,
+    binding,
     input: source.loading ? undefined : source.input,
     widget: initialView => (
       <DetailNavigationContext value={navigation}>
@@ -287,52 +281,12 @@ function filterNames<Data, Input, Row>(dataset: Dataset<Data, Input, Row>) {
   return Dataset.filterColumns(dataset).map(({ filter }) => filter);
 }
 
-/** What a dataset's rows are in a panel: a breakdown, and the parts of a number. */
-function rowsShown<Data, Input, Row>(
-  dataset: Dataset<Data, Input, Row>
-): WidgetExploration['shows'] {
-  function split(term: string): WidgetSplit | undefined {
-    const owner = RegisteredBinding.owner(dataset);
-    const found = Dataset.split(dataset, term);
-    if (!found || !(owner instanceof DeclaredView)) return undefined;
-    const { column, name, rowKey } = found;
-    const { filters } = DeclaredView.definition(owner);
-    const filter = name.filter === undefined ? undefined : filters[name.filter];
-    // Days hold different dates in each period, so they do not split a change.
-    if (filter?.kind === 'dateTimeRange') return undefined;
-    return {
-      label: name.label,
-      parts(displayed, scope) {
-        const source = displayed as ViewSource<Data, Input>;
-        const reading = dataset.read(source);
-        if (source.loading || reading.loading) return [];
-        return reading.value.map((row): DriverPart => {
-          const member = name.value(row);
-          return {
-            id: String(rowKey(row)),
-            label: filter ? memberLabel(filter, member) : String(member),
-            current: Number(column.value(row) ?? 0),
-            previous: column.previous(row) ?? 0,
-            drill: rowDrills(
-              row,
-              Dataset.filterColumns(dataset),
-              filters,
-              source.input,
-              scope
-            ).at(0),
-          };
-        });
-      },
-    };
-  }
-  return { kind: 'rows', filters: filterNames(dataset), split };
-}
-
-/** A dataset row's actions: those its author declared, and in an Explore panel, the
- * drills its columns allow. Undefined when no row can have any. */
-function useRowActions(widgetId: string) {
+/** A dataset row's actions: those its author declared, and the drills its columns allow. A
+ * drill narrows an Explore panel; from the page, it opens the widget's panel narrowed to
+ * the row. Undefined when no row can have any. */
+function useRowActions() {
   const scope = use(FilterScopeContext);
-  const panels = use(InspectionOwner);
+  const hasPanels = use(InspectionOwner) !== null;
   const exploring = use(WidgetFrameContext) === 'body';
   return useCallback(
     <Row, Data, Input>(
@@ -344,7 +298,7 @@ function useRowActions(widgetId: string) {
       const owner = RegisteredBinding.owner(dataset);
       const columns = Dataset.filterColumns(dataset);
       const drills =
-        (exploring || panels) &&
+        (exploring || hasPanels) &&
         columns.length > 0 &&
         owner instanceof DeclaredView
           ? DeclaredView.definition(owner).filters
@@ -358,35 +312,38 @@ function useRowActions(widgetId: string) {
         navigation,
         scope
       );
+      const target: FilterScope = exploring
+        ? scope
+        : {
+            ...scope,
+            narrow: step => openExploration(dataset.evidence.id, step),
+          };
       return row => {
-        if (!drills || source.loading) return declared(row);
-        // On the page, a row opens the widget's panel already narrowed to it.
-        const own = exploring
-          ? rowDrills(row, columns, drills, source.input, scope)
-          : rowDrills(row, columns, drills, source.input, {
-              ...scope,
-              narrow: changes => panels?.explore(widgetId, changes),
-            }).map(drill => ({
-              ...drill,
-              label: drill.label.replace('Drill into', 'Explore'),
-            }));
-        // A row's own actions keep its press on the page.
-        if (!exploring && declared(row).length > 0)
-          return [
-            ...declared(row).map((action, _, all) =>
-              all.length === 1 ? { ...action, primary: true } : action
-            ),
-            ...own,
-          ];
-        // Pressing a row drills when that can mean only one thing.
-        if (own.length !== 1) return [...own, ...declared(row)];
+        const own = declared(row);
+        if (!drills || source.loading) return own;
+        const added = rowDrills(row, columns, drills, source.input, target).map(
+          ({ id, member, onSelect }): MenuAction => ({
+            id,
+            label: `${exploring ? 'Drill into' : 'Explore'} ${member}`,
+            onSelect,
+          })
+        );
+        // Pressing a row drills when that can mean only one thing. On the page, its
+        // author's actions come first.
+        const [authored, ...otherAuthored] = own;
+        if (!exploring && authored)
+          return otherAuthored.length === 0
+            ? [{ ...authored, primary: true }, ...added]
+            : [...own, ...added];
+        const [drill, ...otherDrills] = added;
+        if (!drill || otherDrills.length > 0) return [...added, ...own];
         return [
-          ...own.map(drill => ({ ...drill, primary: true })),
-          ...declared(row).map(action => ({ ...action, primary: false })),
+          { ...drill, primary: true },
+          ...own.map(action => ({ ...action, primary: false })),
         ];
       };
     },
-    [scope, exploring, panels, widgetId]
+    [scope, hasPanels, exploring]
   );
 }
 
@@ -457,13 +414,7 @@ function VisualizationWidgetContent<Row, Data, Input>(
   const exploring = use(WidgetFrameContext) === 'body';
   const data = Dataset.table(dataset, source);
   const navigation = useDetailNavigation();
-  const widgetId = useId();
-  const itemActions = useRowActions(widgetId)(
-    actions,
-    dataset,
-    source,
-    navigation
-  );
+  const itemActions = useRowActions()(actions, dataset, source, navigation);
   const owner = RegisteredBinding.owner(dataset);
   const state = breakdown && breakdownState(breakdown, owner, scope);
   const controlRef = useRef<ComponentRef<'div'>>(null);
@@ -517,19 +468,15 @@ function VisualizationWidgetContent<Row, Data, Input>(
     emptyFallback: data.emptyFallback,
     isEmpty: (rows: readonly Row[]) => rows.length === 0,
   };
-  const exploration = useExploration(
-    owner,
-    source,
-    {
-      shows: rowsShown(dataset),
-      widget: initialView => (
-        <VisualizationWidget
-          {...(props.views ? { ...props, initialView } : props)}
-        />
-      ),
-    },
-    widgetId
-  );
+  const exploration = useExploration(owner, source, {
+    shows: { kind: 'content', filters: filterNames(dataset) },
+    binding: dataset.name,
+    widget: initialView => (
+      <VisualizationWidget
+        {...(props.views ? { ...props, initialView } : props)}
+      />
+    ),
+  });
   return (
     <WidgetExplorationContext value={exploration}>
       <ChartRangeContext value={periodApplier(owner, scope)}>
@@ -594,7 +541,10 @@ function TextWidgetContent<Data, Input, Row>(
   const exploration = useExploration(
     RegisteredBinding.owner(props.metric ?? props.dataset),
     props.source,
-    { shows: { kind: 'text' }, widget: () => <TextWidget {...props} /> }
+    {
+      shows: { kind: 'content', filters: [] },
+      widget: () => <TextWidget {...props} />,
+    }
   );
   if (props.metric) {
     const { metric, source, title, children, ...presentation } = props;

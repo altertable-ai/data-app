@@ -221,22 +221,35 @@ export class ExportDataset<Data, Input> extends RegisteredBinding {
   }
 }
 
-/** A column that measures a glossary term in both periods. */
-type ComparedColumn<Row> = {
-  term: string;
-  value: (row: Row) => unknown;
-  previous: (row: Row) => number | null | undefined;
+/** How a dataset's rows split a glossary term's number. */
+export type Breakdown = {
+  /** Its view, which runs only once a panel needs it. */
+  owner: object;
+  /** The dataset's name, which identifies it in links. */
+  name: string;
+  /** What the rows are, such as "Country". */
+  label: string;
+  /** The filter a row narrows. */
+  filter?: string;
+  /** What its numbers are, such as "Orders". */
+  measure: string;
+  format: MetricFormat;
+  /** Whether it can say what changed: a column gives the comparison period's values. */
+  compares: boolean;
+  parts: (source: ViewSource<never, never>) => readonly BreakdownPart[];
+};
+export type BreakdownPart = {
+  id: string;
+  member: unknown;
+  current: number;
+  previous?: number;
 };
 
 export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
   readonly evidence: WidgetEvidence;
   #select: (data: Data, input: Input) => readonly Row[];
   #filterColumns: readonly FilterColumn<Row>[];
-  #comparedColumns: readonly ComparedColumn<Row>[];
-  /** Names a row: its first column that a filter or a reader can tell apart. */
-  #nameColumn:
-    | { filter?: string; label: string; value: (row: Row) => unknown }
-    | undefined;
+  #breakdown: (term: string) => Breakdown | undefined;
   #table: {
     title: string;
     columns: [TableWidgetColumn<Row>, ...TableWidgetColumn<Row>[]];
@@ -366,15 +379,35 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
     this.#filterColumns = fields.flatMap(({ filter, value }) =>
       filter === undefined ? [] : [{ filter, value }]
     );
-    this.#comparedColumns = fields.flatMap(column => {
-      const { previous } = column as DatasetNumberDisplay<Row>;
-      return previous && column.glossaryId !== undefined
-        ? [{ term: column.glossaryId, value: column.value, previous }]
-        : [];
-    });
-    this.#nameColumn =
-      fields.find(({ filter }) => filter !== undefined) ??
-      fields.find(({ format }) => !format || format.kind === 'category');
+    this.#breakdown = term => {
+      const measure = fields.find(column => column.glossaryId === term);
+      const member =
+        fields.find(({ filter }) => filter !== undefined) ??
+        fields.find(({ format }) => !format || format.kind === 'category');
+      if (!owner || !measure || !member || member === measure) return undefined;
+      const { previous } = measure as DatasetNumberDisplay<Row>;
+      return {
+        owner,
+        name: definition.name,
+        label: member.label,
+        filter: member.filter,
+        measure: measure.label,
+        format: (measure.format as MetricFormat | undefined) ?? {
+          kind: 'count',
+        },
+        compares: !!previous,
+        parts: source => {
+          const reading = this.read(source as ViewSource<Data, Input>);
+          if (reading.loading) return [];
+          return reading.value.map(row => ({
+            id: String(rowKey(row)),
+            member: member.value(row),
+            current: Number(measure.value(row) ?? 0),
+            previous: previous && (previous(row) ?? 0),
+          }));
+        },
+      };
+    };
     this.#table = {
       title: definition.name,
       columns,
@@ -403,14 +436,12 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
   ) {
     return { ...dataset.#table, reading: dataset.read(source) };
   }
-  /** How its rows split a glossary term's number, when a column gives both periods. */
-  static split<Data, Input, Row>(
-    dataset: Dataset<Data, Input, Row>,
+  /** How its rows split a term's number, when a column measures that term. */
+  static breakdown(
+    dataset: ExportDataset<never, never>,
     term: string
-  ) {
-    const column = dataset.#comparedColumns.find(each => each.term === term);
-    const name = dataset.#nameColumn;
-    return column && name && { column, name, rowKey: dataset.#table.rowKey };
+  ): Breakdown | undefined {
+    return dataset instanceof Dataset ? dataset.#breakdown(term) : undefined;
   }
   static filterColumns<Data, Input, Row>(dataset: Dataset<Data, Input, Row>) {
     return dataset.#filterColumns;

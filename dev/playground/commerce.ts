@@ -35,3 +35,7 @@ export const countries = [
   { value: 'GB', label: 'United Kingdom' },
   { value: 'US', label: 'United States' },
 ];
+export const campaigns = [
+  { value: 'Autumn essentials', label: 'Autumn essentials' },
+  { value: 'Organic', label: 'Organic' },
+];

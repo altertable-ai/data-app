@@ -324,7 +324,7 @@ export function useFilterControls<Collection extends FilterCollection>(
     const filter = definitions[name] as FilterCollection[string];
     if (filter.kind === 'dateTimeRange') {
       const { range, comparison } = value as DateTimeRangeSelection;
-      return `${describeDateTimeRange(range)}${comparison ? ' vs previous period' : ''}`;
+      return `${describeDateTimeRange(range)}${comparison ? ` vs ${comparison === 'week' ? 'a week before' : 'previous period'}` : ''}`;
     }
     return filter.kind === 'dimension'
       ? filter.describe(
@@ -528,7 +528,8 @@ export function useFilterControls<Collection extends FilterCollection>(
             onReset={() => setControlValue(baseline)}
             {...(definition.comparable && {
               comparison: {
-                enabled: selection.comparison === 'previous',
+                enabled: selection.comparison !== undefined,
+                baseline: selection.comparison,
                 range: definition.previous(selection),
                 onChange: (enabled: boolean) =>
                   select({

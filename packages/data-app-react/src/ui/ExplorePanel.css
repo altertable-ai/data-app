@@ -4,6 +4,11 @@
   gap: var(--atbl-space-lg);
   min-width: 0;
 }
+@media (max-width: 600px) {
+  .altertable-explore {
+    gap: var(--atbl-space-md);
+  }
+}
 /* The panel is the frame, so its data needs no box of its own. */
 .altertable-explore-data {
   display: grid;
@@ -105,15 +110,34 @@
     min-height: 44px;
   }
 }
+/* Every list shares these columns, so names, bars, and figures line up between them. */
 .altertable-changes {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--atbl-space-lg);
+  grid-template-columns:
+    minmax(0, 11rem) minmax(4rem, 1fr) minmax(5.5rem, auto)
+    minmax(3.5rem, auto);
+  gap: var(--atbl-space-lg) var(--atbl-space-md);
+}
+.altertable-changes > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.altertable-changes :is(section, section > div, ul, li, li > *) {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.altertable-changes section > :is(header, h3, .altertable-button) {
+  grid-column: 1 / -1;
+}
+.altertable-changes section .altertable-button {
+  justify-self: start;
 }
 .altertable-changes-answer {
   margin: 0;
-  font-size: var(--atbl-type-section-size);
-  line-height: 1.4;
+  font-size: var(--atbl-type-body-size);
+  font-weight: var(--atbl-type-meta-weight);
+  line-height: var(--atbl-type-label-leading);
   text-wrap: pretty;
 }
 .altertable-changes header {
@@ -123,17 +147,10 @@
   color: var(--atbl-muted);
   font-size: var(--atbl-type-label-size);
 }
-.altertable-changes summary {
-  color: var(--atbl-muted);
-  font-size: var(--atbl-type-label-size);
-  cursor: pointer;
-}
-.altertable-changes details > section {
-  margin-top: var(--atbl-space-lg);
-}
 .altertable-changes h3 {
   margin: 0;
-  font-size: inherit;
+  color: var(--atbl-text);
+  font-size: var(--atbl-type-label-size);
   font-weight: var(--atbl-type-label-weight);
 }
 .altertable-changes ul {
@@ -142,30 +159,77 @@
   list-style: none;
 }
 .altertable-changes li > * {
-  display: grid;
-  grid-template-columns: minmax(0, 9rem) minmax(4rem, 1fr) 6rem 10rem;
   align-items: center;
-  gap: var(--atbl-space-md);
+  min-height: 34px;
+  border: 0;
+  border-radius: var(--atbl-radius-control);
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--atbl-type-label-size);
+  text-align: start;
+}
+.altertable-changes li > button,
+.altertable-changes-toggle {
+  cursor: pointer;
+}
+/* The tint reaches past the text without moving it. */
+.altertable-changes li > button:hover,
+.altertable-changes-toggle:hover {
+  background: var(--atbl-subtle);
+  box-shadow: 0 0 0 var(--atbl-space-xs) var(--atbl-subtle);
+}
+.altertable-changes li > button:focus-visible,
+.altertable-changes-toggle:focus-visible {
+  outline: 2px solid var(--atbl-focus-color, currentColor);
+  outline-offset: 2px;
+}
+.altertable-changes-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--atbl-space-sm);
   box-sizing: border-box;
   width: 100%;
-  min-height: 40px;
+  min-height: 34px;
   border: 0;
-  border-top: 1px solid var(--atbl-border);
+  border-radius: var(--atbl-radius-control);
   padding: 0;
   background: none;
   color: inherit;
   font: inherit;
   text-align: start;
 }
-.altertable-changes li > button {
-  cursor: pointer;
+.altertable-changes-toggle > :is(span, svg) {
+  color: var(--atbl-muted);
 }
-.altertable-changes li > button:hover {
-  background: var(--atbl-subtle);
+.altertable-changes-toggle > span {
+  margin-inline-start: auto;
+  font-weight: 400;
 }
-.altertable-changes li > button:focus-visible {
-  outline: 2px solid var(--atbl-focus-color, currentColor);
-  outline-offset: -2px;
+.altertable-changes-toggle > svg {
+  transition: transform 150ms ease-out;
+}
+.altertable-changes-toggle[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .altertable-changes-toggle > svg {
+    transition: none;
+  }
+}
+/* What explains little sits below a line, as one quiet group. */
+.altertable-changes section:has(> h3 > .altertable-changes-toggle) {
+  border-top: 1px solid var(--atbl-border);
+  padding-top: var(--atbl-space-xs);
+}
+.altertable-changes section:has(> h3 > [aria-expanded='true']) {
+  padding-bottom: var(--atbl-space-md);
+}
+.altertable-changes
+  section:has(> h3 > .altertable-changes-toggle)
+  + section:has(> h3 > .altertable-changes-toggle) {
+  margin-top: calc(var(--atbl-space-xs) - var(--atbl-space-lg));
 }
 .altertable-changes-name {
   overflow: hidden;
@@ -173,32 +237,41 @@
   white-space: nowrap;
 }
 .altertable-changes-bar {
+  --at: calc(var(--zero) * 100%);
   position: relative;
-  height: 40px;
-  background: linear-gradient(var(--atbl-border), var(--atbl-border)) center /
-    1px 100% no-repeat;
+  align-self: stretch;
 }
 .altertable-changes-bar::before {
   content: '';
   position: absolute;
-  top: 12px;
-  width: var(--size);
-  height: 16px;
+  inset-block: calc(50% - 5px);
+  width: max(2px, calc(var(--change) / var(--range) * 100%));
   border-radius: 3px;
   background: var(--atbl-chart-1, var(--atbl-accent));
 }
 .altertable-changes-bar[data-direction='up']::before {
-  inset-inline-start: 50%;
+  inset-inline-start: var(--at);
 }
 .altertable-changes-bar[data-direction='down']::before {
-  inset-inline-end: 50%;
+  inset-inline-end: calc(100% - var(--at));
   opacity: 0.5;
 }
+.altertable-changes-bar::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--at);
+  width: 1px;
+  background: var(--atbl-border);
+}
 .altertable-changes-change,
-.altertable-changes-values {
+.altertable-changes-from {
   text-align: end;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+.altertable-changes-change {
+  font-weight: var(--atbl-type-label-weight);
 }
 .altertable-changes-change[data-tone='good'] {
   color: var(--atbl-positive);
@@ -206,16 +279,16 @@
 .altertable-changes-change[data-tone='bad'] {
   color: var(--atbl-negative, var(--atbl-danger));
 }
-.altertable-changes-values {
+.altertable-changes-from {
   color: var(--atbl-muted);
-  font-size: var(--atbl-type-label-size);
 }
 @media (max-width: 640px) {
-  .altertable-changes li > * {
-    grid-template-columns: minmax(0, 7rem) minmax(3rem, 1fr) auto;
-    min-height: 44px;
+  .altertable-changes {
+    grid-template-columns: minmax(0, 7rem) minmax(3rem, 1fr) auto auto;
+    column-gap: var(--atbl-space-sm);
   }
-  .altertable-changes-values {
-    display: none;
+  .altertable-changes li > *,
+  .altertable-changes-toggle {
+    min-height: 44px;
   }
 }

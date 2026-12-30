@@ -226,48 +226,87 @@ inspection may render it again.
 
 ## Explore a widget
 
-A widget's title opens its Explore panel, where people filter and drill into rows
-without changing the page. Two declarations shape it:
-
-- **`glossaryIds`** choose its breakdowns: widgets of the same view that share a
-  term become tabs in each other's panel. Name every term a widget measures, and
-  no other.
-- **`filter`** on a column makes its rows drillable. It names the filter that the
-  column's values narrow.
+A widget's title opens its Explore panel, where people filter, drill into rows,
+and see what drove a change without changing the page. Pass `explore` the
+metrics and every breakdown that could explain them:
 
 ```tsx
-// ... salesView, whose operation reads { country, period }
-const salesByCountry = salesView.dataset({
-  name: 'Sales by country',
-  rowKey: row => row.country,
-  evidence: { id: 'sales-by-country', glossaryIds: ['sales'] },
+// ... salesMetric from salesView, and a view for each breakdown's operation
+const salesByCampaign = campaignView.dataset({
+  name: 'Sales by campaign',
+  rowKey: row => row.campaign,
+  evidence: { id: 'sales-by-campaign', glossaryIds: ['sales'] },
   columns: {
-    country: { filter: 'country' },
-    sales: { format: { kind: 'count' } },
+    campaign: { filter: 'campaign' },
+    sales: {
+      glossaryId: 'sales',
+      format: { kind: 'count' },
+      previous: row => row.previousSales,
+    },
   },
 });
-const salesContent = salesView.content(result => (
-  <VisualizationWidget dataset={salesByCountry} source={result}>
-    {(rows, actions) => (
-      <RankedList
-        ariaLabel="Sales by country"
-        rows={rows}
-        id="country"
-        label="country"
-        value="sales"
-        itemActions={actions}
-      />
-    )}
-  </VisualizationWidget>
-));
+
+function App() {
+  return (
+    <DataApp
+      view={salesView}
+      explore={[salesMetric, salesByCountry, salesByCampaign]}
+    >
+      <DataSection content={salesContent} />
+    </DataApp>
+  );
+}
 ```
 
-- A chart or list drills only with `itemActions={actions}`. A `<TableWidget>` needs
-  nothing more.
-- The column's `value` must be the filter's own value, not a label. For a date
-  filter, it is one day, such as `2026-03-09`.
-- Draw from the callback's rows. Content that reads `result.data` or
-  `result.input` ignores the panel's filters.
+- **Its own operation**: a breakdown runs only when a panel needs it, so it needs
+  no widget. Read the same filters as the metric's operation.
+- **`glossaryId`** on a column breaks down the metric with the same term. One
+  dataset can break down several metrics, with a column for each.
+- **`filter`** makes rows drillable. It names the filter the column narrows, so
+  the column's `value` must be the filter's own value, not a label. For a date
+  filter, it is one day, such as `2026-03-09`. Declare a filter for each
+  dimension worth drilling into.
+- **`previous`** lets the panel explain a change. Return every member, including
+  one that has only earlier rows, so the parts add up to the metric in both
+  periods. Set it for rates, averages, and distinct counts too: their parts do not
+  add up, so the panel shows how each one changed.
+- **Names** come from the filter's option labels. A filter over IDs needs a label
+  for each option, whatever the column's `cell` draws.
+
+Read both periods in one query. Without a comparison, its bounds keep their
+default, so declare both as `nullable: true` with `defaultValue: null`:
+
+```ts
+// ... periodFilter, which declares `comparison`
+async run({ query }, { period }) {
+  const { rows } = await query('salesByCampaign', {
+    ...queryDateTimeRangeParams(periodFilter, period, 'period').current,
+    ...queryDateTimeRangeParams(periodFilter, period, 'before').comparison,
+  });
+  return rows;
+},
+```
+
+```sql
+SELECT campaign,
+  count(*) FILTER (WHERE sold_at >= CAST($period_from AS TIMESTAMP)
+    AND sold_at < CAST($period_to AS TIMESTAMP)) AS sales,
+  count(*) FILTER (WHERE sold_at >= CAST($before_from AS TIMESTAMP)
+    AND sold_at < CAST($before_to AS TIMESTAMP)) AS "previousSales"
+FROM sales
+WHERE sold_at >= coalesce(CAST($before_from AS TIMESTAMP), CAST($period_from AS TIMESTAMP))
+  AND sold_at < CAST($period_to AS TIMESTAMP)
+GROUP BY campaign
+HAVING sales > 0 OR "previousSales" > 0
+```
+
+The two periods may not touch: a reader who drills into a day compares it with the
+same weekday a week earlier. Use both bounds, and never assume that one period
+starts where the other ends.
+
+In a widget's own chart or list, pass `itemActions={actions}` to make rows
+drillable, and draw from the callback's rows: content that reads `result.data`
+ignores the panel's filters. A `<TableWidget>` needs neither.
 
 To let a row filter the page, or narrow to a week or month, declare an
 `action.filter()` as below.

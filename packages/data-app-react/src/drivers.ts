@@ -20,15 +20,33 @@ export type Drivers = {
 /** Below this, a breakdown only repeats that the total changed. */
 export const uneven = 0.15;
 
+/** Each part's own change, largest first, for a number that is not their sum. */
+export function changesOf(parts: readonly DriverPart[]): Drivers['parts'] {
+  return byChange(
+    presentParts(parts).map(part => ({
+      ...part,
+      change: part.current - part.previous,
+    }))
+  );
+}
+
+function presentParts(parts: readonly DriverPart[]) {
+  return parts.filter(part => part.current || part.previous);
+}
+
+function byChange<Part extends { change: number }>(parts: readonly Part[]) {
+  return parts.toSorted((a, b) => Math.abs(b.change) - Math.abs(a.change));
+}
+
 /** How a breakdown's parts add up to a total's change. Undefined when they do not add up,
- * as with averages, distinct counts, or a list cut short, or when there is one part. */
+ * as with averages, distinct counts, or a list cut short. */
 export function driversOf(
   parts: readonly DriverPart[],
   total: { current: number; previous: number }
 ): Drivers | undefined {
-  const present = parts.filter(part => part.current || part.previous);
+  const present = presentParts(parts);
   if (
-    present.length < 2 ||
+    present.length === 0 ||
     !addsUp(present, part => part.current, total.current) ||
     !addsUp(present, part => part.previous, total.previous)
   )
@@ -53,7 +71,7 @@ export function driversOf(
     Math.abs(change) < Math.abs(total.previous) * 0.02 &&
     moved / 2 < Math.abs(total.previous) * 0.2;
   return {
-    parts: changed.toSorted((a, b) => Math.abs(b.change) - Math.abs(a.change)),
+    parts: byChange(changed),
     unevenness: scale && !steady ? moved / 2 / scale : 0,
     lead,
   };

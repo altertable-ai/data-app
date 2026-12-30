@@ -2,43 +2,23 @@ import type { DataReading } from '@altertable/data-app/internal';
 import { createContext, use, type ReactNode } from 'react';
 
 import type { ViewSource } from './bindings.ts';
-import type { DriverPart } from './drivers.ts';
-import type { FilterScope } from './filter-scope.ts';
-import { sourceOwner } from './source-owner.ts';
+import type { AnyMetric, ExploreBinding } from './explore-bindings.ts';
+import { ownedSource, sourceOwner } from './source-owner.ts';
 import type { InspectionRecords } from './ui/AboutData.tsx';
-import type { MetricDefinition } from './ui/metric.ts';
-import type { DeclaredView } from './view-runtime.tsx';
-
-export type WidgetSplit = {
-  label: string;
-  parts: (
-    source: ViewSource<never, never>,
-    scope: FilterScope
-  ) => readonly DriverPart[];
-};
+import { DeclaredView, type ViewResult } from './view-runtime.tsx';
 
 /** What a widget gives its Explore panel, so the panel can draw it again from its own result. */
 export type WidgetExploration = {
-  /** Finds the widget's panel from its rows. */
-  id: string;
   view: DeclaredView<unknown, unknown>;
-  /** What the widget can be in another widget's panel: a figure, or a breakdown by its
-   * rows, with the filters those rows narrow. Text is neither. */
+  /** A figure stands above every tab. Other content has its own tab, unless its rows are
+   * all of one member of a filter. */
   shows:
-    | {
-        kind: 'figure';
-        metric: MetricDefinition;
-        values: (
-          source: ViewSource<never, never>
-        ) => DataReading<{ current: number; previous?: number | null }>;
-      }
-    | {
-        kind: 'rows';
-        filters: readonly string[];
-        /** How the rows split a glossary term's number in both periods, if they do. */
-        split: (term: string) => WidgetSplit | undefined;
-      }
-    | { kind: 'text' };
+    | { kind: 'figure'; metric: AnyMetric }
+    | { kind: 'content'; filters: readonly string[] };
+  /** What `<DataApp>` lets people explore. */
+  explore: readonly ExploreBinding[];
+  /** The dataset a widget shows, whose own tab stands in for its breakdown. */
+  binding?: string;
   /** The input whose data the page shows. */
   input?: unknown;
   /** The widget again. In the panel it reads the panel's result instead of the page's.
@@ -79,4 +59,25 @@ export function useDisplayed() {
       return explored && belongs(scope) ? explored.source.scope : scope;
     },
   };
+}
+
+/** A view's displayed result as its bindings read it. */
+export function exploredSource(
+  view: DeclaredView<unknown, unknown>,
+  { snapshot }: ViewResult<unknown, unknown>
+): ExploredSource {
+  const { describeInput } = DeclaredView.definition(view);
+  return ownedSource(
+    view,
+    snapshot
+      ? {
+          loading: false,
+          ...snapshot,
+          scope: {
+            loading: false,
+            value: describeInput(snapshot.input as never),
+          },
+        }
+      : { loading: true, scope: { loading: true } }
+  ) as ExploredSource;
 }

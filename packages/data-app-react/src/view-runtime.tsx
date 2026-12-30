@@ -81,6 +81,59 @@ export function useDeclaredResult<View extends DeclaredView<unknown, unknown>>(
   return DeclaredView.useResult(view, request);
 }
 
+type AnyDeclaredView = DeclaredView<unknown, unknown>;
+type AnyViewResult = ViewResult<unknown, unknown>;
+type ViewResultsProps = {
+  /** Each view, and whether it runs now. */
+  views: ReadonlyMap<AnyDeclaredView, boolean>;
+  results?: ReadonlyMap<AnyDeclaredView, AnyViewResult>;
+  children: (resultOf: (view: AnyDeclaredView) => AnyViewResult) => ReactNode;
+};
+
+/** Run views whose number is known only from props, with one hook call per component. */
+export function ViewResults({
+  views,
+  results = noResults,
+  children,
+}: ViewResultsProps) {
+  const next = [...views].at(results.size);
+  if (next)
+    return (
+      <NextViewResult
+        view={next[0]}
+        enabled={next[1]}
+        views={views}
+        results={results}
+      >
+        {children}
+      </NextViewResult>
+    );
+  return children(view => {
+    const result = results.get(view);
+    assertAuthoring(result, 'This view was not run.');
+    return result;
+  });
+}
+
+const noResults: ReadonlyMap<AnyDeclaredView, AnyViewResult> = new Map();
+
+type NextViewResultProps = Required<ViewResultsProps> & {
+  view: AnyDeclaredView;
+  enabled: boolean;
+};
+
+function NextViewResult({
+  view,
+  enabled,
+  results,
+  ...props
+}: NextViewResultProps) {
+  const result = useDeclaredResult(view, { enabled });
+  return (
+    <ViewResults {...props} results={new Map(results).set(view, result)} />
+  );
+}
+
 export type FilterControls = {
   /** The first declared search, which suggests filter values and marks table text. */
   searchName?: string;

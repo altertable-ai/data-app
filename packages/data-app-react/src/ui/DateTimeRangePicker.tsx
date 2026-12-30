@@ -12,6 +12,7 @@ import {
   type DateTimeRangePolicy,
   type DateTimeRangePresetEntry,
 } from '@altertable/data-app/contract';
+import type { DateTimeRangeSelection } from '@altertable/data-app/internal';
 import { fromDate, toCalendarDateTime, today } from '@internationalized/date';
 import {
   useEffect,
@@ -95,9 +96,11 @@ export type DateTimeRangePickerProps = {
   onReset?: () => void;
   /** Content below the calendar's actions, such as a note about data coverage. */
   calendarFooter?: ReactNode;
-  /** Optional controlled comparison with the immediately preceding equal-length interval. */
+  /** Optional controlled comparison with an earlier equal-length interval. */
   comparison?: {
     enabled: boolean;
+    /** The interval right before by default, or the same days a week before. */
+    baseline?: DateTimeRangeSelection['comparison'];
     range: DateTimeRange | null;
     onChange: (enabled: boolean) => void;
   };
@@ -587,7 +590,7 @@ export function DateTimeRangePicker({
               : open
                 ? (draft ?? appliedText)
                 : value
-                  ? `${selected?.label ?? describeDateTimeRange(value, dateFormatting)}${comparison?.enabled ? ' · vs previous' : ''}`
+                  ? `${selected?.label ?? describeDateTimeRange(value, dateFormatting)}${comparison?.enabled ? ` · vs ${comparison.baseline === 'week' ? 'a week before' : 'previous'}` : ''}`
                   : ''
           }
           onChange={event =>
