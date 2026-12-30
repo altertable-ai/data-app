@@ -32,6 +32,7 @@ import datePresentation from '@/tests/public-api/fixtures/date-presentation.html
 import datetimeComparison from '@/tests/public-api/fixtures/datetime-comparison.html';
 import datetime from '@/tests/public-api/fixtures/datetime.html';
 import declaredApp from '@/tests/public-api/fixtures/declared-app.html';
+import detailDates from '@/tests/public-api/fixtures/detail-dates.html';
 import diagnosticsHost from '@/tests/public-api/fixtures/diagnostics-host.html';
 import exploration from '@/tests/public-api/fixtures/exploration.html';
 import explorePanel from '@/tests/public-api/fixtures/explore-panel.html';
@@ -98,6 +99,7 @@ const server = Bun.serve({
   routes: {
     '/business-evidence': businessEvidence,
     '/exploration': exploration,
+    '/detail-dates': detailDates,
     '/explore-panel': explorePanel,
     '/date-axes': dateAxes,
     '/bundle-host': bundleHost,

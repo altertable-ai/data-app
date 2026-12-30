@@ -146,7 +146,8 @@ function App() {
 - An action or `metric.records()` returns those own fields and any filter it
   narrows, such as the clicked group; the other filters carry over.
 - Pass serializable IDs, never records or credentials. `parseInput` can reuse
-  the operation's `input`.
+  the operation's `input`, which also reads back the filters the URL holds. A
+  parser of your own receives dates as ISO text after a reload.
 - Detail content receives `result.scope`; `describeInput` defaults to the
   filters' description.
 
