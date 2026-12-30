@@ -11,6 +11,7 @@ import {
 import { useMergeRefs } from '@floating-ui/react';
 import {
   useEffect,
+  use,
   useMemo,
   useReducer,
   useRef,
@@ -37,8 +38,11 @@ import {
   ExploredSourceContext,
   type ExploredSource,
   type WidgetExploration,
+  type WidgetSplit,
 } from '../widget-exploration.ts';
 import {
+  glossaryIds,
+  sharesTerm,
   useAboutContent,
   type AboutSubject,
   type InspectionSheetProps,
@@ -51,9 +55,10 @@ import { searchParams, slug, subscribeSearch } from './search.ts';
 import { Sheet } from './Sheet.tsx';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from './Tabs.tsx';
 import { useDelayedLoading } from './useDelayedLoading.ts';
+import { WhatChanged } from './WhatChanged.tsx';
 import { WidgetFrameContext } from './widget-frame.ts';
 
-/** Another of the page's widgets on the same view that shares a glossary term. */
+/** Another of the page's widgets on the same view. */
 export type ExploredSubject = {
   props: AboutSubject;
   exploration: WidgetExploration;
@@ -61,7 +66,7 @@ export type ExploredSubject = {
 
 type ExplorePanelProps = Omit<InspectionSheetProps, 'tab' | 'onTabChange'> & {
   exploration: WidgetExploration;
-  related: readonly ExploredSubject[];
+  siblings: readonly ExploredSubject[];
   /** As the URL names it, so the panel may have no such tab. */
   tab: string | undefined;
   onTabChange: (tab: string) => void;
@@ -76,7 +81,7 @@ type Drill = { step: number; from: string; pinned: string | undefined };
  * widgets about the same thing break the result down further. */
 export function ExplorePanel({
   exploration,
-  related,
+  siblings,
   tab: requestedTab,
   onTabChange,
   ...props
@@ -86,8 +91,17 @@ export function ExplorePanel({
   const explore = useMemo(() => createExploreScope(filters), [filters]);
   const [moves, countMove] = useReducer((count: number) => count + 1, 0);
   const drills = useRef<readonly Drill[]>([]);
+  const related = siblings.filter(({ props: other }) =>
+    sharesTerm(props, other)
+  );
   const breakdowns = breakdownsOf(exploration, related);
-  const tab = resolveTab(requestedTab, breakdowns, !!exploration.records);
+  const change = compares(filters, explore.params())
+    ? changeOf(props, exploration, related, siblings)
+    : undefined;
+  const tab =
+    change && (!requestedTab || requestedTab === 'changes')
+      ? 'changes'
+      : resolveTab(requestedTab, breakdowns, !!exploration.records);
   const pageTime = referenceOf(input);
   const scope = {
     ...explore,
@@ -101,7 +115,13 @@ export function ExplorePanel({
       drills.current = [...kept, { step: steps.length, from: tab, pinned }];
       countMove();
       explore.narrow(changes);
-      const next = pinned && nextBreakdown(breakdowns, tab, drills.current);
+      const next =
+        pinned &&
+        // A picked day asks what made it different.
+        (filters[pinned]?.kind === 'dateTimeRange' &&
+        changeOf(props, exploration, related, siblings)
+          ? 'changes'
+          : nextBreakdown(breakdowns, tab, drills.current));
       if (next) onTabChange(next);
     },
     truncate(count: number) {
@@ -118,6 +138,7 @@ export function ExplorePanel({
         exploration={exploration}
         figures={figuresOf(exploration, related)}
         breakdowns={breakdowns}
+        change={change}
         tab={tab}
         onTabChange={onTabChange}
         scope={scope}
@@ -180,6 +201,45 @@ function breakdownsOf(
   return [{ id: 'overview', label: 'Overview', filters, widget }, ...others];
 }
 
+/** A number whose change the panel can explain, and what splits it. */
+type Change = {
+  figure: Extract<WidgetExploration['shows'], { kind: 'figure' }>;
+  splits: readonly WidgetSplit[];
+};
+
+/** Whether the date filter compares with the period before. */
+function compares(filters: FilterCollection, params: URLSearchParams) {
+  return Object.values(filters).some(
+    filter =>
+      filter.kind === 'dateTimeRange' &&
+      filter.read(params).comparison === 'previous'
+  );
+}
+
+/** The widget's own number, or the first of its terms that a related metric shows. */
+function changeOf(
+  props: AboutSubject,
+  exploration: WidgetExploration,
+  related: readonly ExploredSubject[],
+  siblings: readonly ExploredSubject[]
+): Change | undefined {
+  const own = { props, exploration };
+  for (const term of glossaryIds(props)) {
+    const figure = [own, ...related]
+      .filter(({ props: other }) => glossaryIds(other)[0] === term)
+      .map(({ exploration: { shows } }) => shows)
+      .find(shows => shows.kind === 'figure');
+    const splits = [own, ...siblings].flatMap(
+      ({ exploration: { shows } }): WidgetSplit[] => {
+        const split = shows.kind === 'rows' ? shows.split(term) : undefined;
+        return split ? [split] : [];
+      }
+    );
+    if (figure && splits.length > 0) return { figure, splits };
+  }
+  return undefined;
+}
+
 /** The tab to show: the one asked for, or the first with data. Links may still name the
  * tabs of a panel that cannot explore. */
 function resolveTab(
@@ -233,7 +293,8 @@ function referenceOf(input: unknown): string | undefined {
   return undefined;
 }
 
-type ExploredSheetProps = Omit<ExplorePanelProps, 'related' | 'tab'> & {
+type ExploredSheetProps = Omit<ExplorePanelProps, 'siblings' | 'tab'> & {
+  change: Change | undefined;
   figures: readonly Figure[];
   breakdowns: readonly Breakdown[];
   tab: string;
@@ -246,6 +307,7 @@ function ExploredSheet({
   exploration,
   figures,
   breakdowns,
+  change,
   tab,
   onTabChange,
   scope,
@@ -358,6 +420,7 @@ function ExploredSheet({
               onSelectionChange={key => onTabChange(String(key))}
             >
               <TabList aria-label="Explore by">
+                {change && <Tab id="changes">What changed</Tab>}
                 {breakdowns.map(({ id, label }) => (
                   <Tab key={id} id={id}>
                     {label}
@@ -367,6 +430,11 @@ function ExploredSheet({
                 <Tab id="about">About</Tab>
               </TabList>
               <TabPanels>
+                {change && (
+                  <TabPanel id="changes">
+                    {data(<ExplainedChange change={change} source={source} />)}
+                  </TabPanel>
+                )}
                 {breakdowns.map(({ id, widget }) => (
                   <TabPanel key={id} id={id}>
                     {data(
@@ -403,6 +471,34 @@ function ExploredSheet({
         </Sheet>
       </DateFormattingContext>
     </ExploredSourceContext>
+  );
+}
+
+type ExplainedChangeProps = { change: Change; source: ExploredSource };
+
+function ExplainedChange({
+  change: { figure, splits },
+  source,
+}: ExplainedChangeProps) {
+  const scope = use(FilterScopeContext);
+  const values = figure.values(source);
+  return (
+    <WhatChanged
+      format={figure.metric.format}
+      favorableDirection={figure.metric.favorableDirection}
+      total={
+        values.loading
+          ? undefined
+          : {
+              current: values.value.current,
+              previous: values.value.previous ?? null,
+            }
+      }
+      dimensions={splits.map(({ label, parts }) => ({
+        label,
+        parts: parts(source, scope),
+      }))}
+    />
   );
 }
 

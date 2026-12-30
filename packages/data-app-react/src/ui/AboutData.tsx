@@ -320,7 +320,7 @@ export function sharesTerm(left: AboutSubject, right: AboutSubject) {
   return glossaryIds(right).some(id => terms.includes(id));
 }
 
-function glossaryIds({ references }: AboutSubject): readonly string[] {
+export function glossaryIds({ references }: AboutSubject): readonly string[] {
   return (references?.kind === 'ids' && references.glossaryIds) || [];
 }
 

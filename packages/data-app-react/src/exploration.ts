@@ -241,12 +241,18 @@ export function rowDrills<Row>(
   });
 }
 
+/** How a filter names a member, such as "France" for `FR`. */
+export function memberLabel(filter: FilterCollection[string], value: unknown) {
+  if (filter.kind === 'dateTimeRange') return String(value);
+  return memberSelection(filter, value, undefined)?.label ?? String(value);
+}
+
 /** The filter value that keeps only one member: a dimension's or choice's value, or the
  * calendar day of a date column. */
 function memberSelection(
   filter: FilterCollection[string],
   value: unknown,
-  current: unknown
+  _current: unknown
 ): { selection: unknown; label: string } | undefined {
   switch (filter.kind) {
     case 'dimension': {
@@ -275,10 +281,11 @@ function memberSelection(
     case 'dateTimeRange': {
       const range = typeof value === 'string' && dayRange(value);
       if (!range) return undefined;
-      const { comparison } = current as DateTimeRangeSelection;
-      const compared = { range, comparison };
+      // One day alone explains nothing, so it is compared whenever the filter can.
+      const compared = { range, comparison: 'previous' as const };
       return {
-        selection: comparison && filter.valid(compared) ? compared : { range },
+        selection:
+          filter.comparable && filter.valid(compared) ? compared : { range },
         label: formatDate(value),
       };
     }

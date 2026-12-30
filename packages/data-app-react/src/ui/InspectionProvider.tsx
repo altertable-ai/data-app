@@ -13,7 +13,6 @@ import {
 import type { WidgetExploration } from '../widget-exploration.ts';
 import {
   InspectionSheet,
-  sharesTerm,
   resolveAboutTab,
   type AboutDataProps,
 } from './AboutData.tsx';
@@ -30,8 +29,8 @@ type Inspection = {
 };
 type Selection = {
   inspection: Inspection;
-  /** The page's other widgets about the same thing. */
-  related: readonly ExploredSubject[];
+  /** The page's other widgets on the same view. */
+  siblings: readonly ExploredSubject[];
   open: boolean;
   /** As the URL names it; each panel resolves it to a tab it has. */
   tab: string | undefined;
@@ -42,9 +41,9 @@ function createInspectionStore() {
   const subjects = new Map<string, Inspection>();
   const listeners = new Set<() => void>();
   let selection: Selection = null;
-  function publish(chosen: Omit<NonNullable<Selection>, 'related'>) {
+  function publish(chosen: Omit<NonNullable<Selection>, 'siblings'>) {
     const previous = selection;
-    const next = { ...chosen, related: relatedTo(chosen.inspection) };
+    const next = { ...chosen, siblings: siblingsOf(chosen.inspection) };
     selection = next;
     if (
       previous?.open &&
@@ -60,12 +59,10 @@ function createInspectionStore() {
       next.inspection.props.onOpenChange?.(true);
     listeners.forEach(listener => listener());
   }
-  function relatedTo({ key, props, exploration }: Inspection) {
+  function siblingsOf({ key, exploration }: Inspection) {
     if (!exploration) return [];
     return [...subjects.values()].flatMap((other): ExploredSubject[] =>
-      other.key !== key &&
-      other.exploration?.view === exploration.view &&
-      sharesTerm(props, other.props)
+      other.key !== key && other.exploration?.view === exploration.view
         ? [{ props: other.props, exploration: other.exploration }]
         : []
     );
@@ -107,6 +104,22 @@ function createInspectionStore() {
       shown ? 'replace' : 'push'
     );
   }
+  /** Open a widget's panel already narrowed, in one history entry. */
+  function explore(id: string, step: Record<string, string | null>) {
+    const inspection = [...subjects.values()].find(
+      subject => subject.exploration?.id === id
+    );
+    if (!inspection) return;
+    publish({ inspection, open: true, tab: undefined });
+    writeSearch(
+      {
+        [appUrlKeys.about]: inspection.id,
+        [appUrlKeys.tab]: null,
+        [appUrlKeys.explore]: JSON.stringify([step]),
+      },
+      'push'
+    );
+  }
   function dismiss(key: string) {
     if (!selection?.open || selection.inspection.key !== key) return;
     publish({ ...selection, open: false });
@@ -126,6 +139,7 @@ function createInspectionStore() {
     },
     snapshot: () => selection,
     sync,
+    explore,
     register(inspection: Inspection) {
       const previous = subjects.get(inspection.key);
       subjects.set(inspection.key, inspection);
@@ -203,7 +217,7 @@ function InspectionHost({ store }: InspectionHostProps) {
   );
   useEffect(() => subscribeSearch(store.sync), [store]);
   if (!selection) return null;
-  const { inspection, related, open, tab } = selection;
+  const { inspection, siblings, open, tab } = selection;
   const { exploration } = inspection;
   const sheet = {
     ...inspection.props,
@@ -223,7 +237,7 @@ function InspectionHost({ store }: InspectionHostProps) {
           {...sheet}
           tab={tab}
           exploration={exploration}
-          related={related}
+          siblings={siblings}
         />
       ) : (
         <InspectionSheet {...sheet} tab={resolveAboutTab(tab)} />

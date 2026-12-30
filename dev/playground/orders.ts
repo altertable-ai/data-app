@@ -49,6 +49,8 @@ export const operations = {
         previousResult,
         orderResult,
         itemResult,
+        campaignResult,
+        ...before
       ] = await Promise.all([
         query('ordersByCountry', params),
         query('ordersByDay', params),
@@ -60,19 +62,68 @@ export const operations = {
         }),
         query('orders', params),
         query('items', params),
+        query('ordersByCampaign', params),
+        // The same breakdowns one period earlier, so changes can be split.
+        ...(bounds.comparison
+          ? ([
+              query('ordersByCountry', { ...params, ...bounds.comparison }),
+              query('ordersByValue', { ...params, ...bounds.comparison }),
+              query('ordersByCampaign', { ...params, ...bounds.comparison }),
+            ] as const)
+          : []),
       ]);
+      const countriesBefore = new Map(
+        before[0]?.rows.map(row => [row.country, totals(row)])
+      );
+      const bandsBefore = new Map(
+        before[1]?.rows.map(row => [row.band, parseCount(row.order_count)])
+      );
+      const campaignsBefore = new Map(
+        before[2]?.rows.map(row => [
+          row.campaign,
+          {
+            orderCount: parseCount(row.order_count),
+            revenue: amount(row.revenue),
+          },
+        ])
+      );
       return {
         countries: countryResult.rows.map(row => ({
           country: row.country,
           ...totals(row),
+          before: countriesBefore.get(row.country),
         })),
+        campaigns: [
+          ...new Set([
+            ...campaignResult.rows.map(row => row.campaign),
+            ...campaignsBefore.keys(),
+          ]),
+        ].map(campaign => {
+          const row = campaignResult.rows.find(
+            each => each.campaign === campaign
+          );
+          return {
+            campaign,
+            orderCount: parseCount(row?.order_count ?? 0),
+            revenue: amount(row?.revenue ?? 0),
+            before: campaignsBefore.get(campaign),
+          };
+        }),
         days: dayResult.rows.map(row => ({
           day: row.day,
           orderCount: parseCount(row.order_count),
         })),
-        bands: bandResult.rows.map(row => ({
-          band: row.band,
-          orderCount: parseCount(row.order_count),
+        bands: [
+          ...new Set([
+            ...bandResult.rows.map(row => row.band),
+            ...bandsBefore.keys(),
+          ]),
+        ].map(band => ({
+          band,
+          orderCount: parseCount(
+            bandResult.rows.find(row => row.band === band)?.order_count ?? 0
+          ),
+          before: bandsBefore.get(band),
         })),
         orders: orderResult.rows.map(row => ({
           ...row,

@@ -76,6 +76,28 @@ GROUP BY band ORDER BY min(o.amount)`,
         },
       },
     },
+    ordersByCampaign: {
+      projections: {
+        campaign: { type: 'string' },
+        order_count: { type: 'number' },
+        revenue: { type: 'number' },
+      },
+      statement: `
+SELECT o.campaign AS campaign, count(*) AS order_count,
+  CAST(coalesce(sum(o.amount) FILTER (WHERE o.status = 'paid'), 0) AS DOUBLE) AS revenue
+FROM demo.orders o JOIN demo.customers c ON c.id = o.customer_id WHERE o.ordered_at >= CAST($window_from AS TIMESTAMP) AND o.ordered_at < CAST($window_to AS TIMESTAMP) AND ($countryMode = 'all' OR CASE WHEN $countryMode = 'include' THEN c.country IS NOT DISTINCT FROM $country ELSE c.country IS DISTINCT FROM $country END)
+GROUP BY o.campaign ORDER BY order_count DESC, o.campaign`,
+      params: {
+        window_from: { type: 'string' },
+        window_to: { type: 'string' },
+        countryMode: { type: 'string', defaultValue: 'all' },
+        country: {
+          type: 'string',
+          nullable: true,
+          defaultValue: null,
+        },
+      },
+    },
     previousPeriod: {
       projections: {
         order_count: { type: 'number' },

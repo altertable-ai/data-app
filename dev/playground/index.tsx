@@ -17,7 +17,7 @@ import {
   VisualizationWidget,
   type DatasetDefinition,
 } from '@altertable/data-app-react';
-import { Sheet } from '@altertable/data-app-react/ui';
+import { RankedList, Sheet } from '@altertable/data-app-react/ui';
 import { createDataClient } from '@altertable/data-app/client';
 import {
   formatCount,
@@ -45,6 +45,7 @@ import {
 } from '@/dev/playground/orders';
 
 const currency: MetricFormat = { kind: 'currency', currency: 'USD' };
+const count: MetricFormat = { kind: 'count' };
 const identifiers = defineDataIdentifiers({
   tables: {
     orders: { catalog: 'memory', schema: 'demo', name: 'orders' },
@@ -88,6 +89,7 @@ const orderDataContext = createDataContext(queryNames)({
       queryNames: [
         queryNames.ordersByCountry,
         queryNames.ordersByDay,
+        queryNames.ordersByCampaign,
         queryNames.previousPeriod,
       ],
     },
@@ -194,14 +196,59 @@ const countryDataset = orderView.dataset({
   evidence: { id: 'revenue', glossaryIds: ['revenue', 'orders'] },
   columns: {
     country: { value: row => row.country, filter: 'country' },
-    orderCount: { label: 'Orders', value: row => row.orderCount },
+    orderCount: {
+      label: 'Orders',
+      value: row => row.orderCount,
+      format: count,
+      glossaryId: 'orders',
+      previous: row => row.before?.orderCount,
+    },
     revenue: {
       label: 'Paid revenue',
       value: row => row.revenue,
       format: currency,
+      glossaryId: 'revenue',
+      previous: row => row.before?.revenue,
     },
-    orderValue: { value: row => row.orderValue, format: currency },
-    refunds: { value: row => row.refunds, format: currency },
+    orderValue: {
+      value: row => row.orderValue,
+      format: currency,
+      glossaryId: 'orderValue',
+      previous: row => row.before?.orderValue,
+    },
+    refunds: {
+      value: row => row.refunds,
+      format: currency,
+      glossaryId: 'refunds',
+      previous: row => row.before?.refunds,
+    },
+  },
+});
+const campaignDataset = orderView.dataset({
+  name: 'Orders by campaign',
+  select: data => data.campaigns,
+  rowKey: row => row.campaign,
+  evidence: {
+    id: 'orders-by-campaign',
+    queryNames: [queryNames.ordersByCampaign],
+    glossaryIds: ['orders', 'revenue'],
+  },
+  columns: {
+    campaign: { value: row => row.campaign },
+    orderCount: {
+      label: 'Orders',
+      value: row => row.orderCount,
+      format: count,
+      glossaryId: 'orders',
+      previous: row => row.before?.orderCount,
+    },
+    revenue: {
+      label: 'Paid revenue',
+      value: row => row.revenue,
+      format: currency,
+      glossaryId: 'revenue',
+      previous: row => row.before?.revenue,
+    },
   },
 });
 const dayDataset = orderView.dataset({
@@ -233,7 +280,13 @@ const valueDataset = orderView.dataset({
   },
   columns: {
     band: { label: 'Order value', value: row => row.band },
-    orderCount: { label: 'Orders', value: row => row.orderCount },
+    orderCount: {
+      label: 'Orders',
+      value: row => row.orderCount,
+      format: count,
+      glossaryId: 'orders',
+      previous: row => row.before,
+    },
   },
 });
 const orderDefinition = {
@@ -422,6 +475,21 @@ function OrderResults({ result }: OrderResultsProps) {
       >
         {(countries, actions) => (
           <CountryRanking countries={countries} itemActions={actions} />
+        )}
+      </VisualizationWidget>
+      <VisualizationWidget
+        title="Orders by campaign"
+        dataset={campaignDataset}
+        source={result}
+      >
+        {campaigns => (
+          <RankedList
+            ariaLabel="Orders by campaign"
+            rows={campaigns}
+            id="campaign"
+            label="campaign"
+            value="orderCount"
+          />
         )}
       </VisualizationWidget>
       <TableWidget

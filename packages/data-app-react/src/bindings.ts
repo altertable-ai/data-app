@@ -221,10 +221,22 @@ export class ExportDataset<Data, Input> extends RegisteredBinding {
   }
 }
 
+/** A column that measures a glossary term in both periods. */
+type ComparedColumn<Row> = {
+  term: string;
+  value: (row: Row) => unknown;
+  previous: (row: Row) => number | null | undefined;
+};
+
 export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
   readonly evidence: WidgetEvidence;
   #select: (data: Data, input: Input) => readonly Row[];
   #filterColumns: readonly FilterColumn<Row>[];
+  #comparedColumns: readonly ComparedColumn<Row>[];
+  /** Names a row: its first column that a filter or a reader can tell apart. */
+  #nameColumn:
+    | { filter?: string; label: string; value: (row: Row) => unknown }
+    | undefined;
   #table: {
     title: string;
     columns: [TableWidgetColumn<Row>, ...TableWidgetColumn<Row>[]];
@@ -354,6 +366,15 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
     this.#filterColumns = fields.flatMap(({ filter, value }) =>
       filter === undefined ? [] : [{ filter, value }]
     );
+    this.#comparedColumns = fields.flatMap(column => {
+      const { previous } = column as DatasetNumberDisplay<Row>;
+      return previous && column.glossaryId !== undefined
+        ? [{ term: column.glossaryId, value: column.value, previous }]
+        : [];
+    });
+    this.#nameColumn =
+      fields.find(({ filter }) => filter !== undefined) ??
+      fields.find(({ format }) => !format || format.kind === 'category');
     this.#table = {
       title: definition.name,
       columns,
@@ -381,6 +402,15 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
     source: ViewSource<Data, Input>
   ) {
     return { ...dataset.#table, reading: dataset.read(source) };
+  }
+  /** How its rows split a glossary term's number, when a column gives both periods. */
+  static split<Data, Input, Row>(
+    dataset: Dataset<Data, Input, Row>,
+    term: string
+  ) {
+    const column = dataset.#comparedColumns.find(each => each.term === term);
+    const name = dataset.#nameColumn;
+    return column && name && { column, name, rowKey: dataset.#table.rowKey };
   }
   static filterColumns<Data, Input, Row>(dataset: Dataset<Data, Input, Row>) {
     return dataset.#filterColumns;

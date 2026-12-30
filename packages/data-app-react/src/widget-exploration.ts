@@ -2,18 +2,42 @@ import type { DataReading } from '@altertable/data-app/internal';
 import { createContext, use, type ReactNode } from 'react';
 
 import type { ViewSource } from './bindings.ts';
+import type { DriverPart } from './drivers.ts';
+import type { FilterScope } from './filter-scope.ts';
 import { sourceOwner } from './source-owner.ts';
 import type { InspectionRecords } from './ui/AboutData.tsx';
+import type { MetricDefinition } from './ui/metric.ts';
 import type { DeclaredView } from './view-runtime.tsx';
+
+export type WidgetSplit = {
+  label: string;
+  parts: (
+    source: ViewSource<never, never>,
+    scope: FilterScope
+  ) => readonly DriverPart[];
+};
 
 /** What a widget gives its Explore panel, so the panel can draw it again from its own result. */
 export type WidgetExploration = {
+  /** Finds the widget's panel from its rows. */
+  id: string;
   view: DeclaredView<unknown, unknown>;
   /** What the widget can be in another widget's panel: a figure, or a breakdown by its
    * rows, with the filters those rows narrow. Text is neither. */
   shows:
-    | { kind: 'figure' }
-    | { kind: 'rows'; filters: readonly string[] }
+    | {
+        kind: 'figure';
+        metric: MetricDefinition;
+        values: (
+          source: ViewSource<never, never>
+        ) => DataReading<{ current: number; previous?: number | null }>;
+      }
+    | {
+        kind: 'rows';
+        filters: readonly string[];
+        /** How the rows split a glossary term's number in both periods, if they do. */
+        split: (term: string) => WidgetSplit | undefined;
+      }
     | { kind: 'text' };
   /** The input whose data the page shows. */
   input?: unknown;

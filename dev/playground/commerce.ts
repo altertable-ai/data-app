@@ -23,7 +23,7 @@ export const period = dateTimeRangeFilter({
   minDate: earliest.toISOString().slice(0, 10),
   maxDate: latest.toISOString().slice(0, 10),
   maxRangeDays: 90,
-  comparison: 'off',
+  comparison: 'on',
   presets,
   defaultValue: completeDays(30),
 });
