@@ -70,18 +70,8 @@
   z-index: -1;
   border-radius: var(--atbl-radius-control);
   background: color-mix(in oklab, var(--atbl-ranked-tone) 14%, transparent);
-  transform-origin: left;
-  transition-property: width, transform;
-  transition-duration: var(--atbl-duration-slow);
-  transition-timing-function: var(--atbl-ease-enter);
-}
-.altertable-ranked-fill:dir(rtl) {
-  transform-origin: right;
-}
-@starting-style {
-  .altertable-ranked-fill {
-    transform: scaleX(0);
-  }
+  /* Follows a changed value; the first render shows it at once. */
+  transition: width var(--atbl-duration-slow) var(--atbl-ease-enter);
 }
 .altertable-ranked-label {
   /* Inline content, so a long name ends in an ellipsis. */

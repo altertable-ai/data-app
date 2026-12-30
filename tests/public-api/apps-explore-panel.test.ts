@@ -25,6 +25,12 @@ function tabs(panel: Panel) {
     .getByRole('tab')
     .allInnerTexts();
 }
+/** What the Breakdown tab splits the number by, besides the widget's own content. */
+function splits(panel: Panel) {
+  return panel
+    .getByRole('region', { name: /^By / })
+    .evaluateAll(sections => sections.map(each => each.ariaLabel));
+}
 function currentTab(panel: Panel) {
   return panel.getByRole('tab', { selected: true }).innerText();
 }
@@ -63,9 +69,14 @@ test('drilling narrows the panel alone, and Back and the path return', async ({
   await openPage(page);
   const panel = await openPanel(page, 'Revenue by region');
   await panel.getByRole('list', { name: 'Region list' }).waitFor();
-  // The panel opens on what the page already loaded.
-  expect(await runs(page)).toEqual(pageRuns);
-  expect(await tabs(panel)).toEqual(['Region', 'Channel', 'Day', 'About']);
+  // The widget comes first, then what else splits its number, days before the rest.
+  expect(await tabs(panel)).toEqual(['Breakdown', 'About']);
+  expect(await splits(panel)).toEqual(['By Day', 'By Channel']);
+  await panel.getByText('Ads', { exact: true }).waitFor();
+  // Without a comparison, no part is new.
+  expect(await panel.getByText('New', { exact: true }).count()).toBe(0);
+  // Only the breakdown that the page does not show had to run.
+  await expect.poll(() => runs(page)).toEqual({ ...pageRuns, channels: 1 });
   // Nothing differs from the page yet.
   expect(await path(panel)).toEqual([]);
   expect(
@@ -74,13 +85,20 @@ test('drilling narrows the panel alone, and Back and the path return', async ({
 
   await panel.getByText('eu', { exact: true }).click();
   await expect.poll(() => path(panel)).toEqual(['Page filters', 'Europe']);
-  // One region is left, so the reader moves on to what still splits it.
-  expect(await tabs(panel)).toEqual(['Channel', 'Day', 'About']);
-  expect(await currentTab(panel)).toBe('Channel');
+  // One region is left, so only what still splits it stays.
+  expect(await splits(panel)).toEqual(['By Day', 'By Channel']);
+  expect(await panel.getByRole('list', { name: 'Region list' }).count()).toBe(
+    0
+  );
   await total(panel, '303').waitFor();
   await panel.getByText('Ads', { exact: true }).waitFor();
-  // Only the number and the breakdown on screen ran.
-  expect(await runs(page)).toEqual({ ...pageRuns, totals: 2, channels: 1 });
+  // The number and the breakdowns on screen ran again, and nothing else.
+  expect(await runs(page)).toEqual({
+    ...pageRuns,
+    totals: 2,
+    days: 2,
+    channels: 2,
+  });
   expect(pageFilters(page)).toEqual([]);
   // Focus follows the drill: the row that had it may be gone.
   await expect
@@ -92,20 +110,19 @@ test('drilling narrows the panel alone, and Back and the path return', async ({
   await panel.getByText('us', { exact: true }).waitFor();
   await page.goForward();
   await expect.poll(() => path(panel)).toEqual(['Page filters', 'Europe']);
-  expect(await currentTab(panel)).toBe('Channel');
   // The path returns to the rows the reader picked from.
   await panel.getByRole('button', { name: 'Page filters' }).click();
   await expect.poll(() => path(panel)).toEqual([]);
   await panel.getByText('us', { exact: true }).waitFor();
   await expect
     .poll(() => page.evaluate(() => document.activeElement?.textContent))
-    .toBe('Region');
+    .toBe('Breakdown');
 
   await panel.getByRole('button', { name: 'Close panel' }).click();
   await expect.poll(() => new URL(page.url()).search).toBe('');
 });
 
-test('a day drill compares with the same weekday, in the reporting zone', async ({
+test('a day drill compares with the day before, in the reporting zone', async ({
   page,
 }) => {
   await openPage(page);
@@ -121,17 +138,13 @@ test('a day drill compares with the same weekday, in the reporting zone', async 
     .click();
   await expect
     .poll(() => path(panel))
-    .toEqual(['Page filters', 'Mar 2, 2026 vs a week before']);
-  await panel.getByText(/vs Feb 23, 2026/).waitFor();
+    .toEqual(['Page filters', 'Mar 2, 2026 vs previous period']);
+  await panel.getByText(/vs Mar 1, 2026/).waitFor();
   // The comparison adds a tab without leaving the table.
-  expect(await tabs(panel)).toEqual([
-    'What changed',
-    'Overview',
-    'Region',
-    'Channel',
-    'About',
-  ]);
-  expect(await currentTab(panel)).toBe('Overview');
+  expect(await tabs(panel)).toEqual(['What changed', 'Breakdown', 'About']);
+  expect(await currentTab(panel)).toBe('Breakdown');
+  // One day is left, so days split nothing.
+  expect(await splits(panel)).toEqual(['By Region', 'By Channel']);
   await expect
     .poll(() => panel.getByRole('gridcell', { name: '2026-03-02' }).count())
     .toBe(3);
@@ -142,7 +155,7 @@ test('a day drill compares with the same weekday, in the reporting zone', async 
   await panel.getByRole('row').nth(1).getByRole('button').click();
   await expect
     .poll(() => path(panel))
-    .toEqual(['Page filters', 'Mar 2, 2026 vs a week before', 'Europe']);
+    .toEqual(['Page filters', 'Mar 2, 2026 vs previous period', 'Europe']);
 });
 
 test('what changed names the part behind it, which a reader can drill into', async ({
@@ -163,7 +176,16 @@ test('what changed names the part behind it, which a reader can drill into', asy
     .click();
   await expect.poll(() => path(panel)).toEqual(['Page filters', 'Ads']);
   await total(panel, '123').waitFor();
-  expect(await tabs(panel)).toEqual(['What changed', 'Region', 'Day', 'About']);
+  await panel.getByRole('tab', { name: 'Breakdown' }).click();
+  expect(await splits(panel)).toEqual(['By Day', 'By Region']);
+
+  // Clearing brings back the channels, and focus stays in the panel.
+  await panel.getByRole('button', { name: 'Clear', exact: true }).click();
+  await expect.poll(() => path(panel)).toEqual([]);
+  expect(await splits(panel)).toEqual(['By Day', 'By Region', 'By Channel']);
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.textContent))
+    .toBe('Breakdown');
 });
 
 test('a breakdown that changed evenly stays closed until a reader opens it', async ({
@@ -226,6 +248,36 @@ test('a breakdown that fails leaves the others, and retries alone', async ({
   expect(await runs(page)).toMatchObject({ totals: 1, regions: 1 });
 });
 
+test('rows take the names their column writes', async ({ page }) => {
+  await openPage(page, '?named&compare=previous');
+  const panel = await openPanel(page, 'Revenue');
+  await expect
+    .poll(() => answer(panel).innerText())
+    .toBe('Channel ads accounts for all of the rise.');
+  await panel.getByRole('tab', { name: 'Breakdown' }).click();
+  await panel
+    .getByRole('region', { name: 'By Channel' })
+    .getByText('Channel ads', { exact: true })
+    .waitFor();
+});
+
+test('a number that fails explains no change', async ({ page }) => {
+  await openPage(page, '?compare=previous');
+  const panel = await openPanel(page, 'Revenue');
+  await answer(panel).waitFor();
+  await page.evaluate(() => {
+    document.body.dataset.fail = 'totals';
+  });
+  await panel
+    .getByRole('region', { name: 'Change by Channel' })
+    .getByRole('button', { name: /^Ads/ })
+    .click();
+  await panel.getByRole('alert').waitFor({ timeout: 15_000 });
+  expect(await currentTab(panel)).toBe('What changed');
+  expect(await panel.getByText(/not the sum|Comparing/).count()).toBe(0);
+  expect(await answer(panel).count()).toBe(0);
+});
+
 test('a row on the page opens its panel already narrowed', async ({ page }) => {
   await openPage(page);
   await page.getByText('eu', { exact: true }).first().click();
@@ -235,6 +287,29 @@ test('a row on the page opens its panel already narrowed', async ({ page }) => {
   expect(pageFilters(page)).toEqual([]);
   await page.goBack();
   await expect.poll(() => panel.count()).toBe(0);
+});
+
+test('a row opens the panel of its own widget when two show one dataset', async ({
+  page,
+}) => {
+  await openPage(page, '?twin');
+  await page
+    .getByRole('grid', { name: 'Region table' })
+    .getByRole('row')
+    .filter({ hasText: 'eu' })
+    .getByRole('button')
+    .click();
+  const panel = page.getByRole('dialog', { name: 'Region table' });
+  await expect.poll(() => path(panel)).toEqual(['Page filters', 'Europe']);
+});
+
+test('rows of a focused widget offer no panel, which it cannot open', async ({
+  page,
+}) => {
+  await page.goto('/explore-panel?_widget=region-list');
+  const list = page.getByRole('list', { name: 'Region list' });
+  await list.waitFor();
+  expect(await list.getByRole('button').count()).toBe(0);
 });
 
 test('a metric panel changes with its own controls, and applies them to the page', async ({
@@ -297,12 +372,8 @@ test('a number is broken down by the datasets that measure it, once opened', asy
 }) => {
   await openPage(page);
   const revenue = await openPanel(page, 'Revenue');
-  expect(await tabs(revenue)).toEqual(['Region', 'Channel', 'Day', 'About']);
-  expect(await runs(page)).toEqual(pageRuns);
-  for (const name of ['Channel', 'Day', 'Region', 'Channel']) {
-    await revenue.getByRole('tab', { name, exact: true }).click();
-    await total(revenue, '336').waitFor();
-  }
+  expect(await tabs(revenue)).toEqual(['Breakdown', 'About']);
+  expect(await splits(revenue)).toEqual(['By Day', 'By Region', 'By Channel']);
   await revenue.getByText('Ads', { exact: true }).waitFor();
   expect(await runs(page)).toEqual({ ...pageRuns, channels: 1 });
   await revenue.getByRole('tab', { name: 'About' }).click();
@@ -375,4 +446,81 @@ test('tabs meet, so a click between two never misses', async ({ page }) => {
   expect(
     await list.evaluate(element => element.scrollWidth - element.clientWidth)
   ).toBe(0);
+});
+
+test('a metric takes up to six breakdowns', async ({ page }) => {
+  await page.goto('/explore-panel?extras=3');
+  await total(page, '336').waitFor();
+});
+
+for (const [mistake, message] of [
+  [
+    'extras=4',
+    'Revenue has 7 breakdowns in `explore`. Keep the 6 that explain it best.',
+  ],
+  ['unmatched', 'Dataset Sales splits no metric in `explore`.'],
+  [
+    'ambiguous',
+    'Dataset Revenue by day and region is in `explore`, so its rows must split by one column, not day, region.',
+  ],
+] as const)
+  test(`an exploration that a panel cannot show says why: ${mistake}`, async ({
+    page,
+  }) => {
+    // React reports the error that an authoring check throws while rendering.
+    const reported = page.waitForEvent('console', entry =>
+      entry.text().includes(message)
+    );
+    await page.goto(`/explore-panel?${mistake}`);
+    await reported;
+  });
+
+test('dragging across the days narrows the panel, and leaves the page', async ({
+  page,
+}) => {
+  await openPage(page);
+  const panel = await openPanel(page, 'Revenue');
+  const days = panel.getByRole('region', { name: 'By Day' });
+  const plot = days.locator('svg').first();
+  await expect.poll(() => plot.count()).toBe(1);
+  await plot.scrollIntoViewIfNeeded();
+  const box = (await plot.boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width * 0.45, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 2, y, { steps: 5 });
+  await page.mouse.up();
+
+  await expect
+    .poll(() => path(panel))
+    .toEqual(['Page filters', 'Mar 2–3, 2026']);
+  // Every list follows, not only the chart.
+  await total(panel, '226').waitFor();
+  await panel
+    .getByRole('region', { name: 'By Channel' })
+    .getByRole('button', { name: /^Ads.*\b83\b/ })
+    .waitFor();
+  expect(pageFilters(page)).toEqual([]);
+  await page.goBack();
+  await expect.poll(() => path(panel)).toEqual([]);
+  await total(panel, '336').waitFor();
+});
+
+test('a menu in the panel opens where the reader clicks', async ({ page }) => {
+  await openPage(page);
+  const panel = await openPanel(page, 'Revenue');
+  const row = panel
+    .getByRole('region', { name: 'By Channel' })
+    .getByRole('button', { name: /^Web/ });
+  await row.waitFor();
+  // The panel slides in first.
+  await row.click({ trial: true });
+  const box = (await row.boundingBox())!;
+  const point = { x: box.x + 30, y: box.y + 10 };
+  await page.mouse.click(point.x, point.y, { button: 'right' });
+  const menu = page.getByRole('menu', { name: 'Web' });
+  await menu.waitFor();
+  const opened = (await menu.boundingBox())!;
+  expect(Math.abs(opened.x - point.x)).toBeLessThan(20);
+  expect(Math.abs(opened.y - point.y)).toBeLessThan(20);
 });

@@ -10,6 +10,7 @@ import {
 } from '@altertable/data-app/internal';
 import { useMergeRefs } from '@floating-ui/react';
 import {
+  Fragment,
   startTransition,
   useEffect,
   useMemo,
@@ -53,18 +54,15 @@ import {
 import { BreakdownChart } from './BreakdownChart.tsx';
 import { ControlBar } from './ControlBar.tsx';
 import { DataSectionBoundary } from './DataSectionBoundary.tsx';
+import { FilterActions } from './FilterActions.tsx';
 import { MetricWidget } from './MetricWidget.tsx';
 import { WidgetStatusControl } from './RequestHint.tsx';
 import { revealItem } from './reveal.ts';
-import { slug } from './search.ts';
 import { Sheet } from './Sheet.tsx';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from './Tabs.tsx';
 import { useDelayedLoading } from './useDelayedLoading.ts';
 import { WhatChanged } from './WhatChanged.tsx';
 import { WidgetFrameContext } from './widget-frame.ts';
-
-/** A panel compares at most this many breakdowns; the others load when their tab opens. */
-const maxCompared = 6;
 
 type ExplorePanelProps = Omit<InspectionSheetProps, 'tab' | 'onTabChange'> & {
   exploration: WidgetExploration;
@@ -111,36 +109,41 @@ export function ExplorePanel({
     glossaryIds(props),
     shows.kind === 'figure' ? shows.metric : undefined
   );
-  const compared = isComparing(filters, params)
-    ? breakdowns.filter(
-        ({ compares, filter }) =>
-          compares &&
-          !isDate(filters, filter) &&
-          !isPinned(filters, filter, params, scope.reference)
-      )
-    : [];
-  const tabs = tabsOf({
-    exploration,
-    breakdowns,
-    comparing: !!number && compared.length > 0,
-    filters,
-    params,
-    reference: scope.reference,
-  });
+  function pinned(name: string | undefined) {
+    const filter = name === undefined ? undefined : filters[name];
+    return !!filter && keepsOneMember(filter, params, scope.reference);
+  }
+  const compared =
+    number && isComparing(filters, params)
+      ? breakdowns.filter(
+          ({ compares, filter }) =>
+            compares && !isDate(filters, filter) && !pinned(filter)
+        )
+      : [];
+  const split = splitOf(exploration, breakdowns, pinned);
+  const tabs: PanelTab[] = [{ id: 'about', label: 'About' }];
+  if (exploration.records) tabs.unshift({ id: 'records', label: 'Records' });
+  if (split.breakdowns.length > 0)
+    tabs.unshift({ id: 'breakdown', label: 'Breakdown' });
+  else if (split.own) tabs.unshift({ id: 'breakdown', label: 'Overview' });
+  if (compared.length > 0)
+    tabs.unshift({ id: 'changes', label: 'What changed' });
   const tab = resolveTab(requestedTab, tabs);
-  const ranked = compared.slice(0, maxCompared);
   // One view may serve several of these, so any of them can run it.
-  const views = new Map([[view, shows.kind === 'figure' || ownTabs.has(tab)]]);
+  const views = new Map<DeclaredView<unknown, unknown>, boolean>();
   function run(view: DeclaredView<unknown, unknown>, enabled: boolean) {
     views.set(view, props.open && (enabled || !!views.get(view)));
   }
-  run(view, false);
+  run(
+    view,
+    shows.kind === 'figure' ||
+      (tab === 'breakdown' ? split.own : tab !== 'changes')
+  );
   if (number) run(number.view, tab !== 'about');
+  const shown =
+    tab === 'changes' ? compared : tab === 'breakdown' ? split.breakdowns : [];
   for (const breakdown of breakdowns)
-    run(
-      breakdown.view,
-      tab === 'changes' ? ranked.includes(breakdown) : tab === tabId(breakdown)
-    );
+    run(breakdown.view, shown.includes(breakdown));
   return (
     <FilterScopeContext value={scope}>
       <ViewResults views={views}>
@@ -150,16 +153,17 @@ export function ExplorePanel({
             exploration={exploration}
             own={resultOf(view)}
             number={number && loadNumber(number, resultOf(number.view))}
-            breakdowns={breakdowns.map(breakdown => ({
+            showsOwn={split.own}
+            breakdowns={shown.map(breakdown => ({
               ...breakdown,
               result: resultOf(breakdown.view),
-              compared: ranked.includes(breakdown),
             }))}
             tabs={tabs}
             tab={tab}
             scope={scope}
             steps={steps}
             moves={moves}
+            onMove={countMove}
           />
         )}
       </ViewResults>
@@ -175,86 +179,46 @@ function loadNumber({ metric, view }: ExploredMetric, result: Result) {
   };
 }
 
-/** Tabs that read the subject's own result. */
-const ownTabs: ReadonlySet<string> = new Set(['overview', 'records', 'about']);
+type TabId = 'changes' | 'breakdown' | 'records' | 'about';
+type PanelTab = { id: TabId; label: string };
 
-type PanelTab = { id: string; label: string };
-
-function tabId({ name }: ExploredBreakdown) {
-  return `by-${slug(name)}`;
-}
-
-type TabsOptions = {
-  exploration: WidgetExploration;
-  breakdowns: readonly ExploredBreakdown[];
-  comparing: boolean;
-  filters: FilterCollection;
-  params: URLSearchParams;
-  reference: Date | undefined;
-};
-
-/** What changed first, then the subject, its breakdowns, and its definition. Data that
- * has come down to one member is left out while anything else splits the result. */
-function tabsOf({
-  exploration: { shows, records, binding },
-  breakdowns,
-  comparing,
-  filters,
-  params,
-  reference,
-}: TabsOptions): readonly PanelTab[] {
-  const own =
-    shows.kind === 'content'
-      ? [
-          {
-            id: 'overview',
-            label:
-              breakdowns.find(({ name }) => name === binding)?.label ??
-              'Overview',
-            filters: shows.filters,
-          },
-        ]
-      : [];
+/** What splits the subject: its own content, and the breakdowns it does not show itself,
+ * days first. Data that has come down to one member is left out while anything else splits
+ * the result. */
+function splitOf(
+  { view, shows, binding }: WidgetExploration,
+  breakdowns: readonly ExploredBreakdown[],
+  pinned: (filter: string | undefined) => boolean
+): { own: boolean; breakdowns: readonly ExploredBreakdown[] } {
+  const { filters } = DeclaredView.definition(view);
+  const own = shows.kind === 'content';
   const others = breakdowns
-    .filter(breakdown => breakdown.name !== binding)
-    .map(breakdown => ({
-      id: tabId(breakdown),
-      label: breakdown.label,
-      filters: breakdown.filter === undefined ? [] : [breakdown.filter],
-    }));
-  const data = [...own, ...others];
-  const split = data.filter(
-    tab =>
-      tab.filters.length !== 1 ||
-      !isPinned(filters, tab.filters[0], params, reference)
-  );
-  return [
-    ...(comparing ? [{ id: 'changes', label: 'What changed' }] : []),
-    ...(comparing || split.length > 0 ? split : data),
-    ...(records ? [{ id: 'records', label: 'Records' }] : []),
-    { id: 'about', label: 'About' },
-  ];
+    .filter(({ name }) => !own || name !== binding)
+    .toSorted(
+      (a, b) =>
+        Number(isDate(filters, b.filter)) - Number(isDate(filters, a.filter))
+    );
+  const open = {
+    own: own && (shows.filters.length !== 1 || !pinned(shows.filters[0])),
+    breakdowns: others.filter(({ filter }) => !pinned(filter)),
+  };
+  return open.own || open.breakdowns.length > 0
+    ? open
+    : { own, breakdowns: others };
 }
 
 /** The tab to show: the one asked for, or the first. Links may still name the tabs of a
  * panel that cannot explore. */
-function resolveTab(requested: string | undefined, tabs: readonly PanelTab[]) {
+function resolveTab(
+  requested: string | undefined,
+  tabs: readonly PanelTab[]
+): TabId {
   if (requested === 'glossary' || requested === 'queries') return 'about';
   return tabs.find(({ id }) => id === requested)?.id ?? tabs[0]?.id ?? 'about';
 }
 
 function isDate(filters: FilterCollection, name: string | undefined) {
   return name !== undefined && filters[name]?.kind === 'dateTimeRange';
-}
-
-function isPinned(
-  filters: FilterCollection,
-  name: string | undefined,
-  params: URLSearchParams,
-  reference: Date | undefined
-) {
-  const filter = name === undefined ? undefined : filters[name];
-  return !!filter && keepsOneMember(filter, params, reference);
 }
 
 /** Whether the date filter compares with an earlier period. */
@@ -279,19 +243,24 @@ type Result = ViewResult<unknown, unknown>;
 type ExploredSheetProps = Omit<ExplorePanelProps, 'tab'> & {
   own: Result;
   number: ReturnType<typeof loadNumber> | undefined;
+  /** Whether the widget's own content is one of the splits. */
+  showsOwn: boolean;
+  /** Those the open tab shows. */
   breakdowns: readonly LoadedBreakdown[];
   tabs: readonly PanelTab[];
-  tab: string;
+  tab: TabId;
   scope: ExploreScope;
   steps: readonly ExploreStep[];
   /** How often a reader moved along the path, by drilling or going back a step. */
   moves: number;
+  onMove: () => void;
 };
 
 function ExploredSheet({
   exploration,
   own,
   number,
+  showsOwn,
   breakdowns,
   tabs,
   tab,
@@ -299,6 +268,7 @@ function ExploredSheet({
   scope,
   steps,
   moves,
+  onMove,
   title,
   description,
   open,
@@ -310,8 +280,9 @@ function ExploredSheet({
   ...subject
 }: ExploredSheetProps) {
   const { view, shows, widget, records: readRecords } = exploration;
-  const { useControls } = DeclaredView.definition(view).clientFilters;
-  const { scopeControls, describeValue } = useControls();
+  const { filters, clientFilters } = DeclaredView.definition(view);
+  const { useControls } = clientFilters;
+  const { scopeControls, clearFilters, describeValue } = useControls();
   // Until the first step, the panel shows the page's data, whose status the page tracks.
   const differs = steps.length > 0;
   const showUpdating = useDelayedLoading(
@@ -361,7 +332,7 @@ function ExploredSheet({
       </DataSectionBoundary>
     );
   }
-  function panel(id: string): ReactNode {
+  function panel(id: TabId): ReactNode {
     switch (id) {
       case 'changes':
         return (
@@ -369,24 +340,50 @@ function ExploredSheet({
             <WhatChanged
               metric={number.definition}
               reading={number.reading}
-              settled={!number.result.refreshing}
-              breakdowns={breakdowns.filter(({ compared }) => compared)}
+              result={number.result}
+              breakdowns={breakdowns}
             />
           )
         );
-      case 'overview':
-        return data(
-          own,
-          <WidgetFrameContext value="body">{widget()}</WidgetFrameContext>
+      case 'breakdown':
+        return (
+          <div className="altertable-explore-split">
+            {showsOwn && (
+              <div data-wide>
+                {data(
+                  own,
+                  <WidgetFrameContext value="body">
+                    {widget()}
+                  </WidgetFrameContext>
+                )}
+              </div>
+            )}
+            {breakdowns.map(breakdown => (
+              <section
+                key={breakdown.name}
+                aria-label={`By ${breakdown.label}`}
+                data-wide={isDate(filters, breakdown.filter) ? '' : undefined}
+              >
+                <h3>{breakdown.label}</h3>
+                {data(
+                  breakdown.result,
+                  <BreakdownChart
+                    breakdown={breakdown}
+                    favorableDirection={number?.definition.favorableDirection}
+                  />
+                )}
+              </section>
+            ))}
+          </div>
         );
       case 'records': {
         const records = readRecords?.(source);
         return data(
           own,
-          <>
+          <div className="altertable-explore-records">
             <p className="altertable-explore-note">{records?.scope}</p>
             {records?.content}
-          </>
+          </div>
         );
       }
       case 'about':
@@ -399,19 +396,6 @@ function ExploredSheet({
             {about.queries}
           </div>
         );
-      default: {
-        const breakdown = breakdowns.find(item => tabId(item) === id);
-        return (
-          breakdown &&
-          data(
-            breakdown.result,
-            <BreakdownChart
-              breakdown={breakdown}
-              favorableDirection={number?.definition.favorableDirection}
-            />
-          )
-        );
-      }
     }
   }
   // A number with nothing to split it stands above its definition.
@@ -453,7 +437,12 @@ function ExploredSheet({
           }
         >
           <div className="altertable-explore" ref={content}>
-            <PanelFilters view={view} scopeControls={scopeControls} />
+            <PanelFilters
+              view={view}
+              scopeControls={scopeControls}
+              clearFilters={clearFilters}
+              onMove={onMove}
+            />
             <Tabs
               selectedKey={tab}
               onSelectionChange={key => onTabChange(String(key))}
@@ -485,24 +474,41 @@ function ExploredSheet({
   );
 }
 
-type PanelFiltersProps = Pick<FilterControls, 'scopeControls'> & {
+type PanelFiltersProps = Pick<
+  FilterControls,
+  'scopeControls' | 'clearFilters'
+> & {
   view: DeclaredView<unknown, unknown>;
+  onMove: () => void;
 };
 
-function PanelFilters({ view, scopeControls }: PanelFiltersProps) {
-  const own = Object.keys(DeclaredView.definition(view).filters).flatMap(
-    name => {
-      const control = scopeControls.get(name);
-      return control ? [control] : [];
-    }
-  );
-  if (own.length === 0) return null;
+function PanelFilters({
+  view,
+  scopeControls,
+  clearFilters,
+  onMove,
+}: PanelFiltersProps) {
+  const { filters } = DeclaredView.definition(view);
+  const names = Object.keys(filters).filter(name => scopeControls.has(name));
+  if (names.length === 0) return null;
+  // A period is chosen, not cleared: resetting it would also end its comparison.
+  const clear = clearFilters(names.filter(name => !isDate(filters, name)));
   return (
     <ControlBar
       aria-label="Panel filters"
       className="altertable-explore-filters"
     >
-      {own}
+      {names.map(name => (
+        <Fragment key={name}>{scopeControls.get(name)}</Fragment>
+      ))}
+      {clear && (
+        <FilterActions
+          onClear={() => {
+            clear();
+            onMove();
+          }}
+        />
+      )}
     </ControlBar>
   );
 }

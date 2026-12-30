@@ -94,18 +94,6 @@ export function createExploreScope(filters: FilterCollection): ExploreScope {
   };
 }
 
-/** Open a subject's panel already narrowed by one step, which Back undoes. */
-export function openExploration(subject: string, step: ExploreStep) {
-  writeSearch(
-    {
-      [appUrlKeys.about]: subject,
-      [appUrlKeys.tab]: null,
-      [appUrlKeys.explore]: JSON.stringify([step]),
-    },
-    'push'
-  );
-}
-
 /** Past the limit, the last step takes further changes. */
 function limited(steps: readonly ExploreStep[], added: ExploreStep) {
   if (steps.length < maxSteps) return [...steps, added];

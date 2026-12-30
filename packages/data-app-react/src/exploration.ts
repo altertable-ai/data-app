@@ -208,6 +208,8 @@ export function breakdownState(
 export type FilterColumn<Row> = {
   filter: string;
   value: (row: Row) => unknown;
+  /** The value as readers know it, when the column says so itself. */
+  name: (row: Row) => string | undefined;
 };
 /** Narrowing a scope to one member of a filter, which the reader knows by name. */
 export type Drill = { id: string; member: string; onSelect: () => void };
@@ -223,7 +225,7 @@ export function rowDrills<Row>(
 ): Drill[] {
   if (!columns.length || !displaysScope(filters, displayedInput, scope))
     return [];
-  return columns.flatMap(({ filter: name, value }): Drill[] => {
+  return columns.flatMap(({ filter: name, value, name: named }): Drill[] => {
     const definition = filters[name];
     if (!definition) return [];
     const filter = definition as AppFilter<unknown>;
@@ -238,7 +240,7 @@ export function rowDrills<Row>(
     return [
       {
         id: `$drill-${name}`,
-        member: memberLabel(definition, member),
+        member: named(row) ?? memberLabel(definition, member),
         onSelect: () => scope.narrow(filter.write(selection)),
       },
     ];
@@ -320,12 +322,8 @@ function memberSelection(
     case 'dateTimeRange': {
       const range = typeof value === 'string' && dayRange(value);
       if (!range) return undefined;
-      // A day is only unusual next to the same weekday.
-      const compared = [
-        { range, comparison: 'week' as const },
-        { range, comparison: 'previous' as const },
-      ];
-      return compared.find(selection => filter.valid(selection)) ?? { range };
+      const compared = { range, comparison: 'previous' as const };
+      return filter.valid(compared) ? compared : { range };
     }
     default:
       return undefined;

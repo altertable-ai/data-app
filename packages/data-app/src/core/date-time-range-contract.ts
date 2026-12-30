@@ -17,14 +17,8 @@ import type {
 import { assertAuthoring, assertInput } from './invariant.ts';
 import { fixedUnitMilliseconds } from './time-units.ts';
 
-export type DateTimeRangeBaseline = NonNullable<
-  DateTimeRangeSelection['comparison']
->;
-
-const week = 7 * 86_400_000;
-
 /** What an operation receives for a date filter: resolved bounds, `from` inclusive and
- * `to` exclusive, and an earlier window of equal length while the comparison is on. */
+ * `to` exclusive, and the same window one selected length earlier while the comparison is on. */
 export type DateTimeRangeInput = {
   range: ResolvedDateTimeRange;
   comparison: ResolvedDateTimeRange | null;
@@ -119,21 +113,17 @@ export function createDateTimeRangePolicy({
       to: range.from > current ? range.from : current,
     };
   }
-  /** The same window earlier, ending as far before now as the range does: by one selected
-   * length, or by a week so a day meets the same weekday. */
+  /** The same window one selected length earlier, ending as far before now as the range does. */
   function comparison(
     value: unknown,
-    now = new Date(),
-    base: DateTimeRangeBaseline = 'previous'
+    now = new Date()
   ): ResolvedDateTimeRange | null {
     const selected = resolve(value, now);
     const length = selected.to.getTime() - selected.from.getTime();
-    // A range longer than a week would overlap the one a week before.
-    const shift = base === 'week' ? Math.max(length, week) : length;
     const range = endAtNow(selected, now);
     const previous = {
-      from: new Date(range.from.getTime() - shift),
-      to: new Date(range.to.getTime() - shift),
+      from: new Date(range.from.getTime() - length),
+      to: new Date(range.to.getTime() - length),
     };
     try {
       return resolve(previous, now);
@@ -155,11 +145,11 @@ export function createDateTimeRangePolicy({
     /** Resolve both periods against one reference instant, ending the range at now. */
     request(
       value: unknown,
-      compare?: DateTimeRangeBaseline,
+      compare = false,
       now = new Date()
     ): DateTimeRangeInput {
       const range = endAtNow(resolve(value, now), now);
-      const previous = compare ? comparison(value, now, compare) : null;
+      const previous = compare ? comparison(value, now) : null;
       assertInput(
         !compare || previous,
         'Comparison is outside available source coverage.'

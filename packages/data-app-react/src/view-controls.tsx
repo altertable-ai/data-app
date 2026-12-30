@@ -324,7 +324,7 @@ export function useFilterControls<Collection extends FilterCollection>(
     const filter = definitions[name] as FilterCollection[string];
     if (filter.kind === 'dateTimeRange') {
       const { range, comparison } = value as DateTimeRangeSelection;
-      return `${describeDateTimeRange(range)}${comparison ? ` vs ${comparison === 'week' ? 'a week before' : 'previous period'}` : ''}`;
+      return `${describeDateTimeRange(range)}${comparison ? ' vs previous period' : ''}`;
     }
     return filter.kind === 'dimension'
       ? filter.describe(
@@ -342,7 +342,7 @@ export function useFilterControls<Collection extends FilterCollection>(
   const scopeControls = new Map<string, ReactNode>();
   const activeFilters: ActiveFilterControl[] = [];
   let changedDisplayOptionCount = 0;
-  let hasActiveFilters = false;
+  const uncleared = new Set<string>();
   const clearedFilters: Partial<FilterValues<Collection>> = {};
   const searchControls: ReactNode[] = [];
   let searchName: string | undefined;
@@ -479,7 +479,7 @@ export function useFilterControls<Collection extends FilterCollection>(
     }
     if (group === 'scope' && filter.clearValue !== undefined) {
       clearedFilters[name] = filter.clearValue;
-      if (!filter.same(value, filter.clearValue)) hasActiveFilters = true;
+      if (!filter.same(value, filter.clearValue)) uncleared.add(name);
     }
     const baseline =
       group === 'display'
@@ -528,8 +528,7 @@ export function useFilterControls<Collection extends FilterCollection>(
             onReset={() => setControlValue(baseline)}
             {...(definition.comparable && {
               comparison: {
-                enabled: selection.comparison !== undefined,
-                baseline: selection.comparison,
+                enabled: selection.comparison === 'previous',
                 range: definition.previous(selection),
                 onChange: (enabled: boolean) =>
                   select({
@@ -664,10 +663,21 @@ export function useFilterControls<Collection extends FilterCollection>(
     ...displayOptions.primary,
     ...displayOptions.secondary,
   ];
+  function clearFilters(names: readonly string[]) {
+    const active = names.filter(name => uncleared.has(name));
+    if (active.length === 0) return undefined;
+    return () =>
+      filters.update(
+        Object.fromEntries(
+          active.map(name => [name, clearedFilters[name]])
+        ) as typeof clearedFilters
+      );
+  }
   return {
     searchName,
     setSearch,
     scopeControls,
+    clearFilters,
     describeValue,
     searchControls: searchControls.length ? searchControls : null,
     filterControls:
@@ -678,9 +688,7 @@ export function useFilterControls<Collection extends FilterCollection>(
           allFilters={allFilters}
           displayOptions={orderedDisplayOptions}
           changedDisplayOptionCount={changedDisplayOptionCount}
-          onClear={
-            hasActiveFilters ? () => filters.update(clearedFilters) : undefined
-          }
+          onClear={clearFilters(Object.keys(definitions))}
         />
       ) : null,
   };

@@ -223,9 +223,7 @@ export class ExportDataset<Data, Input> extends RegisteredBinding {
 
 /** How a dataset's rows split a glossary term's number. */
 export type Breakdown = {
-  /** Its view, which runs only once a panel needs it. */
-  owner: object;
-  /** The dataset's name, which identifies it in links. */
+  /** The dataset's name, which identifies it. */
   name: string;
   /** What the rows are, such as "Country". */
   label: string;
@@ -241,8 +239,12 @@ export type Breakdown = {
 export type BreakdownPart = {
   id: string;
   member: unknown;
-  current: number;
-  previous?: number;
+  /** The column's own text for it, such as a name where the member is an ID. */
+  name?: string;
+  /** Null where nothing was measured, as for an average over no rows. */
+  current: number | null;
+  /** Null where the comparison period measured nothing. */
+  previous?: number | null;
 };
 
 export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
@@ -376,18 +378,25 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
     );
     this.evidence = definition.evidence;
     this.#select = select;
-    this.#filterColumns = fields.flatMap(({ filter, value }) =>
-      filter === undefined ? [] : [{ filter, value }]
+    this.#filterColumns = fields.flatMap(({ filter, value, cell }) =>
+      filter === undefined ? [] : [{ filter, value, name: cellText(cell) }]
     );
     this.#breakdown = term => {
       const measure = fields.find(column => column.glossaryId === term);
-      const member =
-        fields.find(({ filter }) => filter !== undefined) ??
-        fields.find(({ format }) => !format || format.kind === 'category');
-      if (!owner || !measure || !member || member === measure) return undefined;
+      if (!measure) return undefined;
+      const others = fields.filter(column => column !== measure);
+      const drilled = others.filter(({ filter }) => filter !== undefined);
+      const [member, ...more] = drilled.length
+        ? drilled
+        : others.filter(({ format }) => !format || format.kind === 'category');
+      assertAuthoring(
+        member && more.length === 0,
+        member
+          ? `Dataset ${definition.name} is in \`explore\`, so its rows must split by one column, not ${[member, ...more].map(({ id }) => id).join(', ')}. Give only that column a \`filter\`, and numbers a \`format\`.`
+          : `Dataset ${definition.name} is in \`explore\`, so it needs a column that names what each row is.`
+      );
       const { previous } = measure as DatasetNumberDisplay<Row>;
       return {
-        owner,
         name: definition.name,
         label: member.label,
         filter: member.filter,
@@ -402,8 +411,9 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
           return reading.value.map(row => ({
             id: String(rowKey(row)),
             member: member.value(row),
-            current: Number(measure.value(row) ?? 0),
-            previous: previous && (previous(row) ?? 0),
+            name: cellText(member.cell)(row),
+            current: numberOrNull(measure.value(row)),
+            previous: previous && (previous(row) ?? null),
           }));
         },
       };
@@ -446,6 +456,18 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
   static filterColumns<Data, Input, Row>(dataset: Dataset<Data, Input, Row>) {
     return dataset.#filterColumns;
   }
+}
+
+/** What a column's own `cell` writes, when that is plain text. */
+function cellText<Row>(cell: DatasetColumnBase<Row>['cell']) {
+  return (row: Row): string | undefined => {
+    const drawn = cell?.(row, { text: '', mark: text => text });
+    return typeof drawn === 'string' && drawn ? drawn : undefined;
+  };
+}
+
+function numberOrNull(value: CsvCell): number | null {
+  return value === null || value === undefined ? null : Number(value);
 }
 
 export class Metric<Data, Input> extends RegisteredBinding {

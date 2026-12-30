@@ -14,6 +14,7 @@ import {
   use,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -42,7 +43,6 @@ import {
   type BreakdownTarget,
 } from './exploration.ts';
 import { ExploreContext } from './explore-bindings.ts';
-import { openExploration } from './explore-scope.ts';
 import { FilterScopeContext, type FilterScope } from './filter-scope.ts';
 import { DisplayedSearchContext } from './search-suggestions.ts';
 import {
@@ -129,6 +129,7 @@ function MetricWidgetContent<Data, Input>(
     );
   }
   const exploration = useExploration(RegisteredBinding.owner(metric), source, {
+    widgetId: useId(),
     shows: { kind: 'figure', metric },
     widget: () => <MetricWidget {...props} />,
     records: records && readRecords,
@@ -187,7 +188,8 @@ function TableWidgetContent<Row, Data, Input>(
   const { searchColumns, ...data } = Dataset.table(dataset, source);
   const navigation = useDetailNavigation();
   // Stable actions keep the table's rows from redrawing on every render.
-  const rowActions = useRowActions();
+  const widgetId = useId();
+  const rowActions = useRowActions(widgetId);
   const itemActions = useMemo(
     () => rowActions(actions, dataset, source, navigation),
     [rowActions, actions, dataset, source, navigation]
@@ -213,6 +215,7 @@ function TableWidgetContent<Row, Data, Input>(
     [defaultColumnVisibility, url.columnVisibility]
   );
   const exploration = useExploration(RegisteredBinding.owner(dataset), source, {
+    widgetId,
     shows: { kind: 'content', filters: filterNames(dataset) },
     binding: dataset.name,
     widget: () => <TableWidget {...props} />,
@@ -252,6 +255,7 @@ function useExploration(
   owner: object | undefined,
   source: ViewSource<unknown, unknown>,
   {
+    widgetId,
     shows,
     binding,
     widget,
@@ -265,6 +269,7 @@ function useExploration(
   return {
     view: owner,
     explore,
+    widgetId,
     shows,
     binding,
     input: source.loading ? undefined : source.input,
@@ -284,10 +289,13 @@ function filterNames<Data, Input, Row>(dataset: Dataset<Data, Input, Row>) {
 /** A dataset row's actions: those its author declared, and the drills its columns allow. A
  * drill narrows an Explore panel; from the page, it opens the widget's panel narrowed to
  * the row. Undefined when no row can have any. */
-function useRowActions() {
+function useRowActions(widgetId: string) {
   const scope = use(FilterScopeContext);
-  const hasPanels = use(InspectionOwner) !== null;
-  const exploring = use(WidgetFrameContext) === 'body';
+  const panels = use(InspectionOwner);
+  const frame = use(WidgetFrameContext);
+  const exploring = frame === 'body';
+  // Without its frame, as in a focused link, a widget has no panel to open.
+  const canDrill = exploring || (frame === 'full' && panels !== null);
   return useCallback(
     <Row, Data, Input>(
       actions: ExplorationActions<Row, Input> | undefined,
@@ -298,9 +306,7 @@ function useRowActions() {
       const owner = RegisteredBinding.owner(dataset);
       const columns = Dataset.filterColumns(dataset);
       const drills =
-        (exploring || hasPanels) &&
-        columns.length > 0 &&
-        owner instanceof DeclaredView
+        canDrill && columns.length > 0 && owner instanceof DeclaredView
           ? DeclaredView.definition(owner).filters
           : undefined;
       if (!actions && !drills) return undefined;
@@ -316,7 +322,7 @@ function useRowActions() {
         ? scope
         : {
             ...scope,
-            narrow: step => openExploration(dataset.evidence.id, step),
+            narrow: step => panels?.explore(widgetId, step),
           };
       return row => {
         const own = declared(row);
@@ -343,7 +349,7 @@ function useRowActions() {
         ];
       };
     },
-    [scope, hasPanels, exploring]
+    [scope, panels, canDrill, exploring, widgetId]
   );
 }
 
@@ -414,7 +420,13 @@ function VisualizationWidgetContent<Row, Data, Input>(
   const exploring = use(WidgetFrameContext) === 'body';
   const data = Dataset.table(dataset, source);
   const navigation = useDetailNavigation();
-  const itemActions = useRowActions()(actions, dataset, source, navigation);
+  const widgetId = useId();
+  const itemActions = useRowActions(widgetId)(
+    actions,
+    dataset,
+    source,
+    navigation
+  );
   const owner = RegisteredBinding.owner(dataset);
   const state = breakdown && breakdownState(breakdown, owner, scope);
   const controlRef = useRef<ComponentRef<'div'>>(null);
@@ -469,6 +481,7 @@ function VisualizationWidgetContent<Row, Data, Input>(
     isEmpty: (rows: readonly Row[]) => rows.length === 0,
   };
   const exploration = useExploration(owner, source, {
+    widgetId,
     shows: { kind: 'content', filters: filterNames(dataset) },
     binding: dataset.name,
     widget: initialView => (
@@ -542,6 +555,7 @@ function TextWidgetContent<Data, Input, Row>(
     RegisteredBinding.owner(props.metric ?? props.dataset),
     props.source,
     {
+      widgetId: useId(),
       shows: { kind: 'content', filters: [] },
       widget: () => <TextWidget {...props} />,
     }

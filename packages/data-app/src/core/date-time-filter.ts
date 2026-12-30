@@ -7,7 +7,6 @@ import {
   createDateTimeRangePolicy,
   type DateTimeRangeInput,
   type DateTimeRangePolicy,
-  type DateTimeRangeBaseline,
 } from './date-time-range-contract.ts';
 import { parseDateTimeRangeInput } from './date-time-range-parser.ts';
 import { resolvedDateTimeRangeParams } from './date-time-range-sql.ts';
@@ -98,8 +97,7 @@ export type DateTimeRangeFilterOptions<
 /** The picker's URL state: the selected range, relative or absolute, and the comparison toggle. */
 export type DateTimeRangeSelection = {
   range: DateTimeRange;
-  /** Compare with the range right before, or with the same days a week before. */
-  comparison?: 'previous' | 'week';
+  comparison?: 'previous';
 };
 
 /** Sent from the browser: the resolved input plus the selection and reference time it came from. */
@@ -180,17 +178,17 @@ export function dateTimeRangeFilter<
       Object.keys(value).every(
         name => name === 'range' || name === 'comparison'
       ) &&
-        (compared === undefined || (comparable && isBaseline(compared))),
+        (compared === undefined || (comparable && compared === 'previous')),
       'Invalid comparison selection.'
     );
     const range = policy.parse(value.range, now);
     assertInput(
-      !compared || policy.comparison(range, now, compared),
+      !compared || policy.comparison(range, now),
       'Comparison is outside available source coverage.'
     );
     return {
       range,
-      ...(compared ? { comparison: compared } : {}),
+      ...(compared ? { comparison: 'previous' as const } : {}),
     };
   }
   function request(
@@ -199,7 +197,11 @@ export function dateTimeRangeFilter<
   ): DateTimeRangeRequest {
     const selection = parseSelection(value, now);
     return {
-      ...policy.request(selection.range, selection.comparison, now),
+      ...policy.request(
+        selection.range,
+        selection.comparison === 'previous',
+        now
+      ),
       selection,
       reference: now.toISOString(),
     };
@@ -293,23 +295,22 @@ export function dateTimeRangeFilter<
       return { range, comparison, ...snapshot };
     },
     previous(selection) {
-      return comparable
-        ? policy.comparison(selection.range, undefined, selection.comparison)
-        : null;
+      return comparable ? policy.comparison(selection.range) : null;
     },
     valid,
     same,
     describe: selection =>
-      `${formatDateTimeRange(selection.range)}${selection.comparison ? ` vs ${selection.comparison === 'week' ? 'a week before' : 'previous period'}` : ''}`,
+      `${formatDateTimeRange(selection.range)}${selection.comparison ? ' vs previous period' : ''}`,
     read(params) {
       const range = readRange(params);
       if (!comparable) return { range };
       const state = params.get(compareKey);
       const compared: DateTimeRangeSelection = {
         range,
-        comparison: isBaseline(state) ? state : 'previous',
+        comparison: 'previous',
       };
-      const on = isBaseline(state) || (state === null && !!initial.comparison);
+      const on =
+        state === 'previous' || (state === null && !!initial.comparison);
       return on && valid(compared) ? compared : { range };
     },
     write(value) {
@@ -322,10 +323,6 @@ export function dateTimeRangeFilter<
       };
     },
   };
-}
-
-function isBaseline(value: unknown): value is DateTimeRangeBaseline {
-  return value === 'previous' || value === 'week';
 }
 
 /** Bind one date selection immediately before dispatching a query. Both periods share one

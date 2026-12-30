@@ -9,41 +9,39 @@
     gap: var(--atbl-space-md);
   }
 }
+/* Filters wrap onto several rows here, so they sit closer than on the page. */
+.altertable-control-bar.altertable-explore-filters {
+  gap: var(--atbl-space-xs);
+}
 /* The panel is the frame, so its data needs no box of its own. */
 .altertable-explore-data {
   display: grid;
   gap: var(--atbl-space-lg);
   min-width: 0;
-  --atbl-surface-padding: 0px;
 }
 .altertable-explore-data > * {
   min-width: 0;
 }
-.altertable-explore-figures {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--atbl-space-md) var(--atbl-space-xl);
+.altertable-explore-data > :not(:has(.altertable-explore-records)) {
+  --atbl-surface-padding: 0px;
 }
-.altertable-explore-figures > div {
+/* Records are widgets of their own, so they keep their frames. */
+.altertable-explore-records {
+  display: grid;
+  gap: var(--atbl-space-md);
   min-width: 0;
 }
-.altertable-explore-figures h3 {
+.altertable-explore-figure h3 {
   margin: 0;
   color: var(--atbl-muted);
   font-size: var(--atbl-type-label-size);
   font-weight: var(--atbl-type-label-weight);
 }
-.altertable-explore-figures .altertable-metric-value {
+.altertable-explore-figure .altertable-metric-value {
   margin-block: 0;
-}
-.altertable-explore-figures h3 + * .altertable-metric-value {
   font-size: var(--atbl-type-section-size);
   line-height: var(--atbl-type-heading-leading);
   letter-spacing: -0.02em;
-}
-/* On the page this explains the figure; here only the widget's own figure needs it. */
-.altertable-explore-figures h3 + * .altertable-metric-description {
-  display: none;
 }
 .altertable-explore-note {
   margin: 0;
@@ -110,6 +108,24 @@
     min-height: 44px;
   }
 }
+/* Short lists sit side by side, so a reader compares splits without opening each. */
+.altertable-explore-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--atbl-space-xl);
+  align-items: start;
+}
+.altertable-explore-split > * {
+  min-width: 0;
+}
+.altertable-explore-split > [data-wide] {
+  grid-column: 1 / -1;
+}
+.altertable-explore-split h3 {
+  margin: 0 0 var(--atbl-space-sm);
+  font-size: var(--atbl-type-label-size);
+  font-weight: var(--atbl-type-label-weight);
+}
 /* Every list shares these columns, so names, bars, and figures line up between them. */
 .altertable-changes {
   display: grid;
@@ -136,12 +152,12 @@
 .altertable-changes-answer {
   margin: 0;
   font-size: var(--atbl-type-body-size);
-  font-weight: var(--atbl-type-meta-weight);
   line-height: var(--atbl-type-label-leading);
   text-wrap: pretty;
 }
 .altertable-changes header {
   display: flex;
+  gap: var(--atbl-space-md);
   justify-content: space-between;
   margin-bottom: var(--atbl-space-xs);
   color: var(--atbl-muted);
@@ -170,31 +186,32 @@
   font-size: var(--atbl-type-label-size);
   text-align: start;
 }
+/* A pressable row's tint and focus ring reach past its text, which stays in line. */
 .altertable-changes li > button,
 .altertable-changes-toggle {
+  margin-inline: calc(-1 * var(--atbl-space-sm));
+  padding-inline: var(--atbl-space-sm);
   cursor: pointer;
 }
-/* The tint reaches past the text without moving it. */
 .altertable-changes li > button:hover,
 .altertable-changes-toggle:hover {
   background: var(--atbl-subtle);
-  box-shadow: 0 0 0 var(--atbl-space-xs) var(--atbl-subtle);
 }
 .altertable-changes li > button:focus-visible,
 .altertable-changes-toggle:focus-visible {
   outline: 2px solid var(--atbl-focus-color, currentColor);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 .altertable-changes-toggle {
   display: flex;
   align-items: center;
   gap: var(--atbl-space-sm);
   box-sizing: border-box;
-  width: 100%;
+  width: calc(100% + 2 * var(--atbl-space-sm));
   min-height: 34px;
   border: 0;
   border-radius: var(--atbl-radius-control);
-  padding: 0;
+  padding-block: 0;
   background: none;
   color: inherit;
   font: inherit;
@@ -218,18 +235,11 @@
     transition: none;
   }
 }
-/* What explains little sits below a line, as one quiet group. */
-.altertable-changes section:has(> h3 > .altertable-changes-toggle) {
-  border-top: 1px solid var(--atbl-border);
-  padding-top: var(--atbl-space-xs);
-}
-.altertable-changes section:has(> h3 > [aria-expanded='true']) {
-  padding-bottom: var(--atbl-space-md);
-}
+/* Closed breakdowns that follow each other read as one list. */
 .altertable-changes
-  section:has(> h3 > .altertable-changes-toggle)
+  section:has(> h3 > [aria-expanded='false'])
   + section:has(> h3 > .altertable-changes-toggle) {
-  margin-top: calc(var(--atbl-space-xs) - var(--atbl-space-lg));
+  margin-top: calc(-1 * var(--atbl-space-lg));
 }
 .altertable-changes-name {
   overflow: hidden;

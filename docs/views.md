@@ -153,8 +153,10 @@ function App() {
 
 ### Contributing metric records
 
-Use `metric.records()` when a detail shows the records behind that metric, then
-pass it to `<MetricWidget records={...}>`. Match record inclusion to the metric
+When a detail shows the records behind a metric, pass
+`metric.records({ target: ordersDetail, input: () => ({}) })` to
+`<MetricWidget records={...}>`. `input` receives the displayed input and returns the
+detail's own fields. Match record inclusion to the metric
 and explain non-additive measures or completeness limits. Query matching records
 rather than filtering a capped dashboard preview; use server pagination for
 larger populations.

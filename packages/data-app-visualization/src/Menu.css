@@ -76,8 +76,7 @@ a.altertable-menu-item {
 /* Where a menu asked for at a point, such as a right-click, opens. */
 .altertable-menu-point {
   position: fixed;
-  width: 0;
-  height: 0;
+  display: flex;
   pointer-events: none;
 }
 .altertable-menu-separator {

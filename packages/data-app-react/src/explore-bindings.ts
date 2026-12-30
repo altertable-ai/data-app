@@ -30,10 +30,9 @@ export type ExploredBreakdown = Breakdown & {
   view: DeclaredView<unknown, unknown>;
 };
 
-/** A breakdown with its result, and whether the panel ranks it by what it explains. */
+/** A breakdown with its result. */
 export type LoadedBreakdown = ExploredBreakdown & {
   result: ViewResult<unknown, unknown>;
-  compared: boolean;
 };
 
 /** What a panel offers about some terms, first the metric they name: that metric, and
@@ -57,7 +56,14 @@ export function explorable(
     : offered.flatMap(({ binding, view }) =>
         binding instanceof ExportDataset ? [] : [{ metric: binding, view }]
       );
+  // A dataset's other columns may name terms too, but nothing splits those.
+  const measured = new Set(
+    [own, ...bindings].map(binding =>
+      !binding || binding instanceof ExportDataset ? undefined : termOf(binding)
+    )
+  );
   for (const term of terms) {
+    if (!measured.has(term)) continue;
     const breakdowns = offered.flatMap(({ binding, view }) => {
       const breakdown =
         binding instanceof ExportDataset
@@ -94,11 +100,19 @@ function missingFilters(
   );
 }
 
+/** A panel shows a metric's breakdowns together, and each may run a query. */
+const maxBreakdowns = 6;
+
 /** Explain a declaration that would leave a breakdown out of its metric's panel. */
 export function assertExplorable(
   bindings: readonly ExploreBinding[],
   clientFilters: ClientFilters
 ) {
+  const metrics: ExploredMetric[] = [];
+  const datasets: {
+    dataset: ExportDataset<never, never>;
+    view: DeclaredView<unknown, unknown>;
+  }[] = [];
   for (const binding of bindings) {
     const view = RegisteredBinding.owner(binding);
     assertAuthoring(
@@ -106,22 +120,34 @@ export function assertExplorable(
         DeclaredView.definition(view).clientFilters === clientFilters,
       '`explore` takes metrics and datasets of views from the same createDataHooks() client.'
     );
-    if (binding instanceof ExportDataset) continue;
-    const term = termOf(binding);
-    for (const other of bindings) {
-      const owner = RegisteredBinding.owner(other);
-      if (
-        term === undefined ||
-        !(other instanceof ExportDataset) ||
-        !(owner instanceof DeclaredView) ||
-        !Dataset.breakdown(other, term)
-      )
-        continue;
-      const missing = missingFilters(view, owner);
+    if (binding instanceof ExportDataset)
+      datasets.push({ dataset: binding, view });
+    else metrics.push({ metric: binding, view });
+  }
+  const unused = new Set(datasets);
+  for (const { metric, view } of metrics) {
+    const term = termOf(metric);
+    if (term === undefined) continue;
+    const { label } = metric.definition;
+    const splits = datasets.filter(({ dataset }) =>
+      Dataset.breakdown(dataset, term)
+    );
+    for (const split of splits) {
+      unused.delete(split);
+      const missing = missingFilters(view, split.view);
       assertAuthoring(
         missing.length === 0,
-        `Dataset ${other.name} splits ${binding.definition.label}, so its operation must read the same filters. Add ${missing.join(', ')}.`
+        `Dataset ${split.dataset.name} splits ${label}, so its operation must read the same filters. Add ${missing.join(', ')}.`
       );
     }
+    assertAuthoring(
+      splits.length <= maxBreakdowns,
+      `${label} has ${splits.length} breakdowns in \`explore\`. Keep the ${maxBreakdowns} that explain it best.`
+    );
   }
+  for (const { dataset } of unused)
+    assertAuthoring(
+      false,
+      `Dataset ${dataset.name} splits no metric in \`explore\`. Give its number the \`glossaryId\` of one that is.`
+    );
 }

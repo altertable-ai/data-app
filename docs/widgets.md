@@ -226,9 +226,11 @@ inspection may render it again.
 
 ## Explore a widget
 
-A widget's title opens its Explore panel, where people filter, drill into rows,
-and see what drove a change without changing the page. Pass `explore` the
-metrics and every breakdown that could explain them:
+A widget's title opens a panel that shows what drove a change and how the number
+splits, with filters of its own. It builds this from what `explore` declares, so
+do not add tabs, a dimension picker, or a chart per dimension to the page. Keep
+there only the splits people check every time. Pass the metrics and what splits
+them:
 
 ```tsx
 // ... salesMetric from salesView, and a view for each breakdown's operation
@@ -258,20 +260,26 @@ function App() {
 }
 ```
 
-- **Its own operation**: a breakdown runs only when a panel needs it, so it needs
-  no widget. Read the same filters as the metric's operation.
-- **`glossaryId`** on a column breaks down the metric with the same term. One
-  dataset can break down several metrics, with a column for each.
-- **`filter`** makes rows drillable. It names the filter the column narrows, so
-  the column's `value` must be the filter's own value, not a label. For a date
-  filter, it is one day, such as `2026-03-09`. Declare a filter for each
-  dimension worth drilling into.
-- **`previous`** lets the panel explain a change. Return every member, including
-  one that has only earlier rows, so the parts add up to the metric in both
-  periods. Set it for rates, averages, and distinct counts too: their parts do not
-  add up, so the panel shows how each one changed.
-- **Names** come from the filter's option labels. A filter over IDs needs a label
-  for each option, whatever the column's `cell` draws.
+- **Which breakdowns**: up to six per metric, likeliest cause first. Pick
+  dimensions someone can act on, such as product or country, plus one by day.
+  Group numbers, such as order size, into a few ranges.
+- **Its own operation**, with one row per member of one dimension, and the same
+  filters as the metric's. It runs only when a panel needs it, so a breakdown
+  needs no widget.
+- **`glossaryId`** ties a column to the metric with the same term. One dataset can
+  break down several metrics, with a column for each. A chart's panel explains one
+  number: the first of its evidence's `glossaryIds` that `explore` measures. Give each
+  number to explain its own widget.
+- **`filter`** makes rows drillable. It names the filter as the operation's `filters`
+  does. The column's `value` must be the filter's own
+  value, such as an ID, or one day such as `2026-03-09` for a date filter. Rows show
+  the filter's fixed option labels. When names come from a query, return them with
+  the IDs and set `cell: row => row.teamName`.
+- **`label`** on that column titles the list, so name the dimension: "Country".
+- **`previous`** explains a change, also for rates, averages, and distinct counts.
+  Return members that have only earlier rows too, so the parts add up to the
+  metric in both periods. A breakdown by day needs no `previous`: it shows only how
+  the number splits.
 
 Read both periods in one query. Without a comparison, its bounds keep their
 default, so declare both as `nullable: true` with `defaultValue: null`:
@@ -300,9 +308,9 @@ GROUP BY campaign
 HAVING sales > 0 OR "previousSales" > 0
 ```
 
-The two periods may not touch: a reader who drills into a day compares it with the
-same weekday a week earlier. Use both bounds, and never assume that one period
-starts where the other ends.
+Use both bounds of each period: a range that ends now leaves a gap between them.
+For a balance, such as active customers, count what was active at `$period_to` and
+at `$before_to`.
 
 In a widget's own chart or list, pass `itemActions={actions}` to make rows
 drillable, and draw from the callback's rows: content that reads `result.data`

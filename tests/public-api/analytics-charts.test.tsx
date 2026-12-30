@@ -356,3 +356,23 @@ test('journey terminal labels follow their conversion outcome', () => {
     expect(readText(html)).toContain(`Step 2: ${label} 10.0 users`);
   }
 });
+
+test('a ranked row with nothing in either period shows no change', () => {
+  const text = readText(
+    renderToStaticMarkup(
+      <RankedList
+        id={row => row.country}
+        ariaLabel="Countries"
+        rows={[
+          { country: 'France', orders: 3, before: 0 },
+          { country: 'Finland', orders: 0, before: 0 },
+        ]}
+        label={row => row.country}
+        value={row => row.orders}
+        previous={row => row.before}
+      />
+    )
+  );
+  expect(text).toMatch(/France.*New.*Finland/);
+  expect(text).not.toMatch(/Finland.*New/);
+});

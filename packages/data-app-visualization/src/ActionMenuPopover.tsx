@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { I18nProvider, SubmenuTrigger, useLocale } from 'react-aria-components';
+import { createPortal } from 'react-dom';
 
 import {
   filledSections,
@@ -52,14 +53,19 @@ export function ActionMenuPopover({
   );
   return (
     <MenuDirection rtl={rtl}>
-      {!(anchor instanceof Element) && (
-        <span
-          ref={point}
-          aria-hidden="true"
-          className="altertable-menu-point"
-          style={{ left: anchor.x, top: anchor.y }}
-        />
-      )}
+      {!(anchor instanceof Element) &&
+        // On the body, as a dialog that slides in would offset a fixed element. React
+        // Aria misplaces a menu whose anchor is itself fixed, so it measures a child.
+        createPortal(
+          <span
+            aria-hidden="true"
+            className="altertable-menu-point"
+            style={{ left: anchor.x, top: anchor.y }}
+          >
+            <span ref={point} />
+          </span>,
+          document.body
+        )}
       <MenuPopover
         isOpen
         onOpenChange={open => {

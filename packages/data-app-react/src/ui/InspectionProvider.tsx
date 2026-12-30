@@ -10,6 +10,7 @@ import {
   type RefObject,
 } from 'react';
 
+import type { ExploreStep } from '../explore-scope.ts';
 import type { WidgetExploration } from '../widget-exploration.ts';
 import {
   InspectionSheet,
@@ -152,6 +153,22 @@ function createInspectionStore() {
       if (selection.inspection.props.open !== undefined)
         selection.inspection.props.onOpenChange?.(false);
       else dismiss(key);
+    },
+    /** Open a widget's panel already narrowed by one step, which Back undoes. */
+    explore(this: void, widgetId: string, step: ExploreStep) {
+      const inspection = [...subjects.values()].find(
+        ({ exploration }) => exploration?.widgetId === widgetId
+      );
+      if (!inspection) return;
+      publish({ inspection, open: true, tab: undefined });
+      writeSearch(
+        {
+          [appUrlKeys.about]: inspection.id,
+          [appUrlKeys.tab]: null,
+          [appUrlKeys.explore]: JSON.stringify([step]),
+        },
+        'push'
+      );
     },
     controlled(inspection: Inspection, open: boolean | undefined) {
       if (open === true) show(inspection);

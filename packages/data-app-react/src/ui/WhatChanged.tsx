@@ -15,14 +15,14 @@ import { use, useId, useState, type CSSProperties } from 'react';
 import { changesOf, driversOf, uneven, type Drivers } from '../drivers.ts';
 import type { LoadedBreakdown } from '../explore-bindings.ts';
 import { FilterScopeContext } from '../filter-scope.ts';
-import { breakdownRows } from './BreakdownChart.tsx';
+import { breakdownRows, roundedFormat } from './BreakdownChart.tsx';
 import type { MetricDefinition } from './metric.ts';
 
 type WhatChangedProps = {
   metric: MetricDefinition;
   reading: MetricReading;
-  /** The reading answers the panel's filters, not earlier ones. */
-  settled: boolean;
+  /** The request behind the reading. */
+  result: LoadedBreakdown['result'];
   breakdowns: readonly LoadedBreakdown[];
 };
 
@@ -31,14 +31,15 @@ type WhatChangedProps = {
 export function WhatChanged({
   metric,
   reading,
-  settled,
+  result,
   breakdowns,
 }: WhatChangedProps) {
   const scope = use(FilterScopeContext);
   const waiting =
-    !settled ||
-    reading.loading ||
-    breakdowns.some(({ result }) => result.refreshing);
+    result.view.kind === 'loading' ||
+    [result, ...breakdowns.map(breakdown => breakdown.result)].some(
+      ({ refreshing }) => refreshing
+    );
   if (waiting)
     return (
       <output className="altertable-changes">
@@ -46,11 +47,14 @@ export function WhatChanged({
         <Skeleton />
       </output>
     );
+  // The number above says why it has no answer for these filters.
+  if (reading.loading || result.view.kind !== 'ready') return null;
   const { current, previous } = reading.value;
   if (previous === null || previous === undefined)
     return (
       <p className="altertable-explore-note">
-        The earlier period has no data to compare with.
+        The earlier period has no data to compare with. Breakdown shows how this
+        period splits.
       </p>
     );
   const failed = breakdowns.filter(
@@ -62,7 +66,9 @@ export function WhatChanged({
     .map(breakdown => {
       const parts = breakdownRows(breakdown, scope).map(row => ({
         ...row,
+        current: row.current ?? 0,
         previous: row.previous ?? 0,
+        isNew: row.previous === null,
       }));
       return {
         breakdown,
@@ -70,32 +76,43 @@ export function WhatChanged({
         drivers: driversOf(parts, { current, previous }),
       };
     });
-  const explained = loaded
+  // One part alone repeats the number, so it is left out while others split it.
+  const several = loaded.filter(({ parts }) => changesOf(parts).length > 1);
+  const compared = several.length > 0 ? several : loaded;
+  const explained = compared
     .flatMap(({ breakdown, drivers }) =>
       drivers ? [{ breakdown, drivers }] : []
     )
     .toSorted((a, b) => b.drivers.unevenness - a.drivers.unevenness);
   // A rate or a distinct count is not the sum of its parts, but each part has its own.
   // Lists whose parts moved least alike come first.
-  const apart = loaded
+  const apart = compared
     .flatMap(({ breakdown, parts, drivers }) =>
       drivers ? [] : [{ breakdown, parts: changesOf(parts) }]
     )
+    .filter(({ parts }) => parts.length > 0)
     .toSorted((a, b) => spread(b.parts) - spread(a.parts));
   const all = [
     ...explained.flatMap(({ drivers }) => drivers.parts),
     ...apart.flatMap(({ parts }) => parts),
   ];
-  const format = roundedFormat(metric.format, all);
+  const format = roundedFormat(
+    metric.format,
+    all.map(part => part.change)
+  );
   return (
     <div className="altertable-changes" style={scaleOf(all)}>
-      <p className="altertable-changes-answer">
-        {/* A change from zero has no percentage for the number above to show. */}
-        {previous === 0 && current !== 0 && 'Up from 0. '}
-        {explained[0]
-          ? answer(explained[0].drivers, current - previous, format)
-          : `${metric.label} is not the sum of its parts, so compare how each one changed.`}
-      </p>
+      {loaded.length > 0 && (
+        <p className="altertable-changes-answer">
+          {/* A change from zero has no percentage for the number above to show. */}
+          {previous === 0 && current > 0 && 'Up from 0. '}
+          {explained[0]
+            ? answer(explained[0].drivers, current - previous, format)
+            : apart.length > 0
+              ? `${metric.label} is not the sum of its parts, so compare how each one changed.`
+              : 'The breakdowns have no data in either period.'}
+        </p>
+      )}
       {explained.map(({ breakdown, drivers }) => {
         const List =
           drivers.unevenness < uneven ? CollapsedDriverList : DriverList;
@@ -140,19 +157,6 @@ export function WhatChanged({
   );
 }
 
-/** Cents are noise next to changes in the thousands. */
-function roundedFormat(
-  format: MetricFormat,
-  parts: Drivers['parts']
-): MetricFormat {
-  return format.kind === 'currency' &&
-    !format.compact &&
-    format.maximumFractionDigits === undefined &&
-    parts.some(part => Math.abs(part.change) >= 1000)
-    ? { ...format, maximumFractionDigits: 0 }
-    : format;
-}
-
 /** One scale for every list, so a bar's length means the same in each. */
 function scaleOf(parts: Drivers['parts']) {
   const changes = parts.map(part => part.change);
@@ -182,7 +186,7 @@ function answer(
     part => part.change && Math.sign(part.change) !== Math.sign(lead.change)
   );
   const offset = against
-    ? `, while ${against.label} ${against.change > 0 ? 'rose' : 'fell'} by ${formatMetric(Math.abs(against.change), format)}`
+    ? `, while ${against.label} ${against.change > 0 ? 'rose' : 'fell'} by ${amountOf(against.change, format)}`
     : '';
   if (change === 0 || Math.sign(lead.change) !== Math.sign(change))
     return `${lead.label} changed by ${signed(lead.change, format)}${offset}.`;
@@ -193,8 +197,8 @@ function answer(
   const share = main.change / change;
   if (share < 0.5)
     return `The ${direction} is spread out: ${main.label} is the largest part, at ${formatPercent(share)}.`;
-  const amount = share >= 0.995 ? 'all' : formatPercent(share);
-  return `${main.label} accounts for ${amount} of the ${direction}${offset}.`;
+  const portion = share >= 0.995 ? 'all' : formatPercent(share);
+  return `${main.label} accounts for ${portion} of the ${direction}${offset}.`;
 }
 
 /** Parts shown before a reader asks for the rest, largest change first. */
@@ -232,7 +236,7 @@ function CollapsedDriverList({ label, ...parts }: DriverListProps) {
           onClick={() => setOpen(!open)}
         >
           {label}
-          <span>Changed evenly</span>
+          <span>Nothing stands out</span>
           <AppIcon name="disclosure" size={14} />
         </button>
       </h3>
@@ -255,51 +259,55 @@ function DriverRows({
   return (
     <>
       <ul>
-        {shown.map(({ id, label: name, current, previous, change, drill }) => {
-          const good =
-            favorableDirection &&
-            change !== 0 &&
-            change > 0 === (favorableDirection === 'up');
-          const content = (
-            <>
-              <span className="altertable-changes-name">{name}</span>
-              <span
-                aria-hidden
-                className="altertable-changes-bar"
-                data-direction={change < 0 ? 'down' : 'up'}
-                style={{ '--change': Math.abs(change) } as CSSProperties}
-              />
-              <span
-                className="altertable-changes-change"
-                data-tone={
-                  good === undefined || !change
-                    ? undefined
-                    : good
-                      ? 'good'
-                      : 'bad'
-                }
-              >
-                {signed(change, format)}
-              </span>
-              <span className="altertable-changes-from">
-                {format.kind === 'ratio'
-                  ? `from ${formatMetric(previous, format)}`
-                  : changeOf(current, previous, undefined)?.text}
-              </span>
-            </>
-          );
-          return (
-            <li key={id}>
-              {drill ? (
-                <button type="button" onClick={drill.onSelect}>
-                  {content}
-                </button>
-              ) : (
-                <div>{content}</div>
-              )}
-            </li>
-          );
-        })}
+        {shown.map(
+          ({ id, label: name, current, previous, isNew, change, drill }) => {
+            const good =
+              favorableDirection &&
+              change !== 0 &&
+              change > 0 === (favorableDirection === 'up');
+            const content = (
+              <>
+                <span className="altertable-changes-name">{name}</span>
+                <span
+                  aria-hidden
+                  className="altertable-changes-bar"
+                  data-direction={change < 0 ? 'down' : 'up'}
+                  style={{ '--change': Math.abs(change) } as CSSProperties}
+                />
+                <span
+                  className="altertable-changes-change"
+                  data-tone={
+                    good === undefined || !change
+                      ? undefined
+                      : good
+                        ? 'good'
+                        : 'bad'
+                  }
+                >
+                  {signed(change, format)}
+                </span>
+                <span className="altertable-changes-from">
+                  {format.kind === 'ratio'
+                    ? isNew
+                      ? 'New'
+                      : `from ${formatMetric(previous, format)}`
+                    : changeOf(current, previous, undefined)?.text}
+                </span>
+              </>
+            );
+            return (
+              <li key={id}>
+                {drill ? (
+                  <button type="button" onClick={drill.onSelect}>
+                    {content}
+                  </button>
+                ) : (
+                  <div>{content}</div>
+                )}
+              </li>
+            );
+          }
+        )}
       </ul>
       {shown.length < parts.length && (
         <Button size="compact" onClick={() => setShowsAll(true)}>
@@ -312,7 +320,11 @@ function DriverRows({
 
 function signed(value: number, format: MetricFormat) {
   const sign = value > 0 ? '+' : value < 0 ? '−' : '';
-  const size = formatMetric(Math.abs(value), format);
-  // A change between two percentages is in points; "%" would read as relative.
-  return `${sign}${format.kind === 'ratio' ? size.replace('%', ' pts') : size}`;
+  return `${sign}${amountOf(value, format)}`;
+}
+
+/** A change between two percentages is in points; "%" would read as relative. */
+function amountOf(change: number, format: MetricFormat) {
+  const size = formatMetric(Math.abs(change), format);
+  return format.kind === 'ratio' ? size.replace('%', ' pts') : size;
 }

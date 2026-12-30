@@ -9,15 +9,17 @@ import { DeclaredView, type ViewResult } from './view-runtime.tsx';
 
 /** What a widget gives its Explore panel, so the panel can draw it again from its own result. */
 export type WidgetExploration = {
+  /** Tells apart widgets that show the same dataset. */
+  widgetId: string;
   view: DeclaredView<unknown, unknown>;
-  /** A figure stands above every tab. Other content has its own tab, unless its rows are
-   * all of one member of a filter. */
+  /** A figure stands above every tab. Other content leads the Breakdown tab, unless its
+   * rows are all of one member of a filter. */
   shows:
     | { kind: 'figure'; metric: AnyMetric }
     | { kind: 'content'; filters: readonly string[] };
   /** What `<DataApp>` lets people explore. */
   explore: readonly ExploreBinding[];
-  /** The dataset a widget shows, whose own tab stands in for its breakdown. */
+  /** The dataset a widget shows, which stands in for its breakdown. */
   binding?: string;
   /** The input whose data the page shows. */
   input?: unknown;

@@ -1,12 +1,14 @@
+import type { BreakdownPart } from './bindings.ts';
 import type { Drill } from './exploration.ts';
 
-/** One member of a breakdown in both periods. */
-export type DriverPart = {
-  id: string;
-  label: string;
+/** One member of a breakdown as readers know it. */
+export type BreakdownRow = BreakdownPart & { label: string; drill?: Drill };
+/** The same with both periods, a missing one counting as 0. */
+type DriverPart = BreakdownRow & {
   current: number;
   previous: number;
-  drill?: Drill;
+  /** The earlier period measured nothing, rather than 0. */
+  isNew: boolean;
 };
 export type Drivers = {
   parts: readonly (DriverPart & { change: number })[];

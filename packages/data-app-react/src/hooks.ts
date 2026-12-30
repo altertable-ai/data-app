@@ -152,13 +152,13 @@ type DrillFilterName<Filters extends FilterCollection> = {
       ? Name
       : never;
 }[keyof Filters & string];
-type DrillFilterKind = 'dimension' | 'choice' | 'multiChoice' | 'dateTimeRange';
-const drillFilterKinds: ReadonlySet<string> = new Set<DrillFilterKind>([
+const drillFilterKinds = [
   'dimension',
   'choice',
   'multiChoice',
   'dateTimeRange',
-]);
+] as const;
+type DrillFilterKind = (typeof drillFilterKinds)[number];
 
 /** Types catch this first; plain JavaScript reaches it unchecked. */
 function checkFilterColumns(
@@ -171,7 +171,7 @@ function checkFilterColumns(
     const filter = filters[filterName];
     assertAuthoring(
       filter &&
-        drillFilterKinds.has(filter.kind) &&
+        drillFilterKinds.some(kind => kind === filter.kind) &&
         filter.presentation?.group !== 'display',
       `Column ${id} of dataset ${name} cannot narrow “${filterName}”. Name a dimension, choice, or date filter that its operation reads.`
     );

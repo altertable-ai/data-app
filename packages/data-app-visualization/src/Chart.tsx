@@ -981,14 +981,16 @@ function namesNeedRows<Row>(data: ChartData<Row>, layout: ChartLayout) {
 }
 
 /** Sample labels become action menus where each sample has room for one. A date cannot
- * shorten as a name can, so without room for all of it the time axis stays. */
+ * shorten as a name can, so it needs a wide bar: at the ends of a line, half would not fit. */
 function hasLabelButtons(
   layout: ChartLayout,
   scale: ChartData<unknown>['scale']
 ) {
-  return layout.horizontal
-    ? layout.band >= 24 && layout.horizontal.names.length === layout.x.length
-    : sampleWidth(layout) >= (scale === 'time' ? 112 : 28);
+  if (layout.horizontal)
+    return (
+      layout.band >= 24 && layout.horizontal.names.length === layout.x.length
+    );
+  return scale === 'time' ? layout.band >= 112 : sampleWidth(layout) >= 28;
 }
 
 function sampleWidth(layout: ChartLayout) {

@@ -172,7 +172,8 @@ function split(name: string, input: Input, by: Dimension) {
   return [...members].map(member => ({
     member,
     revenue: total(current.filter(fact => fact[by] === member)),
-    before: previous && total(previous.filter(fact => fact[by] === member)),
+    // As a SQL count, 0 rather than missing when there is no comparison.
+    before: total((previous ?? []).filter(fact => fact[by] === member)),
   }));
 }
 function total(rows: readonly Fact[]) {
@@ -191,6 +192,11 @@ const { defineView } = createDataHooks(client);
 const dataContext = createDataContext({ sales: 'sales' })({
   description: 'Sales',
   glossary: {
+    region: {
+      term: 'Region',
+      definition: 'Where a sale was made.',
+      queryNames: ['sales'],
+    },
     revenue: {
       term: 'Revenue',
       definition: 'Paid sales.',
@@ -242,7 +248,8 @@ const average = totals.metric(
   },
   () => ({ current: 37, previous: 35 })
 );
-type Part = { revenue: number; before: number | undefined };
+const search = new URLSearchParams(location.search);
+type Part = { revenue: number; before: number };
 const measure = {
   glossaryId: 'revenue',
   value: (row: Part) => row.revenue,
@@ -253,7 +260,11 @@ const regions = regionView.dataset({
   name: 'Revenue by region',
   rowKey: row => row.member,
   columns: {
-    region: { value: row => row.member, filter: 'region' },
+    region: {
+      value: row => row.member,
+      filter: 'region',
+      glossaryId: 'region',
+    },
     revenue: measure,
   },
   evidence: { id: 'regions', glossaryIds: ['revenue'] },
@@ -263,7 +274,14 @@ const channels = channelView.dataset({
   name: 'Revenue by channel',
   rowKey: row => row.member,
   columns: {
-    channel: { value: row => row.member, filter: 'channel' },
+    channel: {
+      value: row => row.member,
+      filter: 'channel',
+      // As when a query returns the names of the IDs it groups by.
+      ...(search.has('named') && {
+        cell: (row: { member: string }) => `Channel ${row.member}`,
+      }),
+    },
     revenue: measure,
     average: {
       glossaryId: 'average',
@@ -274,6 +292,20 @@ const channels = channelView.dataset({
   },
   evidence: { id: 'channels', glossaryIds: ['revenue'] },
 });
+/** More ways to split revenue than a panel shows, when a test asks for them. */
+const extras = Array.from(
+  { length: Number(search.get('extras')) },
+  (_, index) =>
+    channelView.dataset({
+      name: `Extra ${index}`,
+      rowKey: row => row.member,
+      columns: {
+        channel: { value: row => row.member, filter: 'channel' },
+        revenue: measure,
+      },
+      evidence: { id: `extra-${index}`, glossaryIds: ['revenue'] },
+    })
+);
 const days = dayView.dataset({
   name: 'Revenue by day',
   rowKey: row => row.member,
@@ -283,6 +315,17 @@ const days = dayView.dataset({
   },
   evidence: { id: 'days', glossaryIds: ['revenue'] },
 });
+/** Splits revenue by two columns at once, which a panel cannot list. */
+const ambiguous = soldView.dataset({
+  name: 'Revenue by day and region',
+  rowKey: row => `${row.day} ${row.region} ${row.channel}`,
+  columns: {
+    day: { filter: 'period' },
+    region: { filter: 'region' },
+    revenue: { glossaryId: 'revenue', format: { kind: 'count' } },
+  },
+  evidence: { id: 'ambiguous', glossaryIds: ['revenue'] },
+});
 const sold = soldView.dataset({
   name: 'Sales',
   rowKey: row => `${row.day} ${row.region} ${row.channel}`,
@@ -291,7 +334,8 @@ const sold = soldView.dataset({
     region: { filter: 'region' },
     revenue: {},
   },
-  evidence: { id: 'sold', glossaryIds: ['revenue'] },
+  // It names its region column first, which no number measures.
+  evidence: { id: 'sold', glossaryIds: ['region', 'revenue'] },
 });
 
 type RegionRow = Part & { member: string };
@@ -320,32 +364,39 @@ const totalsContent = totals.content(source => (
     <MetricWidget metric={average} source={source} />
   </>
 ));
-const regionContent = regionView.content(source => (
-  <VisualizationWidget
-    dataset={regions}
-    source={source}
-    viewLabel="Region display"
-    views={[
-      {
-        id: 'list',
-        label: 'List',
-        render: (rows, actions) => (
-          <RegionList label="Region list" rows={rows} itemActions={actions} />
-        ),
-      },
-      {
-        id: 'other',
-        label: 'Other',
-        render: (rows, actions) => (
-          <RegionList
-            label="Other region list"
-            rows={rows}
-            itemActions={actions}
-          />
-        ),
-      },
-    ]}
-  />
+const regionContent = regionView.content(
+  source => (
+    <VisualizationWidget
+      dataset={regions}
+      source={source}
+      viewLabel="Region display"
+      views={[
+        {
+          id: 'list',
+          label: 'List',
+          render: (rows, actions) => (
+            <RegionList label="Region list" rows={rows} itemActions={actions} />
+          ),
+        },
+        {
+          id: 'other',
+          label: 'Other',
+          render: (rows, actions) => (
+            <RegionList
+              label="Other region list"
+              rows={rows}
+              itemActions={actions}
+            />
+          ),
+        },
+      ]}
+    />
+  ),
+  { id: 'region-list' }
+);
+/** A second widget over the same dataset. */
+const regionTableContent = regionView.content(source => (
+  <TableWidget dataset={regions} source={source} title="Region table" />
 ));
 const dayContent = dayView.content(source => (
   <VisualizationWidget dataset={days} source={source}>
@@ -373,10 +424,21 @@ function App() {
     <DataApp
       view={totals}
       summaryViews={[regionView, dayView, soldView]}
-      explore={[revenue, refunds, average, regions, channels, days]}
+      explore={[
+        revenue,
+        refunds,
+        average,
+        regions,
+        channels,
+        days,
+        ...extras,
+        ...(search.has('unmatched') ? [sold] : []),
+        ...(search.has('ambiguous') ? [ambiguous] : []),
+      ]}
     >
       <DataSection content={totalsContent} />
       <DataSection content={regionContent} />
+      {search.has('twin') && <DataSection content={regionTableContent} />}
       <DataSection content={dayContent} />
       <DataSection content={soldContent} />
     </DataApp>

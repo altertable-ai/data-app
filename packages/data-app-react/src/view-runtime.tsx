@@ -141,6 +141,8 @@ export type FilterControls = {
   setSearch?: (query: string) => void;
   /** Each scope filter's control by filter name, for a panel with its own scope. */
   scopeControls: ReadonlyMap<string, ReactNode>;
+  /** Clears these scope filters; undefined when none of them narrows anything. */
+  clearFilters: (names: readonly string[]) => (() => void) | undefined;
   /** Names a filter value for readers, with the option labels loaded so far. */
   describeValue: (name: string, value: unknown) => string;
   searchControls: ReactNode;
