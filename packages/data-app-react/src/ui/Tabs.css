@@ -3,9 +3,7 @@
    The divider is painted under the tabs instead of a border so it keeps the
    content width. */
 .altertable-tabs .react-aria-TabList {
-  --atbl-internal-tab-gap: var(--atbl-space-lg);
   display: flex;
-  gap: var(--atbl-internal-tab-gap);
   margin: calc(-1 * var(--atbl-internal-focus-ring-space));
   padding: var(--atbl-internal-focus-ring-space);
   overflow-x: auto;
@@ -18,10 +16,10 @@
   scrollbar-width: none;
 }
 .altertable-tabs .react-aria-Tab {
-  position: relative;
   flex: none;
   margin-bottom: -1px;
-  padding: 0 1px 12px;
+  /* Padding, not a gap, so neighbors meet and a click between two never misses. */
+  padding: 0 calc(var(--atbl-space-lg) / 2) 12px;
   border-bottom: 2px solid transparent;
   color: var(--atbl-muted);
   font-size: var(--atbl-type-label-size);
@@ -30,21 +28,6 @@
   transition:
     color var(--atbl-duration-fast) var(--atbl-ease-standard),
     border-color var(--atbl-duration-normal) var(--atbl-ease-standard);
-}
-/* Each tab takes half the gap on either side, so moving between two never misses. The
-   ends stay put, since reaching past them would make the list scroll. */
-.altertable-tabs .react-aria-Tab::before {
-  content: '';
-  position: absolute;
-  /* Down to the bottom of the selection line, a border. */
-  inset-block: 0 -2px;
-  inset-inline: calc(var(--atbl-internal-tab-gap) / -2);
-}
-.altertable-tabs .react-aria-Tab:first-child::before {
-  inset-inline-start: 0;
-}
-.altertable-tabs .react-aria-Tab:last-child::before {
-  inset-inline-end: 0;
 }
 .altertable-tabs .react-aria-Tab[data-hovered] {
   color: var(--atbl-text);
@@ -62,7 +45,6 @@
   width: fit-content;
   max-width: 100%;
   margin: 0;
-  --atbl-internal-tab-gap: 2px;
   padding: 3px;
   border-radius: var(--atbl-radius-control);
   background: var(--atbl-subtle);
