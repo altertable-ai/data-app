@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.87.0](https://github.com/altertable-ai/data-app/compare/v0.86.0...v0.87.0) (2026-12-30)
+
+
+### Features
+
+* **react:** explore why a number moved from its widget ([#278](https://github.com/altertable-ai/data-app/issues/278)) ([659322f](https://github.com/altertable-ai/data-app/commit/659322f0b97534e1ff2d23eaefdfc4bb8d1092ea))
+* **react:** give widgets a menu with description and SQL ([#276](https://github.com/altertable-ai/data-app/issues/276)) ([d759371](https://github.com/altertable-ai/data-app/commit/d759371dd3de2522baa8da0486aa184b49558f36))
+* **react:** join dashboard widgets into rounded panels ([#272](https://github.com/altertable-ai/data-app/issues/272)) ([144007a](https://github.com/altertable-ai/data-app/commit/144007ab8131f04d7d617f99ba1e89b2c7e1b24c))
+
+
+### Bug Fixes
+
+* make filters, charts, and touch controls reliable in embedded apps ([#275](https://github.com/altertable-ai/data-app/issues/275)) ([8c03c8e](https://github.com/altertable-ai/data-app/commit/8c03c8e1444c9138450c0f52de7fa6844fbf5544))
+* **react:** keep calendar popup controls out of page landmarks ([#267](https://github.com/altertable-ai/data-app/issues/267)) ([08b0e6a](https://github.com/altertable-ai/data-app/commit/08b0e6a9734a6e815c2226e66897374dbb4eb1ec))
+* **react:** keep every overlay out of page landmarks ([#271](https://github.com/altertable-ai/data-app/issues/271)) ([1d56320](https://github.com/altertable-ai/data-app/commit/1d563200b39ef4882b18b2fcf0961c84808ae8cd))
+* **react:** validate calendar ranges before keyboard submission ([#266](https://github.com/altertable-ai/data-app/issues/266)) ([4117581](https://github.com/altertable-ai/data-app/commit/4117581f6b558f964bde02a66a3b2f2211ff072b))
+
 ## [0.86.0](https://github.com/altertable-ai/data-app/compare/v0.85.0...v0.86.0) (2026-12-23)
 
 
