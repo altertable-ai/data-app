@@ -12,6 +12,7 @@ import { useMergeRefs } from '@floating-ui/react';
 import {
   Fragment,
   startTransition,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -76,6 +77,7 @@ type ExplorePanelProps = Omit<InspectionSheetProps, 'tab' | 'onTabChange'> & {
 export function ExplorePanel({
   exploration,
   tab: requestedTab,
+  onTabChange,
   ...props
 }: ExplorePanelProps) {
   const { view, input, explore, shows } = exploration;
@@ -84,25 +86,15 @@ export function ExplorePanel({
   const { steps, params } = useShownSteps(explored);
   const [moves, setMoves] = useState(0);
   /** With the steps, so focus finds what the move opened. */
-  function countMove() {
+  const countMove = useCallback(() => {
     startTransition(() => setMoves(count => count + 1));
-  }
+  }, []);
   const pageTime = referenceOf(input);
-  const scope: ExploreScope = {
-    ...explored,
-    // Counting from the page's time, the panel starts from the page's own result.
-    reference: pageTime === undefined ? undefined : new Date(pageTime),
-    narrow(changes) {
-      countMove();
-      // A comparison adds a first tab, which must not take a reader off this one.
-      props.onTabChange(tab);
-      explored.narrow(changes);
-    },
-    truncate(count) {
-      countMove();
-      explored.truncate(count);
-    },
-  };
+  // Counting from the page's time, the panel starts from the page's own result.
+  const reference = useMemo(
+    () => (pageTime === undefined ? undefined : new Date(pageTime)),
+    [pageTime]
+  );
   const { number, breakdowns } = explorable(
     explore,
     view,
@@ -111,7 +103,7 @@ export function ExplorePanel({
   );
   function pinned(name: string | undefined) {
     const filter = name === undefined ? undefined : filters[name];
-    return !!filter && keepsOneMember(filter, params, scope.reference);
+    return !!filter && keepsOneMember(filter, params, reference);
   }
   const compared =
     number && isComparing(filters, params)
@@ -129,6 +121,24 @@ export function ExplorePanel({
   if (compared.length > 0)
     tabs.unshift({ id: 'changes', label: 'What changed' });
   const tab = resolveTab(requestedTab, tabs);
+  // Stable, so filters inside the panel do not resubscribe on every render.
+  const scope = useMemo(
+    (): ExploreScope => ({
+      ...explored,
+      reference,
+      narrow(changes) {
+        countMove();
+        // A comparison adds a first tab, which must not take a reader off this one.
+        onTabChange(tab);
+        explored.narrow(changes);
+      },
+      truncate(count) {
+        countMove();
+        explored.truncate(count);
+      },
+    }),
+    [explored, reference, onTabChange, tab, countMove]
+  );
   // One view may serve several of these, so any of them can run it.
   const views = new Map<DeclaredView<unknown, unknown>, boolean>();
   function run(view: DeclaredView<unknown, unknown>, enabled: boolean) {
@@ -150,6 +160,7 @@ export function ExplorePanel({
         {resultOf => (
           <ExploredSheet
             {...props}
+            onTabChange={onTabChange}
             exploration={exploration}
             own={resultOf(view)}
             number={number && loadNumber(number, resultOf(number.view))}

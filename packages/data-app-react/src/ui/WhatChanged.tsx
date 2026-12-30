@@ -326,5 +326,5 @@ function signed(value: number, format: MetricFormat) {
 /** A change between two percentages is in points; "%" would read as relative. */
 function amountOf(change: number, format: MetricFormat) {
   const size = formatMetric(Math.abs(change), format);
-  return format.kind === 'ratio' ? size.replace('%', ' pts') : size;
+  return format.kind === 'ratio' ? size.replaceAll('%', ' pts') : size;
 }

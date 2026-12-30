@@ -178,6 +178,40 @@ test('selected-label failures are visible and retry recovers the picker and summ
     .toBe(1);
 });
 
+test('Escape right after a retry closes the picker and keeps the filters open', async ({
+  page,
+}) => {
+  const params = new URLSearchParams({
+    ...routeFilters('eu', 'far'),
+    'fail-label': '1',
+  });
+  await page.goto(`/exploration?${params}`);
+  await page.getByRole('button', { name: /^Filters/ }).click();
+  const filters = page.getByRole('dialog', { name: 'Filters', exact: true });
+  await filters
+    .getByRole('button', { name: 'Country far', exact: true })
+    .click();
+  const retry = page.getByRole('button', { name: 'Retry', exact: true });
+  await retry.waitFor();
+  await page.evaluate(() => {
+    document.body.dataset.retryLabels = 'true';
+    // Hold frames, as a busy page does, so nothing else can move focus in time.
+    window.requestAnimationFrame = () => 0;
+  });
+  await retry.click();
+  await retry.waitFor({ state: 'detached' });
+  expect(
+    await page
+      .getByRole('searchbox', { name: 'Search country values', exact: true })
+      .evaluate(element => element === document.activeElement)
+  ).toBe(true);
+  await page.keyboard.press('Escape');
+  await page
+    .getByRole('dialog', { name: 'Country options', exact: true })
+    .waitFor({ state: 'detached' });
+  expect(await filters.getAttribute('data-closing')).toBeNull();
+});
+
 test('metric and table actions share detail navigation and restore their triggers', async ({
   page,
 }) => {
