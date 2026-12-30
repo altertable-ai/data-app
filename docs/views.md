@@ -146,14 +146,17 @@ function App() {
 - An action or `metric.records()` returns those own fields and any filter it
   narrows, such as the clicked group; the other filters carry over.
 - Pass serializable IDs, never records or credentials. `parseInput` can reuse
-  the operation's `input`.
+  the operation's `input`, which also reads back the filters the URL holds. A
+  parser of your own receives dates as ISO text after a reload.
 - Detail content receives `result.scope`; `describeInput` defaults to the
   filters' description.
 
 ### Contributing metric records
 
-Use `metric.records()` when a detail shows the records behind that metric, then
-pass it to `<MetricWidget records={...}>`. Match record inclusion to the metric
+When a detail shows the records behind a metric, pass
+`metric.records({ target: ordersDetail, input: () => ({}) })` to
+`<MetricWidget records={...}>`. `input` receives the displayed input and returns the
+detail's own fields. Match record inclusion to the metric
 and explain non-additive measures or completeness limits. Query matching records
 rather than filtering a capped dashboard preview; use server pagination for
 larger populations.

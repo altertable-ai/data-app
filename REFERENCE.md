@@ -558,7 +558,7 @@ createDataHooks().defineView.definition.isEmpty?: ((data: OutputOf<Operations[Na
 createDataHooks().defineView.definition.emptyFallback?: EmptyContent — Inherited by DataSection unless it supplies its own copy.
 createDataHooks().defineView().filter: (): FilterTarget<Partial<{ [Key in keyof FiltersOf<Operations[Name]>]: Extract<FiltersOf<Operations[Name]>[Key]['presentation'], { group: 'display'; }> extends never ? FilterValues<...>[Key] : never; }>>
 createDataHooks().defineView().breakdown: <Key extends DisplayChoiceName<Filters>>(key: Key): FiltersOf<Operations[Name]>[Key] extends ChoiceFilter<infer Value extends string> ? BreakdownTarget<Value> : never
-createDataHooks().defineView().dataset: <Row = DatasetRows<Data>, const Columns extends Record<string, object> = Record<string, object>>(definition: BoundDatasetDefinition<Data, FilterInput<Filters>, Row, Columns, Context>): Dataset<OutputOf<Operations[Name]>, FilterInput<FiltersOf<Operations[Name]>>, Row>
+createDataHooks().defineView().dataset: <Row = DatasetRows<Data>, const Columns extends Record<string, object> = Record<string, object>>(definition: BoundDatasetDefinition<Data, FilterInput<Filters>, Row, Columns, Context, DrillFilterName<Filters>>): Dataset<OutputOf<Operations[Name]>, FilterInput<FiltersOf<Operations[Name]>>, Row>
 createDataHooks().defineView().metric: (definition: Parameters<Context['metric']>[0], select: (data: Data, input: FilterInput<Filters>) => HasPeriod<Filters> extends true ? MetricValues : MetricValuesWithoutPrevious): Metric<OutputOf<Operations[Name]>, FilterInput<FiltersOf<Operations[Name]>>>
 createDataHooks().defineView().scope: (snapshot: DisplayedSnapshot<Data, FilterInput<Filters>>): string
 createDataHooks().defineView().content: (render: (state: DataContentState<Data, FilterInput<Filters>>) => ReactNode, options?: WidgetContentOptions): ViewContent<OutputOf<Operations[Name]>, FilterInput<FiltersOf<Operations[Name]>>> — Options are optional. For a read-only `?_widget=<id>` link, declare content at module scope with a stable `id`. Use `waitForReady` for custom asynchronous drawing.
@@ -597,6 +597,7 @@ DataApp.view: DataAppView<Data, Input> [variant 2 of 2] — The headline view. `
 DataApp.summaryViews?: SummaryViews [variant 2 of 2] — Views that load with `view` and share its data context. Include any other views that own exported datasets.
 DataApp.showSearchSuggestions?: boolean [variant 2 of 2] — Suggest matching filter values, such as an owner or country, on the first declared search. Defaults to true.
 DataApp.datasets?: (Datasets & OwnedDatasets<Datasets, AppDataset<Data, Input, SummaryViews>>) [variant 2 of 2] — Omit to leave CSV export out of the toolbar. Datasets may belong to `view` or a summary view.
+DataApp.explore?: readonly ExploreBinding[] [variant 2 of 2] — What people can explore from any widget: metrics, and datasets whose rows split them. A dataset splits a metric when one of its columns has the metric's `glossaryId`.
 DataApp.details?: readonly AnyDetailContent[] [variant 2 of 2] — Detail destinations available to dataset actions and metric record inspection.
 DataAppConfig (type, @altertable/data-app, @altertable/data-app/config): <Queries>
 DataAppConfig.title: string
@@ -636,6 +637,7 @@ DataAppProps.view: DataAppView<Data, Input> — The headline view. `<DataApp>` r
 DataAppProps.summaryViews?: SummaryViews — Views that load with `view` and share its data context. Include any other views that own exported datasets.
 DataAppProps.showSearchSuggestions?: boolean — Suggest matching filter values, such as an owner or country, on the first declared search. Defaults to true.
 DataAppProps.datasets?: (Datasets & OwnedDatasets<Datasets, AppDataset<Data, Input, SummaryViews>>) — Omit to leave CSV export out of the toolbar. Datasets may belong to `view` or a summary view.
+DataAppProps.explore?: readonly ExploreBinding[] — What people can explore from any widget: metrics, and datasets whose rows split them. A dataset splits a metric when one of its columns has the metric's `glossaryId`.
 DataAppProps.details?: readonly AnyDetailContent[] — Detail destinations available to dataset actions and metric record inspection.
 DataAppProvider (component, @altertable/data-app-react/ui): <const Queries extends QueryDefinitions>(props: {…}) — Provide one app identity and shared requests to a custom React root.
 DataAppProvider.app: DataAppDefinition<Queries>
@@ -701,6 +703,7 @@ Dataset.name: string
 DatasetColumn (type, @altertable/data-app-react): <Row> — Keys supply IDs; accessors supply raw CSV values. Formats affect display only. A column named after a row field reads that field; set `value` for computed columns.
 DatasetColumn.label?: string
 DatasetColumn.glossaryId?: string — The glossary entry that defines the column: its header shows the definition.
+DatasetColumn.filter?: string — The filter this column's values narrow. In the widget's Explore panel, people drill into a row by it. A date filter takes the calendar day, such as `2026-03-09`.
 DatasetColumn.priority?: 'low' — A `low` column hides first when the table is narrow; its header menu shows it again.
 DatasetColumn.search?: boolean — The view's search reads this column, so its cells mark the search's terms. Without any such column, every column marks them.
 DatasetColumn.cell?: ((row: Row, cell: TableCellState) => ReactNode) — Draws the cell in place of the formatted value, such as a link or an icon. Mark the search's terms in text it draws with `cell.mark`. Copies, CSV, sorting, and filters keep the value.

@@ -12,6 +12,11 @@ import {
 } from '../bindings.ts';
 import { DateFormattingContext } from '../date-formatting.ts';
 import { DetailRoutes, type AnyDetailContent } from '../details.tsx';
+import {
+  assertExplorable,
+  ExploreContext,
+  type ExploreBinding,
+} from '../explore-bindings.ts';
 import { useForegroundLoads, usePageRefresh } from '../page-refresh.tsx';
 import {
   DisplayedSearchContext,
@@ -26,6 +31,7 @@ import {
   type FilterControls,
   type ViewResult,
   useDeclaredResult,
+  ViewResults,
 } from '../view-runtime.tsx';
 import {
   DataAppFrame,
@@ -51,6 +57,7 @@ type DataAppScreenProps = DataAppBaseProps & {
   view?: never;
   summaryViews?: never;
   datasets?: never;
+  explore?: never;
   details?: never;
 };
 
@@ -91,6 +98,10 @@ export type DataAppProps<
     /** Omit to leave CSV export out of the toolbar. Datasets may belong to `view` or a summary view. */
     datasets?: Datasets &
       OwnedDatasets<Datasets, AppDataset<Data, Input, SummaryViews>>;
+    /** What people can explore from any widget: metrics, and datasets whose rows split
+     * them. A dataset splits a metric when one of its columns has the metric's
+     * `glossaryId`. Their views load only once a panel needs them. */
+    explore?: readonly ExploreBinding[];
     /** Detail destinations available to dataset actions and metric record inspection. */
     details?: readonly AnyDetailContent[];
   };
@@ -131,6 +142,7 @@ export function DataApp(props: DataAppScreenProps | AnyDataAppProps) {
 }
 
 const noDetails: readonly AnyDetailContent[] = [];
+const noExplore: readonly ExploreBinding[] = [];
 
 type AnyDataAppProps = DataAppProps<unknown, unknown, readonly AnyView[]>;
 
@@ -142,16 +154,19 @@ function ViewDataApp<Data, Input, SummaryViews extends readonly AnyView[]>(
   return (
     <AppFilterControls clientFilters={clientFilters}>
       {controls => (
-        <SummaryResults views={summaryViews} results={[]}>
-          {summaries => (
+        <ViewResults views={new Map(summaryViews.map(view => [view, true]))}>
+          {resultOf => (
             <PrimaryDataApp<Data, Input, SummaryViews>
               {...appProps}
               clientFilters={clientFilters}
               controls={controls}
-              summaries={summaries}
+              summaries={summaryViews.map(view => ({
+                view,
+                result: resultOf(view),
+              }))}
             />
           )}
-        </SummaryResults>
+        </ViewResults>
       )}
     </AppFilterControls>
   );
@@ -171,28 +186,6 @@ function AppFilterControls({
 }
 
 type SummaryResult = { view: AnyView; result: ViewResult<unknown, unknown> };
-type SummaryResultsProps = {
-  views: readonly AnyView[];
-  results: readonly SummaryResult[];
-  children: (results: readonly SummaryResult[]) => ReactNode;
-};
-
-/** Subscribe to each summary view in order, one hook call per component. */
-function SummaryResults(props: SummaryResultsProps) {
-  const view = props.views[props.results.length];
-  if (!view) return props.children(props.results);
-  return <SummaryViewResult {...props} view={view} />;
-}
-
-function SummaryViewResult({
-  view,
-  ...props
-}: SummaryResultsProps & { view: AnyView }) {
-  const result = useDeclaredResult(view);
-  return (
-    <SummaryResults {...props} results={[...props.results, { view, result }]} />
-  );
-}
 
 function PrimaryDataApp<
   Data,
@@ -213,6 +206,7 @@ function PrimaryDataApp<
     datasets,
     showSearchSuggestions = true,
     details = noDetails,
+    explore = noExplore,
     children,
     ...frame
   } = props;
@@ -232,6 +226,7 @@ function PrimaryDataApp<
     );
     assertAppFilters(summary.view, clientFilters);
   }
+  assertExplorable(explore, clientFilters);
   const viewSource = primary.snapshot;
   const tables = [];
   for (const dataset of datasets ?? []) {
@@ -314,16 +309,18 @@ function PrimaryDataApp<
               }),
             }}
           >
-            <DetailRoutes details={details}>
-              <DataAppFrame
-                {...frame}
-                request={result}
-                dataContext={result.dataContext}
-                csvExport={csvExport}
-              >
-                {children}
-              </DataAppFrame>
-            </DetailRoutes>
+            <ExploreContext value={explore}>
+              <DetailRoutes details={details}>
+                <DataAppFrame
+                  {...frame}
+                  request={result}
+                  dataContext={result.dataContext}
+                  csvExport={csvExport}
+                >
+                  {children}
+                </DataAppFrame>
+              </DetailRoutes>
+            </ExploreContext>
           </AppViewResultsContext>
         </DisplayedSearchContext>
       </SearchSuggestionsContext>

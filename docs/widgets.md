@@ -19,10 +19,10 @@ Use `<Stack>` for reading order and `<Grid>` for peers. Read [layout](layout.md)
 to join rows, change spans, or separate topics.
 `<Skeleton>` supports custom fallback content.
 
-A widget with evidence has a menu that shows its `description`, opens its details,
-and copies its SQL. Its button appears on hover or focus, and always on touch. Keep what readers must see at a glance, such as a scope or a
-caveat, in the title or the content. Name `queryNames` in the evidence when a widget
-reads only some of its glossary terms' queries; otherwise the menu lists them all.
+A widget with evidence shows its `description` only in its menu. Keep what readers
+must see at a glance, such as a scope or a caveat, in the title or the content.
+Name `queryNames` in the evidence when a widget reads only some of its glossary
+terms' queries; its menu and Explore panel then show only their SQL.
 
 ## Choose a visualization
 
@@ -143,6 +143,8 @@ Other column options:
   value. Wrap text in `cell.mark(cell.text)` to keep search marks.
 - `format: { kind: 'category' }` gives each value the color it has in charts.
 - `glossaryId` shows that glossary entry's definition on the column header.
+- `filter` names the filter this column's values narrow, for
+  [drilling into a row](#explore-a-widget).
 - `priority: 'low'` hides the column on narrow tables until the person shows it.
 - `search: true` marks the page search only in the columns it reads.
 
@@ -221,6 +223,101 @@ and empty copy, and an empty row selection shows that fallback. A
 visualization's `views` keep the chosen view in its inspection sheet: give
 views stable IDs, and keep interactive state above the widget, since
 inspection may render it again.
+
+## Explore a widget
+
+A widget's title opens a panel that shows what drove a change and how the number
+splits, with filters of its own. It builds this from what `explore` declares, so
+do not add tabs, a dimension picker, or a chart per dimension to the page. Keep
+there only the splits people check every time. Pass the metrics and what splits
+them:
+
+```tsx
+// ... salesMetric from salesView, and a view for each breakdown's operation
+const salesByCampaign = campaignView.dataset({
+  name: 'Sales by campaign',
+  rowKey: row => row.campaign,
+  evidence: { id: 'sales-by-campaign', glossaryIds: ['sales'] },
+  columns: {
+    campaign: { filter: 'campaign' },
+    sales: {
+      glossaryId: 'sales',
+      format: { kind: 'count' },
+      previous: row => row.previousSales,
+    },
+  },
+});
+
+function App() {
+  return (
+    <DataApp
+      view={salesView}
+      explore={[salesMetric, salesByCountry, salesByCampaign]}
+    >
+      <DataSection content={salesContent} />
+    </DataApp>
+  );
+}
+```
+
+- **Which breakdowns**: up to six per metric, likeliest cause first. Pick
+  dimensions someone can act on, such as product or country, plus one by day.
+  Group numbers, such as order size, into a few ranges.
+- **Its own operation**, with one row per member of one dimension, and the same
+  filters as the metric's. It runs only when a panel needs it, so a breakdown
+  needs no widget.
+- **`glossaryId`** ties a column to the metric with the same term. One dataset can
+  break down several metrics, with a column for each. A chart's panel explains one
+  number: the first of its evidence's `glossaryIds` that `explore` measures. Give each
+  number to explain its own widget.
+- **`filter`** makes rows drillable. It names the filter as the operation's `filters`
+  does. The column's `value` must be the filter's own
+  value, such as an ID, or one day such as `2026-03-09` for a date filter. Rows show
+  the filter's fixed option labels. When names come from a query, return them with
+  the IDs and set `cell: row => row.teamName`.
+- **`label`** on that column titles the list, so name the dimension: "Country".
+- **`previous`** explains a change, also for rates, averages, and distinct counts.
+  Return members that have only earlier rows too, so the parts add up to the
+  metric in both periods. A breakdown by day needs no `previous`: it shows only how
+  the number splits.
+
+Read both periods in one query. Without a comparison, its bounds keep their
+default, so declare both as `nullable: true` with `defaultValue: null`:
+
+```ts
+// ... periodFilter, which declares `comparison`
+async run({ query }, { period }) {
+  const { rows } = await query('salesByCampaign', {
+    ...queryDateTimeRangeParams(periodFilter, period, 'period').current,
+    ...queryDateTimeRangeParams(periodFilter, period, 'before').comparison,
+  });
+  return rows;
+},
+```
+
+```sql
+SELECT campaign,
+  count(*) FILTER (WHERE sold_at >= CAST($period_from AS TIMESTAMP)
+    AND sold_at < CAST($period_to AS TIMESTAMP)) AS sales,
+  count(*) FILTER (WHERE sold_at >= CAST($before_from AS TIMESTAMP)
+    AND sold_at < CAST($before_to AS TIMESTAMP)) AS "previousSales"
+FROM sales
+WHERE sold_at >= coalesce(CAST($before_from AS TIMESTAMP), CAST($period_from AS TIMESTAMP))
+  AND sold_at < CAST($period_to AS TIMESTAMP)
+GROUP BY campaign
+HAVING sales > 0 OR "previousSales" > 0
+```
+
+Use both bounds of each period: a range that ends now leaves a gap between them.
+For a balance, such as active customers, count what was active at `$period_to` and
+at `$before_to`.
+
+In a widget's own chart or list, pass `itemActions={actions}` to make rows
+drillable, and draw from the callback's rows: content that reads `result.data`
+ignores the panel's filters. A `<TableWidget>` needs neither.
+
+To let a row filter the page, or narrow to a week or month, declare an
+`action.filter()` as below.
 
 ## Exploration actions
 

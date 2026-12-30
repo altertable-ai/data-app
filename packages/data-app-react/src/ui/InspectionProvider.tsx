@@ -10,24 +10,29 @@ import {
   type RefObject,
 } from 'react';
 
+import type { ExploreStep } from '../explore-scope.ts';
+import type { WidgetExploration } from '../widget-exploration.ts';
 import {
   InspectionSheet,
   resolveAboutTab,
   type AboutDataProps,
-  type AboutTab,
 } from './AboutData.tsx';
+import { ExplorePanel } from './ExplorePanel.tsx';
 import { searchParams, subscribeSearch, writeSearch } from './search.ts';
 
 type Inspection = {
   key: string;
   id: string;
   props: AboutDataProps;
+  /** Set when the panel can change what its widget shows. */
+  exploration: WidgetExploration | null;
   trigger: RefObject<ComponentRef<'button'> | null>;
 };
 type Selection = {
   inspection: Inspection;
   open: boolean;
-  tab: AboutTab;
+  /** As the URL names it; each panel resolves it to a tab it has. */
+  tab: string | undefined;
 } | null;
 
 /** One selected subject and one sheet, even when several widgets reuse its evidence. */
@@ -35,23 +40,35 @@ function createInspectionStore() {
   const subjects = new Map<string, Inspection>();
   const listeners = new Set<() => void>();
   let selection: Selection = null;
-  function publish(next: Selection) {
-    if (next === selection) return;
+  function publish(next: NonNullable<Selection>) {
     const previous = selection;
     selection = next;
     if (
       previous?.open &&
       previous.inspection.props.open === undefined &&
-      (!next?.open || previous.inspection.key !== next.inspection.key)
+      (!next.open || previous.inspection.key !== next.inspection.key)
     )
       previous.inspection.props.onOpenChange?.(false);
     if (
-      next?.open &&
+      next.open &&
       next.inspection.props.open === undefined &&
       (!previous?.open || previous.inspection.key !== next.inspection.key)
     )
       next.inspection.props.onOpenChange?.(true);
     listeners.forEach(listener => listener());
+  }
+  /** Widgets that share a dataset share its ID, so a link opens the one that shows its
+   * rows, which the link may narrow. */
+  function linked(id: string | null) {
+    const matching = [...subjects.values()].filter(
+      subject => subject.id === id
+    );
+    return (
+      matching.find(({ exploration }) => {
+        const shows = exploration?.shows;
+        return shows?.kind === 'content' && shows.filters.length > 0;
+      }) ?? matching[0]
+    );
   }
   function sync() {
     const params = searchParams();
@@ -59,8 +76,8 @@ function createInspectionStore() {
     const inspection =
       selection && subjects.get(selection.inspection.key)?.id === id
         ? subjects.get(selection.inspection.key)
-        : [...subjects.values()].find(subject => subject.id === id);
-    const tab = resolveAboutTab(params.get(appUrlKeys.tab));
+        : linked(id);
+    const tab = params.get(appUrlKeys.tab) ?? undefined;
     if (inspection?.props.open === false) inspection.props.onOpenChange?.(true);
     else if (inspection) publish({ inspection, open: true, tab });
     else if (selection?.open) {
@@ -72,20 +89,33 @@ function createInspectionStore() {
   function show(inspection: Inspection) {
     const tab =
       inspection.props.tab ??
-      (inspection.props.records ? 'records' : 'glossary');
+      // An Explore panel starts on the data, whichever tab that is.
+      (inspection.exploration
+        ? undefined
+        : inspection.props.records
+          ? 'records'
+          : 'glossary');
+    const shown = searchParams().get(appUrlKeys.about) === inspection.id;
     publish({ inspection, open: true, tab });
     writeSearch(
-      { [appUrlKeys.about]: inspection.id, [appUrlKeys.tab]: tab },
-      searchParams().get(appUrlKeys.about) === inspection.id
-        ? 'replace'
-        : 'push'
+      {
+        [appUrlKeys.about]: inspection.id,
+        [appUrlKeys.tab]: tab ?? null,
+        // Another subject's steps do not apply to this one.
+        ...(shown ? {} : { [appUrlKeys.explore]: null }),
+      },
+      shown ? 'replace' : 'push'
     );
   }
   function dismiss(key: string) {
     if (!selection?.open || selection.inspection.key !== key) return;
     publish({ ...selection, open: false });
     if (searchParams().get(appUrlKeys.about) === selection.inspection.id)
-      writeSearch({ [appUrlKeys.about]: null, [appUrlKeys.tab]: null });
+      writeSearch({
+        [appUrlKeys.about]: null,
+        [appUrlKeys.tab]: null,
+        [appUrlKeys.explore]: null,
+      });
   }
   return {
     subscribe(this: void, listener: () => void) {
@@ -124,11 +154,27 @@ function createInspectionStore() {
         selection.inspection.props.onOpenChange?.(false);
       else dismiss(key);
     },
+    /** Open a widget's panel already narrowed by one step, which Back undoes. */
+    explore(this: void, widgetId: string, step: ExploreStep) {
+      const inspection = [...subjects.values()].find(
+        ({ exploration }) => exploration?.widgetId === widgetId
+      );
+      if (!inspection) return;
+      publish({ inspection, open: true, tab: undefined });
+      writeSearch(
+        {
+          [appUrlKeys.about]: inspection.id,
+          [appUrlKeys.tab]: null,
+          [appUrlKeys.explore]: JSON.stringify([step]),
+        },
+        'push'
+      );
+    },
     controlled(inspection: Inspection, open: boolean | undefined) {
       if (open === true) show(inspection);
       else if (open === false) dismiss(inspection.key);
     },
-    selectTab(this: void, tab: AboutTab) {
+    selectTab(this: void, tab: string) {
       if (!selection) return;
       publish({ ...selection, tab });
       if (selection.open)
@@ -172,18 +218,29 @@ function InspectionHost({ store }: InspectionHostProps) {
   useEffect(() => subscribeSearch(store.sync), [store]);
   if (!selection) return null;
   const { inspection, open, tab } = selection;
+  const { exploration } = inspection;
+  const sheet = {
+    ...inspection.props,
+    open,
+    returnFocus: inspection.trigger,
+    onOpenChange(next: boolean) {
+      if (next) store.open(inspection);
+      else store.close(inspection.key);
+    },
+    onTabChange: store.selectTab,
+  };
   return (
     <InspectionVisual value={true}>
-      <InspectionSheet
-        {...inspection.props}
-        open={open}
-        tab={tab}
-        returnFocus={inspection.trigger}
-        onOpenChange={next =>
-          next ? store.open(inspection) : store.close(inspection.key)
-        }
-        onTabChange={store.selectTab}
-      />
+      {exploration ? (
+        <ExplorePanel
+          key={inspection.key}
+          {...sheet}
+          tab={tab}
+          exploration={exploration}
+        />
+      ) : (
+        <InspectionSheet {...sheet} tab={resolveAboutTab(tab)} />
+      )}
     </InspectionVisual>
   );
 }

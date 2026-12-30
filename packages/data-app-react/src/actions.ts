@@ -13,6 +13,7 @@ import {
   targetAvailable,
   applyFilter,
 } from './exploration.ts';
+import type { FilterScope } from './filter-scope.ts';
 
 type ActionCondition<Row> = { label: string; when?: (row: Row) => boolean };
 /** A detail interaction: the destination and the fields a row supplies. */
@@ -101,7 +102,8 @@ export function resolveActions<Row, Input>(
   binding: object,
   viewOwner: object | undefined,
   source: { loading?: boolean; input?: Input },
-  navigation: DetailNavigation
+  navigation: DetailNavigation,
+  scope: FilterScope
 ): (row: Row) => readonly MenuAction[] {
   if (!set) return () => [];
   // Each set is stored under its own ExplorationActions<Row, Input>.
@@ -116,9 +118,9 @@ export function resolveActions<Row, Input>(
     function available(action: ActionDeclaration<Row, Input>) {
       return (
         action.kind === 'detail' ||
-        (targetAvailable(action.target, input, viewOwner) &&
+        (targetAvailable(action.target, input, viewOwner, scope) &&
           (!action.breakdown ||
-            targetAvailable(action.breakdown.target, input, viewOwner)))
+            targetAvailable(action.breakdown.target, input, viewOwner, scope)))
       );
     }
     return Object.entries(declaration.actions).flatMap(
@@ -152,6 +154,7 @@ export function resolveActions<Row, Input>(
               }
               if (available(action))
                 applyFilter(
+                  scope,
                   action.target,
                   action.values(row) as Record<string, unknown>,
                   action.breakdown && {

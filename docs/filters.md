@@ -95,9 +95,21 @@ revenueByCampaign: {
 // ... in the operation: query('revenueByCampaign', { country: input.country })
 ```
 
-Dimension selections bind as JSON. Express multiple values, missing values, and
-exclusion in DuckDB SQL. Dimension, number, and boolean selections support
-`{ kind: 'all' }`. Offer only predicates the registered query supports.
+A dimension selection binds to a `{ type: 'dimension', valueType: 'string' }`
+parameter as JSON, such as `{"kind":"include","values":["FR"],"missing":false}`,
+where `kind` is `all`, `include`, or `exclude`. Pass the selection that `run()`
+receives as it is; `query()` converts it. One predicate covers every selection:
+
+```sql
+WHERE json_extract_string($country, '$.kind') = 'all'
+  OR coalesce(
+    list_contains(json_extract_string($country, '$.values[*]'), c.country),
+    CAST(json_extract($country, '$.missing') AS BOOLEAN)
+  ) = (json_extract_string($country, '$.kind') = 'include')
+```
+
+Number and boolean selections also support `{ kind: 'all' }`. Offer only
+predicates the registered query supports.
 
 ## Search
 
@@ -328,7 +340,9 @@ const dailyCounts = dataApp.defineOperation({
 - Relative ranges such as `'7d'` resolve in `timeZone`, UTC by default.
 - `minDate`, `maxDate`, and `maxRangeDays` limit what readers can pick.
   Coverage runs through now; set `completeDays: true` to end it yesterday when
-  the source loads whole days.
+  the source loads whole days. `'30d'` and `'MTD'` then run past coverage, so
+  declare a default and presets that end yesterday, such as
+  `'30 days ago to yesterday'`.
 
 ## Exclusion, clear, and reset
 

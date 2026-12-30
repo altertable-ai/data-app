@@ -781,7 +781,9 @@ export function Chart<Row>({
                 <ChartPlot
                   layout={layout}
                   grid={horizontalGrid}
-                  labelControls={actionControls && hasLabelButtons(layout)}
+                  labelControls={
+                    actionControls && hasLabelButtons(layout, data.scale)
+                  }
                   references={references}
                   highlighted={highlighted}
                 />
@@ -978,11 +980,17 @@ function namesNeedRows<Row>(data: ChartData<Row>, layout: ChartLayout) {
   );
 }
 
-/** Category labels become action menus where each sample has room for one. */
-function hasLabelButtons(layout: ChartLayout) {
-  return layout.horizontal
-    ? layout.band >= 24 && layout.horizontal.names.length === layout.x.length
-    : sampleWidth(layout) >= 28;
+/** Sample labels become action menus where each sample has room for one. A date cannot
+ * shorten as a name can, so it needs a wide bar: at the ends of a line, half would not fit. */
+function hasLabelButtons(
+  layout: ChartLayout,
+  scale: ChartData<unknown>['scale']
+) {
+  if (layout.horizontal)
+    return (
+      layout.band >= 24 && layout.horizontal.names.length === layout.x.length
+    );
+  return scale === 'time' ? layout.band >= 112 : sampleWidth(layout) >= 28;
 }
 
 function sampleWidth(layout: ChartLayout) {
@@ -1027,7 +1035,7 @@ const ChartSamples = memo(function ChartSamples<Row>({
   const start = layout?.start ?? 0;
   const end = layout?.end ?? data.keys.length;
   const width = layout ? sampleWidth(layout) : 0;
-  const labels = layout !== null && hasLabelButtons(layout);
+  const labels = layout !== null && hasLabelButtons(layout, data.scale);
   const horizontal = layout !== null && layout.horizontal !== null;
   function move(event: KeyboardEvent<ComponentRef<'button'>>, index: number) {
     const target = sampleStep(event.key, index, start, end, horizontal);

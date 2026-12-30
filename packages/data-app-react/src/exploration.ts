@@ -1,3 +1,4 @@
+import { formatDate } from '@altertable/data-app/format';
 import {
   assertAuthoring,
   invariant,
@@ -8,8 +9,9 @@ import {
   type FilterCollection,
   type ChoiceFilter,
 } from '@altertable/data-app/internal';
+import { parseDate } from '@internationalized/date';
 
-import { searchParams, writeSearch } from './ui/search.ts';
+import { pageScope, type FilterScope } from './filter-scope.ts';
 
 declare const filterPatch: unique symbol;
 declare const breakdownValue: unique symbol;
@@ -64,37 +66,56 @@ function breakdownDefinition(target: BreakdownTarget<string>) {
   );
   return { ...definition, key };
 }
-/** Each filter's value in the current URL. */
+/** Each filter's value in its scope, which is the page's unless a panel keeps its own. */
 export function appliedValues(
-  filters: FilterCollection
+  filters: FilterCollection,
+  scope: FilterScope = pageScope
 ): Record<string, unknown> {
-  const params = searchParams();
+  const params = scope.params();
   return Object.fromEntries(
     Object.entries(filters).map(([name, filter]) => [name, filter.read(params)])
   );
 }
-function commit(filters: FilterCollection, values: Record<string, unknown>) {
-  const changes = Object.assign(
+function searchChanges(
+  filters: FilterCollection,
+  values: Record<string, unknown>
+): Record<string, string | null> {
+  return Object.assign(
     {},
     ...Object.entries(filters).map(([name, filter]) =>
       (filter as AppFilter<unknown>).write(values[name])
     )
   );
-  writeSearch(changes, 'push');
 }
 export function targetAvailable(
   target: object,
   displayedInput: unknown,
-  owner: object | undefined
+  owner: object | undefined,
+  scope: FilterScope
 ): boolean {
   const definition = targets.get(target);
   assertAuthoring(
     definition && definition.owner === owner,
     'Exploration targets must belong to the dataset view.'
   );
-  const applied = appliedValues(definition.filters);
-  return Object.entries(definition.filters).every(([key, filter]) => {
-    if (filter.presentation?.group === 'display' && key !== definition.key)
+  return displaysScope(
+    definition.filters,
+    displayedInput,
+    scope,
+    definition.key
+  );
+}
+/** Whether the displayed data answers the scope's filters, so its rows can change them.
+ * Other display choices do not matter, except the one a breakdown target names. */
+function displaysScope(
+  filters: FilterCollection,
+  displayedInput: unknown,
+  scope: FilterScope,
+  breakdown?: string
+): boolean {
+  const applied = appliedValues(filters, scope);
+  return Object.entries(filters).every(([key, filter]) => {
+    if (filter.presentation?.group === 'display' && key !== breakdown)
       return true;
     const shown = (displayedInput as Record<string, unknown>)[key];
     if (filter.kind === 'dateTimeRange')
@@ -110,6 +131,7 @@ export function targetAvailable(
 }
 /** Apply an explicit scope patch and optional chart choice in one history entry. */
 export function applyFilter(
+  scope: FilterScope,
   target: object,
   patch: Record<string, unknown>,
   breakdown?: { target: BreakdownTarget<string>; value: string }
@@ -132,31 +154,35 @@ export function applyFilter(
     );
     patch = { ...patch, [choice.key]: breakdown.value };
   }
-  commit(definition.filters, {
-    ...appliedValues(definition.filters),
-    ...patch,
-  });
+  scope.narrow(
+    searchChanges(definition.filters, {
+      ...appliedValues(definition.filters, scope),
+      ...patch,
+    })
+  );
 }
 /** Narrow a view's date filter to an absolute range, keeping its comparison, in
  * one history entry. Returns false when the filter rejects the range. */
 export function applyPeriod(
+  scope: FilterScope,
   filters: FilterCollection,
   key: string,
   range: { start: Date; end: Date }
 ): boolean {
-  const values = appliedValues(filters);
+  const values = appliedValues(filters, scope);
   const current = values[key] as DateTimeRangeSelection | undefined;
   const next: DateTimeRangeSelection = {
     range: { from: range.start, to: range.end },
     ...(current?.comparison && { comparison: current.comparison }),
   };
   if (!filters[key]?.valid(next)) return false;
-  commit(filters, { ...values, [key]: next });
+  scope.narrow(searchChanges(filters, { ...values, [key]: next }));
   return true;
 }
 export function breakdownState(
   target: BreakdownTarget<string>,
-  owner: object | undefined
+  owner: object | undefined,
+  scope: FilterScope
 ) {
   const { filters, key, ...definition } = breakdownDefinition(target);
   assertAuthoring(
@@ -167,10 +193,149 @@ export function breakdownState(
   return {
     label: filter.label ?? 'Break down by',
     options: filter.options,
-    value: appliedValues(filters)[key] as string,
+    value: appliedValues(filters, scope)[key] as string,
     set(id: string) {
       // Other filters may have changed since this rendered.
-      commit(filters, { ...appliedValues(filters), [key]: id });
+      scope.write(
+        searchChanges(filters, { ...appliedValues(filters, scope), [key]: id }),
+        'push'
+      );
     },
   };
+}
+
+/** A dataset column that names the filter its values narrow. */
+export type FilterColumn<Row> = {
+  filter: string;
+  value: (row: Row) => unknown;
+  /** The value as readers know it, when the column says so itself. */
+  name: (row: Row) => string | undefined;
+};
+/** Narrowing a scope to one member of a filter, which the reader knows by name. */
+export type Drill = { id: string; member: string; onSelect: () => void };
+
+/** One drill for each of a row's columns that names a filter. A row that would change
+ * nothing, or whose value the filter rejects, offers none. */
+export function rowDrills<Row>(
+  row: Row,
+  columns: readonly FilterColumn<Row>[],
+  filters: FilterCollection,
+  displayedInput: unknown,
+  scope: FilterScope
+): Drill[] {
+  if (!columns.length || !displaysScope(filters, displayedInput, scope))
+    return [];
+  return columns.flatMap(({ filter: name, value, name: named }): Drill[] => {
+    const definition = filters[name];
+    if (!definition) return [];
+    const filter = definition as AppFilter<unknown>;
+    const member = value(row);
+    const selection = memberSelection(definition, member);
+    if (
+      selection === undefined ||
+      !filter.valid(selection) ||
+      filter.same(filter.read(scope.params()), selection)
+    )
+      return [];
+    return [
+      {
+        id: `$drill-${name}`,
+        member: named(row) ?? memberLabel(definition, member),
+        onSelect: () => scope.narrow(filter.write(selection)),
+      },
+    ];
+  });
+}
+
+/** How a filter names one of its members, such as "France" for `FR`. */
+export function memberLabel(
+  filter: FilterCollection[string],
+  value: unknown
+): string {
+  if (filter.kind === 'dateTimeRange')
+    return typeof value === 'string' ? formatDate(value) : text(value);
+  const described = filter as AppFilter<unknown>;
+  const selection = memberSelection(filter, value);
+  return (
+    (selection !== undefined && described.valid(selection)
+      ? described.describe?.(selection)
+      : undefined) ?? text(value)
+  );
+}
+
+/** A row's value as text, such as a name or a number. */
+export function text(value: unknown): string {
+  return typeof value === 'string' || typeof value === 'number'
+    ? String(value)
+    : 'None';
+}
+
+/** Whether a filter keeps a single member, so a breakdown by it has one row left. */
+export function keepsOneMember(
+  filter: FilterCollection[string],
+  params: URLSearchParams,
+  reference?: Date
+): boolean {
+  switch (filter.kind) {
+    case 'dimension': {
+      const value = filter.read(params);
+      return value.kind === 'include' && value.members.length === 1;
+    }
+    case 'multiChoice':
+      return filter.read(params).length === 1;
+    case 'choice': {
+      const value = filter.read(params);
+      return filter.clearValue !== undefined && value !== filter.clearValue;
+    }
+    case 'dateTimeRange': {
+      const { from, to } = filter.policy.resolve(
+        filter.read(params).range,
+        reference
+      );
+      return to.getTime() - from.getTime() <= 86_400_000;
+    }
+    default:
+      return false;
+  }
+}
+
+/** The filter value that keeps only one member: a dimension's or choice's value, or the
+ * calendar day of a date column. */
+function memberSelection(
+  filter: FilterCollection[string],
+  value: unknown
+): unknown {
+  switch (filter.kind) {
+    case 'dimension':
+      return {
+        kind: 'include',
+        members: [
+          value === null || value === undefined
+            ? { kind: 'missing' }
+            : { kind: 'value', value },
+        ],
+      };
+    case 'choice':
+      return value;
+    case 'multiChoice':
+      return [String(value)];
+    case 'dateTimeRange': {
+      const range = typeof value === 'string' && dayRange(value);
+      if (!range) return undefined;
+      const compared = { range, comparison: 'previous' as const };
+      return filter.valid(compared) ? compared : { range };
+    }
+    default:
+      return undefined;
+  }
+}
+
+/** Absolute bounds hold wall-clock fields as UTC, so a day needs no time zone. */
+function dayRange(value: string) {
+  try {
+    const day = parseDate(value);
+    return { from: day.toDate('UTC'), to: day.add({ days: 1 }).toDate('UTC') };
+  } catch {
+    return undefined;
+  }
 }

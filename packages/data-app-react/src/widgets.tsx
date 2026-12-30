@@ -12,7 +12,9 @@ import { formatMetric } from '@altertable/data-app/format';
 import type { DataReading, MetricValues } from '@altertable/data-app/internal';
 import {
   use,
+  useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -28,18 +30,27 @@ import {
   type Metric,
   type ViewSource,
 } from './bindings.ts';
-import { useDetailNavigation, type AnyDetailType } from './details.tsx';
+import {
+  DetailNavigationContext,
+  useDetailNavigation,
+  type AnyDetailType,
+  type DetailNavigation,
+} from './details.tsx';
 import {
   applyPeriod,
   breakdownState,
+  rowDrills,
   type BreakdownTarget,
 } from './exploration.ts';
+import { ExploreContext } from './explore-bindings.ts';
+import { FilterScopeContext, type FilterScope } from './filter-scope.ts';
 import { DisplayedSearchContext } from './search-suggestions.ts';
 import {
   DataValue as DisplayValue,
   type DataValueProps as DisplayValueProps,
 } from './ui/DataValue.tsx';
 import { withWidgetBoundary } from './ui/DataWidget.tsx';
+import { InspectionOwner } from './ui/InspectionProvider.tsx';
 import type { MetricDefinition } from './ui/metric.ts';
 import {
   MetricWidget as DisplayMetric,
@@ -61,7 +72,13 @@ import {
   type VisualizationWidgetProps as DisplayVisualProps,
   type VisualizationWidgetView as DisplayVisualizationView,
 } from './ui/VisualizationWidget.tsx';
+import { WidgetFrameContext } from './ui/widget-frame.ts';
 import { DeclaredView } from './view-runtime.tsx';
+import {
+  useDisplayed,
+  WidgetExplorationContext,
+  type WidgetExploration,
+} from './widget-exploration.ts';
 
 export type MetricWidgetProps<Data = unknown, Input = unknown> = Omit<
   Extract<DisplayMetricProps, { metric: MetricDefinition }>,
@@ -72,56 +89,72 @@ export type MetricWidgetProps<Data = unknown, Input = unknown> = Omit<
   records?: MetricRecords<Data, Input, AnyDetailType, AnyDetailType>;
   actions?: ExplorationActions<void, NoInfer<Input>>;
 };
-function MetricWidgetContent<Data, Input>({
-  metric,
-  source,
-  records,
-  actions,
-  action,
-  ...presentation
-}: MetricWidgetProps<Data, Input>) {
+function MetricWidgetContent<Data, Input>(
+  props: MetricWidgetProps<Data, Input>
+) {
+  const {
+    metric,
+    source: supplied,
+    records,
+    actions,
+    action,
+    ...presentation
+  } = props;
+  const source = useDisplayed().source(supplied);
+  const scope = use(FilterScopeContext);
   const navigation = useDetailNavigation();
   const itemActions = resolveActions(
     actions,
     metric,
     RegisteredBinding.owner(metric),
     source,
-    navigation
+    navigation,
+    scope
   );
   const [widgetElement, setWidgetElement] =
     useState<ComponentRef<'div'> | null>(null);
   const availableActions = itemActions(undefined);
+  function readRecords(displayed: ViewSource<Data, Input>) {
+    return (
+      records &&
+      MetricRecords.render(records, metric, displayed, {
+        open(target, input) {
+          navigation.open(
+            target,
+            input,
+            widgetElement?.querySelector('header button')
+          );
+        },
+      })
+    );
+  }
+  const exploration = useExploration(RegisteredBinding.owner(metric), source, {
+    widgetId: useId(),
+    shows: { kind: 'figure', metric },
+    widget: () => <MetricWidget {...props} />,
+    records: records && readRecords,
+  });
   return (
-    <DisplayMetric
-      {...presentation}
-      ref={setWidgetElement}
-      metric={metric.definition}
-      reading={metric.read(source)}
-      action={
-        action || availableActions.length ? (
-          <>
-            {action}
-            <ExplorationActionControl
-              actions={availableActions}
-              ariaLabel={metric.definition.label}
-            />
-          </>
-        ) : undefined
-      }
-      records={
-        records
-          ? MetricRecords.render(records, metric, source, {
-              open(target, input) {
-                navigation.open(
-                  target,
-                  input,
-                  widgetElement?.querySelector('header button')
-                );
-              },
-            })
-          : undefined
-      }
-    />
+    <WidgetExplorationContext value={exploration}>
+      <DisplayMetric
+        {...presentation}
+        ref={setWidgetElement}
+        metric={metric.definition}
+        reading={metric.read(source)}
+        action={
+          action || availableActions.length ? (
+            <>
+              {action}
+              <ExplorationActionControl
+                actions={availableActions}
+                ariaLabel={metric.definition.label}
+              />
+            </>
+          ) : undefined
+        }
+        records={readRecords(source)}
+      />
+    </WidgetExplorationContext>
   );
 }
 
@@ -147,26 +180,19 @@ export type TableWidgetProps<Row, Data = unknown, Input = unknown> = Omit<
     title?: ReactNode;
     actions?: ExplorationActions<NoInfer<Row>, NoInfer<Input>>;
   };
-function TableWidgetContent<Row, Data, Input>({
-  dataset,
-  source,
-  title,
-  actions,
-  ...presentation
-}: TableWidgetProps<Row, Data, Input>) {
+function TableWidgetContent<Row, Data, Input>(
+  props: TableWidgetProps<Row, Data, Input>
+) {
+  const { dataset, source: supplied, title, actions, ...presentation } = props;
+  const source = useDisplayed().source(supplied);
   const { searchColumns, ...data } = Dataset.table(dataset, source);
   const navigation = useDetailNavigation();
   // Stable actions keep the table's rows from redrawing on every render.
+  const widgetId = useId();
+  const rowActions = useRowActions(widgetId);
   const itemActions = useMemo(
-    () =>
-      resolveActions(
-        actions,
-        dataset,
-        RegisteredBinding.owner(dataset),
-        source,
-        navigation
-      ),
-    [actions, dataset, source, navigation]
+    () => rowActions(actions, dataset, source, navigation),
+    [rowActions, actions, dataset, source, navigation]
   );
   // The searched view's tables mark, announce, and recover from its query.
   const search = use(DisplayedSearchContext);
@@ -188,30 +214,142 @@ function TableWidgetContent<Row, Data, Input>({
     () => ({ ...defaultColumnVisibility, ...url.columnVisibility }),
     [defaultColumnVisibility, url.columnVisibility]
   );
+  const exploration = useExploration(RegisteredBinding.owner(dataset), source, {
+    widgetId,
+    shows: { kind: 'content', filters: filterNames(dataset) },
+    binding: dataset.name,
+    widget: () => <TableWidget {...props} />,
+  });
   return (
-    <DisplayTable
-      {...presentation}
-      {...data}
-      title={title ?? data.title}
-      pageSearch={pageSearch}
-      itemActions={actions ? itemActions : undefined}
-      sort={presentation.sort === undefined ? url.sort : presentation.sort}
-      onSortChange={sort => {
-        if (presentation.sort === undefined) url.setSort(sort);
-        presentation.onSortChange?.(sort);
-      }}
-      filters={presentation.filters ?? url.filters}
-      onFiltersChange={filters => {
-        if (presentation.filters === undefined) url.setFilters(filters);
-        presentation.onFiltersChange?.(filters);
-      }}
-      columnVisibility={presentation.columnVisibility ?? columnVisibility}
-      onColumnVisibilityChange={visibility => {
-        if (presentation.columnVisibility === undefined)
-          url.setColumnVisibility(visibility);
-        presentation.onColumnVisibilityChange?.(visibility);
-      }}
-    />
+    <WidgetExplorationContext value={exploration}>
+      <DisplayTable
+        {...presentation}
+        {...data}
+        title={title ?? data.title}
+        pageSearch={pageSearch}
+        itemActions={itemActions}
+        sort={presentation.sort === undefined ? url.sort : presentation.sort}
+        onSortChange={sort => {
+          if (presentation.sort === undefined) url.setSort(sort);
+          presentation.onSortChange?.(sort);
+        }}
+        filters={presentation.filters ?? url.filters}
+        onFiltersChange={filters => {
+          if (presentation.filters === undefined) url.setFilters(filters);
+          presentation.onFiltersChange?.(filters);
+        }}
+        columnVisibility={presentation.columnVisibility ?? columnVisibility}
+        onColumnVisibilityChange={visibility => {
+          if (presentation.columnVisibility === undefined)
+            url.setColumnVisibility(visibility);
+          presentation.onColumnVisibilityChange?.(visibility);
+        }}
+      />
+    </WidgetExplorationContext>
+  );
+}
+
+/** What a widget gives its Explore panel. The panel is drawn outside the page's content,
+ * so the widget brings the page's detail navigation along. */
+function useExploration(
+  owner: object | undefined,
+  source: ViewSource<unknown, unknown>,
+  {
+    widgetId,
+    shows,
+    binding,
+    widget,
+    records,
+  }: Omit<WidgetExploration, 'view' | 'explore' | 'input'>
+): WidgetExploration | null {
+  const navigation = use(DetailNavigationContext);
+  const explore = use(ExploreContext);
+  // Only a view's page filters can change in a panel; a detail destination has none.
+  if (!(owner instanceof DeclaredView)) return null;
+  return {
+    view: owner,
+    explore,
+    widgetId,
+    shows,
+    binding,
+    input: source.loading ? undefined : source.input,
+    widget: initialView => (
+      <DetailNavigationContext value={navigation}>
+        {widget(initialView)}
+      </DetailNavigationContext>
+    ),
+    records,
+  };
+}
+
+function filterNames<Data, Input, Row>(dataset: Dataset<Data, Input, Row>) {
+  return Dataset.filterColumns(dataset).map(({ filter }) => filter);
+}
+
+/** A dataset row's actions: those its author declared, and the drills its columns allow. A
+ * drill narrows an Explore panel; from the page, it opens the widget's panel narrowed to
+ * the row. Undefined when no row can have any. */
+function useRowActions(widgetId: string) {
+  const scope = use(FilterScopeContext);
+  const panels = use(InspectionOwner);
+  const frame = use(WidgetFrameContext);
+  const exploring = frame === 'body';
+  // Without its frame, as in a focused link, a widget has no panel to open.
+  const canDrill = exploring || (frame === 'full' && panels !== null);
+  return useCallback(
+    <Row, Data, Input>(
+      actions: ExplorationActions<Row, Input> | undefined,
+      dataset: Dataset<Data, Input, Row>,
+      source: ViewSource<Data, Input>,
+      navigation: DetailNavigation
+    ): ((row: Row) => readonly MenuAction[]) | undefined => {
+      const owner = RegisteredBinding.owner(dataset);
+      const columns = Dataset.filterColumns(dataset);
+      const drills =
+        canDrill && columns.length > 0 && owner instanceof DeclaredView
+          ? DeclaredView.definition(owner).filters
+          : undefined;
+      if (!actions && !drills) return undefined;
+      const declared = resolveActions(
+        actions,
+        dataset,
+        owner,
+        source,
+        navigation,
+        scope
+      );
+      const target: FilterScope = exploring
+        ? scope
+        : {
+            ...scope,
+            narrow: step => panels?.explore(widgetId, step),
+          };
+      return row => {
+        const own = declared(row);
+        if (!drills || source.loading) return own;
+        const added = rowDrills(row, columns, drills, source.input, target).map(
+          ({ id, member, onSelect }): MenuAction => ({
+            id,
+            label: `${exploring ? 'Drill into' : 'Explore'} ${member}`,
+            onSelect,
+          })
+        );
+        // Pressing a row drills when that can mean only one thing. On the page, its
+        // author's actions come first.
+        const [authored, ...otherAuthored] = own;
+        if (!exploring && authored)
+          return otherAuthored.length === 0
+            ? [{ ...authored, primary: true }, ...added]
+            : [...own, ...added];
+        const [drill, ...otherDrills] = added;
+        if (!drill || otherDrills.length > 0) return [...added, ...own];
+        return [
+          { ...drill, primary: true },
+          ...own.map(action => ({ ...action, primary: false })),
+        ];
+      };
+    },
+    [scope, panels, canDrill, exploring, widgetId]
   );
 }
 
@@ -266,7 +404,7 @@ function VisualizationWidgetContent<Row, Data, Input>(
 ) {
   const {
     dataset,
-    source,
+    source: supplied,
     title,
     actions,
     breakdown,
@@ -277,17 +415,20 @@ function VisualizationWidgetContent<Row, Data, Input>(
     initialView: _initialView,
     ...presentation
   } = props;
+  const source = useDisplayed().source(supplied);
+  const scope = use(FilterScopeContext);
+  const exploring = use(WidgetFrameContext) === 'body';
   const data = Dataset.table(dataset, source);
   const navigation = useDetailNavigation();
-  const itemActions = resolveActions(
+  const widgetId = useId();
+  const itemActions = useRowActions(widgetId)(
     actions,
     dataset,
-    RegisteredBinding.owner(dataset),
     source,
     navigation
   );
   const owner = RegisteredBinding.owner(dataset);
-  const state = breakdown && breakdownState(breakdown, owner);
+  const state = breakdown && breakdownState(breakdown, owner, scope);
   const controlRef = useRef<ComponentRef<'div'>>(null);
   const recoverFocus = useRef(false);
   useEffect(() => {
@@ -297,32 +438,35 @@ function VisualizationWidgetContent<Row, Data, Input>(
     }
   }, [state?.value]);
   function resolvedActions(row: Row) {
-    return itemActions(row).map((action): MenuAction => ({
+    return (itemActions?.(row) ?? []).map((action): MenuAction => ({
       ...action,
       onSelect(origin) {
         action.onSelect?.(origin);
         // Only a new breakdown replaces the item that opened the menu.
         recoverFocus.current =
           !!breakdown &&
-          breakdownState(breakdown, owner).value !== state?.value;
+          breakdownState(breakdown, owner, scope).value !== state?.value;
       },
     }));
   }
-  const action = state ? (
+  const breakdownControl = state && (
+    <div ref={controlRef}>
+      <Select
+        label={state.label}
+        labelPlacement="inline"
+        icon="breakdown"
+        size="compact"
+        align="end"
+        options={state.options}
+        value={state.value}
+        onChange={id => state.set(id)}
+      />
+    </div>
+  );
+  const action = breakdownControl ? (
     <div className="altertable-data-widget-actions">
       {presentation.action}
-      <div ref={controlRef}>
-        <Select
-          label={state.label}
-          labelPlacement="inline"
-          icon="breakdown"
-          size="compact"
-          align="end"
-          options={state.options}
-          value={state.value}
-          onChange={id => state.set(id)}
-        />
-      </div>
+      {breakdownControl}
     </div>
   ) : (
     presentation.action
@@ -336,34 +480,49 @@ function VisualizationWidgetContent<Row, Data, Input>(
     emptyFallback: data.emptyFallback,
     isEmpty: (rows: readonly Row[]) => rows.length === 0,
   };
+  const exploration = useExploration(owner, source, {
+    widgetId,
+    shows: { kind: 'content', filters: filterNames(dataset) },
+    binding: dataset.name,
+    widget: initialView => (
+      <VisualizationWidget
+        {...(props.views ? { ...props, initialView } : props)}
+      />
+    ),
+  });
   return (
-    <ChartRangeContext value={periodApplier(RegisteredBinding.owner(dataset))}>
-      {props.children ? (
-        <DisplayVisual<readonly Row[]> {...common}>
-          {rows => props.children(rows, resolvedActions)}
-        </DisplayVisual>
-      ) : (
-        <DisplayVisual<readonly Row[]>
-          {...common}
-          views={props.views.map(view => ({
-            ...view,
-            render: rows => view.render(rows, resolvedActions),
-          }))}
-          viewLabel={props.viewLabel}
-          initialView={props.initialView}
-        />
-      )}
-    </ChartRangeContext>
+    <WidgetExplorationContext value={exploration}>
+      <ChartRangeContext value={periodApplier(owner, scope)}>
+        {exploring && breakdownControl && (
+          <div className="altertable-explore-breakdown">{breakdownControl}</div>
+        )}
+        {props.children ? (
+          <DisplayVisual<readonly Row[]> {...common}>
+            {rows => props.children(rows, resolvedActions)}
+          </DisplayVisual>
+        ) : (
+          <DisplayVisual<readonly Row[]>
+            {...common}
+            views={props.views.map(view => ({
+              ...view,
+              render: rows => view.render(rows, resolvedActions),
+            }))}
+            viewLabel={props.viewLabel}
+            initialView={props.initialView}
+          />
+        )}
+      </ChartRangeContext>
+    </WidgetExplorationContext>
   );
 }
 
 /** Dragging across a time chart narrows the date filter of the view that owns
  * the dataset, so the widget and every other reading of the view follow. */
-function periodApplier(owner: object | undefined) {
+function periodApplier(owner: object | undefined, scope: FilterScope) {
   if (!(owner instanceof DeclaredView)) return null;
   const { filters, dateFilter } = DeclaredView.definition(owner);
   if (!dateFilter) return null;
-  return (range: ChartRange) => applyPeriod(filters, dateFilter, range);
+  return (range: ChartRange) => applyPeriod(scope, filters, dateFilter, range);
 }
 
 type NarrativeBinding<Data, Input, Row> =
@@ -391,30 +550,44 @@ export type TextWidgetProps<
 function TextWidgetContent<Data, Input, Row>(
   props: TextWidgetProps<Data, Input, Row>
 ) {
+  const displayed = useDisplayed();
+  const exploration = useExploration(
+    RegisteredBinding.owner(props.metric ?? props.dataset),
+    props.source,
+    {
+      widgetId: useId(),
+      shows: { kind: 'content', filters: [] },
+      widget: () => <TextWidget {...props} />,
+    }
+  );
   if (props.metric) {
     const { metric, source, title, children, ...presentation } = props;
     return (
-      <DisplayText
-        {...presentation}
-        title={title ?? metric.definition.label}
-        evidence={metric.definition.evidence}
-        reading={metric.read(source)}
-      >
-        {children ??
-          (values => formatMetric(values.current, metric.definition.format))}
-      </DisplayText>
+      <WidgetExplorationContext value={exploration}>
+        <DisplayText
+          {...presentation}
+          title={title ?? metric.definition.label}
+          evidence={metric.definition.evidence}
+          reading={metric.read(displayed.source(source))}
+        >
+          {children ??
+            (values => formatMetric(values.current, metric.definition.format))}
+        </DisplayText>
+      </WidgetExplorationContext>
     );
   }
   const { dataset, source, title, children, ...presentation } = props;
   return (
-    <DisplayText
-      {...presentation}
-      title={title ?? dataset.name}
-      evidence={dataset.evidence}
-      reading={dataset.read(source)}
-    >
-      {children}
-    </DisplayText>
+    <WidgetExplorationContext value={exploration}>
+      <DisplayText
+        {...presentation}
+        title={title ?? dataset.name}
+        evidence={dataset.evidence}
+        reading={dataset.read(displayed.source(source))}
+      >
+        {children}
+      </DisplayText>
+    </WidgetExplorationContext>
   );
 }
 
@@ -440,6 +613,7 @@ export type DataValueProps<
 export function DataValue<Data, Input, Row>(
   props: DataValueProps<Data, Input, Row>
 ) {
+  const displayed = useDisplayed();
   if (props.metric) {
     const {
       metric,
@@ -451,7 +625,7 @@ export function DataValue<Data, Input, Row>(
     return (
       <DisplayValue
         {...presentation}
-        reading={metric.read(source)}
+        reading={metric.read(displayed.source(source))}
         loadingFallback={loadingFallback}
       >
         {children ??
@@ -470,7 +644,7 @@ export function DataValue<Data, Input, Row>(
     return (
       <DisplayValue
         {...presentation}
-        reading={dataset.read(source)}
+        reading={dataset.read(displayed.source(source))}
         loadingFallback={loadingFallback}
       >
         {children}
@@ -486,7 +660,7 @@ export function DataValue<Data, Input, Row>(
   return (
     <DisplayValue
       {...presentation}
-      reading={scope}
+      reading={displayed.scope(scope)}
       loadingFallback={loadingFallback}
     >
       {children ?? (value => value)}

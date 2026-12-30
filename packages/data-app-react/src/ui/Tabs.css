@@ -4,7 +4,6 @@
    content width. */
 .altertable-tabs .react-aria-TabList {
   display: flex;
-  gap: var(--atbl-space-lg);
   margin: calc(-1 * var(--atbl-internal-focus-ring-space));
   padding: var(--atbl-internal-focus-ring-space);
   overflow-x: auto;
@@ -19,7 +18,8 @@
 .altertable-tabs .react-aria-Tab {
   flex: none;
   margin-bottom: -1px;
-  padding: 0 1px 12px;
+  /* Padding, not a gap, so neighbors meet and a click between two never misses. */
+  padding: 0 calc(var(--atbl-space-lg) / 2) 12px;
   border-bottom: 2px solid transparent;
   color: var(--atbl-muted);
   font-size: var(--atbl-type-label-size);
@@ -45,7 +45,6 @@
   width: fit-content;
   max-width: 100%;
   margin: 0;
-  gap: 2px;
   padding: 3px;
   border-radius: var(--atbl-radius-control);
   background: var(--atbl-subtle);

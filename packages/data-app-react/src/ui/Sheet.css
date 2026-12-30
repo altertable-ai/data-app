@@ -72,9 +72,8 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--atbl-space-md);
-  padding: var(--atbl-space-lg)
-    calc((var(--atbl-space-lg) + var(--atbl-space-xl)) / 2)
-    calc((var(--atbl-space-md) + var(--atbl-space-lg)) / 2);
+  padding: calc((var(--atbl-space-md) + var(--atbl-space-lg)) / 2)
+    calc((var(--atbl-space-lg) + var(--atbl-space-xl)) / 2);
   border-bottom: 1px solid var(--atbl-border);
 }
 .altertable-sheet-header h2 {
@@ -95,7 +94,11 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  margin: -4px -8px 0 0;
+  /* As tall as the title's first line, so its buttons center on it without adding height. */
+  height: calc(
+    var(--atbl-type-section-size) * var(--atbl-type-heading-leading)
+  );
+  margin-inline-end: -8px;
 }
 .altertable-sheet-close {
   color: var(--atbl-muted);
@@ -174,7 +177,7 @@
     }
   }
   .altertable-sheet-header {
-    padding: var(--atbl-space-md) var(--atbl-space-md) var(--atbl-space-md);
+    padding: var(--atbl-space-md);
   }
   .altertable-sheet-body {
     --atbl-internal-sheet-body-inset: var(--atbl-space-md);

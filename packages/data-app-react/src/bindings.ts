@@ -19,6 +19,7 @@ import {
   DetailView,
   type DetailNavigation,
 } from './details.tsx';
+import type { FilterColumn } from './exploration.ts';
 import { assertSourceOwner } from './source-owner.ts';
 import type {
   CsvCell,
@@ -80,6 +81,9 @@ type DatasetColumnBase<Row> = {
   label?: string;
   /** The glossary entry that defines the column: its header shows the definition. */
   glossaryId?: string;
+  /** The filter this column's values narrow. In the widget's Explore panel, people drill
+   * into a row by it. A date filter takes the calendar day, such as `2026-03-09`. */
+  filter?: string;
   /** A `low` column hides first when the table is narrow; its header menu shows it again. */
   priority?: 'low';
   /** The view's search reads this column, so its cells mark the search's terms.
@@ -217,9 +221,37 @@ export class ExportDataset<Data, Input> extends RegisteredBinding {
   }
 }
 
+/** How a dataset's rows split a glossary term's number. */
+export type Breakdown = {
+  /** The dataset's name, which identifies it. */
+  name: string;
+  /** What the rows are, such as "Country". */
+  label: string;
+  /** The filter a row narrows. */
+  filter?: string;
+  /** What its numbers are, such as "Orders". */
+  measure: string;
+  format: MetricFormat;
+  /** Whether it can say what changed: a column gives the comparison period's values. */
+  compares: boolean;
+  parts: (source: ViewSource<never, never>) => readonly BreakdownPart[];
+};
+export type BreakdownPart = {
+  id: string;
+  member: unknown;
+  /** The column's own text for it, such as a name where the member is an ID. */
+  name?: string;
+  /** Null where nothing was measured, as for an average over no rows. */
+  current: number | null;
+  /** Null where the comparison period measured nothing. */
+  previous?: number | null;
+};
+
 export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
   readonly evidence: WidgetEvidence;
   #select: (data: Data, input: Input) => readonly Row[];
+  #filterColumns: readonly FilterColumn<Row>[];
+  #breakdown: (term: string) => Breakdown | undefined;
   #table: {
     title: string;
     columns: [TableWidgetColumn<Row>, ...TableWidgetColumn<Row>[]];
@@ -346,6 +378,46 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
     );
     this.evidence = definition.evidence;
     this.#select = select;
+    this.#filterColumns = fields.flatMap(({ filter, value, cell }) =>
+      filter === undefined ? [] : [{ filter, value, name: cellText(cell) }]
+    );
+    this.#breakdown = term => {
+      const measure = fields.find(column => column.glossaryId === term);
+      if (!measure) return undefined;
+      const others = fields.filter(column => column !== measure);
+      const drilled = others.filter(({ filter }) => filter !== undefined);
+      const [member, ...more] = drilled.length
+        ? drilled
+        : others.filter(({ format }) => !format || format.kind === 'category');
+      assertAuthoring(
+        member && more.length === 0,
+        member
+          ? `Dataset ${definition.name} is in \`explore\`, so its rows must split by one column, not ${[member, ...more].map(({ id }) => id).join(', ')}. Give only that column a \`filter\`, and numbers a \`format\`.`
+          : `Dataset ${definition.name} is in \`explore\`, so it needs a column that names what each row is.`
+      );
+      const { previous } = measure as DatasetNumberDisplay<Row>;
+      return {
+        name: definition.name,
+        label: member.label,
+        filter: member.filter,
+        measure: measure.label,
+        format: (measure.format as MetricFormat | undefined) ?? {
+          kind: 'count',
+        },
+        compares: !!previous,
+        parts: source => {
+          const reading = this.read(source as ViewSource<Data, Input>);
+          if (reading.loading) return [];
+          return reading.value.map(row => ({
+            id: String(rowKey(row)),
+            member: member.value(row),
+            name: cellText(member.cell)(row),
+            current: numberOrNull(measure.value(row)),
+            previous: previous && (previous(row) ?? null),
+          }));
+        },
+      };
+    };
     this.#table = {
       title: definition.name,
       columns,
@@ -374,6 +446,28 @@ export class Dataset<Data, Input, Row> extends ExportDataset<Data, Input> {
   ) {
     return { ...dataset.#table, reading: dataset.read(source) };
   }
+  /** How its rows split a term's number, when a column measures that term. */
+  static breakdown(
+    dataset: ExportDataset<never, never>,
+    term: string
+  ): Breakdown | undefined {
+    return dataset instanceof Dataset ? dataset.#breakdown(term) : undefined;
+  }
+  static filterColumns<Data, Input, Row>(dataset: Dataset<Data, Input, Row>) {
+    return dataset.#filterColumns;
+  }
+}
+
+/** What a column's own `cell` writes, when that is plain text. */
+function cellText<Row>(cell: DatasetColumnBase<Row>['cell']) {
+  return (row: Row): string | undefined => {
+    const drawn = cell?.(row, { text: '', mark: text => text });
+    return typeof drawn === 'string' && drawn ? drawn : undefined;
+  };
+}
+
+function numberOrNull(value: CsvCell): number | null {
+  return value === null || value === undefined ? null : Number(value);
 }
 
 export class Metric<Data, Input> extends RegisteredBinding {

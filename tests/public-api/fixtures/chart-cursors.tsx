@@ -140,6 +140,23 @@ function Example() {
           />
         </div>
       )}
+      {new URLSearchParams(location.search).has('daily') && (
+        <div style={{ width: 900 }}>
+          <LineChart
+            ariaLabel="Daily line"
+            items={Array.from({ length: 30 }, (_, index) => ({
+              id: String(index),
+              label: `Day ${index}`,
+              time: Date.UTC(2026, 0, 1 + index),
+              value: index,
+            }))}
+            unit="requests"
+            itemActions={() => [
+              { id: 'inspect', label: 'Inspect', onSelect() {} },
+            ]}
+          />
+        </div>
+      )}
       {new URLSearchParams(location.search).has('actions') && (
         <>
           <output aria-label="Selected sample">{selected}</output>

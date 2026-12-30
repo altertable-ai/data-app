@@ -209,18 +209,19 @@ rg '(^|\.)defineView\b' REFERENCE.md
 
 Open only the section needed for a requirement the starter does not cover:
 
-| When                                         | Read                                                              |
-| -------------------------------------------- | ----------------------------------------------------------------- |
-| Adding categorical, numeric, or time filters | [Filters](filters.md)                                             |
-| Adding a chart or narrative binding          | [Widgets](widgets.md)                                             |
-| Adding a second result or a summary          | [Views](views.md#give-each-independent-result-its-own-view)       |
-| Adding a detail destination                  | [Detail views](views.md#detail-destinations)                      |
-| Adding CSV export                            | [CSV export](export.md)                                           |
-| Arranging sections or adapting to width      | [Layout](layout.md)                                               |
-| Linking to external pages                    | [External links](ui.md#external-links)                            |
-| Adding supplemental control hints            | [Tooltips](ui.md#tooltips-and-explanations)                       |
-| Registering physical sources                 | [Source identifiers](data-context.md#register-source-identifiers) |
-| Customizing appearance or CSS                | [Formatting](formatting-and-appearance.md), [styling](styling.md) |
+| When                                          | Read                                                              |
+| --------------------------------------------- | ----------------------------------------------------------------- |
+| Adding categorical, numeric, or time filters  | [Filters](filters.md)                                             |
+| Adding a chart or narrative binding           | [Widgets](widgets.md)                                             |
+| Adding a second result or a summary           | [Views](views.md#give-each-independent-result-its-own-view)       |
+| Showing why a number moved, or what splits it | [Explore a widget](widgets.md#explore-a-widget)                   |
+| Adding a detail destination                   | [Detail views](views.md#detail-destinations)                      |
+| Adding CSV export                             | [CSV export](export.md)                                           |
+| Arranging sections or adapting to width       | [Layout](layout.md)                                               |
+| Linking to external pages                     | [External links](ui.md#external-links)                            |
+| Adding supplemental control hints             | [Tooltips](ui.md#tooltips-and-explanations)                       |
+| Registering physical sources                  | [Source identifiers](data-context.md#register-source-identifiers) |
+| Customizing appearance or CSS                 | [Formatting](formatting-and-appearance.md), [styling](styling.md) |
 
 Keep the starter's working pattern when it meets the requirement. Host integration
 guides apply only when building or changing a host.

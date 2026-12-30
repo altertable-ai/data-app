@@ -1,0 +1,304 @@
+.altertable-explore {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--atbl-space-lg);
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .altertable-explore {
+    gap: var(--atbl-space-md);
+  }
+}
+/* Filters wrap onto several rows here, so they sit closer than on the page. */
+.altertable-control-bar.altertable-explore-filters {
+  gap: var(--atbl-space-xs);
+}
+/* The panel is the frame, so its data needs no box of its own. */
+.altertable-explore-data {
+  display: grid;
+  gap: var(--atbl-space-lg);
+  min-width: 0;
+}
+.altertable-explore-data > * {
+  min-width: 0;
+}
+.altertable-explore-data > :not(:has(.altertable-explore-records)) {
+  --atbl-surface-padding: 0px;
+}
+/* Records are widgets of their own, so they keep their frames. */
+.altertable-explore-records {
+  display: grid;
+  gap: var(--atbl-space-md);
+  min-width: 0;
+}
+.altertable-explore-figure h3 {
+  margin: 0;
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-label-size);
+  font-weight: var(--atbl-type-label-weight);
+}
+.altertable-explore-figure .altertable-metric-value {
+  margin-block: 0;
+  font-size: var(--atbl-type-section-size);
+  line-height: var(--atbl-type-heading-leading);
+  letter-spacing: -0.02em;
+}
+.altertable-explore-note {
+  margin: 0;
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-label-size);
+}
+.altertable-explore-about {
+  display: grid;
+  gap: var(--atbl-space-lg);
+  min-width: 0;
+}
+.altertable-explore-breakdown {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--atbl-space-sm);
+}
+.altertable-explore-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--atbl-space-md);
+}
+.altertable-explore-steps > .altertable-button {
+  white-space: nowrap;
+}
+.altertable-explore-path {
+  /* Every step has the same box, so the first one's text meets the edge. */
+  margin-inline-start: calc(-1px - var(--atbl-space-sm));
+  overflow-x: auto;
+  overscroll-behavior-x: none;
+  scrollbar-width: none;
+}
+.altertable-explore-path > ol {
+  display: flex;
+  width: max-content;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--atbl-type-label-size);
+}
+.altertable-explore-path li {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+}
+.altertable-explore-path .altertable-button[data-size] {
+  padding-inline: var(--atbl-space-sm);
+  font-size: inherit;
+  white-space: nowrap;
+}
+.altertable-explore-separator {
+  flex: none;
+  color: var(--atbl-muted);
+  rotate: -90deg;
+}
+.altertable-explore-current {
+  border: 1px solid transparent;
+  padding: 0 var(--atbl-space-sm);
+  font-weight: var(--atbl-type-heading-weight);
+  white-space: nowrap;
+}
+@media (any-pointer: coarse) {
+  .altertable-explore-path li {
+    min-height: 44px;
+  }
+}
+/* Short lists sit side by side, so a reader compares splits without opening each. */
+.altertable-explore-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--atbl-space-xl);
+  align-items: start;
+}
+.altertable-explore-split > * {
+  min-width: 0;
+}
+.altertable-explore-split > [data-wide] {
+  grid-column: 1 / -1;
+}
+.altertable-explore-split h3 {
+  margin: 0 0 var(--atbl-space-sm);
+  font-size: var(--atbl-type-label-size);
+  font-weight: var(--atbl-type-label-weight);
+}
+/* Every list shares these columns, so names, bars, and figures line up between them. */
+.altertable-changes {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 11rem) minmax(4rem, 1fr) minmax(5.5rem, auto)
+    minmax(3.5rem, auto);
+  gap: var(--atbl-space-lg) var(--atbl-space-md);
+}
+.altertable-changes > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.altertable-changes :is(section, section > div, ul, li, li > *) {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.altertable-changes section > :is(header, h3, .altertable-button) {
+  grid-column: 1 / -1;
+}
+.altertable-changes section .altertable-button {
+  justify-self: start;
+}
+.altertable-changes-answer {
+  margin: 0;
+  font-size: var(--atbl-type-body-size);
+  line-height: var(--atbl-type-label-leading);
+  text-wrap: pretty;
+}
+.altertable-changes header {
+  display: flex;
+  gap: var(--atbl-space-md);
+  justify-content: space-between;
+  margin-bottom: var(--atbl-space-xs);
+  color: var(--atbl-muted);
+  font-size: var(--atbl-type-label-size);
+}
+.altertable-changes h3 {
+  margin: 0;
+  color: var(--atbl-text);
+  font-size: var(--atbl-type-label-size);
+  font-weight: var(--atbl-type-label-weight);
+}
+.altertable-changes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.altertable-changes li > * {
+  align-items: center;
+  min-height: 34px;
+  border: 0;
+  border-radius: var(--atbl-radius-control);
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--atbl-type-label-size);
+  text-align: start;
+}
+/* A pressable row's tint and focus ring reach past its text, which stays in line. */
+.altertable-changes li > button,
+.altertable-changes-toggle {
+  margin-inline: calc(-1 * var(--atbl-space-sm));
+  padding-inline: var(--atbl-space-sm);
+  cursor: pointer;
+}
+.altertable-changes li > button:hover,
+.altertable-changes-toggle:hover {
+  background: var(--atbl-subtle);
+}
+.altertable-changes li > button:focus-visible,
+.altertable-changes-toggle:focus-visible {
+  outline: 2px solid var(--atbl-focus-color, currentColor);
+  outline-offset: -2px;
+}
+.altertable-changes-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--atbl-space-sm);
+  box-sizing: border-box;
+  width: calc(100% + 2 * var(--atbl-space-sm));
+  min-height: 34px;
+  border: 0;
+  border-radius: var(--atbl-radius-control);
+  padding-block: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+.altertable-changes-toggle > :is(span, svg) {
+  color: var(--atbl-muted);
+}
+.altertable-changes-toggle > span {
+  margin-inline-start: auto;
+  font-weight: 400;
+}
+.altertable-changes-toggle > svg {
+  transition: transform 150ms ease-out;
+}
+.altertable-changes-toggle[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .altertable-changes-toggle > svg {
+    transition: none;
+  }
+}
+/* Closed breakdowns that follow each other read as one list. */
+.altertable-changes
+  section:has(> h3 > [aria-expanded='false'])
+  + section:has(> h3 > .altertable-changes-toggle) {
+  margin-top: calc(-1 * var(--atbl-space-lg));
+}
+.altertable-changes-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.altertable-changes-bar {
+  --at: calc(var(--zero) * 100%);
+  position: relative;
+  align-self: stretch;
+}
+.altertable-changes-bar::before {
+  content: '';
+  position: absolute;
+  inset-block: calc(50% - 5px);
+  width: max(2px, calc(var(--change) / var(--range) * 100%));
+  border-radius: 3px;
+  background: var(--atbl-chart-1, var(--atbl-accent));
+}
+.altertable-changes-bar[data-direction='up']::before {
+  inset-inline-start: var(--at);
+}
+.altertable-changes-bar[data-direction='down']::before {
+  inset-inline-end: calc(100% - var(--at));
+  opacity: 0.5;
+}
+.altertable-changes-bar::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--at);
+  width: 1px;
+  background: var(--atbl-border);
+}
+.altertable-changes-change,
+.altertable-changes-from {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.altertable-changes-change {
+  font-weight: var(--atbl-type-label-weight);
+}
+.altertable-changes-change[data-tone='good'] {
+  color: var(--atbl-positive);
+}
+.altertable-changes-change[data-tone='bad'] {
+  color: var(--atbl-negative, var(--atbl-danger));
+}
+.altertable-changes-from {
+  color: var(--atbl-muted);
+}
+@media (max-width: 640px) {
+  .altertable-changes {
+    grid-template-columns: minmax(0, 7rem) minmax(3rem, 1fr) auto auto;
+    column-gap: var(--atbl-space-sm);
+  }
+  .altertable-changes li > *,
+  .altertable-changes-toggle {
+    min-height: 44px;
+  }
+}

@@ -116,6 +116,8 @@ export function parseDetailInput<Data, Input>(
     )
       return true;
     if (typeof value === 'number') return Number.isFinite(value);
+    // A date filter's bounds. The URL holds them as ISO text, which its parser reads back.
+    if (value instanceof Date) return Number.isFinite(value.getTime());
     if (Array.isArray(value))
       return value.every(item => serializable(item, depth + 1));
     return (
@@ -130,7 +132,7 @@ export function parseDetailInput<Data, Input>(
   }
   assertInput(
     serializable(input),
-    'Detail inputs must contain JSON scope and IDs.'
+    'Detail inputs must contain only JSON values and dates.'
   );
   assertInput(
     JSON.stringify(input).length <= 16_384,
@@ -228,7 +230,11 @@ function writeRoute(
     {
       [detailsParam]: entries.length ? serialized : null,
       ...(entries.length
-        ? { [appUrlKeys.about]: null, [appUrlKeys.tab]: null }
+        ? {
+            [appUrlKeys.about]: null,
+            [appUrlKeys.tab]: null,
+            [appUrlKeys.explore]: null,
+          }
         : {}),
     },
     mode
@@ -243,7 +249,9 @@ export type DetailNavigation = {
   ): void;
 };
 
-const DetailNavigationContext = createContext<DetailNavigation | null>(null);
+export const DetailNavigationContext = createContext<DetailNavigation | null>(
+  null
+);
 
 /** Resolve a detail target from an interaction. The destination validates input before fetching. */
 export function useDetailNavigation(): DetailNavigation {

@@ -37,14 +37,15 @@ import {
 import {
   operations,
   queryNames,
-  summarizeOrders,
-  type OrderOverview,
-  type OrderInput,
+  type RecentOrders,
+  type RecentOrdersInput,
+  type OrderTotals,
   type Order,
   type OrderItem,
 } from '@/dev/playground/orders';
 
 const currency: MetricFormat = { kind: 'currency', currency: 'USD' };
+const count: MetricFormat = { kind: 'count' };
 const identifiers = defineDataIdentifiers({
   tables: {
     orders: { catalog: 'memory', schema: 'demo', name: 'orders' },
@@ -88,7 +89,8 @@ const orderDataContext = createDataContext(queryNames)({
       queryNames: [
         queryNames.ordersByCountry,
         queryNames.ordersByDay,
-        queryNames.previousPeriod,
+        queryNames.ordersByCampaign,
+        queryNames.orderTotals,
       ],
     },
     revenue: {
@@ -100,7 +102,7 @@ const orderDataContext = createDataContext(queryNames)({
           refunded orders are excluded; refunds are reported separately.
         </>
       ),
-      queryNames: [queryNames.ordersByCountry, queryNames.previousPeriod],
+      queryNames: [queryNames.ordersByCountry, queryNames.orderTotals],
     },
     refunds: {
       term: 'Refunds',
@@ -111,7 +113,7 @@ const orderDataContext = createDataContext(queryNames)({
           rather than a refund date.
         </>
       ),
-      queryNames: [queryNames.ordersByCountry, queryNames.previousPeriod],
+      queryNames: [queryNames.ordersByCountry, queryNames.orderTotals],
     },
     orderValue: {
       term: 'Order value',
@@ -126,55 +128,73 @@ const orderDataContext = createDataContext(queryNames)({
       queryNames: [
         queryNames.ordersByCountry,
         queryNames.ordersByValue,
-        queryNames.previousPeriod,
+        queryNames.orderTotals,
       ],
     },
   },
 });
 const { defineView } = createDataHooks(createDataClient({ operations }));
-const orderView = defineView({
+const totalsView = defineView({
   dataContext: orderDataContext,
-  operation: 'orderOverview',
-  isEmpty: ({ countries }) => countries.length === 0,
+  operation: 'orderTotals',
+});
+const countryView = defineView({
+  dataContext: orderDataContext,
+  operation: 'ordersByCountry',
   emptyFallback: { title: 'No matching countries' },
 });
-const orderCountMetric = orderView.metric(
+const campaignView = defineView({
+  dataContext: orderDataContext,
+  operation: 'ordersByCampaign',
+  emptyFallback: { title: 'No orders in this range' },
+});
+const valueView = defineView({
+  dataContext: orderDataContext,
+  operation: 'ordersByValue',
+  emptyFallback: {
+    title: 'No orders',
+    description: 'No orders in the selected UTC dates.',
+  },
+});
+const dayView = defineView({
+  dataContext: orderDataContext,
+  operation: 'ordersByDay',
+  emptyFallback: { title: 'No days in this range' },
+});
+const recentView = defineView({
+  dataContext: orderDataContext,
+  operation: 'recentOrders',
+  isEmpty: ({ orders }) => orders.length === 0,
+  emptyFallback: { title: 'No orders in this range' },
+});
+const orderCountMetric = totalsView.metric(
   {
     id: 'order-count',
     glossaryId: 'orders',
     label: 'Orders',
     format: { kind: 'count', compact: true },
   },
-  data => ({
-    current: summarizeOrders(data).orderCount,
-    previous: data.previous?.orderCount,
-  })
+  data => ({ current: data.orderCount, previous: data.previous?.orderCount })
 );
-const revenueMetric = orderView.metric(
+const revenueMetric = totalsView.metric(
   {
     id: 'order-revenue',
     glossaryId: 'revenue',
     label: 'Paid revenue',
     format: currency,
   },
-  data => ({
-    current: summarizeOrders(data).revenue,
-    previous: data.previous?.revenue,
-  })
+  data => ({ current: data.revenue, previous: data.previous?.revenue })
 );
-const orderValueMetric = orderView.metric(
+const orderValueMetric = totalsView.metric(
   {
     id: 'total-order-value',
     glossaryId: 'orderValue',
     label: 'Order value',
     format: currency,
   },
-  data => ({
-    current: summarizeOrders(data).orderValue,
-    previous: data.previous?.orderValue,
-  })
+  data => ({ current: data.orderValue, previous: data.previous?.orderValue })
 );
-const refundsMetric = orderView.metric(
+const refundsMetric = totalsView.metric(
   {
     id: 'refunds',
     glossaryId: 'refunds',
@@ -182,31 +202,62 @@ const refundsMetric = orderView.metric(
     format: currency,
     favorableDirection: 'down',
   },
-  data => ({
-    current: summarizeOrders(data).refunds,
-    previous: data.previous?.refunds,
-  })
+  data => ({ current: data.refunds, previous: data.previous?.refunds })
 );
-const countryDataset = orderView.dataset({
+
+type Measured = Omit<OrderTotals, 'previous'> &
+  Partial<Pick<OrderTotals, 'previous'>>;
+/** Each names the term it measures, so any breakdown can split that number. */
+const measures = {
+  orderCount: {
+    label: 'Orders',
+    value: (row: Measured) => row.orderCount,
+    format: count,
+    glossaryId: 'orders',
+    previous: (row: Measured) => row.previous?.orderCount,
+  },
+  revenue: {
+    label: 'Paid revenue',
+    value: (row: Measured) => row.revenue,
+    format: currency,
+    glossaryId: 'revenue',
+    previous: (row: Measured) => row.previous?.revenue,
+  },
+  orderValue: {
+    label: 'Order value',
+    value: (row: Measured) => row.orderValue,
+    format: currency,
+    glossaryId: 'orderValue',
+    previous: (row: Measured) => row.previous?.orderValue,
+  },
+  refunds: {
+    label: 'Refunds',
+    value: (row: Measured) => row.refunds,
+    format: currency,
+    glossaryId: 'refunds',
+    previous: (row: Measured) => row.previous?.refunds,
+  },
+} as const;
+const countryDataset = countryView.dataset({
   name: 'Paid revenue by country',
-  select: data => data.countries,
   rowKey: row => row.country,
   evidence: { id: 'revenue', glossaryIds: ['revenue', 'orders'] },
   columns: {
-    country: { value: row => row.country },
-    orderCount: { label: 'Orders', value: row => row.orderCount },
-    revenue: {
-      label: 'Paid revenue',
-      value: row => row.revenue,
-      format: currency,
-    },
-    orderValue: { value: row => row.orderValue, format: currency },
-    refunds: { value: row => row.refunds, format: currency },
+    country: { value: row => row.country, filter: 'country' },
+    ...measures,
   },
 });
-const dayDataset = orderView.dataset({
+const campaignDataset = campaignView.dataset({
+  name: 'Orders by campaign',
+  rowKey: row => row.campaign,
+  evidence: { id: 'orders-by-campaign', glossaryIds: ['orders', 'revenue'] },
+  columns: {
+    campaign: { value: row => row.campaign, filter: 'campaign' },
+    ...measures,
+  },
+});
+const dayDataset = dayView.dataset({
   name: 'Orders per day',
-  select: data => data.days,
   rowKey: row => row.day,
   evidence: {
     id: 'orders-per-day',
@@ -214,31 +265,26 @@ const dayDataset = orderView.dataset({
     glossaryIds: ['orders'],
   },
   columns: {
-    day: { value: row => row.day },
-    orderCount: { label: 'Orders', value: row => row.orderCount },
+    day: { value: row => row.day, filter: 'period' },
+    ...measures,
   },
 });
-const valueDataset = orderView.dataset({
+const valueDataset = valueView.dataset({
   name: 'Orders by value',
-  select: data => data.bands,
   rowKey: row => row.band,
   evidence: {
     id: 'order-values',
     queryNames: [queryNames.ordersByValue],
-    glossaryIds: ['orderValue'],
-  },
-  emptyFallback: {
-    title: 'No orders',
-    description: 'No orders in the selected UTC dates.',
+    glossaryIds: ['orderValue', 'orders'],
   },
   columns: {
-    band: { label: 'Order value', value: row => row.band },
-    orderCount: { label: 'Orders', value: row => row.orderCount },
+    band: { label: 'Order size', value: row => row.band },
+    ...measures,
   },
 });
 const orderDefinition = {
   name: 'Recent orders',
-  select: (data: OrderOverview) => data.orders,
+  select: (data: RecentOrders) => data.orders,
   rowKey: (row: Order) => row.id,
   evidence: {
     id: 'order-details',
@@ -248,22 +294,22 @@ const orderDefinition = {
   emptyFallback: { title: 'No orders in this range' },
   columns: {
     id: { label: 'Order', value: row => row.id },
-    day: { label: 'Date', value: row => row.day },
+    day: { label: 'Date', value: row => row.day, filter: 'period' as const },
     customer: { value: row => row.customer },
-    country: { value: row => row.country },
+    country: { value: row => row.country, filter: 'country' as const },
     status: { value: row => row.status },
-    campaign: { value: row => row.campaign },
+    campaign: { value: row => row.campaign, filter: 'campaign' as const },
     amount: {
       label: 'Order value',
       value: row => row.amount,
       format: currency,
     },
   },
-} satisfies DatasetDefinition<OrderOverview, OrderInput, Order>;
-const ordersDataset = orderView.dataset(orderDefinition);
+} satisfies DatasetDefinition<RecentOrders, RecentOrdersInput, Order>;
+const ordersDataset = recentView.dataset(orderDefinition);
 const itemDefinition = {
   name: 'Items for recent orders',
-  select: (data: OrderOverview) => data.items,
+  select: (data: RecentOrders) => data.items,
   rowKey: (row: OrderItem) => [row.orderId, row.product].join(KEY_SEPARATOR),
   evidence: {
     id: 'order-items',
@@ -279,12 +325,12 @@ const itemDefinition = {
     unitPrice: { value: row => row.unitPrice, format: currency },
     lineTotal: { value: row => row.quantity * row.unitPrice, format: currency },
   },
-} satisfies DatasetDefinition<OrderOverview, OrderInput, OrderItem>;
-const itemsDataset = orderView.dataset(itemDefinition);
-const periodDataset = orderView.dataset({
+} satisfies DatasetDefinition<RecentOrders, RecentOrdersInput, OrderItem>;
+const itemsDataset = recentView.dataset(itemDefinition);
+const periodDataset = totalsView.dataset({
   name: 'Period totals',
   select: (data, input) => [
-    { period: 'Selected', ...summarizeOrders(data), ...input.period.range },
+    { period: 'Selected', ...data, ...input.period.range },
     ...(data.previous && input.period.comparison
       ? [{ period: 'Previous', ...data.previous, ...input.period.comparison }]
       : []),
@@ -309,11 +355,92 @@ const periodDataset = orderView.dataset({
   },
 });
 
-type OrderSource = Parameters<Parameters<typeof orderView.content>[0]>[0];
+const summaryContent = countryView.content(result => (
+  <TextWidget
+    title="What the selected period shows"
+    dataset={countryDataset}
+    source={result}
+  >
+    {countries => {
+      const orders = countries.reduce((sum, row) => sum + row.orderCount, 0);
+      const paid = countries.reduce((sum, row) => sum + row.revenue, 0);
+      const leading = countries[0];
+      return (
+        <p>
+          {orders === 0
+            ? 'No orders were placed in this scope; the zero values below are measured.'
+            : paid > 0 && leading
+              ? `${leading.country} contributes ${formatPercent(leading.revenue / paid)} of paid revenue across ${formatCount(orders, { compact: true })} orders. Compare periods to see how sales and refunds change.`
+              : `${formatCount(orders, { compact: true })} orders were placed, with no paid revenue in this scope.`}
+        </p>
+      );
+    }}
+  </TextWidget>
+));
+const totalsContent = totalsView.content(result => (
+  <Grid columns={4} minItemWidth="compact">
+    <MetricWidget
+      metric={orderCountMetric}
+      source={result}
+      description="Orders placed in any status."
+    />
+    <MetricWidget
+      metric={revenueMetric}
+      source={result}
+      description="Paid orders only; pending and refunded orders excluded."
+    />
+    <MetricWidget
+      metric={orderValueMetric}
+      source={result}
+      description="All statuses, including pending orders and refunds."
+    />
+    <MetricWidget
+      metric={refundsMetric}
+      source={result}
+      description="Refunded order value, attributed to the order date."
+    />
+  </Grid>
+));
+const dayContent = dayView.content(result => (
+  <VisualizationWidget
+    title="Orders per day"
+    description="Daily order count. Days without orders stay on the chart as zero."
+    dataset={dayDataset}
+    source={result}
+  >
+    {(days, actions) => <DailyLineChart days={days} itemActions={actions} />}
+  </VisualizationWidget>
+));
+const valueContent = valueView.content(result => (
+  <VisualizationWidget
+    title="Order value"
+    description="Share of orders by amount, in value bands."
+    dataset={valueDataset}
+    source={result}
+  >
+    {bands => <OrderValuePieChart bands={bands} />}
+  </VisualizationWidget>
+));
+const countryContent = countryView.content(result => (
+  <VisualizationWidget
+    title="Paid revenue by country"
+    description="Highest paid revenue first. Countries whose customers placed no orders show $0."
+    dataset={countryDataset}
+    source={result}
+    skeleton={{ variant: 'ranking', rows: 5 }}
+  >
+    {(countries, actions) => (
+      <CountryRanking countries={countries} itemActions={actions} />
+    )}
+  </VisualizationWidget>
+));
 
-type OrderResultsProps = { result: OrderSource };
+type RecentOrdersSource = Parameters<
+  Parameters<typeof recentView.content>[0]
+>[0];
+type RecentOrdersProps = { result: RecentOrdersSource };
 
-function OrderResults({ result }: OrderResultsProps) {
+function RecentOrdersSection({ result }: RecentOrdersProps) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [search, setSearch] = useState('');
   const selectedOrder = result.loading
@@ -321,7 +448,7 @@ function OrderResults({ result }: OrderResultsProps) {
     : result.data.orders.find(order => order.id === selectedId);
   const tableDataset = useMemo(
     () =>
-      orderView.dataset({
+      recentView.dataset({
         ...orderDefinition,
         columns: {
           ...orderDefinition.columns,
@@ -340,7 +467,7 @@ function OrderResults({ result }: OrderResultsProps) {
   );
   const detailDataset = useMemo(
     () =>
-      orderView.dataset<OrderItem>({
+      recentView.dataset<OrderItem>({
         ...itemDefinition,
         name: 'Products',
         select: data => data.items.filter(item => item.orderId === selectedId),
@@ -348,78 +475,7 @@ function OrderResults({ result }: OrderResultsProps) {
     [selectedId]
   );
   return (
-    <Stack aria-label="Order results">
-      <TextWidget
-        title="What the selected period shows"
-        dataset={countryDataset}
-        source={result}
-      >
-        {countries => {
-          const count = countries.reduce((sum, row) => sum + row.orderCount, 0);
-          const paid = countries.reduce((sum, row) => sum + row.revenue, 0);
-          const leading = countries[0];
-          return (
-            <p>
-              {count === 0
-                ? 'No orders were placed in this scope; the zero values below are measured.'
-                : paid > 0 && leading
-                  ? `${leading.country} contributes ${formatPercent(leading.revenue / paid)} of paid revenue across ${formatCount(count, { compact: true })} orders. Compare periods to see how sales and refunds change.`
-                  : `${formatCount(count, { compact: true })} orders were placed, with no paid revenue in this scope.`}
-            </p>
-          );
-        }}
-      </TextWidget>
-      <Grid columns={4} minItemWidth="compact">
-        <MetricWidget
-          metric={orderCountMetric}
-          source={result}
-          description="Orders placed in any status."
-        />
-        <MetricWidget
-          metric={revenueMetric}
-          source={result}
-          description="Paid orders only; pending and refunded orders excluded."
-        />
-        <MetricWidget
-          metric={orderValueMetric}
-          source={result}
-          description="All statuses, including pending orders and refunds."
-        />
-        <MetricWidget
-          metric={refundsMetric}
-          source={result}
-          description="Refunded order value, attributed to the order date."
-        />
-      </Grid>
-      <Grid columns={3}>
-        <GridItem span={2}>
-          <VisualizationWidget
-            title="Orders per day"
-            description="Daily order count. Days without orders stay on the chart as zero."
-            dataset={dayDataset}
-            source={result}
-          >
-            {days => <DailyLineChart days={days} />}
-          </VisualizationWidget>
-        </GridItem>
-        <VisualizationWidget
-          title="Order value"
-          description="Share of orders by amount, in value bands."
-          dataset={valueDataset}
-          source={result}
-        >
-          {bands => <OrderValuePieChart bands={bands} />}
-        </VisualizationWidget>
-      </Grid>
-      <VisualizationWidget
-        title="Paid revenue by country"
-        description="Highest paid revenue first. Countries whose customers placed no orders show $0."
-        dataset={countryDataset}
-        source={result}
-        skeleton={{ variant: 'ranking', rows: 5 }}
-      >
-        {countries => <CountryRanking countries={countries} />}
-      </VisualizationWidget>
+    <>
       <TableWidget
         dataset={tableDataset}
         source={result}
@@ -470,16 +526,17 @@ function OrderResults({ result }: OrderResultsProps) {
           </Stack>
         )}
       </Sheet>
-    </Stack>
+    </>
   );
 }
-const orderContent = orderView.content(result => (
-  <OrderResults key={JSON.stringify(result.input)} result={result} />
+const recentContent = recentView.content(result => (
+  <RecentOrdersSection key={JSON.stringify(result.input)} result={result} />
 ));
 function App() {
   return (
     <DataApp
-      view={orderView}
+      view={totalsView}
+      summaryViews={[countryView, dayView, valueView, recentView]}
       datasets={[
         countryDataset,
         dayDataset,
@@ -488,8 +545,30 @@ function App() {
         itemsDataset,
         periodDataset,
       ]}
+      // The campaign breakdown has no widget: its query runs only from a panel.
+      explore={[
+        orderCountMetric,
+        revenueMetric,
+        orderValueMetric,
+        refundsMetric,
+        countryDataset,
+        campaignDataset,
+        valueDataset,
+        dayDataset,
+      ]}
     >
-      <DataSection content={orderContent} />
+      <Stack aria-label="Order results">
+        <DataSection content={summaryContent} />
+        <DataSection content={totalsContent} />
+        <Grid columns={3}>
+          <GridItem span={2}>
+            <DataSection content={dayContent} />
+          </GridItem>
+          <DataSection content={valueContent} />
+        </Grid>
+        <DataSection content={countryContent} />
+        <DataSection content={recentContent} />
+      </Stack>
     </DataApp>
   );
 }

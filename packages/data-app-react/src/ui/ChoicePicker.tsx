@@ -314,7 +314,18 @@ export function ChoicePicker(props: ChoicePickerProps) {
               )}
             </GradientScroll>
             {error && (
-              <RequestHint message="Couldn’t load values" onRetry={onRetry} />
+              <RequestHint
+                message="Couldn’t load values"
+                onRetry={
+                  onRetry &&
+                  (() => {
+                    // Retry leaves once values load. Without focus in the picker,
+                    // Escape would close the sheet around it.
+                    searchRef.current?.focus();
+                    onRetry();
+                  })
+                }
+              />
             )}
             {canClear && (
               <div className="altertable-choice-picker-actions">

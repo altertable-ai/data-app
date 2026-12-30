@@ -23,7 +23,7 @@ export const period = dateTimeRangeFilter({
   minDate: earliest.toISOString().slice(0, 10),
   maxDate: latest.toISOString().slice(0, 10),
   maxRangeDays: 90,
-  comparison: 'off',
+  comparison: 'on',
   presets,
   defaultValue: completeDays(30),
 });
@@ -34,4 +34,8 @@ export const countries = [
   { value: 'FR', label: 'France' },
   { value: 'GB', label: 'United Kingdom' },
   { value: 'US', label: 'United States' },
+];
+export const campaigns = [
+  { value: 'Autumn essentials', label: 'Autumn essentials' },
+  { value: 'Organic', label: 'Organic' },
 ];

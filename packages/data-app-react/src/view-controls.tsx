@@ -32,6 +32,7 @@ import {
 } from 'react';
 
 import { DataAppContext } from './app-context.ts';
+import { FilterScopeContext } from './filter-scope.ts';
 import {
   startMarkedLoad,
   usePageRefresh,
@@ -49,6 +50,7 @@ import {
   type FilterCollection,
 } from './ui/app-filters.ts';
 import { ChoicePicker } from './ui/ChoicePicker.tsx';
+import { describeDateTimeRange } from './ui/date-time-range-label.ts';
 import { DateTimeRangePicker } from './ui/DateTimeRangePicker.tsx';
 import { DimensionPicker } from './ui/DimensionPicker.tsx';
 import { NumberFilterPicker } from './ui/NumberFilterPicker.tsx';
@@ -76,6 +78,7 @@ export function useFilterValues<Collection extends FilterCollection>(
   refresh?: PageRefresh
 ) {
   const filters = useAppFiltersInTransition(definitions);
+  const { reference: shared } = use(FilterScopeContext);
   const queries = use(DataAppContext)?.queries;
   const step = queries ? referenceStep(queries) : 0;
   const [referenceRevision, refreshReference] = useReducer(
@@ -103,9 +106,16 @@ export function useFilterValues<Collection extends FilterCollection>(
     filter => filter.kind === 'dateTimeRange'
   );
   function resolve(refresh?: PageRefresh): FilterInput<Collection> {
-    return refresh && refresh.reference > reference
-      ? resolveFilterInput(definitions, filters.values, refresh.reference)
-      : resolveFilterInput(definitions, filters.values, reference, step);
+    const own = shared ?? reference;
+    if (refresh && refresh.reference > own)
+      return resolveFilterInput(definitions, filters.values, refresh.reference);
+    // A shared reference is already rounded, or a refresh's exact time.
+    return resolveFilterInput(
+      definitions,
+      filters.values,
+      own,
+      shared ? 0 : step
+    );
   }
 
   return {
@@ -116,7 +126,7 @@ export function useFilterValues<Collection extends FilterCollection>(
     referenceStep: step,
     /** Start a new reference time for relative ranges; false when none needs one. */
     refreshTime() {
-      if (!hasDateFilter) return false;
+      if (!hasDateFilter || shared) return false;
       refreshReference();
       return true;
     },
@@ -310,15 +320,29 @@ export function useFilterControls<Collection extends FilterCollection>(
       },
     };
   }
+  function describeValue(name: string, value: unknown) {
+    const filter = definitions[name] as FilterCollection[string];
+    if (filter.kind === 'dateTimeRange') {
+      const { range, comparison } = value as DateTimeRangeSelection;
+      return `${describeDateTimeRange(range)}${comparison ? ' vs previous period' : ''}`;
+    }
+    return filter.kind === 'dimension'
+      ? filter.describe(
+          value as DimensionSelection,
+          dimensionState(name, filter).options
+        )
+      : ((filter as AppFilter<unknown>).describe?.(value) ?? String(value));
+  }
   const primaryFilters: ReactNode[] = [];
   const displayOptions: { primary: ReactNode[]; secondary: ReactNode[] } = {
     primary: [],
     secondary: [],
   };
   const allFilters: ReactNode[] = [];
+  const scopeControls = new Map<string, ReactNode>();
   const activeFilters: ActiveFilterControl[] = [];
   let changedDisplayOptionCount = 0;
-  let hasActiveFilters = false;
+  const uncleared = new Set<string>();
   const clearedFilters: Partial<FilterValues<Collection>> = {};
   const searchControls: ReactNode[] = [];
   let searchName: string | undefined;
@@ -455,7 +479,7 @@ export function useFilterControls<Collection extends FilterCollection>(
     }
     if (group === 'scope' && filter.clearValue !== undefined) {
       clearedFilters[name] = filter.clearValue;
-      if (!filter.same(value, filter.clearValue)) hasActiveFilters = true;
+      if (!filter.same(value, filter.clearValue)) uncleared.add(name);
     }
     const baseline =
       group === 'display'
@@ -614,6 +638,7 @@ export function useFilterControls<Collection extends FilterCollection>(
       if (active) changedDisplayOptionCount++;
     } else {
       allFilters.push(renderControl('above'));
+      scopeControls.set(name, renderControl('inline'));
       if (active) {
         activeFilters.push({
           id: name,
@@ -627,13 +652,7 @@ export function useFilterControls<Collection extends FilterCollection>(
               baseline as FilterValues<Collection>[typeof name]
             ),
           label: definition.label ?? name,
-          summary:
-            definition.kind === 'dimension'
-              ? definition.describe(
-                  value as DimensionSelection,
-                  dimensionState(name, definition).options
-                )
-              : (filter.describe?.(value) ?? String(value)),
+          summary: describeValue(name, value),
         });
       }
       if (!widgetControl && prominence === 'primary')
@@ -644,9 +663,22 @@ export function useFilterControls<Collection extends FilterCollection>(
     ...displayOptions.primary,
     ...displayOptions.secondary,
   ];
+  function clearFilters(names: readonly string[]) {
+    const active = names.filter(name => uncleared.has(name));
+    if (active.length === 0) return undefined;
+    return () =>
+      filters.update(
+        Object.fromEntries(
+          active.map(name => [name, clearedFilters[name]])
+        ) as typeof clearedFilters
+      );
+  }
   return {
     searchName,
     setSearch,
+    scopeControls,
+    clearFilters,
+    describeValue,
     searchControls: searchControls.length ? searchControls : null,
     filterControls:
       allFilters.length > 0 || orderedDisplayOptions.length > 0 ? (
@@ -656,9 +688,7 @@ export function useFilterControls<Collection extends FilterCollection>(
           allFilters={allFilters}
           displayOptions={orderedDisplayOptions}
           changedDisplayOptionCount={changedDisplayOptionCount}
-          onClear={
-            hasActiveFilters ? () => filters.update(clearedFilters) : undefined
-          }
+          onClear={clearFilters(Object.keys(definitions))}
         />
       ) : null,
   };

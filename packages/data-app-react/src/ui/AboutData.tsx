@@ -22,6 +22,7 @@ import {
 } from 'react';
 
 import { DateFormattingContext } from '../date-formatting.ts';
+import { WidgetExplorationContext } from '../widget-exploration.ts';
 import { type DataContext, type GlossaryEntry } from './data-context.ts';
 import { EmptyState } from './EmptyState.tsx';
 import { useInspectionDefaults } from './InspectionContext.tsx';
@@ -183,35 +184,21 @@ function GlossaryDetail({ entry }: GlossaryDetailProps) {
   );
 }
 
-/**
- * Open state uses `?_about=`; tab selection uses `?_tab=`. Enable the global shortcut only on the
- * page-level trigger.
- */
-export function InspectionSheet({
-  title,
-  description,
-  visual,
-  visualKind,
-  dataContext,
-  references,
-  queries,
-  records,
-  empty,
-  footer,
-  sheetProps,
-  headerActions,
-  open,
-  onOpenChange,
-  tab,
-  onTabChange,
-  returnFocus,
-}: AboutDataProps & {
+export type InspectionSheetProps = AboutDataProps & {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   tab: AboutTab;
   onTabChange: (tab: AboutTab) => void;
   returnFocus: RefObject<ComponentRef<'button'> | null>;
-}) {
+};
+
+/** What a subject's glossary and queries show, wherever its panel puts them. */
+export function useAboutContent({
+  references,
+  dataContext,
+  queries,
+  empty,
+}: Pick<AboutSubject, 'references' | 'dataContext' | 'queries' | 'empty'>) {
   const defaults = useInspectionDefaults();
   const resolvedContext = dataContext ?? defaults?.dataContext;
   const resolvedQueries = queries ?? defaults?.queries;
@@ -232,12 +219,51 @@ export function InspectionSheet({
     }
   }
   const shownQueries = subjectQueries(subject, resolvedQueries);
+  return {
+    description: resolvedContext?.description,
+    glossary: listed.length ? (
+      <div className="altertable-about-glossary-list">
+        {listed.map(entry => (
+          <GlossaryDetail key={entry.term} entry={entry} />
+        ))}
+      </div>
+    ) : (
+      <EmptyState {...resolvedEmpty.glossary} />
+    ),
+    queries:
+      shownQueries.length > 0 ? (
+        <QueryList queries={shownQueries} />
+      ) : (
+        <EmptyState {...resolvedEmpty.queries} />
+      ),
+  };
+}
+
+/**
+ * Open state uses `?_about=`; tab selection uses `?_tab=`. Enable the global shortcut only on the
+ * page-level trigger.
+ */
+export function InspectionSheet({
+  title,
+  description,
+  visual,
+  visualKind,
+  records,
+  footer,
+  sheetProps,
+  headerActions,
+  open,
+  onOpenChange,
+  tab,
+  onTabChange,
+  returnFocus,
+  ...subject
+}: InspectionSheetProps) {
+  const about = useAboutContent(subject);
   const heading = title ?? 'About the data';
   const activeTab = tab === 'records' && !records ? 'glossary' : tab;
   const summary =
-    description ??
-    resolvedContext?.description ??
-    'Glossary and queries for this view.';
+    description ?? about.description ?? 'Glossary and queries for this view.';
   return (
     <Sheet
       {...sheetProps}
@@ -278,29 +304,18 @@ export function InspectionSheet({
                 {activeTab === 'records' ? records.content : null}
               </TabPanel>
             )}
-            <TabPanel id="glossary">
-              {listed.length ? (
-                <div className="altertable-about-glossary-list">
-                  {listed.map(entry => (
-                    <GlossaryDetail key={entry.term} entry={entry} />
-                  ))}
-                </div>
-              ) : (
-                <EmptyState {...resolvedEmpty.glossary} />
-              )}
-            </TabPanel>
-            <TabPanel id="queries">
-              {shownQueries.length > 0 ? (
-                <QueryList queries={shownQueries} />
-              ) : (
-                <EmptyState {...resolvedEmpty.queries} />
-              )}
-            </TabPanel>
+            <TabPanel id="glossary">{about.glossary}</TabPanel>
+            <TabPanel id="queries">{about.queries}</TabPanel>
           </TabPanels>
         </Tabs>
       </div>
     </Sheet>
   );
+}
+
+/** The terms a subject names, first the one it measures. */
+export function glossaryIds({ references }: AboutSubject): readonly string[] {
+  return (references?.kind === 'ids' && references.glossaryIds) || [];
 }
 
 export function AboutData(props: AboutDataProps) {
@@ -334,6 +349,7 @@ function InspectionTrigger({
 }: InspectionTriggerProps) {
   const defaults = useInspectionDefaults();
   const dateFormatting = use(DateFormattingContext);
+  const exploration = use(WidgetExplorationContext);
   const triggerRef = useRef<ComponentRef<'button'>>(null);
   const mergedTrigger = useMergeRefs([triggerRef, ref]);
   const key = useId();
@@ -349,6 +365,7 @@ function InspectionTrigger({
   const inspection = {
     key,
     id,
+    exploration,
     trigger: triggerRef,
     props: {
       ...props,

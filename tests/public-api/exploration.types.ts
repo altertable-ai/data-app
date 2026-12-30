@@ -91,6 +91,28 @@ const rows = view.dataset({
   columns: { id: { value: row => row.id } },
   evidence: { id: 'rows', queryNames: ['sales'] },
 });
+view.dataset({
+  name: 'Drillable',
+  select: data => data.rows,
+  rowKey: row => row.id,
+  columns: {
+    region: { value: row => row.id, filter: 'region' },
+    mode: { value: row => row.id, filter: 'mode' },
+  },
+  evidence: { id: 'drillable', queryNames: ['sales'] },
+});
+view.dataset<{ id: string; value: number }>({
+  name: 'Not drillable',
+  select: data => data.rows,
+  rowKey: row => row.id,
+  columns: {
+    // @ts-expect-error Display choices do not narrow data.
+    by: { value: row => row.id, filter: 'by' },
+    // @ts-expect-error Name a filter the view's operation reads.
+    unknown: { value: row => row.id, filter: 'unknown' },
+  },
+  evidence: { id: 'not-drillable', queryNames: ['sales'] },
+});
 rows.actions(action => ({
   good: action.filter({
     label: 'Region',

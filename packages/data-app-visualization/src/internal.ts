@@ -62,3 +62,4 @@ export {
   type TableColumnKind,
   type TableFilters,
 } from './table-values.ts';
+export { changeOf } from './change.ts';
