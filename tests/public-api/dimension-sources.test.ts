@@ -1,7 +1,7 @@
 import { defineDataApp } from '@altertable/data-app';
-import { createDataClient } from '@altertable/data-app/client';
+import { appDiagnostics, createDataClient } from '@altertable/data-app/client';
 import type { HostedLakehouse } from '@altertable/data-app/contract';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 function sourceApp(mode: 'single' | 'multiple' = 'single') {
   const app = defineDataApp({
@@ -347,4 +347,65 @@ test('a cached membership lookup does not date the shown data', async () => {
   });
   const response = await client.query('sales', input);
   expect(response.queriedAt).toBe('2026-12-02T10:30:00.000Z');
+});
+
+test.each([
+  { source: { query: 'regions' }, limit: 60_000 },
+  { source: { query: 'regions', maxDurationMs: 20 }, limit: 20 },
+] as const)(
+  'source options stop loading after $limit ms',
+  async ({ source, limit }) => {
+    const { app } = sourceApp();
+    const region = app.defineDimension({
+      key: 'slow-region',
+      label: 'Region',
+      selectionMode: 'single',
+      valueType: 'string',
+      source,
+    });
+    const sales = app.defineOperation({
+      filters: { region },
+      policy: { maxDurationMs: 1000, maxQueryRows: 200 },
+      async run() {
+        return 0;
+      },
+    });
+    const client = createDataClient({
+      operations: { sales },
+      lakehouse: { queryAllById: () => new Promise(() => {}) },
+    });
+    // Reach the limit without waiting for it.
+    const timer = vi
+      .spyOn(AbortSignal, 'timeout')
+      .mockImplementation(() =>
+        AbortSignal.abort(new DOMException('Timed out', 'TimeoutError'))
+      );
+    const options = '__dimension:slow-region';
+    try {
+      await expect(
+        client.query(options as 'sales', { member: null } as never)
+      ).rejects.toMatchObject({ code: 'timeout' });
+      expect(
+        appDiagnostics.snapshot().failures.find(({ name }) => name === options)
+      ).toMatchObject({
+        message: `The operation exceeded its ${limit} ms time limit.`,
+      });
+    } finally {
+      timer.mockRestore();
+      appDiagnostics.clear('operation', options);
+    }
+  }
+);
+
+test('source declarations reject a time limit that is not positive', () => {
+  const { app } = sourceApp();
+  expect(() =>
+    app.defineDimension({
+      key: 'bad',
+      label: 'Bad',
+      valueType: 'string',
+      selectionMode: 'single',
+      source: { query: 'regions', maxDurationMs: 0 },
+    })
+  ).toThrow('positive duration limit');
 });

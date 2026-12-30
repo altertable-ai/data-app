@@ -173,7 +173,7 @@ const breakdown = displayChoice({
   ],
   presentation: { control: 'widget' },
 });
-const policy = { maxQueryRows: 500, maxDurationMs: 15000 };
+const policy = { maxQueryRows: 500 };
 export const operations = dataApp.defineOperations({
   sampleTotals: dataApp.defineOperation({
     filters: { period: periodFilter, groupName },

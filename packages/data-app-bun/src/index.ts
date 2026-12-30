@@ -19,7 +19,11 @@ import {
   QueryError,
 } from '@altertable/lakehouse';
 
-import { queryResponse, type QueryCache } from './query-response.ts';
+import {
+  IDLE_TIMEOUT_SECONDS,
+  queryResponse,
+  type QueryCache,
+} from './query-response.ts';
 import { readRequestBody, RequestBodyTooLargeError } from './request-body.ts';
 
 /** Serve one app and its registered queries on localhost through the CLI's lakehouse proxy. */
@@ -40,7 +44,7 @@ export function serveLocalApp({
     hostname: '127.0.0.1',
     port,
     development: runtimeMode !== 'production',
-    idleTimeout: 60,
+    idleTimeout: IDLE_TIMEOUT_SECONDS,
     routes: { '/': page },
     fetch(request) {
       if (new URL(request.url).pathname.startsWith('/api/query/'))

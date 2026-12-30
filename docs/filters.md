@@ -198,6 +198,8 @@ WHERE ($member IS NULL OR group_name = $member)
 ORDER BY label
 ```
 
+Options have 60 seconds to load. Set `source.maxDurationMs` to stop sooner.
+
 Operations reading `group` check selected members against this query before
 `run()`. Use `dimensionFilter()` when options are known constants:
 

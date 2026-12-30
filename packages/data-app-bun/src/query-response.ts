@@ -5,7 +5,10 @@ import {
   type QueryResult,
   type SqlLakehouse,
 } from '@altertable/data-app/contract';
-import { maxAgeMilliseconds } from '@altertable/data-app/internal';
+import {
+  maxAgeMilliseconds,
+  REQUEST_TIMEOUT_MS,
+} from '@altertable/data-app/internal';
 
 const errorStatus = {
   unauthorized: 401,
@@ -22,6 +25,9 @@ export type LocalQueryDefinition = {
 };
 
 const MAX_CACHED_RESULTS = 100;
+
+/** Keep a connection open until its query reaches the time limit and gets a response. */
+export const IDLE_TIMEOUT_SECONDS = REQUEST_TIMEOUT_MS / 1000 + 10;
 
 /** Results of queries that declare `maxAge`, kept as a host would keep them, so local
  * development shows the same cached data and its age. Least recently stored first. */
@@ -62,7 +68,10 @@ export async function queryResponse(
       await lakehouse.queryAll(definition.statement, {
         limit: input.limit,
         params: input.params,
-        signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
+        signal: AbortSignal.any([
+          signal,
+          AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        ]),
       }),
       input
     );

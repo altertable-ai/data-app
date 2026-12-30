@@ -445,7 +445,7 @@ test('an app names its queries and defaults operation duration limits', () => {
       return [];
     },
   });
-  expect(rows.policy).toEqual({ maxQueryRows: 5, maxDurationMs: 15_000 });
+  expect(rows.policy).toEqual({ maxQueryRows: 5, maxDurationMs: 60_000 });
   expect(
     dataApp.defineOperation({
       policy: { maxQueryRows: 5, maxDurationMs: 2_000 },
